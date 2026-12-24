@@ -64,7 +64,7 @@ class Enemy {
   update(dt, wave) {
     if (!this.root.visible) return; const far = Math.hypot(G.player.p.x - this.p.x, G.player.p.z - this.p.z);
     // 遠くの敵は数フレームに1回だけ動かす
-    this.mesh.visible = far < 105; if (far > 48 && this.alive) { this.acc += dt; if ((this.fr = (this.fr || 0) + 1) % (far > 80 ? 5 : 3)) return; dt = Math.min(.17, this.acc); this.acc = 0; }
+    const f = G.camera.matrixWorld.elements, ahead = -(this.p.x - f[12]) * f[8] - (this.p.z - f[14]) * f[10]; this.mesh.visible = far < 105 && (ahead > -2 || far < 14); this.mesh.castShadow = far < 30; if (far > 48 && this.alive) { this.acc += dt; if ((this.fr = (this.fr || 0) + 1) % (far > 80 ? 5 : 3)) return; dt = Math.min(.17, this.acc); this.acc = 0; }
     this.t += dt; if (!this.alive) return this.dying(dt); if (this.calm) { this.kick = this.hurt = 0; return this.loiter(dt, far); }
     const P = G.player; this.hurt = Math.max(0, this.hurt - dt); this.kick = damp(this.kick, 0, 14, dt); this.shown = Math.max(0, this.shown - dt);
     if ((this.seeT -= dt) < 0) { this.seeT = .16; const s = P.hp > 0 && !G.done && World.los(this.eye, P.eye); if (s && !this.see && this.spot > 0) this.spot = Math.min(this.spot, .15); this.see = s; }

@@ -81,7 +81,7 @@ const World = {
   // fn が組む部品を1度だけ作り、近くにある分だけをまとめて描く。r: 描く距離、cap: 同時に描く最大数
   prefab(name, r, cap, fn) {
     const keep = this.b, b = this.b = new Builder(); fn(b); this.b = keep; const P = this.prefabs[name] = { r, cap, cells: new Map(), n: 0, meshes: [], total: 0 }, at = P.at = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16), ct = P.ct = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); at.setUsage(THREE.DynamicDrawUsage); ct.setUsage(THREE.DynamicDrawUsage);
-    for (const k in b.parts) { const tint = k[0] === '*', mk = tint ? k.slice(1) : k, m = new THREE.InstancedMesh(b.geometry(k, UVS[mk]), this.mats[mk], 1); m.instanceMatrix = at; if (tint) m.instanceColor = ct; m.count = 0; m.frustumCulled = false; m.castShadow = !NOCAST.has(mk); m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); P.meshes.push(m); }
+    for (const k in b.parts) { const tint = k[0] === '*', mk = tint ? k.slice(1) : k, m = new THREE.InstancedMesh(b.geometry(k, UVS[mk]), this.mats[mk], 1); m.instanceMatrix = at; if (tint) m.instanceColor = ct; m.count = 0; m.frustumCulled = false; m.castShadow = !NOCAST.has(mk) && !(this.quality < 1 && SMALL.has(name)); m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); P.meshes.push(m); }
   },
   stamp(name, x, y, z, ry = 0, col = 0xffffff, sx = 1, sy = 1, sz = 1) { const P = this.prefabs[name], k = Math.floor(x / 24) + ',' + Math.floor(z / 24), c = new THREE.Color(col); let a = P.cells.get(k); if (!a) P.cells.set(k, a = []); a.push({ m: xf(x, y, z, 0, ry, 0, sx, sy, sz).elements, c: [c.r, c.g, c.b] }); P.total++; },
   // 視点の近くにあって、画面に入りうるものだけを残す
@@ -223,7 +223,7 @@ const World = {
     for (const [x, z, dx, dz] of [[1, 7, 1, 0], [1, -12, 1, 0], [9.6, -6, -1, 0], [9.6, 19, -1, 0], [-10, 19.4, 0, 1], [-26, 19.4, 0, 1], [25, 19.4, 0, 1], [-14, 31, 0, -1], [-2.6, 31.4, 0, -1], [27, 31, 0, -1], [-20, -2, 1, 0], [22, -18, 0, 1], [-14, -20, 0, -1]]) this.lamp(x, z, dx, dz);
     // 街路に渡した電球
     for (const [A, B] of [[[-8, 4.4, -8], [9.5, 5.6, -14]], [[-15, 5, 13], [11, 4.4, 9]], [[-8, 4, -14], [9.5, 6, -19]], [[1, 5.2, 7], [9.6, 5.2, 19]]]) { let q; const n = 16; for (let k = 0; k <= n; k++) { const t = k / n, e = [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - Math.sin(Math.PI * t) * .9, lerp(A[2], B[2], t)]; if (q) b.add('metal', limb(q, e, .012, .0121, 4), null, 0x121116); b.add('lit', new THREE.SphereGeometry(.055, 7, 5), xf(e[0], e[1] - .09, e[2]), 0xffc070); q = e; } }
-    for (const c of b.m.values()) { const g = new THREE.Group(); for (const k in c.b.parts) { const m = new THREE.Mesh(c.b.geometry(k, UVS[k]), M[k]); m.castShadow = !NOCAST.has(k) && (!c.far || k === 'plaster'); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); } scene.add(g); this.chunks.push({ g, x: c.x, z: c.z, s: c.far ? 96 : 36, r: c.far ? 230 : 62, far: c.far }); } this.b = null;
+    for (const c of b.m.values()) { const g = new THREE.Group(); for (const k in c.b.parts) { const m = new THREE.Mesh(slim(c.b.geometry(k, UVS[k])), M[k]); m.castShadow = !NOCAST.has(k) && (!c.far || k === 'plaster'); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); } scene.add(g); this.chunks.push({ g, x: c.x, z: c.z, s: c.far ? 96 : 36, r: c.far ? 230 : 62, far: c.far }); } this.b = null;
     const sm = this.signM = new THREE.MeshBasicMaterial({ map: Tex.signs() }), gm = this.glowM = new THREE.MeshBasicMaterial({ map: Tex.glow(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); sm.map.anisotropy = 4; sm.color.setScalar(1.35);
     for (const o of this.flats.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (o.t === 'gl') g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(g, o.t === 'gl' ? gm : sm); if (o.t === 'gl') m.renderOrder = 2; m.matrixAutoUpdate = false; scene.add(m); this.chunks.push({ g: m, x: o.x, z: o.z, s: 72, r: o.t === 'gl' ? 70 : 170, far: o.t !== 'gl' }); } this.flats = null;
     this.vents = [[3.4, 7.5], [7.4, -14], [-14, 26.6], [16, 22], [-6, -20], ...City.vents].map(([x, z]) => { const m = new THREE.Mesh(Cyl(.36, .36, .02, 20), M.glass.clone()); m.material = this.mats.lit.clone(); m.material.vertexColors = false; m.material.color.set(0x2a2438); m.position.set(x, .03, z); scene.add(m); return { x, z }; });
@@ -241,5 +241,8 @@ const World = {
     const s = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), m); s.frustumCulled = false; s.renderOrder = -1; this.skyM = m; return s;
   },
 };
+// GPUへ送ったあとは要らないので、手元の頂点データを手放してメモリを空ける
+const slim = g => { g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; };
+const SMALL = new Set(['lantern', 'ac', 'bayD', 'unit', 'beer', 'crate']);
 const UVS = { plaster: .33, concrete: .5, wood: .85, corr: .34, metal: .5, cloth: 1.5, leaf: 1, pave: .2, tower: 1 / 16, zak: 1 / 16, apart: 1 / 16, brick: .5, shop: .28, glass: 1, lit: 1 }, NOCAST = new Set(['tower', 'zak', 'apart', 'lit', 'pave', 'shop']);
 const pick2 = (r, a) => a[r() * a.length | 0];
