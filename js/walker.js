@@ -2,13 +2,13 @@
 class Walker extends Enemy {
   static geo(m) { const b = new Builder(), put = k => (bn, g, q, c) => b.add(k, g, q, c, bn); Hero.parts(put('m'), put('l'), true); return ['m', 'l'].map(k => b.geometry(k, 1.6, true)); }
   constructor(mat) {
-    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, mat); const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1); B[k.head].scale.setScalar(1); B[k.head].add(hd);
+    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, Toon.mat({}, { rim: .6, cool: .8, key: 'hero' })); const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1); B[k.head].scale.setScalar(1); B[k.head].add(hd);
     this.guns = {}; this.hold = new THREE.Group(); this.hold.rotation.y = Math.PI; B[k.gun].add(this.hold); this.phase = 0; this.aimT = 0; this.sp = 0; this.dir = 0; this.lag = 0; this.byaw = 0; this.alive = true;
     // マント：走ると後ろへ流れる
-    const S = this; this.cloths = [Hero.cloth(28, 14, (u, v, t, o) => {
+    const S = this; this.cloths = [Hero.cloth(40, 14, (u, v, t, o) => {
       const s = S.sp, m = Math.min(1.3, s), l = v * Hero.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.255, .34 + s * .03, w), fl = Math.sin(t * (2.4 + s * 9) - l * 5 + u * 9);
-      o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w), .422 - l * .98 - .045 * Math.abs(Math.sin(a)) * (1 - w), Math.cos(a) * r * lerp(.76, .82, w) - .02); o.z -= w * w * (.05 + .5 * m) * (.4 + .6 * back); o.y += w * w * (.01 + .3 * m - Math.max(0, S.leanX || 0) * .25 * back + S.up * .34 + S.low * .4) * (.4 + .6 * back) + w * fl * .022 * (.4 + m); o.x += w * (S.lag * .55 * w + fl * .02 * (.4 + m)); o.z += w * fl * .016;
-    }, 0xffffff, 0x9fb0c4, Hero.capeTex())]; B[k.chest].add(...this.cloths); this.up = this.low = 0; this.root.visible = false; this.pose(); this.reset(0);
+      o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w), .422 - l * 1.17 - .045 * Math.abs(Math.sin(a)) * (1 - w), Math.cos(a) * r * lerp(.76, .82, w) - .02); o.z -= w * w * (.05 + .5 * m) * (.4 + .6 * back); o.y += w * w * (.01 + .3 * m - Math.max(0, S.leanX || 0) * .25 * back + S.up * .34 + S.low * .4) * (.4 + .6 * back) + w * fl * .022 * (.4 + m); o.x += w * (S.lag * .55 * w + fl * .02 * (.4 + m)); o.z += w * fl * .016;
+    }, 0xffffff, 0xffffff, Hero.capeTex())]; B[k.chest].add(...this.cloths); this.up = this.low = 0; this.root.visible = false; this.root.scale.set(Hero.W, Hero.H, Hero.W); this.pose(); this.reset(0);
   }
   arm(w) { // 手に持つ銃を、いま使っている武器に合わせる
     if (this.w === w.m) return; this.w = w.m; let g = this.guns[w.name]; if (!g) { g = this.guns[w.name] = new THREE.Group(); g.parts = []; const hide = new Set([w.m.hand, w.m.rh, w.m.flash, w.m.shell]), mv = new Set([w.m.mag, w.m.bolt, w.m.pump]); for (const c of w.m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); if (mv.has(c)) g.parts.push([c, q]); } g.scale.setScalar(1.06); } this.hold.clear(); this.hold.add(g); this.gm = g;
@@ -27,7 +27,7 @@ class Walker extends Enemy {
     const c = Math.cos(this.byaw), n = Math.sin(this.byaw); if (s > .35) this.dir = wrap(this.dir + wrap(Math.atan2(P.v.x, P.v.z) - this.byaw - this.dir) * (1 - Math.exp(-16 * dt))); const back = Math.abs(this.dir) > 1.9; this.hip = damp(this.hip || 0, s > .35 ? clamp((back ? wrap(this.dir + Math.PI) : this.dir) * .62, -.85, .85) : 0, 10, dt);
     // 加速、停止、旋回に合わせた体の傾き
     const ax = (P.v.x - this.vx) / Math.max(dt, .004), az = (P.v.z - this.vz) / Math.max(dt, .004); this.vx = P.v.x; this.vz = P.v.z; this.lx.v += clamp(ax * c - az * n + (run ? rate * 5 : rate * 1.5), -40, 40) * dt * .62; this.lz.v += clamp(ax * n + az * c, -40, 40) * dt * .62; for (const q of [this.lx, this.lz, this.ld, this.fx, this.fz]) q.step(dt);
-    const was = this.ph; if (!P.air) this.ph += (s * dt * (P.slide ? 0 : 1)) / Gait.cycle(s) + this.tw * dt * 1.5; this.fwd = P.sprint; this.kick = clamp(g.sz.x, -.05, .12);
+    const was = this.ph; if (!P.air) this.ph += (s / Hero.W * dt * (P.slide ? 0 : 1)) / Gait.cycle(s / Hero.W) + this.tw * dt * 1.5; this.fwd = P.sprint; this.kick = clamp(g.sz.x, -.05, .12);
     if (!P.air && !P.slide && s > .5 && Math.floor(was * 2) !== Math.floor(this.ph * 2)) { Sound.play('step', { vol: lerp(.32, .62, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, run); }
     if (P.air && !this.was) { this.lead = Math.sin(this.ph * 6.283) > 0 ? 1 : -1; this.jt = 0; } if (!P.air && this.was) this.ld.v = Math.max(-5, Math.min(-1.4, this.fall * .42)); this.was = P.air; this.fall = P.vy; this.jt = (this.jt || 0) + dt;
     this.crouch = P.crouch; this.air = damp(this.air || 0, P.air ? 1 : 0, P.air ? 20 : 13, dt); this.vyq = damp(this.vyq || 0, clamp(P.vy / 5.7, -1.2, 1), 14, dt); this.sl = damp(this.sl || 0, P.slide ? 1 : 0, P.slide ? 14 : 8, dt); this.up = damp(this.up, P.air ? clamp(-P.vy * .22, -.3, 1) : 0, 7, dt); this.low = Math.max(this.crouch * .8, this.sl); this.dead = dead ? G.deadT || 0 : 0; this.pitch = damp(this.pitch || 0, (P.pitch + g.curP) * Math.max(this.aim, .35), 25, dt);
@@ -35,7 +35,7 @@ class Walker extends Enemy {
   }
   pose() {
     if (!this.lx) { const S = () => new Spring(120, 15); this.lx = S(); this.lz = S(); this.ld = new Spring(150, 17); this.fx = new Spring(190, 15); this.fz = new Spring(190, 15); return; } if (!this.gm) return;
-    const P = G.player, W = G.gun, B = this.bones, k = BONE, s = this.spd, a = this.aim * (1 - this.re * .55), sl = this.sl, ar = this.air, c = this.crouch * (1 - sl) * (1 - ar), w = Math.max(this.w0, this.tw * .7) * (1 - sl), gs = Math.max(s, 1.3), p = this.ph, J = Gait.jog(s) * this.w0, Q = Gait.dash(s) * this.w0 * (1 - sl), co = Math.cos(p * 6.2832), T = G.time, pit = this.pitch, pis = W.cur.id === 'pistol', land = Math.max(-.34, Math.min(0, this.ld.x * 1.6));
+    const P = G.player, W = G.gun, B = this.bones, k = BONE, s = this.spd, a = this.aim * (1 - this.re * .55), sl = this.sl, ar = this.air, c = this.crouch * (1 - sl) * (1 - ar), w = Math.max(this.w0, this.tw * .7) * (1 - sl), gs = Math.max(s / Hero.W, 1.3), p = this.ph, J = Gait.jog(s) * this.w0, Q = Gait.dash(s) * this.w0 * (1 - sl), co = Math.cos(p * 6.2832), T = G.time, pit = this.pitch, pis = W.cur.id === 'pistol', land = Math.max(-.34, Math.min(0, this.ld.x * 1.6));
     const dt = this.dead, buck = kf(dt, [[0, 0], [.3, 1], [2, 1]]), D = kf(dt, [[.18, 0], [.72, 1], [.82, .95], [.92, 1]]);
     this.root.position.copy(P.p); this.root.position.y -= P.lift; this.root.rotation.set(0, this.byaw, 0); if (D) { this.root.rotateX(-1.5 * D); this.root.position.y += .13 * D; }
     // 腰
