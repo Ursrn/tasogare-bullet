@@ -112,7 +112,7 @@ const World = {
   },
   // 看板。i: 0-9 横、10-17 縦。dir は面の向き（ラジアン）
   sign(x, y, z, ry, w, h, i, back = false) {
-    const half = i > 17 ? 0 : .5, n = i % 18, [u, v, uw, vh] = n < 10 ? [(n % 2) * .5, half + .5 - ((n >> 1) + 1) * .0625, .5, .0625] : [(n - 10) * .125, half, .125, .1875], g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (let k = 0; k < 4; k++) a.setXY(k, u + a.getX(k) * uw, v + a.getY(k) * vh);
+    const T = 2304, n = i % 18, oy = i > 35 ? 2048 : i > 17 ? 1024 : 0, [u, v, uw, vh] = n < 10 ? [(n % 2) * .5, 1 - (oy + (n >> 1) * 128 + 128) / T, .5, 128 / T] : [(n - 10) * .125, 1 - (oy + 1024) / T, .125, 384 / T], g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (let k = 0; k < 4; k++) a.setXY(k, u + a.getX(k) * uw, v + a.getY(k) * vh);
     const put = r => { const q = g.clone().applyMatrix4(xf(x + Math.sin(r) * .07, y, z + Math.cos(r) * .07, 0, r)).toNonIndexed(); const o = this.lay('sg', x, z); o.p.push(...q.attributes.position.array); o.u.push(...q.attributes.uv.array); }; put(ry); if (back) put(ry + Math.PI);
     this.b.add('metal', Box(w + .08, h + .08, .12), xf(x, y, z, 0, ry), 0x17161c);
   },

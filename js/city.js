@@ -18,15 +18,20 @@ const FACE = { n: [0, -1, Math.PI], s: [0, 1, 0], w: [-1, 0, -Math.PI / 2], e: [
 const City = {
   vents: [[2, -48], [8, -80], [-30, -60], [40, -64], [-62, 24], [58, 27], [4, 60], [-80, -10], [78, 40]],
   build(W, r) {
-    this.W = W; this.r = r; const t = W.touch; this.prefabs(W); W.b.far = true; this.ground(W); this.roads(W, r);
+    this.W = W; this.r = r; const t = W.touch; this.prefabs(W); this.prefabs2(W); this.initHoles(W); W.b.far = true; this.ground(W); this.roads(W, r);
     for (const l of this.lots()) l[1].call(this, W, r, l[0]);
-    this.edges(W, r); W.b.far = false;
+    this.bridge(W, -44, -72.4, -51.6, 1, -1); this.bridge(W, -30, 122.6, 137.6, -1, 1); this.bridge(W, 62, 78.4, 93.6, -1, -1); this.subway(W, r); W.b.far = true; this.viaduct(W, r); W.b.far = true; this.shore(W, r); this.gates(W, r); this.edges(W, r); W.b.far = false;
   },
   // 区画と、その組み立て方
   lots() {
     return [
       [[-72.5, -54.5, -.75, 20], this.centralWest], [[11.25, -54.5, 74.5, 20], this.centralEast],
       [[-72.5, 30.5, -.75, 80.5], this.centralSW], [[11.25, 30.5, 74.5, 80.5], this.centralSE],
+      [[-72.5, -168, -.75, -117.5], this.stationPlaza], [[11.25, -168, 74.5, -117.5], this.station], [[-72.5, -106.5, -.75, -69.5], this.stationSouthW], [[11.25, -106.5, 74.5, -69.5], this.stationSouthE],
+      [[-142, -54.5, -83.5, 20], this.arcade], [[-208, -54.5, -150, 20], this.oldWest], [[-208, 30.5, -150, 80.5], this.oldPark], [[-142, 30.5, -83.5, 80.5], this.oldRuin],
+      [[-208, -168, -150, -117.5], this.homesNW], [[-142, -168, -83.5, -117.5], this.danchiNE], [[-208, -106.5, -150, -69.5], this.school], [[-142, -106.5, -83.5, -69.5], this.homesSE],
+      [[85.5, -168, 142, -117.5], this.freight], [[154, -168, 208, -117.5], this.factoryNE], [[85.5, -106.5, 142, -69.5], this.sheds], [[154, -106.5, 208, -69.5], this.tanks], [[85.5, -54.5, 142, 20], this.plant1], [[154, -54.5, 208, 20], this.containers],
+      [[85.5, 30.5, 142, 80.5], this.wareEast], [[154, 30.5, 208, 80.5], this.wareFar], [[-208, 91.5, -150, 125], this.shoreW], [[-142, 91.5, -83.5, 125], this.shoreW], [[-72.5, 91.5, -.75, 125], this.shoreMid], [[11.25, 91.5, 74.5, 125], this.shoreMid], [[85.5, 91.5, 142, 125], this.port], [[154, 91.5, 208, 125], this.port],
     ];
   },
 
@@ -100,7 +105,7 @@ const City = {
   // 四角い範囲から穴（地下への入口）を除いた残りに f を呼ぶ
   cut(x0, z0, x1, z1, f, i = 0) { const H = this.holes || []; for (; i < H.length; i++) { const [a, b, c, d] = H[i]; if (a >= x1 || c <= x0 || b >= z1 || d <= z0) continue; if (b > z0) this.cut(x0, z0, x1, b, f, i + 1); if (d < z1) this.cut(x0, d, x1, z1, f, i + 1); const p = Math.max(z0, b), q = Math.min(z1, d); if (a > x0) this.cut(x0, p, a, q, f, i + 1); if (c < x1) this.cut(c, p, x1, q, f, i + 1); return; } if (x1 - x0 > .05 && z1 - z0 > .05) f(x0, z0, x1, z1); },
   ground(W) {
-    const st = Tex.asphalt(); for (const k in st) st[k].repeat.set(1 / 7.1, 1 / 7.1); const s = new THREE.Shape([[-260, -260], [260, -260], [260, 146], [-260, 146]].map(p => new THREE.Vector2(p[0], p[1])));
+    const st = Tex.asphalt(); for (const k in st) st[k].repeat.set(1 / 7.1, 1 / 7.1); const s = new THREE.Shape([[-260, -260], [260, -260], [260, 146.2], [-260, 146.2]].map(p => new THREE.Vector2(p[0], p[1])));
     for (const [a, b, c, d] of this.holes || []) s.holes.push(new THREE.Path([[a, b], [a, d], [c, d], [c, b]].map(p => new THREE.Vector2(p[0], p[1])))); const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals();
     this.groundM = W.mk2(st, { ground: true, flat: .12, color: 0x9a92ac }); const m = new THREE.Mesh(g, this.groundM); m.receiveShadow = true; m.matrixAutoUpdate = false; W.scene.add(m);
   },
@@ -193,7 +198,7 @@ const City = {
     this.fill(W, r, -69, -2.6, -36, 16.5, { n: 'alley', w: 'road', s: 'road', e: 'road' }, o);
     // 広場の北：大通りに面した一番派手な並び
     this.fill(W, r, -32.8, -50.5, -4.6, -36, { n: 'road', s: 'road', e: 'road', w: 'alley' }, { h: [16, 42], neon: 1.5, alley: 99 });
-    this.curb(W, r, 'z', x0, z0, z1, -1, { skip: [[-32, -25], [-8, -1]] }); this.curb(W, r, 'x', z0, x0, x1, -1, { cars: .3, skip: [[-40, -22]] }); this.curb(W, r, 'x', z1, x0, -36, 1, {}); this.curb(W, r, 'z', x1, z0, -38, 1, { cars: 0 });
+    this.curb(W, r, 'z', x0, z0, z1, -1, { skip: [[-32, -25], [-8, -1]] }); this.curb(W, r, 'x', z0, x0, x1, -1, { cars: .3, skip: [[-56, -40]] }); this.curb(W, r, 'x', z1, x0, -36, 1, {}); this.curb(W, r, 'z', x1, z0, -38, 1, { cars: 0 });
   },
   centralEast(W, r, [x0, z0, x1, z1]) {
     this.pave(W, 36, z0, x1, z1); this.pave(W, x0, z0, 36, -36.2); this.pave(W, 9, -37, 37, 20); const o = { h: [12, 40], neon: 1.15 };
@@ -218,7 +223,7 @@ const City = {
   // 大型の商業施設と飲食店街
   centralSE(W, r, [x0, z0, x1, z1]) {
     this.pave(W, x0, z0, x1, z1); this.mall(W, r, 15, 36, 45, 77); this.fill(W, r, 49, 36, 71, 77, { n: 'road', s: 'road', w: 'alley', e: 'road' }, { h: [9, 24], neon: 1.2, max: 12 }); this.alley(W, r, 45, 36, 49, 77, true);
-    this.curb(W, r, 'x', z0, 38, x1, -1, {}); this.curb(W, r, 'x', z1, x0, x1, 1, {}); this.curb(W, r, 'z', x1, z0, z1, 1, {}); this.curb(W, r, 'z', x0, 38, z1, -1, { cars: .2 });
+    this.curb(W, r, 'x', z0, 38, x1, -1, {}); this.curb(W, r, 'x', z1, x0, x1, 1, { skip: [[48, 65]] }); this.curb(W, r, 'z', x1, z0, z1, 1, {}); this.curb(W, r, 'z', x0, 38, z1, -1, { cars: .2 });
   },
   mall(W, r, x0, z0, x1, z1) {
     const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, h = 17; this.bld(W, r, x0, z0, x1, z1, h, { n: 'road', w: 'road', s: 'road', e: 'alley' }, { mat: 'plaster', col: 0xe8dcd4, neon: .5, shops: 1 });
