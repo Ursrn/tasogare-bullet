@@ -23,9 +23,9 @@ const Post = {
     this.gl = R.getContext(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene();
     const m = this.mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, px: { value: new THREE.Vector2() }, w: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, hit: { value: 0 }, asp: { value: 1 } },
+      uniforms: { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, px: { value: new THREE.Vector2() }, w: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, hit: { value: 0 }, asp: { value: 1 }, cut: { value: 0 } },
       vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 u;uniform sampler2D t,z;uniform vec2 px;uniform float w,time,speed,hit,asp;
+      fragmentShader: `varying vec2 u;uniform sampler2D t,z;uniform vec2 px;uniform float w,time,speed,hit,asp,cut;
       float h(float n){return fract(sin(n*127.1)*43758.5453);}
       // 奥行きは画面上で平面なら直線的に変わるので、2階差分が出る所だけが輪郭になる
       float dz(vec2 p,bool g){float d=texture2D(z,p).r;return g?min(d,.02)*50.:max(d,.02);}
@@ -45,6 +45,7 @@ const Post = {
         if(hit>.01){float l=dot(c,vec3(.3,.55,.15));vec3 m=mix(vec3(.10,.02,.18),vec3(1.,.93,.9),smoothstep(.27,.33,l));c=mix(c,m,hit);}
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
+        if(cut>.5){float k=max(step(d,.99999),ln);gl_FragColor=vec4(gl_FragColor.rgb*k,k);}
       }`.replace('c=tone(c);', 'c=pow(tone(c),vec3(1.12));'),
     });
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; this.scene.add(q);

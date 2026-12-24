@@ -18,7 +18,7 @@ const Sound = {
       for (const [t, g] of [[.045, .5], [.11, .42], [.19, .3], [.33, .22], [.52, .13]]) { const s = (t + ch * .011) * sr | 0; for (let i = 0; i < 500; i++) d[s + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 130); }
     }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.master);
-    this.make(); this.wind();
+    this.make(); this.menu(); this.wind();
   },
   gen(name, dur, fn, vars = 1) {
     this.buf[name] = Array.from({ length: vars }, () => {
@@ -72,6 +72,13 @@ const Sound = {
     this.clicks('shellin', [[0, .4, 1500, 100], [.05, .7, 1900, 70]], .25);
     this.clicks('dry', [[0, .55, 2600, 150]], .1); this.clicks('swap', [[0, .3, 800, 40], [.09, .35, 1900, 90]], .3); this.clicks('pin', [[0, .5, 4200, 90], [.09, .3, 5200, 60]], .3);
     this.clicks('mark', [[0, .5, 3100, 120]], .08); this.clicks('mark2', [[0, .6, 2500, 70], [.05, .6, 3750, 70]], .2);
+  },
+  // 賞金とガチャの音
+  menu() {
+    const bell = (f, q) => q < 0 ? 0 : (Math.sin(q * f * 6.283) + Math.sin(q * f * 2.76 * 6.283) * .3) * Math.exp(-q * 9);
+    this.gen('coin', .5, () => t => (bell(1319, t) + bell(1976, t - .07)) * .3);
+    this.gen('rare', 1.6, () => t => [523, 659, 784, 1047, 1319].reduce((a, f, i) => a + bell(f, (t - i * .09) * .5) * .24, 0));
+    this.gen('flip', .16, () => { let l = 0; return t => { l += .5 * (Math.random() * 2 - 1 - l); return l * Math.exp(-Math.abs(t - .04) * 50) * .9; }; }, 3);
   },
   wind() {
     const c = this.ctx, sr = c.sampleRate, n = sr * 6, b = c.createBuffer(1, n, sr), d = b.getChannelData(0); let l = 0;
