@@ -20,7 +20,7 @@ const Ico = {
   key: '<circle cx="32" cy="36" r="20" fill="#ffb020"/><circle cx="32" cy="36" r="8" fill="#1a1024"/><path d="M46 50l38 38M68 72l10-10M78 82l8-8" stroke="#1a1024" stroke-width="13"/><path d="M46 50l38 38M68 72l10-10M78 82l8-8" stroke="#ffb020" stroke-width="6"/>',
 };
 // can: 買えないときの理由を返す。buy: 手に入れたときに起きること。shut: 買うと街へ戻る
-const heal = () => { G.player.hp = G.maxHp; }, well = () => G.player.hp >= G.maxHp && '体力は満タン', onJob = () => Roam.job && 'いまの仕事を終えてから';
+const heal = () => { G.player.hp = G.maxHp; }, well = () => G.player.hp >= G.maxHp && '体力は満タン', onJob = () => Roam.job ? 'いまの仕事を終えてから' : Hunter.packed() && '先に事務所へ報告を';
 const WARE = {
   supply: { name: '弾と救急セット', text: '弾薬、グレネード、体力をまとめて満タンにする。', price: 80, ic: 'ammo', can: () => { const P = G.player; if (P.hp < G.maxHp || G.nadeN < 3 + G.mods.nade) return ''; for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) return ''; } return 'もう満タン'; }, buy: () => { G.gun.supply(1); G.nadeN = Math.max(G.nadeN, 3 + G.mods.nade); heal(); } },
   med: { name: '救急セット', text: '傷をふさいで、体力を満タンにする。', price: 40, ic: 'med', can: well, buy: heal },
@@ -41,7 +41,7 @@ const WARE = {
   parts: { name: '拾った弾薬箱', text: '車の荷台から出てきた弾。全部の銃の弾を満タンにする。', price: 45, ic: 'ammo', can: () => { for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) return ''; } return 'もう満タン'; }, buy: () => { G.gun.supply(1); } },
 };
 const furnWare = id => ({ name: FURN[id].name, text: FURN[id].text, tag: Hunter.s.room.own[id] ? `持っている ${Hunter.s.room.own[id]}` : '家具', price: FURN[id].price, art: () => `<img src="${Deco.icon(id)}" alt="" class="f">`, can: () => Hunter.s.room.own[id] > 8 && 'もう十分ある', buy: () => Deco.buy(id) });
-const gunWare = i => ({ name: i.name, text: i.note, tag: slotName(i.slot), price: 1200, art: () => Thumb.of(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
+const gunWare = i => ({ name: i.name, text: i.note, tag: KINDS[i.slot], price: 1200, art: () => Thumb.lazy(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
 // hi: 迎える言葉、ty: 買ったとき、no: お金が足りないとき、links: ほかの画面への入口
 const SHOPS = {
   gunshop: { name: '武器店 鉄火', en: 'GUNSMITH', who: 'ritsu', hi: ['何にする？', '油の匂いがいい。いい日だよ。', 'どれも私が試し撃ちした。値切りはなし。'], ty: 'まいど。装備で持ち替えられるよ。', no: 'お金が足りない。うちは現金だけ。', list: () => [...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).map(gunWare), WARE.nade1], links: [['改造を頼む', () => { Home.slot = G.gun.cur.id; Home.sel = null; Home.gear(); }], ['調達（ガチャ）', () => Home.gacha()]] },

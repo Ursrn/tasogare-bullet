@@ -59,7 +59,7 @@ const STORY = {
   st3: { kind: 'escort', d: 'station', title: '時刻表の証人', who: 'sakaki', pay: 1100, to: { x: 33, z: -14 }, text: '手帳を持つ駅務員サカキを、追っ手から守って事務所まで送り届ける。', info: 'train' },
   st4: { kind: 'dread', d: 'bay', title: '宵闇のシグレ', who: 'jin', pay: 3200, boss: 2, text: '街じゅうの灯りを落とそうとする男を止める。', info: 'dawn6' },
 };
-const story = k => () => Roam.order(STORY[k].kind, STORY[k].d, { ...STORY[k], story: k }), job = (kind, d, o) => () => Roam.order(kind, d, o), free = () => !Roam.job;
+const story = k => () => Roam.order(STORY[k].kind, STORY[k].d, { ...STORY[k], story: k }), job = (kind, d, o) => () => Roam.order(kind, d, o), free = () => !Roam.job && !Hunter.packed();
 const BUSY = 'いまの仕事を終えてから', J = (label, next, kind, d, o) => [label, next, { if: free, do: job(kind, d, o), tag: '依頼' }];
 
 const TALK = {
@@ -287,6 +287,6 @@ const RADIO = {
   low: ['minato', 3, 16, 'sad|体力が危険です、下がって！', 'surprise|無理しないで、遮蔽物に！', 'sad|お願い、いったん隠れて！'], kill3: ['minato', 0, 40, 'smile|三連続。……さすがです。', 'smile|きれいな流れでした。'], head: ['minato', 0, 60, 'お見事。眉間です。', 'smile|いまの、録画しておけばよかった。'], empty: ['minato', 1, 40, '弾が少なくなっています。武器の切り替えを。'],
   half: ['minato', 2, 30, 'あと半分です。押しきって！', '残り半分。相手の動きが荒くなってます。'], boss: ['minato', 3, 10, 'surprise|出ました、賞金首です！', 'あれが標的です。気を抜かないで！'], bosshalf: ['minato', 3, 10, '効いています、あと半分！', '動きが鈍ってきました。いまです！'], time: ['minato', 3, 60, 'surprise|時間がありません、急いで！'],
   hold: ['minato', 2, 30, '輪の中を維持してください。連中が戻ってきます。'], flee: ['minato', 2, 30, '運び屋が逃げます。追って！', '足が速い。角で先回りを。'], clue: ['minato', 2, 0, '画像、受け取りました。照合します。', 'smile|いい目です。あと少しで線がつながります。'], clue3: ['minato', 3, 0, 'surprise|つながりました。……待って、誰か来ます！'], hostage: ['minato', 2, 20, '人質は無事です。見張りを先に。'], guard: ['minato', 3, 14, 'sad|護衛対象が撃たれています！', 'surprise|あの人を守って！'],
-  win: ['minato', 2, 3, 'smile|完了です。おつかれさまでした。', '報酬の手続き、済ませておきます。', 'smile|無事でよかった。帰り道も気をつけて。'], lose: ['minato', 2, 3, 'sad|今回は、ここまでですね。次があります。', '記録は残しません。……私のところには、ですけど。'], lost: ['minato', 2, 3, 'sad|見失いました。仕方ありません、次へ。'], faint: ['minato', 3, 3, 'sad|……よかった、目を覚ました。運んでもらうの、大変だったんですよ。'], jin: ['jin', 1, 30, 'smile|おいおい、遅いぞ。先にもらっちまうぜ！', '角を右……いや、左だ。たぶんな！'],
+  win: ['minato', 2, 3, 'smile|完了です。おつかれさまでした。', '報酬は用意しておきます。事務所まで報告に来てください。', 'smile|無事でよかった。報告、待っていますね。'], lose: ['minato', 2, 3, 'sad|今回は、ここまでですね。次があります。', '記録は残しません。……私のところには、ですけど。'], lost: ['minato', 2, 3, 'sad|見失いました。仕方ありません、次へ。'], faint: ['minato', 3, 3, 'sad|……よかった、目を覚ました。運んでもらうの、大変だったんですよ。'], jin: ['jin', 1, 30, 'smile|おいおい、遅いぞ。先にもらっちまうぜ！', '角を右……いや、左だ。たぶんな！'],
   st1: ['nagi', 3, 0, 'smile|聞いたよ、荷札が見つかったって。ありがとう。詳しい話は、また倉庫で。'], st2: ['minato', 3, 0, 'smile|ユズさんの保護を確認。……本当に、よかった。'], st3: ['gonzo', 3, 0, '手帳は受け取った。話がある。事務所に来い。夜ならバーだ。'], st4: ['jin', 3, 0, 'smile|……終わったな。悪い、先に行って撃たれかけた。助かったよ。'], sig1: ['shigure', 3, 0, 'お前か。灯りに群がる虫のひとつ。'], sig2: ['shigure', 3, 0, 'angry|消してやる。街も、お前の名前も。'], yami: ['minato', 2, 120, 'ここが夕闇市……。カメラがほとんどありません。声だけは、必ずつなぎます。', '市の中では発砲しないで。団地、解体場、港は別です。気をつけて。'], dusk: ['minato', 0, 300, '夕方です。看板が点きはじめました。きれいですね。'], night: ['minato', 0, 300, '夜になりました。縄張りの人数が増えています。'], rain: ['minato', 0, 300, '雨です。足音が消えるぶん、相手の足音も聞こえにくくなります。'],
 };

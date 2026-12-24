@@ -49,6 +49,10 @@ const Sound = {
     this.shot('rifle', { dur: 1.1, crack: 1.5, body: 1.5, bodyD: 17, bright: 6500, f: 150, boom: .95, boomD: 17, tail: .34, tailD: 5, mech: .1, drive: 1.9 });
     this.shot('pistol', { dur: .9, crack: 1.3, body: 1.25, bodyD: 26, bright: 5200, f: 210, boom: .75, boomD: 24, tail: .24, tailD: 6, mech: .1, drive: 1.6 });
     this.shot('shotgun', { dur: 1.5, crack: 1.3, body: 1.8, bodyD: 10, bright: 4200, f: 110, boom: 1.4, boomD: 9, tail: .5, tailD: 3.6, drive: 2.2 });
+    this.shot('sniper', { dur: 2.4, crack: 2.2, body: 2, bodyD: 9, bright: 7600, f: 120, boom: 1.5, boomD: 8, tail: .75, tailD: 2, mech: .06, drive: 2.3 });
+    this.shot('smg', { dur: .7, crack: 1.2, body: 1.1, bodyD: 34, bright: 5600, f: 230, boom: .5, boomD: 30, tail: .2, tailD: 8, mech: .16, drive: 1.5 });
+    this.shot('lmg', { dur: 1.2, crack: 1.3, body: 1.8, bodyD: 14, bright: 4600, f: 120, boom: 1.25, boomD: 14, tail: .4, tailD: 4.4, mech: .14, drive: 2.1 });
+    this.shot('launch', { dur: .9, crack: .4, body: 1.3, bodyD: 15, bright: 1100, f: 190, boom: 1.7, boomD: 12, tail: .3, tailD: 5, drive: 1.5 });
     this.shot('ak', { dur: 1.2, crack: .9, body: 1.5, bodyD: 14, bright: 3600, f: 130, boom: 1, boomD: 14, tail: .42, tailD: 4.3, drive: 1.8 });
     this.shot('boom', { dur: 2.8, crack: 1, body: 1.9, bodyD: 5, bright: 2600, f: 75, boom: 1.8, boomD: 4, tail: .9, tailD: 1.7, drive: 2.4 });
     this.gen('shell', .5, () => { const f = 4300 + Math.random() * 1700, d = .07 + Math.random() * .05; return t => { let s = 0; for (const [a, g] of [[0, 1], [d, .5], [d * 1.7, .3], [d * 2.1, .18]]) if (t > a) { const q = t - a; s += g * Math.exp(-q * 60) * (Math.sin(q * f * 6.283) + Math.sin(q * f * 1.51 * 6.283) * .6); } return s * .28; }; }, 4);
@@ -95,6 +99,21 @@ const Sound = {
   // 賞金とガチャの音
   menu() {
     const bell = (f, q) => q < 0 ? 0 : (Math.sin(q * f * 6.283) + Math.sin(q * f * 2.76 * 6.283) * .3) * Math.exp(-q * 9);
+    // 店に入ったときの音：ドアベル、入店のチャイム、のれん、低い鐘、きしむ扉、湯おけ。報告のはんこ
+    const ting = (f, q, d) => q < 0 ? 0 : (Math.sin(q * f * 6.283) + Math.sin(q * f * 2.41 * 6.283) * .45 + Math.sin(q * f * 4.17 * 6.283) * .2) * Math.exp(-q * d) * Math.min(1, q * 900);
+    this.gen('bell', 1.7, () => t => ([[0, 1], [.11, .7], [.2, .85], [.34, .45], [.47, .5], [.66, .25], [.85, .14]].reduce((a, [w, g], i) => a + ting(i % 2 ? 2489 : 2093, t - w, 5.5) * g, 0)) * .2);
+    this.gen('chime', 2, () => t => [[784, 0], [988, .2], [1175, .4], [880, .72], [1319, .92]].reduce((a, [f, w]) => { const q = t - w; return q < 0 ? a : a + (Math.sin(q * f * 6.283) + Math.sin(q * f * 2 * 6.283) * .25) * Math.exp(-q * 3.4) * Math.min(1, q * 200); }, 0) * .2);
+    this.gen('noren', .7, () => { let l = 0; return t => { l += .25 * (Math.random() * 2 - 1 - l); return l * Math.sin(Math.min(1, t / .5) * Math.PI) * .5 + [0, .13, .22].reduce((a, w) => { const q = t - .12 - w; return q < 0 ? a : a + (Math.sin(q * 5200) + Math.sin(q * 7900) * .5) * Math.exp(-q * 55) * .3; }, 0); }; });
+    this.gen('lowbell', 2.4, () => t => (ting(392, t, 1.9) + ting(589, t - .16, 2.2) * .6) * .34);
+    this.gen('creak', 1.1, sr => { let p = 0, l = 0; return t => { p += 6.283 * (150 + 90 * Math.sin(t * 5) + 40 * Math.sin(t * 31)) / sr; l += .2 * (Math.random() * 2 - 1 - l); const e = Math.sin(Math.min(1, t / .75) * Math.PI); return (Math.tanh(Math.sin(p) * 3) * .16 * (.5 + .5 * Math.sin(t * 95)) + l * .25) * e + (t > .8 ? Math.sin((t - .8) * 700) * Math.exp(-(t - .8) * 30) * .8 + l * Math.exp(-(t - .8) * 40) : 0); }; });
+    this.gen('kapon', 1.6, () => { const k = (q, f) => q < 0 ? 0 : (Math.sin(q * f * 6.283) + Math.sin(q * f * 1.52 * 6.283) * .4) * Math.exp(-q * 24); return t => { let s = 0; for (let i = 0; i < 6; i++) s += k(t - i * .19, 620) * Math.pow(.42, i); return s * .7; }; });
+    this.gen('stamp', .4, sr => { let p = 0, l = 0; return t => { p += 6.283 * (60 + 160 * Math.exp(-t * 40)) / sr; l += .35 * (Math.random() * 2 - 1 - l); return Math.tanh((Math.sin(p) * Math.exp(-t * 16) + l * Math.exp(-t * 60) * 1.6) * 1.5) * .8; }; });
+    // ガチャの演出：鼓動、街灯がともる音、昇格、せり上がる音、★5の鐘
+    this.gen('heart', .7, sr => { let p = 0; return t => { const q = t < .2 ? t : t - .2, g = t < .2 ? 1 : .7; p += 6.283 * (46 + 50 * Math.exp(-q * 30)) / sr; return Math.sin(p) * Math.exp(-q * 14) * g; }; });
+    this.gen('lamp', .7, () => t => (ting(1568, t, 9) * .3 + (Math.random() * 2 - 1) * Math.exp(-t * 120) * .5 + Math.sin(t * 755) * Math.exp(-t * 7) * .12));
+    this.gen('rise', 2.2, sr => { let p = 0, l = 0; return t => { const k = t / 2.2; p += 6.283 * (90 + 900 * k * k) / sr; l += (.03 + .4 * k) * (Math.random() * 2 - 1 - l); return (Math.tanh(Math.sin(p) * 1.5) * .22 + l * .7) * k * Math.min(1, (2.2 - t) * 30); }; });
+    this.gen('promo', 1.4, () => t => [784, 1175, 1568, 2349].reduce((a, f, i) => a + ting(f, t - i * .055, 4), 0) * .17);
+    this.gen('grand', 4, sr => { let p = 0, l = 0; const C = [[131, 0], [196, 0], [262, 0], [392, .1], [523, .2], [659, .3], [784, .42], [1047, .56], [1319, .7]]; return t => { p += 6.283 * (40 + 120 * Math.exp(-t * 12)) / sr; l += .3 * (Math.random() * 2 - 1 - l); return Math.tanh(Math.sin(p) * Math.exp(-t * 3) * .9 + l * Math.exp(-t * 6) * .6 + C.reduce((a, [f, w]) => { const q = t - w; return q < 0 ? a : a + (Math.sin(q * f * 6.283) + Math.sin(q * f * 1.004 * 6.283) + Math.sin(q * f * 2 * 6.283) * .4) * Math.exp(-q * 1.3) * Math.min(1, q * 60); }, 0) * .1) * .85; }; });
     this.gen('coin', .5, () => t => (bell(1319, t) + bell(1976, t - .07)) * .3);
     this.gen('rare', 1.6, () => t => [523, 659, 784, 1047, 1319].reduce((a, f, i) => a + bell(f, (t - i * .09) * .5) * .24, 0));
     this.gen('train', 7, () => { let l = 0, m = 0; return t => { const n = Math.random() * 2 - 1, e = Math.sin(Math.min(1, t / 7) * Math.PI), k = (t * 1.45) % 1; l += .09 * (n - l); m += .4 * (n - m); return (l * 2.2 + m * .5 * (Math.exp(-k * 26) + Math.exp(-Math.abs(k - .16) * 40))) * e * .8; }; });

@@ -35,7 +35,7 @@ class Walker extends Enemy {
   }
   pose() {
     if (!this.lx) { const S = () => new Spring(120, 15); this.lx = S(); this.lz = S(); this.ld = new Spring(150, 17); this.fx = new Spring(190, 15); this.fz = new Spring(190, 15); return; } if (!this.gm) return;
-    const P = G.player, W = G.gun, B = this.bones, k = BONE, s = this.spd, a = this.aim * (1 - this.re * .55), sl = this.sl, ar = this.air, c = this.crouch * (1 - sl) * (1 - ar), w = Math.max(this.w0, this.tw * .7) * (1 - sl), gs = Math.max(s / Hero.W, 1.3), p = this.ph, J = Gait.jog(s) * this.w0, Q = Gait.dash(s) * this.w0 * (1 - sl), co = Math.cos(p * 6.2832), T = G.time, pit = this.pitch, pis = W.cur.id === 'pistol', land = Math.max(-.34, Math.min(0, this.ld.x * 1.6));
+    const P = G.player, W = G.gun, B = this.bones, k = BONE, s = this.spd, a = this.aim * (1 - this.re * .55), sl = this.sl, ar = this.air, c = this.crouch * (1 - sl) * (1 - ar), w = Math.max(this.w0, this.tw * .7) * (1 - sl), gs = Math.max(s / Hero.W, 1.3), p = this.ph, J = Gait.jog(s) * this.w0, Q = Gait.dash(s) * this.w0 * (1 - sl), co = Math.cos(p * 6.2832), T = G.time, pit = this.pitch, pis = W.cur.kind === 'pistol', land = Math.max(-.34, Math.min(0, this.ld.x * 1.6));
     const dt = this.dead, buck = kf(dt, [[0, 0], [.3, 1], [2, 1]]), D = kf(dt, [[.18, 0], [.72, 1], [.82, .95], [.92, 1]]);
     this.root.position.copy(P.p); this.root.position.y -= P.lift; this.root.rotation.set(0, this.byaw, 0); if (D) { this.root.rotateX(-1.5 * D); this.root.position.y += .13 * D; }
     // 腰
