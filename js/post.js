@@ -6,7 +6,7 @@ const Toon = {
     const m = new THREE.MeshToonMaterial({ vertexColors: true, map: map || null, emissiveMap: emissiveMap || null, gradientMap: this.ramp(), ...o });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uniforms);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normal;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(position,1.)).xyz;\n#endif\nvWn=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${vary}`)
         .replace('#include <map_fragment>', map ? `vec4 tx=mix(texture2D(map,vMapUv),textureLod(map,vMapUv,7.),${flat.toFixed(2)});diffuseColor*=tx;` : '')
         .replace('#include <color_fragment>', `#include <color_fragment>\n${extra}`)

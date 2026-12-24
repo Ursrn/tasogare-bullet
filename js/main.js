@@ -113,7 +113,7 @@ const G = {
       this.feed(`${hd ? 'ヘッドショット' : '敵を撃破'}　+${g} G`); if (this.mission.type !== 'endless' && this.kills % 8 === 0) { this.gun.supply(.4); this.nadeN = Math.min(4 + this.mods.nade, this.nadeN + 1); this.feed('弾薬を補給'); } }
   },
   feed(t) { const li = document.createElement('li'); li.textContent = t; $('feed').prepend(li); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 3200); },
-  hitBarrel(b, n) { if (b.dead) return; b.hp -= n; if (b.hp <= 0) { b.dead = true; this.later(rand(.05, .16), () => { b.g.visible = false; World.boxes = World.boxes.filter(q => q.ref !== b); this.explode(new V3(b.x, .3, b.z)); }); } },
+  hitBarrel(b, n) { if (b.dead) return; b.hp -= n; if (b.hp <= 0) { b.dead = true; this.later(rand(.05, .16), () => { b.g.visible = false; World.unsolid(b.b); this.explode(new V3(b.x, .3, b.z)); }); } },
   explode(p) {
     FX.explode(p); const P = this.player, d = P.eye.distanceTo(p); this.shake(clamp(1.5 - d / 18, 0, 1)); if (d < 9) Sound.deafen(); if (d < 6.5 && World.los(P.eye, p.clone().setY(1))) this.hurt((1 - d / 6.5) * 95, p);
     for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < 7.5 && World.los(e.chestP, p.clone().setY(.9))) this.damage(e, (1 - q / 7.5) * 260, e.p.clone().sub(p), 'body'); }
@@ -173,7 +173,7 @@ const G = {
   },
   // ---- 依頼の進行 ----
   missionTick(dt) {
-    const M = this.mission, T = M.type; if (T === 'endless') return this.waves(dt);
+    const M = this.mission, T = M.type; this.regroup(dt); if (T === 'endless') return this.waves(dt);
     if (this.done) { if ((this.doneT -= dt) <= 0) this.finish(true); return; }
     if (this.waveT > 0) { if ((this.waveT -= dt) <= 0) { this.wave = M.lv; this.spT = 0; this.queue = T === 'head' || T === 'survive' ? 99 : M.n; this.banner(T === 'boss' ? `賞金首 ${M.name}` : M.name, goalText(M)); } return; }
     this.mt += dt; const boss = this.bossE, live = this.enemies.filter(e => e.alive && !e.isBoss).length;
@@ -187,9 +187,11 @@ const G = {
   progress() {
     const M = this.mission; if (this.waveT > 0 || this.done) return ''; return { kill: () => `残り ${this.leftN}人`, rush: () => `残り ${this.leftN}人　${mmss(M.limit - this.mt)}`, head: () => `ヘッドショット ${this.heads}/${M.n}`, survive: () => `あと ${mmss(M.n - this.mt)}`, boss: () => this.bossUp ? '賞金首を倒せ' : '手下を倒しておびき出せ', endless: () => `残り ${this.leftN || 0}人` }[M.type]();
   },
+  // 街が広いので、遠くに置き去りにした敵は近くへ回り込ませる
+  regroup(dt) { if ((this.rgT = (this.rgT || 0) - dt) > 0) return; this.rgT = 1; for (const e of this.enemies) if (e.alive && !e.see && !e.home && Math.hypot(e.p.x - this.player.p.x, e.p.z - this.player.p.z) > 52) { const hp = e.hp; if (this.spawnOne(e)) e.hp = hp; } },
   // 見えない場所を選んで敵を出す
   spawnOne(e) {
-    let c = null, bs = -1e9; for (let i = 0; i < 40; i++) { const q = World.pos(pick(World.free)), d = Math.hypot(q.x - this.player.p.x, q.z - this.player.p.z); if (d < 17) continue; const s = (World.los(new V3(q.x, 1.5, q.z), this.player.eye) ? -30 : 0) - Math.abs(d - 25) + rand(8); if (s > bs) { bs = s; c = q; } }
+    let c = null, bs = -1e9; for (let i = 0; i < 40; i++) { const q = World.pos(World.around(this.player.p.x, this.player.p.z, 42)), d = Math.hypot(q.x - this.player.p.x, q.z - this.player.p.z); if (d < 17) continue; const s = (World.los(new V3(q.x, 1.5, q.z), this.player.eye) ? -30 : 0) - Math.abs(d - 25) + rand(8); if (s > bs) { bs = s; c = q; } }
     if (c) e.spawn(c.x, c.z, this.wave); return !!c;
   },
   waves(dt) {
@@ -210,9 +212,9 @@ const G = {
     $('ammo').classList.toggle('low', w.ammo <= w.mag * .25); $('hpb').style.transform = `scaleX(${P.hp / this.maxHp})`; $('hpb').classList.toggle('low', P.hp < this.maxHp * .35); $('blood').style.opacity = clamp(1 - P.hp / this.maxHp / .75, 0, 1) * .85 + Math.max(0, .35 - P.hurtT) * 1.3;
     this.set('tip', g.reloading ? 'リロード中' : !w.ammo && !w.left ? '弾切れ　武器を切り替え' : w.ammo && w.ammo <= w.mag * .2 && !this.touch ? 'Rでリロード' : '');
     const s = (g.spread() / Math.tan(this.camera.fov * Math.PI / 360)) * this.H / 2 + 3 + g.sz.x * 60, X = $('cross'); X.style.setProperty('--s', s.toFixed(1) + 'px'); X.style.opacity = clamp(1 - g.ads * 2.4 - P.sprint, 0, 1) * (g.reloading ? .25 : 1); for (const e of $('dirs').children) e.style.transform = `rotate(${(P.yaw - e._a + Math.PI)}rad)`;
-    if ((this.rdT = (this.rdT || 0) - dt) < 0) { this.rdT = .05; const c = this.radar, n = 176, k = 4.1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); c.fillStyle = 'rgba(20,12,28,.72)'; c.fillRect(0, 0, n, n); c.translate(88, 88); c.rotate(P.yaw); c.scale(k, k); c.translate(-P.p.x, -P.p.z); c.fillStyle = 'rgba(246,241,245,.5)'; for (const b of World.boxes) if (b.y1 > .5 && b.y0 < 1.5 && Math.abs(b.x0 - P.p.x) < 34 && Math.abs(b.z0 - P.p.z) < 34) c.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); for (const e of this.enemies) if (e.alive && (e.shown > 0 || e.see)) { c.fillStyle = '#ff3f68'; c.beginPath(); c.arc(e.p.x, e.p.z, e.isBoss ? 2.1 : 1.25, 0, 7); c.fill(); } c.restore(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(88, 78); c.lineTo(95, 96); c.lineTo(88, 92); c.lineTo(81, 96); c.fill(); }
+    if ((this.rdT = (this.rdT || 0) - dt) < 0) { this.rdT = .05; const c = this.radar, n = 176, k = 4.1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); c.fillStyle = 'rgba(20,12,28,.72)'; c.fillRect(0, 0, n, n); c.translate(88, 88); c.rotate(P.yaw); c.scale(k, k); c.translate(-P.p.x, -P.p.z); c.fillStyle = 'rgba(246,241,245,.5)'; World.near4(P.p.x - 22, P.p.z - 22, P.p.x + 22, P.p.z + 22, b => { if (b.y1 > P.p.y + .5 && b.y0 < P.p.y + 1.5) c.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); }); for (const e of this.enemies) if (e.alive && (e.shown > 0 || e.see)) { c.fillStyle = '#ff3f68'; c.beginPath(); c.arc(e.p.x, e.p.z, e.isBoss ? 2.1 : 1.25, 0, 7); c.fill(); } c.restore(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(88, 78); c.lineTo(95, 96); c.lineTo(88, 92); c.lineTo(81, 96); c.fill(); }
   },
-  render() { const R = this.R; if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % 2 === 0; } const g = this.state === 'play' || this.state === 'pause' || this.state === 'dying'; Post.render(R, this.scene, this.camera, g && this.gun.scene, this.gun.cam); },
+  render() { const R = this.R; World.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % 2 === 0; } const g = this.state === 'play' || this.state === 'pause' || this.state === 'dying'; Post.render(R, this.scene, this.camera, g && this.gun.scene, this.gun.cam); },
   loop(t) {
     requestAnimationFrame(q => this.loop(q)); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
