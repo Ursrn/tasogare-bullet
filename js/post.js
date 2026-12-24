@@ -6,7 +6,7 @@ const Toon = {
     const m = new THREE.MeshToonMaterial({ vertexColors: true, map: map || null, emissiveMap: emissiveMap || null, gradientMap: this.ramp(), ...o });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uniforms);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vWn=normal;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(position,1.)).xyz;\n#endif\nvWn=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${vary}`)
         .replace('#include <map_fragment>', map ? `vec4 tx=mix(texture2D(map,vMapUv),textureLod(map,vMapUv,7.),${flat.toFixed(2)});diffuseColor*=tx;` : '')
         .replace('#include <color_fragment>', `#include <color_fragment>\n${extra}`)
@@ -23,20 +23,29 @@ const Post = {
     this.gl = R.getContext(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.scene = new THREE.Scene();
     const m = this.mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, px: { value: new THREE.Vector2() }, w: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, hit: { value: 0 }, asp: { value: 1 }, cut: { value: 0 } },
+      uniforms: { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, px: { value: new THREE.Vector2() }, w: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, hit: { value: 0 }, asp: { value: 1 }, cut: { value: 0 }, wet: { value: 0 }, iP: { value: new THREE.Matrix4() }, P: { value: new THREE.Matrix4() }, V: { value: new THREE.Matrix4() }, C: { value: new THREE.Matrix4() }, nz: { value: Tex.noise() } },
       vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `varying vec2 u;uniform sampler2D t,z;uniform vec2 px;uniform float w,time,speed,hit,asp,cut;
+      fragmentShader: `varying vec2 u;uniform sampler2D t,z;uniform vec2 px;uniform float w,time,speed,hit,asp,cut,wet;uniform mat4 iP,P,V,C;uniform sampler2D nz;
       float h(float n){return fract(sin(n*127.1)*43758.5453);}
       // 奥行きは画面上で平面なら直線的に変わるので、2階差分が出る所だけが輪郭になる
       float dz(vec2 p,bool g){float d=texture2D(z,p).r;return g?min(d,.02)*50.:max(d,.02);}
       float edge(vec2 o,float c,bool g){return abs(dz(u+o,g)+dz(u-o,g)-2.*c)/(1.0002-c);}
+      // ぬれた路面：地面の画素から視線を折り返し、画面の中で当たった色を映す
+      vec3 vp(vec2 p,float d){vec4 q=iP*vec4(vec3(p,d)*2.-1.,1.);return q.xyz/q.w;}
+      vec3 mirror(vec3 c,float d){
+        vec3 e=vp(u,d);vec3 o=(C*vec4(e,1.)).xyz;if(o.y>.11||o.y<-.3||-e.z>70.)return c;
+        vec2 r=texture2D(nz,o.xz*.9+time*vec2(.05,.08)).rg-.5;float pud=smoothstep(.44,.56,texture2D(nz,o.xz*.045).r);
+        vec3 N=normalize((V*vec4(r.x*mix(.11,.02,pud),1.,r.y*mix(.11,.02,pud),0.)).xyz),v=normalize(e),R=reflect(v,N);if(R.z>-.02)R.z=min(R.z,.3);float s=.35,hit2=0.;vec2 q=u;vec3 g=e;
+        for(int i=0;i<13;i++){g=e+R*s;vec4 k=P*vec4(g,1.);if(k.w<.05)break;q=k.xy/k.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)break;float z2=texture2D(z,q).r;if(z2>.02&&z2<1.){float dz2=vp(q,z2).z-g.z;if(dz2>0.&&dz2<s*.55+.5){hit2=1.;break;}}else if(z2>=1.){hit2=.75;}s*=1.42;}
+        vec2 b=min(q,1.-q);float ed=smoothstep(0.,.08,min(b.x,b.y));vec3 m=textureLod(t,q,mix(3.2,1.2,pud)).rgb;float f=mix(.34,.72,pud)*(.35+.65*pow(1.-max(dot(-v,N),0.),2.2));
+        return mix(c,m*1.05+c*.18,clamp(f*wet*ed*hit2,0.,.85));}
       vec3 tone(vec3 c){c*=1.42;c=1.-exp(-c*1.18);float l=dot(c,vec3(.3,.55,.15));return clamp(mix(vec3(l),c,1.16),0.,1.);}
       void main(){
         vec4 s=texture2D(t,u);vec3 c=s.rgb;
         vec3 a=textureLod(t,u+px*vec2(.7,.35),0.).rgb+textureLod(t,u+px*vec2(-.35,.7),0.).rgb+textureLod(t,u+px*vec2(-.7,-.35),0.).rgb+textureLod(t,u+px*vec2(.35,-.7),0.).rgb;c=mix(c,a*.25,.6);
         vec3 b=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);b+=textureLod(t,u+o*px*7.,3.5).rgb+textureLod(t,u+o*px*22.,5.2).rgb;}b*=.125;
         c+=max(b-.42,0.)*.75;
-        float d=texture2D(z,u).r;bool g=d<.02;float q=dz(u,g);
+        float d=texture2D(z,u).r;bool g=d<.02;if(wet>.02&&!g&&d<1.)c=mirror(c,d);float q=dz(u,g);
         float e=max(edge(vec2(px.x*w,0.),q,g),edge(vec2(0.,px.y*w),q,g));
         float far=g?1.:clamp((1.-d)*420.,0.,1.);float ln=smoothstep(g?.02:.035,g?.05:.09,e)*mix(.25,1.,far)*s.a;
         c=tone(c);c=mix(c,vec3(.055,.02,.11),ln*.92);
@@ -58,6 +67,7 @@ const Post = {
   render(R, scene, cam, gun, gcam) {
     const gl = this.gl; R.setRenderTarget(this.rt); this.rt.texture.generateMipmaps = !gun; gl.depthRange(0, 1); R.clear(); R.render(scene, cam);
     if (gun) { this.rt.texture.generateMipmaps = true; const a = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; gl.depthRange(0, .02); R.render(gun, gcam); gl.depthRange(0, 1); R.shadowMap.autoUpdate = a; }
+    const U = this.mat.uniforms; if (U.wet.value > .02) { U.P.value.copy(cam.projectionMatrix); U.iP.value.copy(cam.projectionMatrixInverse); U.V.value.copy(cam.matrixWorldInverse); U.C.value.copy(cam.matrixWorld); }
     R.setRenderTarget(null); R.render(this.scene, this.cam);
   },
 };

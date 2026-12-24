@@ -2,8 +2,7 @@
 const BONE = { hips: 0, chest: 1, head: 2, ual: 3, fal: 4, uar: 5, far: 6, thl: 7, shl: 8, thr: 9, shr: 10, ftl: 11, ftr: 12, gun: 13 };
 function suitGeo(v) {
   const C = [{ c: 0x34345c, p: 0x2a2a4a, s: 0xffffff, t: 0xff3f68, h: 0xe6ecff, k: 0xf6c4a4 }, { c: 0xa01c44, p: 0x2a2238, s: 0x241c34, t: 0xffc84a, h: 0xff5a3c, k: 0xffd2b6 }, { c: 0xf4f0fa, p: 0xe4def0, s: 0x2c2444, t: 0x1fb8c8, h: 0x1f8fa8, k: 0xb87c58 },
-    // 3: 主人公、4-6: 賞金首
-    { c: 0x3a2c58, p: 0x1c1828, s: 0xf0ecf6, t: 0xff3f68, h: 0xe8e4f4, k: 0xf6c4a4, coat: 1, hat: 0x2a2040, band: 0xff3f68, scarf: 0xff3f68 },
+    // 3-5: 賞金首
     { c: 0xd01838, p: 0x1c1420, s: 0x18121e, t: 0xffc84a, h: 0x1c1424, k: 0xffdcc8, coat: 1, scarf: 0x18121e },
     { c: 0x5a6478, p: 0x2c3240, s: 0x1c2028, t: 0xff8a30, h: 0x2c3240, k: 0xa8b0c0, mask: 0xc8d0e0, big: 1 },
     { c: 0xfaf6ff, p: 0x2c1c48, s: 0x2c1c48, t: 0xffb820, h: 0x6a38b8, k: 0xf6d0b8, coat: 1, hat: 0xfaf6ff, band: 0xffb820, scarf: 0xffb820 }][v], b = new Builder(), B = BONE, A = (bn, g, m, c) => b.add('m', g, m, c, bn), dk = 0x121116, lap = new THREE.Color(C.c).multiplyScalar(.7).getHex();
@@ -48,28 +47,39 @@ class Enemy {
     m.bind(new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())), new THREE.Matrix4()); this.alive = false; this.root.visible = false; this.p = new V3(); this.v = new V3(); this.eye = new V3(); this.headP = new V3(); this.chestP = new V3(); this.hipP = new V3();
   }
   spawn(x, z, wave) {
-    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0 }); if (this.boss) { this.hp = this.maxHp = this.boss.hp; this.mesh.geometry = Enemy.geo[this.boss.geo]; } this.root.scale.setScalar(this.boss ? 1.12 : 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
+    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0, home: null, calm: false, flee: null, job: false, acc: 0, saidH: 0 }); this.mesh.visible = true; if (this.boss) { this.hp = this.maxHp = this.boss.hp; this.mesh.geometry = Enemy.geo[this.boss.geo]; } this.root.scale.setScalar(this.boss ? 1.12 : 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
   }
   goto() { // 射線が通り、近くに遮蔽のある位置を選ぶ
-    const P = G.player.p; let best = -1e9, at = null; for (let i = 0; i < 14; i++) { const c = pick(World.free), q = World.pos(c), d = Math.hypot(q.x - P.x, q.z - P.z), me = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (d < 5 || d > 26) continue; const n = World.N; let cov = 0; for (const e of [1, -1, n, -n]) if (World.grid[c + e]) cov++; const s = (World.los(new V3(q.x, 1.4, q.z), G.player.eye) ? 9 : 0) + cov * 2 - me * .35 - Math.abs(d - 13) * .3 + rand(3); if (s > best) { best = s; at = q; } }
+    if (this.flee) return this.run(); const P = G.player.p, H = this.home; let best = -1e9, at = null; for (let i = 0; i < 14; i++) { const c = H ? World.around(H.x, H.z, H.r + 6) : World.around(P.x, P.z, 26), q = World.pos(c), d = Math.hypot(q.x - P.x, q.z - P.z), me = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (d < 5 || (!H && d > 26)) continue; const n = World.N; let cov = 0; for (const e of [1, -1, n, -n]) if (World.grid[c + e]) cov++; const s = (World.los(new V3(q.x, 1.4, q.z), G.player.eye) ? 9 : 0) + cov * 2 - me * .35 - Math.abs(d - 13) * .3 + rand(3); if (s > best) { best = s; at = q; } }
     if (at) { this.path = World.path(this.p.x, this.p.z, at.x, at.z); this.pi = 0; } this.state = 'move'; this.repath = rand(3, 5.5);
   }
+  // 追われる運び屋：遠くの地点へ走り続け、着いたら次へ向かう
+  run() { const P = G.player.p; let b = null, bs = -1e9; for (let i = 0; i < 10; i++) { const q = World.pos(World.around(this.p.x, this.p.z, 46)), a = Math.hypot(q.x - this.p.x, q.z - this.p.z), s = Math.hypot(q.x - P.x, q.z - P.z) + rand(14) - (a < 18 ? 30 : 0); if (s > bs) { bs = s; b = q; } } this.path = World.path(this.p.x, this.p.z, b.x, b.z); this.pi = 0; this.state = 'move'; this.repath = 30; }
+  // 街にたむろしている間。見回りをして、相手に気づくと戦いはじめる
+  loiter(dt, dist) {
+    if ((this.seeT -= dt) < 0) { this.seeT = .3; const P = G.player, f = Math.cos(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw), r = (f > .2 ? 24 : 9) * (P.crouch > .5 ? .6 : 1) * (G.state === 'play' ? 1 : 0); this.see = dist < r && !City.here?.light && (World.los(this.eye, P.eye) || (dist < 7 && G.moveAmt > .3 && P.crouch < .5)); if (this.see) { this.spot += .3; if (this.spot > .8) { Roam.alert(this.p, 22); this.see = false; return; } } else this.spot = Math.max(0, this.spot - .1); }
+    let sp = 0; const n = this.path[this.pi]; if (n) { const x = n.x - this.p.x, z = n.z - this.p.z, l = Math.hypot(x, z); if (l < .35) this.pi++; else { sp = 1.25; this.v.x = x / l * sp; this.v.z = z / l * sp; let d = Math.atan2(x, z) - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 5); } } else if ((this.idle -= dt) < 0) { this.idle = rand(4, 11); const q = World.pos(World.around(this.home.x, this.home.z, 6)); this.path = World.path(this.p.x, this.p.z, q.x, q.z); this.pi = 0; }
+    if (sp) { const x = this.p.x, z = this.p.z; World.move(this.p, this.v.x * dt, this.v.z * dt, .28, 1.7); const m = Math.hypot(this.p.x - x, this.p.z - z); this.phase += m * 6.2832 / Gait.cycle(this.walk); if (m < sp * dt * .25 && (this.stuck += dt) > 1) { this.stuck = 0; this.path = []; } } this.walk = damp(this.walk, sp, 8, dt); this.aim = damp(this.aim, 0, 6, dt); this.aimP = damp(this.aimP, 0, 6, dt); this.crouch = damp(this.crouch, 0, 6, dt); this.pose(dt);
+  }
   update(dt, wave) {
-    if (!this.root.visible) return; this.t += dt; if (!this.alive) return this.dying(dt);
+    if (!this.root.visible) return; const far = Math.hypot(G.player.p.x - this.p.x, G.player.p.z - this.p.z);
+    // 遠くの敵は数フレームに1回だけ動かす
+    const f = G.camera.matrixWorld.elements, ahead = -(this.p.x - f[12]) * f[8] - (this.p.z - f[14]) * f[10]; this.mesh.visible = far < 105 && (ahead > -2 || far < 14); this.mesh.castShadow = far < 30; if (far > 48 && this.alive) { this.acc += dt; if ((this.fr = (this.fr || 0) + 1) % (far > 80 ? 5 : 3)) return; dt = Math.min(.17, this.acc); this.acc = 0; }
+    this.t += dt; if (!this.alive) return this.dying(dt); if (this.calm) { this.kick = this.hurt = 0; return this.loiter(dt, far); }
     const P = G.player; this.hurt = Math.max(0, this.hurt - dt); this.kick = damp(this.kick, 0, 14, dt); this.shown = Math.max(0, this.shown - dt);
     if ((this.seeT -= dt) < 0) { this.seeT = .16; const s = P.hp > 0 && !G.done && World.los(this.eye, P.eye); if (s && !this.see && this.spot > 0) this.spot = Math.min(this.spot, .15); this.see = s; }
     this.spot = clamp(this.spot + (this.see ? dt : -dt * .6), 0, 1.4);
     const dx = P.p.x - this.p.x, dz = P.p.z - this.p.z, dist = Math.hypot(dx, dz); let sp = 0, want = this.yaw;
     if (this.state === 'move') {
       const n = this.path[this.pi];
-      if (n) { const ax = n.x - this.p.x, az = n.z - this.p.z, l = Math.hypot(ax, az); if (l < .35) this.pi++; else { sp = this.see && dist < 16 ? 2.3 : 3.9; this.v.x = damp(this.v.x, ax / l * sp, 9, dt); this.v.z = damp(this.v.z, az / l * sp, 9, dt); want = this.see && this.spot > .5 ? Math.atan2(dx, dz) : Math.atan2(ax, az); } }
-      this.repath -= dt; if (!n || this.repath < 0) { if (this.see) { this.state = 'fight'; this.relT = rand(2.6, 5); this.burst = 0; this.shotT = Math.max(.05, .55 - wave * .03); this.crT = Math.random() < .4 ? 1 : 0; } else this.goto(); }
+      if (n) { const ax = n.x - this.p.x, az = n.z - this.p.z, l = Math.hypot(ax, az); if (l < .35) this.pi++; else { sp = this.flee ? (dist < 30 ? 5 : 4.1) : this.see && dist < 16 ? 2.3 : 3.9; this.v.x = damp(this.v.x, ax / l * sp, 9, dt); this.v.z = damp(this.v.z, az / l * sp, 9, dt); want = this.see && this.spot > .5 && !this.flee ? Math.atan2(dx, dz) : Math.atan2(ax, az); } }
+      this.repath -= dt; if (!n || this.repath < 0) { if (this.see && !this.flee) { this.state = 'fight'; this.relT = rand(2.6, 5); this.burst = 0; this.shotT = Math.max(.05, .55 - wave * .03); this.crT = Math.random() < .4 ? 1 : 0; } else this.goto(); }
     }
     if (this.state === 'fight') { want = Math.atan2(dx, dz); if ((this.relT -= dt) < 0 || (!this.see && this.spot <= 0)) { this.crT = 0; this.goto(); } }
     if (!sp) { this.v.x = damp(this.v.x, 0, 10, dt); this.v.z = damp(this.v.z, 0, 10, dt); }
     for (const e of G.enemies) if (e !== this && e.alive) { const x = this.p.x - e.p.x, z = this.p.z - e.p.z, l = Math.hypot(x, z); if (l < .8 && l > .001) { this.v.x += x / l * 5 * dt; this.v.z += z / l * 5 * dt; } }
     const ox = this.p.x, oz = this.p.z; World.move(this.p, this.v.x * dt, this.v.z * dt, .28, 1.7); const mv = Math.hypot(this.p.x - ox, this.p.z - oz); if (sp && mv < sp * dt * .25) { if ((this.stuck += dt) > .7) { this.stuck = 0; this.goto(); } } else this.stuck = 0;
-    this.walk = damp(this.walk, mv / Math.max(dt, 1e-3), 10, dt); const op = this.phase; this.phase += mv * 2.55; if (Math.floor(op / Math.PI) !== Math.floor(this.phase / Math.PI) && mv > .004) { Sound.play('step', { vol: .5, pos: this.p, ref: 2.5 }); if (dist < 22) FX.step(this.p, this.walk > 3); }
+    this.walk = damp(this.walk, mv / Math.max(dt, 1e-3), 10, dt); const op = this.phase; this.phase += mv * 6.2832 / Gait.cycle(this.walk); if (Math.floor(op / Math.PI) !== Math.floor(this.phase / Math.PI) && mv > .004) { Sound.play('step', { vol: .5, pos: this.p, ref: 2.5 }); if (dist < 22) FX.step(this.p, this.walk > 3); }
     let dy = want - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw += clamp(dy * 9, -6, 6) * dt; this.crouch = damp(this.crouch, this.crT, 7, dt); this.aim = damp(this.aim, this.see && this.spot > .12 ? 1 : 0, 8, dt); this.aimP = damp(this.aimP, Math.atan2(P.eye.y - .15 - this.eye.y, dist), 8, dt);
     // 射撃（点射）
     if (this.see && this.aim > .85 && Math.abs(dy) < .25 && this.spot > .5 && P.hp > 0) { if ((this.shotT -= dt) < 0) { if (this.burst <= 0) this.burst = 2 + rand(4) + (this.boss?.burst || 0) | 0; this.fire(dist, wave); this.shotT = --this.burst > 0 ? .11 : rand(.65, 1.7) - Math.min(wave, 10) * .04; } }
@@ -80,7 +90,11 @@ class Enemy {
     let pr = (.19 + Math.min(wave, 12) * .015) * clamp(1.35 - dist / 38, .2, 1) * (G.moveAmt > .6 ? .62 : 1) * (P.crouch > .5 ? .8 : 1) * (this.state === 'move' ? .55 : 1) * (G.time - this.lastHit < .35 ? .4 : 1); const hit = Math.random() < pr, to = P.eye.clone(); to.y -= .25; const dir = to.clone().sub(mz); const L = dir.length(); dir.divideScalar(L);
     if (!hit) { const s = .035 + rand(.05), a = rand(6.28), u = new V3(-dir.z, 0, dir.x); dir.addScaledVector(u, Math.cos(a) * s * 1.2).normalize(); dir.y += Math.sin(a) * s * .8; dir.normalize(); }
     const h = World.ray(mz, dir, 90), end = mz.clone().addScaledVector(dir, hit && (!h || h.t > L - .4) ? L : h ? h.t : 90); FX.streak.tracer(mz, end, [4.6, 2.9, 1.1]);
+    const V = Roam.vip; if (V && this.job && Math.hypot(V.p.x - this.p.x, V.p.z - this.p.z) < 30 && Math.random() < .3 && World.los(mz, V.chestP)) { Roam.hitVip(2.5); FX.streak.tracer(mz, V.chestP, [4.6, 2.9, 1.1]); return this.flash(mz, dir); }
     if (hit && (!h || h.t > L - .4)) { this.lastHit = G.time; G.hurt((6 + rand(5) + Math.min(wave, 10) * .3) * (this.boss?.dmg || 1), this.p); } else { if (h) { FX.impact(end, h.n, h.s, .9); FX.decal(end, h.n, .11); if (h.b?.ref) G.hitBarrel(h.b.ref, 6); } if (Math.random() < .8) Sound.play('whiz', { vol: .5, delay: L / 900 }); G.shake(.05); }
+    this.flash(mz, dir);
+  }
+  flash(mz, dir) {
     FX.glow.emit({ x: mz.x, y: mz.y, z: mz.z, vx: 0, vy: 0, vz: 0, r: 7, gC: 4.5, b: 1.8, a: 1, s0: .75, s1: .35, life: .055, fin: 999 }); FX.smoke(mz, dir, .7); Sound.play('ak', { vol: 1.1, pos: mz, ref: 9, rev: .5, block: !this.see });
   }
   dying(dt) {
@@ -90,17 +104,19 @@ class Enemy {
   }
   kill(dir) { this.alive = false; this.dieT = 0; this.thud = false; const l = Math.hypot(dir.x, dir.z) || 1; this.fall = new V3(dir.x / l, 0, dir.z / l); this.fallAx = new V3(this.fall.z, 0, -this.fall.x); }
   pose() {
-    const B = this.bones, k = BONE, L = this.alive ? 0 : this.limp || 0, w = Math.min(1, this.walk / 3) * (1 - L), run = this.walk > 3 ? 1 : 0, c = this.crouch * (1 - L), ph = this.phase, F = new V3(0, 0, 1);
+    const B = this.bones, k = BONE, L = this.alive ? 0 : this.limp || 0, w = Math.min(1, this.walk / 1.2) * (1 - L), sp = Math.max(1.2, this.walk), J = Gait.jog(sp) * w, c = this.crouch * (1 - L), ph = this.phase, n = ph / 6.2832, co = Math.cos(ph), F = new V3(0, 0, 1);
     if (this.alive) { this.root.position.set(this.p.x, 0, this.p.z); this.root.rotation.set(0, this.yaw, 0); }
-    const hy = .92 - c * .36 - w * .04 + Math.abs(Math.sin(ph)) * .035 * w - L * .05; B[0].position.set(0, hy, 0); B[0].rotation.set(0, Math.sin(ph) * .12 * w, 0);
-    const lean = .06 + w * .1 + run * .1 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(0, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim) * (1 - L), Math.sin(ph) * .03 * w + L * .15);
+    const hy = .93 - c * .36 - w * .03 - J * .045 + Gait.bob(n, sp) * w - L * .05, py = -co * lerp(.09, .17, J) * w, roll = Math.sin(ph) * .05 * w; B[0].position.set(0, hy, -.02 * J); B[0].rotation.set(.1 * J, py, roll);
+    const lean = .05 + w * .05 + J * .16 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(0, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim - py * 1.3 * (1 - this.aim)) * (1 - L), -roll * .8 + L * .15);
     B[k.head].rotation.set(-lean * .8 + L * -.45 - this.aimP * this.aim * .4, -.3 * this.aim * (1 - L), L * .5);
     // 銃と両腕
     const a = this.aim, g = B[k.gun]; g.position.set(lerp(-.02, -.09, a) - L * .25, lerp(.27, .43, a) + Math.sin(ph * 2) * .012 * w - L * .1, lerp(.26, .31, a) - this.kick * .035); g.rotation.set(lerp(.5, -lean - this.aimP * .5, a) - this.kick * .04 + L * .4, lerp(.75, -.35, a) - L * 1.2, L * 1.4); g.updateMatrix();
-    const rh = new V3(0, -.085, -.05).applyMatrix4(g.matrix), lh = new V3(0, -.035, .21).applyMatrix4(g.matrix); if (L) { rh.lerp(new V3(-.52, .22, .05), L); lh.lerp(new V3(.5, .5, .06), L); }
-    ik(B[k.uar], B[k.far], new V3(-.2, .4, 0), rh, .28, .28, new V3(-.7, -1, -.3), F); ik(B[k.ual], B[k.fal], new V3(.2, .4, 0), lh, .28, .28, new V3(.6, -1, 0), F);
+    const rh = new V3(0, -.085, -.05).applyMatrix4(g.matrix), lh = new V3(0, -.035, .21).applyMatrix4(g.matrix); this.hands?.(rh, lh, w, J, co); if (L) { rh.lerp(new V3(-.52, .22, .05), L); lh.lerp(new V3(.5, .5, .06), L); }
+    const po = this.hands ? .22 : .7, sh = this.hands ? .172 : .2; ik(B[k.uar], B[k.far], new V3(-sh, .4, 0), rh, .28, .28, new V3(-po, -1, this.hands ? -.9 : -.3), F); ik(B[k.ual], B[k.fal], new V3(sh, .4, 0), lh, .28, .28, new V3(po * .86, -1, this.hands ? -.9 : 0), F);
     // 足
-    for (const [t, s, f, sd, o] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, Math.PI]]) { const q = ph + o, st = .34 * w * (1 + run * .25), z = Math.sin(q) * st + (1 - w) * (sd * .13 + c * sd * .16), y = .1 + Math.max(0, Math.cos(q)) * (.13 + run * .12) * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03, 0), new V3(sd * (.12 + L * .13), y, z + L * .1), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.max(0, -Math.sin(q)) * .5 * w + L * .8, sd * .15, 0))); }
+    // 横や後ろへ動くときは、その向きへ足を運ぶ
+    const go = Math.hypot(this.v.x, this.v.z) > .3 ? Math.atan2(this.v.x, this.v.z) - this.yaw : 0, X = Math.sin(go), Z = Math.cos(go), bk = Z < -.3 ? .5 : 1, o = this.lo ||= {};
+    for (const [t, s, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) { Gait.leg(n + off, sp, o); const y = .1 + (o.y - .1) * bk * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03 + sd * Math.sin(roll) * .09, -sd * .09 * Math.sin(py)), new V3(sd * (.12 + L * .13) + o.x * X * w, y, o.x * Z * w + (1 - w) * (sd * .11 + c * sd * .16) + L * .1), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r * w * (bk < 1 ? .3 : 1) + L * .8, sd * .15, 0))); }
     this.root.updateMatrixWorld(true); this.headP.set(0, .1, 0).applyMatrix4(B[k.head].matrixWorld); this.eye.copy(this.headP); this.chestP.set(0, .28, 0).applyMatrix4(B[1].matrixWorld); this.hipP.setFromMatrixPosition(B[0].matrixWorld);
   }
   // 弾の判定：頭は球、胴と脚はカプセル

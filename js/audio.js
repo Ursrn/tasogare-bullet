@@ -18,7 +18,7 @@ const Sound = {
       for (const [t, g] of [[.045, .5], [.11, .42], [.19, .3], [.33, .22], [.52, .13]]) { const s = (t + ch * .011) * sr | 0; for (let i = 0; i < 500; i++) d[s + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 130); }
     }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.master);
-    this.make(); this.menu(); this.wind();
+    this.make(); this.menu(); this.wind(); Music.sync();
   },
   gen(name, dur, fn, vars = 1) {
     this.buf[name] = Array.from({ length: vars }, () => {
@@ -78,6 +78,10 @@ const Sound = {
     const bell = (f, q) => q < 0 ? 0 : (Math.sin(q * f * 6.283) + Math.sin(q * f * 2.76 * 6.283) * .3) * Math.exp(-q * 9);
     this.gen('coin', .5, () => t => (bell(1319, t) + bell(1976, t - .07)) * .3);
     this.gen('rare', 1.6, () => t => [523, 659, 784, 1047, 1319].reduce((a, f, i) => a + bell(f, (t - i * .09) * .5) * .24, 0));
+    this.gen('train', 7, () => { let l = 0, m = 0; return t => { const n = Math.random() * 2 - 1, e = Math.sin(Math.min(1, t / 7) * Math.PI), k = (t * 1.45) % 1; l += .09 * (n - l); m += .4 * (n - m); return (l * 2.2 + m * .5 * (Math.exp(-k * 26) + Math.exp(-Math.abs(k - .16) * 40))) * e * .8; }; });
+    this.gen('door', .5, () => { let l = 0; return t => { l += .2 * (Math.random() * 2 - 1 - l); return l * Math.sin(Math.min(1, t / .45) * Math.PI) * .9 + Math.sin(t * 5200) * Math.exp(-t * 30) * .1; }; });
+    this.gen('blip', .07, () => t => Math.tanh(Math.sin(t * 2300 + Math.sin(t * 1150) * .8) * 1.6) * Math.exp(-t * 46) * Math.min(1, t * 500) * .5); // 話し声と無線
+    this.gen('radio', .16, () => { let l = 0; return t => { const n = Math.random() * 2 - 1; l += .5 * (n - l); return (n - l) * .35 * Math.exp(-t * 26) + (t > .05 && t < .13 ? Math.sin(t * 9200) * .3 : 0); }; });
     this.gen('flip', .16, () => { let l = 0; return t => { l += .5 * (Math.random() * 2 - 1 - l); return l * Math.exp(-Math.abs(t - .04) * 50) * .9; }; }, 3);
   },
   wind() {
@@ -86,6 +90,9 @@ const Sound = {
     const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / sr; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .7;
     this.windG = c.createGain(); this.windG.gain.value = .5; this.windF = f; s.connect(f).connect(this.windG).connect(this.master); s.start();
   },
+  // 雨音：風と同じ雑音の高いところだけを鳴らす
+  setRain(v) { if (!this.ctx) return; const c = this.ctx; if (!this.rainG) { if (!v) return; const n = c.sampleRate * 3, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (.6 + (Math.random() < .004 ? 1.6 : 0)); const s = c.createBufferSource(); s.buffer = b; s.loop = true; const h = c.createBiquadFilter(), l = this.rainF = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 900; l.type = 'lowpass'; l.frequency.value = 6500; this.rainG = c.createGain(); this.rainG.gain.value = 0; s.connect(h).connect(l).connect(this.rainG).connect(this.master); s.start(); }
+    if (Math.abs(v - (this.rainV ?? -1)) > .02) { this.rainV = v; this.rainG.gain.setTargetAtTime(v * .075, c.currentTime, .5); this.rainF.frequency.setTargetAtTime(v < .6 ? 1700 : 6500, c.currentTime, .3); } },
   setWind(g) { if (this.ctx) { this.windG.gain.setTargetAtTime(.3 + g * .9, this.ctx.currentTime, .4); this.windF.frequency.setTargetAtTime(320 + g * 420, this.ctx.currentTime, .4); } },
   // o: vol, rev, rate, pos（位置つきなら距離減衰・遅延・左右）
   play(name, o = {}) {
