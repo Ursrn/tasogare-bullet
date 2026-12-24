@@ -18,7 +18,7 @@ const Sound = {
       for (const [t, g] of [[.045, .5], [.11, .42], [.19, .3], [.33, .22], [.52, .13]]) { const s = (t + ch * .011) * sr | 0; for (let i = 0; i < 500; i++) d[s + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 130); }
     }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.master);
-    this.make(); this.menu(); this.wind();
+    this.make(); this.menu(); this.wind(); Music.sync();
   },
   gen(name, dur, fn, vars = 1) {
     this.buf[name] = Array.from({ length: vars }, () => {

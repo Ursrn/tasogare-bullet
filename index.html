@@ -13,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#1a1322;overscroll-behavior:none}
 body{color:var(--sand);font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#app{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;touch-action:none}
+#app{container-type:size;position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;touch-action:none}
 #gl{width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 .num{font-family:"Barlow Condensed","Zen Kaku Gothic New",sans-serif;font-weight:600;font-variant-numeric:tabular-nums}
@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 #hp div{height:6px;background:rgba(10,5,16,.55);margin-top:4px}#hpb{display:block;height:100%;background:var(--sand);transform-origin:0 0}#hpb.low{background:var(--hot)}
 #arm{position:absolute;right:26px;bottom:14px;text-align:right;line-height:1.1}#ammo{font-size:62px;line-height:.9}#ammo.low{color:#ff7d98}#left{font-size:26px;opacity:.85;margin-left:6px}#arm p{margin:4px 0 0;font-size:14px}#wname{font-weight:700}
 #tip{position:absolute;left:0;right:0;top:62%;text-align:center;font-weight:700}
-#banner{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0}#banner b{text-shadow:3px 3px 0 var(--hot),5px 5px 0 var(--ink);display:block;font-weight:900;font-size:clamp(30px,6vmin,52px);line-height:1.2}#banner.on{animation:bn 3.2s}
+#banner{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0}#banner b{text-shadow:3px 3px 0 var(--hot),5px 5px 0 var(--ink);display:block;font-weight:900;font-size:clamp(30px,6cqmin,52px);line-height:1.2}#banner.on{animation:bn 3.2s}
 @keyframes bn{0%{opacity:0;transform:scale(2.2)}7%{opacity:1;transform:scale(.94)}11%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateX(60px)}}#feed li{animation:fd .25s}@keyframes fd{from{transform:translateX(70px) skewX(-20deg);opacity:0}}
 /* タッチ操作 */
 .tc,.tb.tc{display:none}.touch[data-s=play] #stick{display:block}
@@ -62,18 +62,17 @@ body.rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px
 .touch:not(.tall) #hp,.touch:not(.tall) #arm{translate:0 calc(-1*var(--sb))}
 .scr,#opts,#reveal,#how{border:0 solid transparent;border-width:var(--st) var(--sr) var(--sb) var(--sl)}body .scr,body #reveal,body #how,body #opts{background-origin:border-box}
 /* 画面 */
-.scr{position:absolute;inset:0;display:none;overflow:auto;touch-action:pan-y}
+.scr{position:absolute;inset:0;display:none;overflow:auto;touch-action:pan-x pan-y}
 [data-s=over] #over,[data-s=pause] #pause{display:flex}
-h1,#banner b,#wv,#pts,h2{transform:skewX(-9deg)}h1{text-shadow:.045em .045em 0 var(--hot),.075em .075em 0 var(--ink);font-weight:900;font-size:clamp(54px,11vw,128px);line-height:1;margin:0 0 10px}h2{font-weight:900;font-size:clamp(32px,5vw,48px);line-height:1.1;margin:0}
+h1,#banner b,#wv,#pts,h2{transform:skewX(-9deg)}h1{text-shadow:.045em .045em 0 var(--hot),.075em .075em 0 var(--ink);font-weight:900;font-size:clamp(54px,11cqw,128px);line-height:1;margin:0 0 10px}h2{font-weight:900;font-size:clamp(32px,5cqw,48px);line-height:1.1;margin:0}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .how{display:none}.touch .how.t,body:not(.touch) .how.k{display:inline}
 #over,#pause{flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:22px;text-align:center;background:rgba(22,12,30,.72)}
-dl{display:flex;gap:clamp(18px,5vw,46px);margin:0}dt{font-size:14px}dd{margin:0;font-size:34px;line-height:1.1}
+dl{display:flex;gap:clamp(18px,5cqw,46px);margin:0}dt{font-size:14px}dd{margin:0;font-size:34px;line-height:1.1}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:#1a1322;padding:24px;text-align:center;font-weight:700}body[data-s] #load{display:none}
-#opts{position:absolute;inset:0;overflow:auto;background:rgba(22,12,30,.94);display:flex;touch-action:pan-y;z-index:5}#opts form{margin:auto;width:min(440px,100%);padding:20px;display:grid;gap:14px}
+#opts{position:absolute;inset:0;overflow:auto;background:rgba(22,12,30,.94);display:flex;touch-action:pan-x pan-y;z-index:5}#opts form{margin:auto;width:min(440px,100%);padding:20px;display:grid;gap:14px}
 label{display:flex;justify-content:space-between;align-items:center;gap:18px;min-height:44px}label small{display:block;opacity:.8;font-size:13px;line-height:1.4}input[type=range]{width:150px;accent-color:var(--hot);height:44px}input[type=checkbox]{width:28px;height:28px;accent-color:var(--hot);flex:none}
-@media(max-height:460px){h1{font-size:58px}#over,#pause{gap:12px}dd{font-size:26px}#opts form{width:min(760px,100%);grid-template-columns:1fr 1fr;gap:4px 36px;padding:10px 20px}#opts h2{font-size:26px;align-self:center}#optclose{min-height:48px;align-self:center}}
-.rot #opts form{width:min(700px,100%);grid-template-columns:1fr 1fr;gap:4px 36px;padding:10px 20px}.rot #opts h2{font-size:26px;align-self:center}.rot #optclose{min-height:48px;align-self:center}
+@container (max-height:460px){h1{font-size:58px}#over,#pause{gap:12px}dd{font-size:26px}#opts form{width:min(760px,100%);grid-template-columns:1fr 1fr;gap:4px 36px;padding:10px 20px}#opts h2{font-size:26px;align-self:center}#optclose{min-height:48px;align-self:center}}
 </style><link rel="stylesheet" href="css/home.css"></head>
 <body>
 <div id="app">
@@ -106,14 +105,14 @@ label{display:flex;justify-content:space-between;align-items:center;gap:18px;min
   <section id="pause" class="scr panel"><h2>一時停止</h2><div class="row"><button id="resume" class="go">再開する</button><button class="optbtn">設定</button><button id="quit">依頼をやめる</button></div></section>
   <section id="over" class="scr panel"><h2 id="rhead2"></h2><p id="rsub"></p><div id="pay"></div><dl id="rstat"></dl><div class="row"><button id="rnext" class="go"></button><button id="again">もう一度</button><button id="rgacha">ガチャ</button><button class="back">ホーム</button></div></section>
   <div id="reveal" class="panel" hidden><div id="burst"></div><button id="case" aria-label="ケースを開ける"><svg viewBox="0 0 240 170"><path class="h" d="M85 38V20q0-10 10-10h50q10 0 10 10v18"/><rect class="b" x="12" y="36" width="216" height="122" rx="12"/><path class="l" d="M12 92h216"/><rect class="k" x="58" y="82" width="22" height="24" rx="3"/><rect class="k" x="160" y="82" width="22" height="24" rx="3"/></svg><span>タップで開ける</span></button><div id="cards"></div><div id="rvbtn" class="row"><button id="rvall">すべて開く</button><button id="rvagain" class="go"></button><button id="rvclose">閉じる</button></div></div>
-  <div id="how" class="panel" hidden><div><h2>あそび方</h2><p>依頼をこなして賞金を稼ぎ、ガチャで武器と装備をそろえます。倒れても、撃破した分の賞金は手に入ります。</p><p><span class="how t">左側で移動、右側をなぞって視点。撃つボタンは押したまま動かして狙えます。ダッシュ中にしゃがむとスライディング。縦画面で始めると表示が横向きになるので、端末を横に持ってください。</span><span class="how k">WASDで移動、マウスで照準、右クリックで狙う。Rリロード、Gグレネード、Cしゃがむ、Spaceジャンプ、Shiftダッシュ、1〜3で武器切替。ダッシュ中にCでスライディング。</span></p><button id="howok" class="go">わかった</button></div></div>
+  <div id="how" class="panel" hidden><div><h2>あそび方</h2><p>依頼をこなして賞金を稼ぎ、ガチャで武器と装備をそろえます。倒れても、撃破した分の賞金は手に入ります。</p><p><span class="how t">左側で移動、右側をなぞって視点。撃つボタンは押したまま動かして狙えます。ダッシュ中にしゃがむとスライディング。端末は横に持ってください。</span><span class="how k">WASDで移動、マウスで照準、右クリックで狙う。Rリロード、Gグレネード、Cしゃがむ、Spaceジャンプ、Shiftダッシュ、1〜3で武器切替。ダッシュ中にCでスライディング。</span></p><button id="howok" class="go">わかった</button></div></div>
   <div id="opts" class="panel" hidden><form onsubmit="return false"><h2>設定</h2>
-    <label>視点の感度<input id="sens" type="range" min=".3" max="2.500" step=".05"></label><label>音量<input id="vol" type="range" min="0" max="1" step=".05"></label>
-    <label><span>照準アシスト<small>タッチ操作のとき、敵の近くで狙いやすくします</small></span><input id="assist" type="checkbox"></label><label><span>自動射撃<small>タッチ操作のとき、照準が敵に合うと撃ちます</small></span><input id="auto" type="checkbox"></label><label><span>縦画面では表示を横向きにする<small>オフにすると縦のまま遊べます</small></span><input id="rotate" type="checkbox"></label>
+    <label>視点の感度<input id="sens" type="range" min=".3" max="2.500" step=".05"></label><label>音量<input id="vol" type="range" min="0" max="1" step=".05"></label><label>BGMの音量<input id="bgm" type="range" min="0" max="1" step=".05"></label>
+    <label><span>照準アシスト<small>タッチ操作のとき、敵の近くで狙いやすくします</small></span><input id="assist" type="checkbox"></label><label><span>自動射撃<small>タッチ操作のとき、照準が敵に合うと撃ちます</small></span><input id="auto" type="checkbox"></label><label><span>縦画面では表示を横向きにする<small>端末を横に持って遊びます。オフにすると縦のまま遊べます</small></span><input id="rotate" type="checkbox"></label>
     <label><span>血の表現<small>オフにすると血しぶきと血痕を消します</small></span><input id="gore" type="checkbox"></label><label><span>集中線と決めの一瞬<small>画面全体の演出です。まぶしいときはオフに</small></span><input id="fxs" type="checkbox"></label><label><span>擬音の文字<small>「ズドン」などの文字を出します</small></span><input id="words" type="checkbox"></label>
     <button id="optclose" type="button" class="go">閉じる</button></form></div>
   <div id="load">街を準備しています…</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
-<script src="js/util.js"></script><script src="js/post.js"></script><script src="js/audio.js"></script><script src="js/weapons.js"></script><script src="js/fx.js"></script><script src="js/world.js"></script><script src="js/enemies.js"></script><script src="js/bounty.js"></script><script src="js/home.js"></script><script src="js/main.js"></script>
+<script src="js/util.js"></script><script src="js/post.js"></script><script src="js/music.js"></script><script src="js/audio.js"></script><script src="js/weapons.js"></script><script src="js/fx.js"></script><script src="js/world.js"></script><script src="js/enemies.js"></script><script src="js/bounty.js"></script><script src="js/home.js"></script><script src="js/hero.js"></script><script src="js/main.js"></script>
 </body></html>

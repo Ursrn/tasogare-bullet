@@ -2,8 +2,7 @@
 const BONE = { hips: 0, chest: 1, head: 2, ual: 3, fal: 4, uar: 5, far: 6, thl: 7, shl: 8, thr: 9, shr: 10, ftl: 11, ftr: 12, gun: 13 };
 function suitGeo(v) {
   const C = [{ c: 0x34345c, p: 0x2a2a4a, s: 0xffffff, t: 0xff3f68, h: 0xe6ecff, k: 0xf6c4a4 }, { c: 0xa01c44, p: 0x2a2238, s: 0x241c34, t: 0xffc84a, h: 0xff5a3c, k: 0xffd2b6 }, { c: 0xf4f0fa, p: 0xe4def0, s: 0x2c2444, t: 0x1fb8c8, h: 0x1f8fa8, k: 0xb87c58 },
-    // 3: 主人公、4-6: 賞金首
-    { c: 0x3a2c58, p: 0x1c1828, s: 0xf0ecf6, t: 0xff3f68, h: 0xe8e4f4, k: 0xf6c4a4, coat: 1, hat: 0x2a2040, band: 0xff3f68, scarf: 0xff3f68 },
+    // 3-5: 賞金首
     { c: 0xd01838, p: 0x1c1420, s: 0x18121e, t: 0xffc84a, h: 0x1c1424, k: 0xffdcc8, coat: 1, scarf: 0x18121e },
     { c: 0x5a6478, p: 0x2c3240, s: 0x1c2028, t: 0xff8a30, h: 0x2c3240, k: 0xa8b0c0, mask: 0xc8d0e0, big: 1 },
     { c: 0xfaf6ff, p: 0x2c1c48, s: 0x2c1c48, t: 0xffb820, h: 0x6a38b8, k: 0xf6d0b8, coat: 1, hat: 0xfaf6ff, band: 0xffb820, scarf: 0xffb820 }][v], b = new Builder(), B = BONE, A = (bn, g, m, c) => b.add('m', g, m, c, bn), dk = 0x121116, lap = new THREE.Color(C.c).multiplyScalar(.7).getHex();

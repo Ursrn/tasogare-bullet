@@ -37,21 +37,21 @@ const FX_TEXT = { hp: ['体力', v => `+${Math.round(v)}`], dr: ['受けるダ�
 
 // type: kill=全員倒す rush=時間内に倒す head=ヘッドショット survive=生き残る boss=賞金首
 const BOSSES = {
-  ren: { name: '紅椿のレン', geo: 4, hp: 1100, burst: 5, dmg: 1.15 },
-  gou: { name: '鉄仮面ゴウ', geo: 5, hp: 2000, burst: 8, dmg: 1.2 },
-  kagura: { name: '黄昏の主カグラ', geo: 6, hp: 3200, burst: 7, dmg: 1.45 },
+  ren: { name: '紅椿のレン', geo: 3, hp: 1100, burst: 5, dmg: 1.15 },
+  gou: { name: '鉄仮面ゴウ', geo: 4, hp: 2000, burst: 8, dmg: 1.2 },
+  kagura: { name: '黄昏の主カグラ', geo: 5, hp: 3200, burst: 7, dmg: 1.45 },
 };
 const MISSIONS = [
   { id: 'm1', type: 'kill', name: 'はじめての依頼', text: '商店街に居座る連中を追い払ってほしい。', n: 6, max: 3, lv: 1, reward: 400, face: 0 },
   { id: 'm2', type: 'kill', name: '路地の大掃除', text: '仲間を呼ばれた。まとめて片づけてくれ。', n: 12, max: 4, lv: 2, reward: 600, face: 1 },
   { id: 'm3', type: 'head', name: '頭を狙え', text: '腕前を見たい客がいる。きれいに決めてくれ。', n: 5, max: 4, lv: 2, reward: 800, face: 2 },
-  { id: 'm4', type: 'boss', name: '紅椿のレン', text: '赤いコートの早撃ち。手下を連れている。', boss: 'ren', n: 6, max: 4, lv: 3, reward: 1500, face: 4 },
+  { id: 'm4', type: 'boss', name: '紅椿のレン', text: '赤いコートの早撃ち。手下を連れている。', boss: 'ren', n: 6, max: 4, lv: 3, reward: 1500, face: 3 },
   { id: 'm5', type: 'survive', name: '応援が来るまで', text: '囲まれた。時間を稼げば迎えが来る。', n: 90, max: 5, lv: 4, reward: 1200, face: 1 },
   { id: 'm6', type: 'rush', name: '日没の取引', text: '日が沈む前に、取引の現場を押さえろ。', n: 14, limit: 120, max: 6, lv: 4, reward: 1500, face: 0 },
-  { id: 'm7', type: 'boss', name: '鉄仮面ゴウ', text: '何発当てても倒れないと噂の大男。', boss: 'gou', n: 8, max: 4, lv: 5, reward: 2500, face: 5 },
+  { id: 'm7', type: 'boss', name: '鉄仮面ゴウ', text: '何発当てても倒れないと噂の大男。', boss: 'gou', n: 8, max: 4, lv: 5, reward: 2500, face: 4 },
   { id: 'm8', type: 'head', name: '百発百中', text: '腕利きだけに回す、割のいい仕事だ。', n: 14, max: 6, lv: 6, reward: 2400, face: 2 },
   { id: 'm9', type: 'survive', name: '眠らない街', text: '街じゅうが敵になった。生きて帰れ。', n: 150, max: 7, lv: 7, reward: 2800, face: 1 },
-  { id: 'm10', type: 'boss', name: '黄昏の主カグラ', text: '街を裏で仕切る最後の賞金首。', boss: 'kagura', n: 12, max: 5, lv: 9, reward: 6000, face: 6 },
+  { id: 'm10', type: 'boss', name: '黄昏の主カグラ', text: '街を裏で仕切る最後の賞金首。', boss: 'kagura', n: 12, max: 5, lv: 9, reward: 6000, face: 5 },
 ];
 const ENDLESS = { id: 'endless', type: 'endless', name: '終わらない夜', text: '倒れるまで続く腕試し。制圧するたびに賞金が増える。', face: 0 };
 const mmss = t => { t = Math.max(0, Math.ceil(t)); return `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`; };

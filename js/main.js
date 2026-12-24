@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const SAVE = 'dustfront.v1';
 const G = {
   time: 0, state: 'home', mission: ENDLESS, mods: null, touch: matchMedia('(pointer:coarse)').matches, enemies: [], moveAmt: 0, trauma: 0, inSun: true,
-  opt: { sens: 1, vol: .9, assist: true, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, words: true, best: 0 },
+  opt: { sens: 1, vol: .9, assist: true, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, words: true, bgm: .55, best: 0 },
   input: { x: 0, y: 0, fire: false, ads: false, pressed: false, lx: 0, ly: 0, keys: {} },
   player: { p: new V3(0, 0, 30), v: new V3(), eye: new V3(0, 1.65, 30), yaw: 0, pitch: 0, hp: 100, crouch: 0, crT: 0, sprint: 0, walk: 0, air: false, vy: 0, hurtT: 9, h: 1.65 },
 
@@ -18,10 +18,10 @@ const G = {
     const L = this.sun = new THREE.DirectionalLight(0xffc090, 4.4); S.add(new THREE.HemisphereLight(0xb0c0ff, 0xd8a090, 1.9)); L.castShadow = true; const q = this.shR = 27, n = this.touch ? 1536 : 2560; L.shadow.mapSize.set(n, n); Object.assign(L.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 110 }); L.shadow.bias = -.0006; L.shadow.normalBias = .035; S.add(L, L.target);
     FX.init(S, sun); World.build(S, this.touch);
     S.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 1.35; }); FX.blood.material.envMapIntensity = .35;
-    Enemy.geo = [0, 1, 2, 3, 4, 5, 6].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); this.enemies.push(e); S.add(e.root); }
-    const bs = this.bossE = new Enemy(4, em); bs.isBoss = true; this.enemies.push(bs); S.add(bs.root);
+    Enemy.geo = [0, 1, 2, 3, 4, 5].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); this.enemies.push(e); S.add(e.root); }
+    const bs = this.bossE = new Enemy(3, em); bs.isBoss = true; this.enemies.push(bs); S.add(bs.root);
     // ホーム画面に立つ主人公
-    const hu = this.hunter = new Enemy(3, em); Object.assign(hu, { alive: true, phase: 0, walk: 0, crouch: 0, aim: 0, aimP: 0, hurt: 0, kick: 0, yaw: .3 }); hu.p.set(5.2, 0, -3); hu.root.visible = true; S.add(hu.root);
+    const hu = this.hunter = Hero.build(); hu.root.position.set(5.2, 0, -3); hu.root.rotation.y = .3; S.add(hu.root);
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
@@ -30,7 +30,7 @@ const G = {
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
   resize() {
-    const W = innerWidth, H = innerHeight, rot = this.rot = this.touch && this.opt.rotate && H > W && !this.menu(), w = this.W = rot ? H : W, h = this.H = rot ? W : H, s = $('app').style;
+    const W = innerWidth, H = innerHeight, rot = this.rot = this.touch && this.opt.rotate && H > W, w = this.W = rot ? H : W, h = this.H = rot ? W : H, s = $('app').style;
     s.width = w + 'px'; s.height = h + 'px'; s.transform = rot ? `translateX(${W}px) rotate(90deg)` : 'none'; document.body.classList.toggle('tall', h > w); document.body.classList.toggle('rot', rot); document.body.classList.toggle('touch', this.touch);
     this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still()) this.render();
   },
@@ -77,15 +77,15 @@ const G = {
   crBtn() { document.querySelector('[data-b=crouch]').classList.toggle('on', !!this.player.crT); },
 
   ui() {
-    const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words;
-    const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, auto: $('auto').checked, assist: $('assist').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked }); Sound.setVol(o.vol); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'auto', 'assist', 'rotate', 'gore', 'fxs', 'words']) $(i).addEventListener('input', save);
+    const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words;
+    const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'rotate', 'gore', 'fxs', 'words']) $(i).addEventListener('input', save);
     $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => this.finish(false, true);
     for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { $('opts').hidden = true; };
     this.radar = $('radar').getContext('2d');
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
-  go(s) { this.state = s; this.hunter.root.visible = this.menu(); document.body.dataset.s = s; this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
-  sortie(m) { this.mission = m; this.newRun(); this.play(); },
+  go(s) { this.state = s; this.hunter.root.visible = this.menu(); document.body.dataset.s = s; Music.duck(s === 'pause'); if (this.menu()) Music.play('home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
+  sortie(m) { this.mission = m; this.newRun(); Music.play('battle'); this.play(); },
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
   newRun() {
@@ -133,8 +133,8 @@ const G = {
   tick(dt) {
     if (this.slow > 0) { this.slow -= dt; dt *= .28; } if (this.stop > 0) { this.stop -= dt; dt *= .06; } this.time += dt; Post.update(dt); const S = this.state;
     if (this.menu()) { // 夕日を背にした主人公を映す
-      const c = this.camera, h = this.hunter, a = c.aspect, tall = a < 1, t = this.time; h.t = t; h.pose(); h.bones[BONE.chest].rotation.x += Math.sin(t * 1.4) * .012; h.bones[BONE.head].rotation.y += Math.sin(t * .37) * .22;
-      const d = tall ? 4.3 : 3.1, sx = Math.sin(t * .22) * .16; c.position.set(h.p.x + .5 + sx, tall ? 1.2 : 1.15, h.p.z + d); c.lookAt(h.p.x + (tall ? 0 : -.78 * Math.min(1.25, a / 1.8)) + sx * .4, tall ? .62 : 1.12, h.p.z); c.fov = tall ? 50 : 42; c.updateProjectionMatrix(); c.updateMatrixWorld(); FX.update(dt, c); Sound.setWind(FX.gust); this.sunFollow(h.p); return;
+      const c = this.camera, h = this.hunter, p = h.root.position, a = c.aspect, tall = a < 1, t = this.time; h.hold(ITEM[Hunter.s.equip.rifle]); h.update(t);
+      const d = tall ? 4.1 : 2.4, sx = Math.sin(t * .22) * .12; c.position.set(p.x + .35 + sx, tall ? 1 : 1.02, p.z + d); c.lookAt(p.x + (tall ? 0 : -.74 * Math.min(1.25, a / 1.8)) + sx * .4, tall ? .66 : 1.22, p.z); c.fov = tall ? 48 : 41; c.updateProjectionMatrix(); c.updateMatrixWorld(); FX.update(dt, c); Sound.setWind(FX.gust); this.sunFollow(p); return;
     }
     for (const f of this.fuse.slice()) if ((f.t -= dt) <= 0) { this.fuse.splice(this.fuse.indexOf(f), 1); f.f(); }
     this.move(dt); if (S === 'play') { this.missionTick(dt); if (this.state !== 'play') return; this.shoot(dt); }
@@ -177,7 +177,7 @@ const G = {
     if (this.done) { if ((this.doneT -= dt) <= 0) this.finish(true); return; }
     if (this.waveT > 0) { if ((this.waveT -= dt) <= 0) { this.wave = M.lv; this.spT = 0; this.queue = T === 'head' || T === 'survive' ? 99 : M.n; this.banner(T === 'boss' ? `賞金首 ${M.name}` : M.name, goalText(M)); } return; }
     this.mt += dt; const boss = this.bossE, live = this.enemies.filter(e => e.alive && !e.isBoss).length;
-    if (T === 'boss' && !this.bossUp && (this.mt > 14 || this.kills >= 3)) { boss.boss = BOSSES[M.boss]; if (this.spawnOne(boss)) { this.bossUp = true; $('bossbar').hidden = false; $('bossname').textContent = M.name; this.banner(M.name, '賞金首が現れた'); Post.burst(.9); Sound.play('down', { vol: .8 }); } }
+    if (T === 'boss' && !this.bossUp && (this.mt > 14 || this.kills >= 3)) { boss.boss = BOSSES[M.boss]; if (this.spawnOne(boss)) { this.bossUp = true; $('bossbar').hidden = false; $('bossname').textContent = M.name; this.banner(M.name, '賞金首が現れた'); Music.play('boss'); Post.burst(.9); Sound.play('down', { vol: .8 }); } }
     if (this.queue && live < M.max && (this.spT -= dt) < 0) { const e = this.enemies.find(e => !e.isBoss && !e.root.visible); if (e && this.spawnOne(e)) { if (this.queue !== 99) this.queue--; this.spT = rand(.5, 1.8); } }
     this.leftN = live + this.queue;
     if (T === 'rush' && this.mt >= M.limit && this.leftN) return this.finish(false);

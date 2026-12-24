@@ -1,0 +1,67 @@
+// BGMの作曲と音色。tools/bgm.html で1周分を書き出し、audio/ のMP3にする（ゲーム本体は読み込まない）
+const Compose = {
+  hz: n => 440 * 2 ** ((n - 69) / 12),
+  songs: {
+    // ホーム：夕暮れのジャズ風。4小節の和音を4回
+    home: { bpm: 90, bars: 16, swing: .12, make(k) {
+      const ch = [[46, [57, 62, 65, 69]], [45, [55, 61, 64, 70]], [38, [57, 60, 64, 65]], [36, [58, 62, 63, 67], 41, [57, 60, 63, 67]]], lead = [[0, 81, 3], [3, 79, 1], [4, 77, 2], [6, 74, 4], [12, 72, 2], [14, 74, 2], [16, 76, 3], [19, 73, 1], [20, 70, 6], [32, 69, 2], [34, 72, 2], [36, 77, 3], [39, 76, 1], [40, 74, 6], [48, 75, 3], [51, 74, 1], [52, 70, 4], [56, 72, 3], [59, 69, 1], [60, 67, 3]];
+      for (let b = 0; b < 16; b++) {
+        const c = ch[b % 4], o = b * 16, late = b >= 8, split = c.length > 2;
+        for (const [s, l, v] of [[0, 5, .8], [6, 3, .5], [10, 5, .62]]) { const n = split && s >= 8 ? c[3] : c[1]; n.forEach((q, i) => k.keys(o + s + i * .06, q, l, .15 * v)); }
+        const r = c[0], r2 = split ? c[2] : r; for (const [s, n, l] of [[0, r, 5], [6, r + 12, 1.5], [8, r2, 3], [11, r2 + 7, 2], [14, r2 + 12, 1.5]]) k.bass(o + s, n, l, .15);
+        k.kick(o, .75); k.kick(o + 7, .4); k.kick(o + 10, .6); k.snare(o + 4, .32); k.snare(o + 12, .34); if (b % 4 === 3) { k.snare(o + 15, .15); k.kick(o + 14, .4); } for (let i = 0; i < 16; i += 2) k.hat(o + i, i % 4 ? .1 : .055, i === 14);
+        k.pad(o, c[1].map(n => n - 12), 16, .036);
+      }
+      for (const p of [64, 192]) for (const [s, n, l] of lead) k.sax(p + s, n - 12, l, p > 100 ? .17 : .15);
+      for (let i = 0; i < 64; i += 4) k.keys(128 + i + 2, [77, 76, 77, 75][i / 16 | 0], 2, .08);
+    } },
+    // 戦闘：走る低音とギター風の刻み
+    battle: { bpm: 142, bars: 16, swing: 0, make(k) {
+      const R = [40, 36, 38, 35], T = [[64, 67, 71], [64, 67, 72], [62, 66, 69], [63, 66, 71]], line = [[0, 76, 3], [3, 79, 3], [6, 78, 2], [8, 76, 4], [12, 74, 2], [14, 71, 2], [16, 72, 6], [22, 74, 2], [24, 76, 6], [32, 78, 3], [35, 81, 3], [38, 78, 2], [40, 74, 6], [48, 75, 4], [52, 78, 4], [56, 83, 7]];
+      for (let b = 0; b < 16; b++) {
+        const i4 = b % 4, r = R[i4], o = b * 16, B = b >= 8; for (let i = 0; i < 16; i++) k.saw(o + i, r + ([3, 6, 11, 14].includes(i) ? 12 : 0), .8, i % 4 ? .15 : .2);
+        for (const s of B ? [0, 3, 6, 8, 11, 14] : [0, 6, 11]) k.gtr(o + s, r + 12, s === 0 ? 3 : 1.6, .11);
+        for (const s of [0, 3, 8, 10]) k.kick(o + s, s ? .75 : .95); k.snare(o + 4, .6); k.snare(o + 12, .62); for (let i = 0; i < 16; i += 2) k.hat(o + i, i % 4 ? .13 : .09, i % 8 === 6); if (b % 8 === 0) k.crash(o, .22); if (i4 === 3) for (const s of [13, 14, 15]) k.snare(o + s, .22 + (s - 13) * .1);
+        if (!B) for (let i = 0; i < 16; i += 2) k.pluck(o + i, T[i4][[0, 1, 2, 1][i / 2 % 4]] + 12, 1.6, .085); else k.pad(o, T[i4], 16, .032);
+      }
+      for (const p of [128, 192]) for (const [s, n, l] of line) k.leadS(p + s, n, l, .125);
+    } },
+    // 賞金首：半音のうなりと強い打ち込み
+    boss: { bpm: 156, bars: 16, swing: 0, make(k) {
+      const R = [38, 38, 39, 36], line = [[0, 74, 2], [2, 77, 2], [4, 81, 4], [8, 80, 2], [10, 77, 2], [12, 74, 4], [16, 74, 2], [18, 77, 2], [20, 82, 4], [24, 81, 6], [32, 79, 3], [35, 82, 3], [38, 87, 2], [40, 86, 6], [48, 84, 4], [52, 79, 4], [56, 81, 2], [58, 80, 2], [60, 77, 2], [62, 76, 2]];
+      for (let b = 0; b < 16; b++) {
+        const r = R[b % 4], o = b * 16; [0, 0, 12, 0, 0, 1, 0, 12, 0, 0, 12, 0, 6, 5, 3, 1].forEach((d, i) => k.saw(o + i, r + d, .8, .19)); for (const s of [0, 3, 6, 10, 12]) k.gtr(o + s, r, s === 6 ? 3.4 : 1.8, .13);
+        for (const s of b % 2 ? [0, 2, 6, 8, 10, 11] : [0, 3, 6, 8, 10]) k.kick(o + s, .92); k.snare(o + 4, .66); k.snare(o + 12, .68); for (let i = 0; i < 16; i++) k.hat(o + i, i % 2 ? .05 : .12, i % 8 === 4); if (b % 4 === 0) k.crash(o, .26); if (b % 4 === 3) for (let i = 8; i < 16; i++) k.snare(o + i, .12 + i * .024);
+        k.bell(o, r + 48, 6, .05); k.bell(o + 8, r + 49, 6, .04); k.pad(o, [r + 24, r + 31, r + 36], 16, .034);
+      }
+      for (const p of [64, 192]) for (const [s, n, l] of line) k.leadS(p + s, n, l, .125);
+    } },
+  },
+  async render(name) {
+    const S = this.songs[name], sr = 32000, st = 60 / S.bpm / 4, len = S.bars * 16 * st, OA = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OA(2, Math.ceil((len + 2) * sr), sr), hz = this.hz, at = s => (s + (s % 2 >= 1 ? S.swing * 2 : 0)) * st + .005;
+    const out = c.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 3; out.connect(c.destination); const dry = c.createGain(); dry.connect(out);
+    const ir = c.createBuffer(2, sr * 1.4, sr); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr * 4.5) * .5; } const rv = c.createConvolver(), rg = c.createGain(); rv.buffer = ir; rg.gain.value = .5; rv.connect(rg).connect(out);
+    const nb = c.createBuffer(1, sr, sr), nd = nb.getChannelData(0); for (let i = 0; i < sr; i++) nd[i] = Math.random() * 2 - 1; const cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 5);
+    const drive = c.createWaveShaper(); drive.curve = cv; const cab = c.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 2600; const dg = c.createGain(); dg.gain.value = .3; drive.connect(cab).connect(dg).connect(dry);
+    const env = (t, a, v, d, rel, to = dry, wet = 0, pan = 0) => { const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(v * .55, t + a, Math.max(.03, d * .5)); g.gain.setTargetAtTime(0, t + d, rel); let n = g; if (pan) { const p = c.createStereoPanner?.(); if (p) { p.pan.value = pan; g.connect(p); n = p; } } n.connect(to); if (wet) { const w = c.createGain(); w.gain.value = wet; n.connect(w).connect(rv); } return g; };
+    const osc = (type, f, t, e, to, det = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(to); o.start(t); o.stop(e); return o; }, lp = (f, q, to) => { const b = c.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+    const noise = (t, d, v, type, f, wet) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = nb; b.type = type; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0006, t + d); s.connect(b).connect(g).connect(dry); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(rv); } s.start(t, Math.random() * .4, d + .02); };
+    const k = {
+      kick(s, v) { const t = at(s), g = c.createGain(), o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + .09); g.gain.setValueAtTime(v * .8, t); g.gain.exponentialRampToValueAtTime(.001, t + .26); o.connect(g).connect(dry); o.start(t); o.stop(t + .28); noise(t, .012, v * .25, 'highpass', 2500); },
+      snare(s, v) { const t = at(s); noise(t, .17, v * .7, 'highpass', 1500, .25); const g = c.createGain(), o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(150, t + .08); g.gain.setValueAtTime(v * .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(g).connect(dry); o.start(t); o.stop(t + .14); },
+      hat(s, v, open) { noise(at(s), open ? .2 : .045, v, 'highpass', 8000); }, crash(s, v) { noise(at(s), 1.5, v, 'highpass', 4800, .3); },
+      bass(s, n, l, v) { const t = at(s), d = l * st; const g = env(t, .01, v, d * .8, .05); osc('sine', hz(n), t, t + d + .4, g); const q = c.createGain(); q.gain.value = .3; q.connect(g); osc('triangle', hz(n), t, t + d + .4, lp(700, 1, q)); },
+      saw(s, n, l, v) { const t = at(s), d = l * st, f = lp(300, 5, env(t, .004, v, d * .8, .02)); f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(320, t + d); osc('sawtooth', hz(n), t, t + d + .15, f); osc('square', hz(n - 12), t, t + d + .15, f); },
+      gtr(s, n, l, v) { const t = at(s), d = l * st, g = env(t, .003, v * 2.2, d * .7, .03, drive); for (const [i, x] of [[0, -6], [7, 5], [12, 7]]) osc('sawtooth', hz(n + i), t, t + d + .2, g, x); },
+      keys(s, n, l, v) { const t = at(s), d = l * st, g = env(t, .006, v, d, .16, dry, .35, (n - 65) / 40), m = c.createGain(), f = hz(n), o = osc('sine', f, t, t + d + .9, g); m.gain.setValueAtTime(f * 1.3, t); m.gain.exponentialRampToValueAtTime(f * .1, t + .5); m.connect(o.frequency); osc('sine', f * 2, t, t + d + .9, m); },
+      pad(s, ns, l, v) { const t = at(s), d = l * st; ns.forEach((n, i) => { const f = lp(1300, .5, env(t, .25, v, d - .2, .2, dry, .6, i * .4 - .5)); osc('sawtooth', hz(n), t, t + d + .8, f, -7); osc('sawtooth', hz(n), t, t + d + .8, f, 7); }); },
+      sax(s, n, l, v) { const t = at(s), d = l * st, f = lp(1500, 2, env(t, .05, v, d * .9, .08, dry, .7, .15)), a = osc('sawtooth', hz(n), t, t + d + .5, f), b = osc('square', hz(n), t, t + d + .5, f, 6), w = c.createGain(); w.gain.setValueAtTime(0, t); w.gain.linearRampToValueAtTime(14, t + Math.max(.2, d)); osc('sine', 5.2, t, t + d + .5, w); w.connect(a.detune); w.connect(b.detune); a.frequency.setValueAtTime(hz(n) * .96, t); a.frequency.linearRampToValueAtTime(hz(n), t + .05); },
+      leadS(s, n, l, v) { const t = at(s), d = l * st, f = lp(3400, 3, env(t, .012, v, d * .85, .05, dry, .5, -.1)); osc('sawtooth', hz(n), t, t + d + .3, f, -9); osc('sawtooth', hz(n), t, t + d + .3, f, 9); osc('square', hz(n - 12), t, t + d + .3, f); },
+      pluck(s, n, l, v) { const t = at(s), d = l * st, f = lp(3800, 4, env(t, .003, v, d * .4, .06, dry, .5, s % 4 ? .45 : -.45)); f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(700, t + d); osc('square', hz(n), t, t + d + .3, f); },
+      bell(s, n, l, v) { const t = at(s), g = env(t, .003, v, .1, .5, dry, .8); osc('sine', hz(n), t, t + 2, g); osc('sine', hz(n) * 2.76, t, t + 2, g); },
+    };
+    S.make(k); const r = await new Promise((ok, ng) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, ng); });
+    // 最後の余韻を先頭へ重ねて、継ぎ目をなくす
+    const n = Math.round(len * sr), o = c.createBuffer(2, n, sr); for (let h = 0; h < 2; h++) { const a = r.getChannelData(h), b = o.getChannelData(h); b.set(a.subarray(0, n)); for (let i = n; i < a.length; i++) b[i - n] += a[i]; } return o;
+  },
+};
