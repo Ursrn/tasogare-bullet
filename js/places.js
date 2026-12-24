@@ -22,7 +22,7 @@ Object.assign(City, {
     const A = (a, o, y, w, h, d, m, c) => W.b.add(m, fz ? Box(w, h, d) : Box(d, h, w), xf(X + (fz ? a : 0) + fx * o, y, Z + (fz ? 0 : a) + fz * o), c), T = 0x1fa88c; for (const s of [-1, 1]) A(s * (q / 2 + .1), .06, 1.28, .08, 2.56, .1, 'lit', T); A(0, .06, 2.6, q + .28, .08, .1, 'lit', T); W.glow(X + fx * 1.5, .055, Z + fz * 1.5, fz ? q + 2.6 : 4.4, fz ? 4.4 : q + 2.6, 0x1c8a78);
     if (sign && name) DOORS.push({ x: X, z: Z, fx, fz, ry, name }); const g = new THREE.Group(); g.position.set(X - fx * .16, 0, Z - fz * .16); g.rotation.y = ry; const pan = [-1, 1].map(s => { const b = new Builder(), w = q / 2; b.add('metal', Box(w, .07, .05), xf(0, 2.44, 0), 0xc8ccd4); b.add('metal', Box(w, .12, .05), xf(0, .06, 0), 0xc8ccd4); for (const e of [-1, 1]) b.add('metal', Box(.06, 2.5, .05), xf(e * (w / 2 - .03), 1.25, 0), 0xc8ccd4); b.add('glass', Box(w - .1, 2.3, .02), xf(0, 1.25, 0), 0x3a5668); const m = b.group(W.mats, .5); m.position.x = s * w / 2; g.add(m); return m; }); W.scene.add(g); (W.doors ||= []).push({ g, pan, x: X, z: Z, w: q / 2, k: 0 });
   },
-  tickDoors(dt) { const P = G.player.p; for (const d of World.doors || []) { const n = Math.abs(d.x - P.x) + Math.abs(d.z - P.z); d.g.visible = n < 90; if (n > 40) continue; let on = Math.hypot(d.x - P.x, d.z - P.z) < 2.7 && P.y < 2; if (!on) for (const e of G.enemies) if (e.alive && Math.hypot(d.x - e.p.x, d.z - e.p.z) < 2) { on = true; break; } if (on && !d.on && n < 14) Sound.play('door', { vol: .5, pos: new V3(d.x, 1, d.z), ref: 3 }); d.on = on; d.k = damp(d.k, on ? 1 : 0, 9, dt); for (let i = 0; i < 2; i++) d.pan[i].position.x = (i ? 1 : -1) * d.w * (.5 + d.k * .92); } },
+  tickDoors(dt) { const P = G.player.p; for (const d of World.doors || []) { const n = Math.abs(d.x - P.x) + Math.abs(d.z - P.z); d.g.visible = n < 90; if (n > 40) continue; let on = Math.hypot(d.x - P.x, d.z - P.z) < 2.7 && P.y < 2; if (!on) for (const e of G.enemies) if (e.alive && Math.hypot(d.x - e.p.x, d.z - e.p.z) < 2) { on = true; break; } if (!on && n < 30) for (const e of Folk.crowd) if (!e.off && !e.inn && Math.hypot(d.x - e.p.x, d.z - e.p.z) < 1.9) { on = true; break; } if (on && !d.on && n < 14) Sound.play('door', { vol: .5, pos: new V3(d.x, 1, d.z), ref: 3 }); d.on = on; d.k = damp(d.k, on ? 1 : 0, 9, dt); for (let i = 0; i < 2; i++) d.pan[i].position.x = (i ? 1 : -1) * d.w * (.5 + d.k * .92); } },
 
   // ---- 家具 ----
   fur: {
@@ -37,7 +37,7 @@ Object.assign(City, {
     plantP(x, z) { City.W.b.add('concrete', Cyl(.2, .15, .36, 12), xf(x, .2, z), 0xd8d0c8); City.W.leaves(x, .85, z, .32, .42, .32, 60, seeded(x * 3 | 0), .16, true); City.W.solid(x - .18, 0, z - .18, x + .18, .8, z + .18, 'concrete'); },
   },
   spot(id, x, z, label, act, y = 0, r = 1.7) { SPOTS.push({ id, x, y, z, label, act, r }); },
-  npc: [], guns: [],
+  guns: [],
 
   // 武器店「鉄火」：壁に本物の銃を飾る
   gunshop(W, r, x0, z0, x1, z1) {
@@ -45,7 +45,7 @@ Object.assign(City, {
     W.b.far = false; W.sign(x - .4, 3.2, z1 + .16, 0, 4.6, 1.15, 40); W.sign(x + .4, 3.2, z0 - .16, Math.PI, 4.6, 1.15, 40);
     f.B('wood', x0 + 2.4, 0, z, .9, 1.02, 7, 0x5a3026, 1); f.B('glass', x0 + 2.4, 1.02, z, .8, .05, 6.8, 0x5a7890); f.B('lit', x0 + 2.87, .5, z, .02, .05, 6.4, 0xff8a3a); f.B('metal', x0 + 2.4, 1.07, z - 2.6, .5, .36, .42, 0x33323a); f.B('lit', x0 + 2.66, 1.2, z - 2.6, .02, .16, .3, 0x50e0c0);
     for (const y of [1.25, 1.95, 2.65]) f.B('wood', x0 + .42, y, z, .08, .06, 8, 0x3a1e18); this.wallGuns = { x: x0 + .52, z, ry: Math.PI / 2 }; for (const s of [-1, 1]) f.shelf(x1 - .62, z + s * 3.1, 'z', 3.6, 2.1, 0x4a2a24, r); f.table(x + 1.2, z, 1.2, 3, 0x5a3026, .9); for (let i = 0; i < 4; i++) f.B('metal', x + 1.2, .9, z - 1.1 + i * .7, .5, .2, .34, [0x4a5a3a, 0x3a4a5a, 0x5a4a3a, 0x4a5a3a][i]);
-    f.poster(x1 - .37, 2.7, z - 5.3, -Math.PI / 2, .7, 1, 0xf0e6d0, 0x9c2438); f.poster(x + 3.6, 2, z0 + .37, 0, .8, 1.1, 0x2a5a78, 0xf0e6d0); f.lampS(x0 + 2.4, 2.5, z - 1.8); f.lampS(x0 + 2.4, 2.5, z + 1.8); this.put.crate(x1 - .9, z1 - 1.1, .9); this.npc.push([1, x0 + 1.3, z - .4, Math.PI / 2]); this.spot('gunshop', x0 + 3.2, z, '武器を買う（ガチャ）', 'shop');
+    f.poster(x1 - .37, 2.7, z - 5.3, -Math.PI / 2, .7, 1, 0xf0e6d0, 0x9c2438); f.poster(x + 3.6, 2, z0 + .37, 0, .8, 1.1, 0x2a5a78, 0xf0e6d0); f.lampS(x0 + 2.4, 2.5, z - 1.8); f.lampS(x0 + 2.4, 2.5, z + 1.8); this.put.crate(x1 - .9, z1 - 1.1, .9); this.spot('gunshop', x0 + 3.2, z, '武器を買う（ガチャ）', 'shop');
   },
   // 賞金稼ぎ事務所：依頼の掲示板
   office(W, r, x0, z0, x1, z1) {
@@ -53,7 +53,7 @@ Object.assign(City, {
     W.box(x + 1.4, 0, z0 + .5, 5.6, 2.7, .12, 'wood', 0x6a4a34); const g = new THREE.Color(); for (let i = 0; i < 10; i++) f.poster(x - .9 + (i % 5) * 1.08, 2.2 - (i / 5 | 0) * .98, z0 + .58, 0, .72, .84, 0xf3e6cf, [0xd8304e, 0x2a9aa8, 0xe59a54, 0x6a4fae, 0xf0b030][i % 5]);
     f.table(x + 2.6, z + 1.6, 2.2, 1, 0x5a3a2c); f.B('metal', x + 2.9, .74, z + 1.7, .1, .16, .3, 0x33323a); f.B('metal', x + 2.9, .88, z + 1.7, .06, .5, .8, 0x1c1b22); f.B('lit', x + 2.94, .92, z + 1.7, .02, .42, .72, 0x3a8a9a); f.B('cloth', x + 2.1, .74, z + 1.3, .3, .06, .4, 0xf3e6cf); f.chair(x + 3.9, z + 1.6, 3); f.chair(x + 1, z + 1.6, 1); f.shelf(x1 - .62, z - 3, 'z', 4, 2.2, 0x4a3a34, r); f.shelf(x1 - .62, z + 5.6, 'z', 3, 2.2, 0x4a3a34, r);
     f.sofa(x0 + 4, z1 - 1.1, 2, 2.4, 0x2f4a5a); f.table(x0 + 4, z1 - 2.6, 1.3, .7, 0x3a2a24, .42); f.sofa(x0 + 4, z1 - 4.2, 0, 2.4, 0x2f4a5a); f.plantP(x0 + 1, z1 - 1); f.plantP(x1 - 1, z0 + 1.1); f.lampS(x + 2.6, 2.3, z + 1.6); f.lampS(x0 + 4, 2.3, z1 - 2.6); f.B('metal', x1 - .8, 0, z + 2.9, .7, 1.3, .6, 0x5a6470, 1);
-    this.npc.push([0, x + 3.6, z + .4, -Math.PI / 2]); this.spot('office', x + 1.4, z0 + 1.5, '依頼の掲示板を見る', 'board', 0, 2.2);
+    this.spot('office', x + 1.4, z0 + 1.5, '依頼の掲示板を見る', 'board', 0, 2.2);
   },
   // セーフハウス：寝床、装備の棚、救急箱
   safehouse(W, r, x0, z0, x1, z1) {
@@ -67,17 +67,17 @@ Object.assign(City, {
   conveni(W, r, x0, z0, x1, z1) {
     const f = this.fur, x = (x0 + x1) / 2, z = (z0 + z1) / 2; this.room(W, r, 'store', '24H STORE', x0, z0, x1, z1, { doors: [['s', 2, 1.8]], wins: [['s', -2.4, 5.4, .5, 2.7]], out: 0xe8f0f0, floorM: 'pave', floor: 0xf4f6f8, ceil: 0xd8dce4, light: 0xf0f6ff, h: 22, faces: { n: 'road', s: 'road', e: 'road', w: 'alley' }, icon: '店' }); W.b.far = false; W.b.add('lit', Box(x1 - x0, .1, .06), xf(x, 3.45, z1 + .08), 0x20c0a0); W.sign(x, 3.05, z1 + .12, 0, 4, 1, 3);
     for (let i = 0; i < 3; i++) f.shelf(x0 + 2.4 + i * 1.9, z - .6, 'z', Math.min(7, z1 - z0 - 6), 1.5, 0xd8dce0, r); f.shelf(x - 1, z0 + .65, 'x', x1 - x0 - 4, 2.1, 0xd8dce0, r); f.B('wood', x1 - 2.6, 0, z + 1, .8, 1, 4, 0xe8e6ec, 1); f.B('metal', x1 - 2.6, 1, z + 1.6, .4, .3, .4, 0x33323a); f.B('lit', x1 - 2.6, 1, z - .2, .5, .4, .6, 0xffb060); f.B('metal', x1 - .7, 0, z + 1, .5, 2.1, 3.6, 0x8a6a50, 1); for (let i = 0; i < 9; i++) f.B('cloth', x1 - .98, 1.1 + (i % 3) * .3, z - .3 + (i / 3 | 0) * .9, .06, .22, .7, [0xd3304c, 0xf0f0f4, 0x2c6f98][i % 3]);
-    this.npc.push([2, x1 - 1.6, z + 1, -Math.PI / 2]); this.spot('store', x1 - 3.4, z + 1, '弾と救急セットを買う（80 G）', 'supply');
+    this.spot('store', x1 - 3.4, z + 1, '弾と救急セットを買う（80 G）', 'supply');
   },
   ramen(W, r, x0, z0, x1, z1) {
     const f = this.fur, x = (x0 + x1) / 2, z = (z0 + z1) / 2; this.room(W, r, 'ramen', 'ラーメン 一番星', x0, z0, x1, z1, { doors: [['n', -2, 1.6]], wins: [['n', 1.8, 3.4, 1, 2.4]], out: 0x9c3a30, trim: 0x5a2a20, floorM: 'pave', floor: 0xc89a78, light: 0xffc080, h: 15, faces: { n: 'road', s: 'alley' }, icon: '麺' }); W.b.far = false; W.sign(x, 3.2, z0 - .16, Math.PI, 5, 1.25, 2); for (const q of [-1, 1]) W.stamp('lantern', x - 2 + q * 1.2, 2.4, z0 - .5);
     f.B('wood', x + .6, 0, z + .6, 5.6, 1, .7, 0x8a3a28, 1); f.B('wood', x + .6, 1, z + .5, 5.8, .06, .9, 0xc89a68); for (let i = 0; i < 6; i++) { f.stool(x - 1.8 + i * .95, z - .4); if (i % 2) { W.b.add('cloth', Cyl(.15, .09, .1, 14), xf(x - 1.8 + i * .95, 1.12, z + .4), 0xf0ece8); W.b.add('cloth', Cyl(.13, .13, .02, 14), xf(x - 1.8 + i * .95, 1.16, z + .4), 0xd89040); } } f.B('metal', x + .6, 0, z1 - .8, 6, .95, .8, 0xb8bcc4, 1); for (let i = 0; i < 3; i++) W.b.add('metal', Cyl(.3, .3, .5, 16), xf(x - .8 + i * 1.3, 1.2, z1 - .8), 0x9a9ca6); for (let i = 0; i < 6; i++) f.poster(x - 1.8 + i, 2.6, z1 - .37, Math.PI, .34, .8, 0xf3e6cf, 0xa02020); for (let i = 0; i < 3; i++) f.lampS(x - 1 + i * 1.7, 2.3, z + .5, 0xffa050); f.table(x0 + 1.2, z + 2, .9, .9); f.chair(x0 + 1.2, z + 1.1, 0, 0xb03040); f.chair(x0 + 1.2, z + 2.9, 2, 0xb03040);
-    this.npc.push([1, x + .4, z + 1.7, Math.PI]); this.spot('ramen', x + .6, z - .7, 'ラーメンを食べて体力を回復（50 G）', 'eat');
+    this.spot('ramen', x + .6, z - .7, 'ラーメンを食べて体力を回復（50 G）', 'eat');
   },
   bar(W, r, x0, z0, x1, z1) {
     const f = this.fur, x = (x0 + x1) / 2, z = (z0 + z1) / 2; this.room(W, r, 'bar', 'BAR MIDNIGHT', x0, z0, x1, z1, { doors: [['w', 2, 1.5]], wins: [['w', -2.4, 2.4, 1, 2.4]], out: 0x2a2434, trim: 0x4a1c30, floor: 0x4a2c28, ceil: 0x3a3044, light: 0xff8ab0, h: 9, faces: { w: 'road', e: 'road' }, neon: 1.6, icon: '酒' }); W.b.far = false; W.sign(x0 - .16, 3.2, z, -Math.PI / 2, 4.4, 1.1, 1);
     f.B('wood', x + 1.4, 0, z, .7, 1.05, 6, 0x3a1c20, 1); f.B('wood', x + 1.4, 1.05, z, .85, .05, 6.2, 0x8a4a34); f.B('lit', x + 1.03, .15, z, .02, .05, 5.8, 0xff3f8a); for (let i = 0; i < 5; i++) f.stool(x + .5, z - 2.3 + i * 1.15, 0x8a1c40); for (const y of [1.1, 1.6, 2.1]) { f.B('wood', x1 - .5, y, z, .3, .04, 5, 0x3a1c20); f.B('lit', x1 - .38, y - .02, z, .02, .02, 5, 0xffa060); for (let i = 0; i < 18; i++) if (r() < .85) W.b.add('glass', Cyl(.02, .045, .28, 8), xf(x1 - .5, y + .18, z - 2.3 + i * .27), pick2(r, [0x3a8a5a, 0xc87a30, 0xd8d0e0, 0x8a2c40])); } f.sofa(x0 + 1.6, z1 - 1, 2, 2.2, 0x6a1c40); f.table(x0 + 1.6, z1 - 2.3, 1, .6, 0x2a1418, .5); f.B('metal', x0 + 1, 0, z0 + 1, .9, 1.5, .6, 0x5a1c30, 1); f.B('lit', x0 + 1, .7, z0 + 1.31, .7, .5, .02, 0x40d0ff); for (let i = 0; i < 3; i++) f.lampS(x + 1.4, 2.3, z - 2 + i * 2, 0xff7a9a);
-    this.npc.push([0, x + 2.2, z + .6, -Math.PI / 2]); this.spot('bar', x + .6, z, '情報を買う（100 G）', 'rumor');
+    this.spot('bar', x + .6, z, '情報を買う（100 G）', 'rumor');
   },
   // 廃ビル：4階まで階段で上がれる。床と壁が抜けている
   slab(W, x0, z0, x1, z1, hole, y, t, mat, col) { const [a, b, c, d] = hole, B = (p, q, u, v) => { if (u - p > .05 && v - q > .05) W.box((p + u) / 2, y - t, (q + v) / 2, u - p, t, v - q, mat, col, 'concrete'); }; B(x0, z0, x1, b); B(x0, d, x1, z1); B(x0, b, a, d); B(c, b, x1, d); },
@@ -100,10 +100,9 @@ Object.assign(City, {
     }
     for (const px of [x0 + .25, x1 - .25]) for (const pz of [z0 + .25, z, z1 - .25]) W.box(px, 0, pz, .5, H * 2 - .28, .5, 'concrete', c); this.entry(W, x0 + 11, z1, 0, 1, 0, 6, '立体駐車場', false); { const e = W.doors.pop(); W.scene.remove(e.g); } W.sign(x, H * 2 - .5, z1 + .2, 0, 6, 1.5, 42); this.spot('park', x1 - 3, z, '停めてある弾薬を受け取る', 'cache', H * 2, 2); W.box(x1 - 2, H * 2, z, .7, .6, 1.2, 'metal', 0x4a6a3a); W.b.add('lit', Box(.1, .05, 1.24), xf(x1 - 2.37, H * 2 + .45, z), 0x38ffd0); W.b.far = F; PLACES.push({ id: 'parkade', name: '立体駐車場', x, z, x0, z0, x1, z1, y1: H * 2, icon: 'P' });
   },
-  // 銃と店員は、武器とキャラクターの準備ができてから置く
+  // 壁の銃は、武器の準備ができてから置く
   dress(scene, mat) {
     const g = this.wallGuns, box = this.gunWall = new THREE.Group(); const list = ['r4', 'r3', 'r2', 'r1', 's3', 's1', 's2', 'p3', 'p2']; list.forEach((id, i) => { const m = G.gun.model(ITEM[id]), q = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) q.add(c.clone()); q.rotation.y = 0; q.position.set(g.x + .05, [2.42, 1.72, 1.55][i / 3 | 0] - (i > 5 ? .0 : 0), g.z - 2.6 + (i % 3) * 2.6 + .1); q.scale.setScalar(1.5); if (i > 5) q.position.y = 1.02 + .32; box.add(q); }); scene.add(box);
-    this.people = this.npc.map(([v, x, z, ry]) => { const e = new Enemy(v, mat); Object.assign(e, { alive: true, phase: 0, yaw: ry, crouch: 0, aim: 0, aimP: 0, walk: 0, hurt: 0, kick: 0 }); e.p.set(x, 0, z); e.bones[BONE.gun].scale.setScalar(.001); e.pose(0); e.bones[BONE.gun].scale.setScalar(.001); scene.add(e.root); return e; });
   },
-  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; for (const e of this.people || []) { const d = Math.hypot(e.p.x - p.x, e.p.z - p.z); e.root.visible = d < 45; if (d < 12) { let a = Math.atan2(p.x - e.p.x, p.z - e.p.z) - e.bones[BONE.head].rotation.y - e.yaw; e.bones[BONE.head].rotation.y = damp(e.bones[BONE.head].rotation.y, clamp(Math.atan2(Math.sin(Math.atan2(p.x - e.p.x, p.z - e.p.z) - e.yaw), Math.cos(Math.atan2(p.x - e.p.x, p.z - e.p.z) - e.yaw)), -.9, .9), 4, dt); } } this.here = PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1) || null; },
+  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1) || null; },
 });

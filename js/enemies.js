@@ -47,7 +47,7 @@ class Enemy {
     m.bind(new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())), new THREE.Matrix4()); this.alive = false; this.root.visible = false; this.p = new V3(); this.v = new V3(); this.eye = new V3(); this.headP = new V3(); this.chestP = new V3(); this.hipP = new V3();
   }
   spawn(x, z, wave) {
-    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0, home: null, calm: false, flee: null, job: false, acc: 0 }); this.mesh.visible = true; if (this.boss) { this.hp = this.maxHp = this.boss.hp; this.mesh.geometry = Enemy.geo[this.boss.geo]; } this.root.scale.setScalar(this.boss ? 1.12 : 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
+    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0, home: null, calm: false, flee: null, job: false, acc: 0, saidH: 0 }); this.mesh.visible = true; if (this.boss) { this.hp = this.maxHp = this.boss.hp; this.mesh.geometry = Enemy.geo[this.boss.geo]; } this.root.scale.setScalar(this.boss ? 1.12 : 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
   }
   goto() { // 射線が通り、近くに遮蔽のある位置を選ぶ
     if (this.flee) return this.run(); const P = G.player.p, H = this.home; let best = -1e9, at = null; for (let i = 0; i < 14; i++) { const c = H ? World.around(H.x, H.z, H.r + 6) : World.around(P.x, P.z, 26), q = World.pos(c), d = Math.hypot(q.x - P.x, q.z - P.z), me = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (d < 5 || (!H && d > 26)) continue; const n = World.N; let cov = 0; for (const e of [1, -1, n, -n]) if (World.grid[c + e]) cov++; const s = (World.los(new V3(q.x, 1.4, q.z), G.player.eye) ? 9 : 0) + cov * 2 - me * .35 - Math.abs(d - 13) * .3 + rand(3); if (s > best) { best = s; at = q; } }
@@ -90,7 +90,11 @@ class Enemy {
     let pr = (.19 + Math.min(wave, 12) * .015) * clamp(1.35 - dist / 38, .2, 1) * (G.moveAmt > .6 ? .62 : 1) * (P.crouch > .5 ? .8 : 1) * (this.state === 'move' ? .55 : 1) * (G.time - this.lastHit < .35 ? .4 : 1); const hit = Math.random() < pr, to = P.eye.clone(); to.y -= .25; const dir = to.clone().sub(mz); const L = dir.length(); dir.divideScalar(L);
     if (!hit) { const s = .035 + rand(.05), a = rand(6.28), u = new V3(-dir.z, 0, dir.x); dir.addScaledVector(u, Math.cos(a) * s * 1.2).normalize(); dir.y += Math.sin(a) * s * .8; dir.normalize(); }
     const h = World.ray(mz, dir, 90), end = mz.clone().addScaledVector(dir, hit && (!h || h.t > L - .4) ? L : h ? h.t : 90); FX.streak.tracer(mz, end, [4.6, 2.9, 1.1]);
+    const V = Roam.vip; if (V && this.job && Math.hypot(V.p.x - this.p.x, V.p.z - this.p.z) < 30 && Math.random() < .3 && World.los(mz, V.chestP)) { Roam.hitVip(2.5); FX.streak.tracer(mz, V.chestP, [4.6, 2.9, 1.1]); return this.flash(mz, dir); }
     if (hit && (!h || h.t > L - .4)) { this.lastHit = G.time; G.hurt((6 + rand(5) + Math.min(wave, 10) * .3) * (this.boss?.dmg || 1), this.p); } else { if (h) { FX.impact(end, h.n, h.s, .9); FX.decal(end, h.n, .11); if (h.b?.ref) G.hitBarrel(h.b.ref, 6); } if (Math.random() < .8) Sound.play('whiz', { vol: .5, delay: L / 900 }); G.shake(.05); }
+    this.flash(mz, dir);
+  }
+  flash(mz, dir) {
     FX.glow.emit({ x: mz.x, y: mz.y, z: mz.z, vx: 0, vy: 0, vz: 0, r: 7, gC: 4.5, b: 1.8, a: 1, s0: .75, s1: .35, life: .055, fin: 999 }); FX.smoke(mz, dir, .7); Sound.play('ak', { vol: 1.1, pos: mz, ref: 9, rev: .5, block: !this.see });
   }
   dying(dt) {
@@ -107,8 +111,8 @@ class Enemy {
     B[k.head].rotation.set(-lean * .8 + L * -.45 - this.aimP * this.aim * .4, -.3 * this.aim * (1 - L), L * .5);
     // 銃と両腕
     const a = this.aim, g = B[k.gun]; g.position.set(lerp(-.02, -.09, a) - L * .25, lerp(.27, .43, a) + Math.sin(ph * 2) * .012 * w - L * .1, lerp(.26, .31, a) - this.kick * .035); g.rotation.set(lerp(.5, -lean - this.aimP * .5, a) - this.kick * .04 + L * .4, lerp(.75, -.35, a) - L * 1.2, L * 1.4); g.updateMatrix();
-    const rh = new V3(0, -.085, -.05).applyMatrix4(g.matrix), lh = new V3(0, -.035, .21).applyMatrix4(g.matrix); if (L) { rh.lerp(new V3(-.52, .22, .05), L); lh.lerp(new V3(.5, .5, .06), L); }
-    ik(B[k.uar], B[k.far], new V3(-.2, .4, 0), rh, .28, .28, new V3(-.7, -1, -.3), F); ik(B[k.ual], B[k.fal], new V3(.2, .4, 0), lh, .28, .28, new V3(.6, -1, 0), F);
+    const rh = new V3(0, -.085, -.05).applyMatrix4(g.matrix), lh = new V3(0, -.035, .21).applyMatrix4(g.matrix); this.hands?.(rh, lh, w, J, co); if (L) { rh.lerp(new V3(-.52, .22, .05), L); lh.lerp(new V3(.5, .5, .06), L); }
+    const po = this.hands ? .22 : .7, sh = this.hands ? .172 : .2; ik(B[k.uar], B[k.far], new V3(-sh, .4, 0), rh, .28, .28, new V3(-po, -1, this.hands ? -.9 : -.3), F); ik(B[k.ual], B[k.fal], new V3(sh, .4, 0), lh, .28, .28, new V3(po * .86, -1, this.hands ? -.9 : 0), F);
     // 足
     // 横や後ろへ動くときは、その向きへ足を運ぶ
     const go = Math.hypot(this.v.x, this.v.z) > .3 ? Math.atan2(this.v.x, this.v.z) - this.yaw : 0, X = Math.sin(go), Z = Math.cos(go), bk = Z < -.3 ? .5 : 1, o = this.lo ||= {};

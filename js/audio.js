@@ -80,6 +80,8 @@ const Sound = {
     this.gen('rare', 1.6, () => t => [523, 659, 784, 1047, 1319].reduce((a, f, i) => a + bell(f, (t - i * .09) * .5) * .24, 0));
     this.gen('train', 7, () => { let l = 0, m = 0; return t => { const n = Math.random() * 2 - 1, e = Math.sin(Math.min(1, t / 7) * Math.PI), k = (t * 1.45) % 1; l += .09 * (n - l); m += .4 * (n - m); return (l * 2.2 + m * .5 * (Math.exp(-k * 26) + Math.exp(-Math.abs(k - .16) * 40))) * e * .8; }; });
     this.gen('door', .5, () => { let l = 0; return t => { l += .2 * (Math.random() * 2 - 1 - l); return l * Math.sin(Math.min(1, t / .45) * Math.PI) * .9 + Math.sin(t * 5200) * Math.exp(-t * 30) * .1; }; });
+    this.gen('blip', .07, () => t => Math.tanh(Math.sin(t * 2300 + Math.sin(t * 1150) * .8) * 1.6) * Math.exp(-t * 46) * Math.min(1, t * 500) * .5); // 話し声と無線
+    this.gen('radio', .16, () => { let l = 0; return t => { const n = Math.random() * 2 - 1; l += .5 * (n - l); return (n - l) * .35 * Math.exp(-t * 26) + (t > .05 && t < .13 ? Math.sin(t * 9200) * .3 : 0); }; });
     this.gen('flip', .16, () => { let l = 0; return t => { l += .5 * (Math.random() * 2 - 1 - l); return l * Math.exp(-Math.abs(t - .04) * 50) * .9; }; }, 3);
   },
   wind() {

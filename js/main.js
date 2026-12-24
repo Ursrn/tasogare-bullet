@@ -23,9 +23,9 @@ const G = {
     // ホーム画面に立つ主人公
     const hu = this.hunter = Hero.build(); hu.root.position.set(5.2, 0, -3); hu.root.rotation.y = .3; S.add(hu.root);
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
-    this.gun = new Arsenal(env, sun); City.dress(S, em); this.body = new Walker(em); S.add(this.body.root);
+    this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Home.town(); Home.init(); this.newRun(); this.go('home'); this.tick(.016); this.render();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Home.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
   },
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
@@ -34,8 +34,8 @@ const G = {
     s.width = w + 'px'; s.height = h + 'px'; s.transform = rot ? `translateX(${W}px) rotate(90deg)` : 'none'; document.body.classList.toggle('tall', h > w); document.body.classList.toggle('rot', rot); document.body.classList.toggle('touch', this.touch);
     this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still()) this.render();
   },
-  menu() { return !['play', 'pause', 'dying'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'board', 'bed'].includes(this.state); }, // 背景を動かさない画面
+  menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database'].includes(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
@@ -57,7 +57,7 @@ const G = {
     });
     const up = e => { if (e.pointerType === 'mouse') { if (e.button === 0) I.fire = false; if (e.button === 2) I.ads = false; this.drag = false; return; } if (stick?.id === e.pointerId) { stick = null; I.x = I.y = 0; I.run = false; $('stick').classList.remove('on', 'run'); $('knob').style.transform = ''; } const l = look.get(e.pointerId); if (l?.b) this.press(l.b.dataset.b, false, l.b); look.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); for (const t of ['touchend', 'click']) document.addEventListener(t, () => Sound.init());
-    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') this.throwNade(); if (c === 'KeyQ') this.gun.next(); if (c === 'KeyE') Roam.use(); if (c === 'KeyM' && Roam.on) Home.map(); if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) this.pause(); });
+    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') this.throwNade(); if (c === 'KeyQ') this.gun.next(); if (c === 'KeyE') Roam.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Home.home() : this.pause(); });
     addEventListener('keyup', e => { I.keys[e.code] = false; }); addEventListener('wheel', e => { if (this.state === 'play' && Math.abs(e.deltaY) > 4 && !this.gun.swapTo) { const o = this.gun.order; this.gun.change(o[(o.indexOf(this.gun.cur.id) + (e.deltaY > 0 ? 1 : 2)) % 3]); } }, { passive: true });
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.state === 'play' && !this.touch && !this.noLock) this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); }); addEventListener('blur', () => { I.keys = {}; I.fire = false; });
@@ -67,7 +67,7 @@ const G = {
   press(b, on, el) {
     const I = this.input; if (b === 'ads') { if (on) { I.ads = !I.ads; el.classList.toggle('on', I.ads); } return; } if (b === 'crouch') { if (on) this.crouch(); return; }
     el.classList.toggle('on', on); if (b === 'fire') { I.fire = on; if (on) I.pressed = true; } if (!on) return;
-    if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'nade') this.throwNade(); if (b === 'swap') this.gun.next(); if (b === 'map') { el.classList.remove('on'); if (Roam.on) Home.map(); } if (b === 'pause') { el.classList.remove('on'); this.pause(); }
+    if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'nade') this.throwNade(); if (b === 'swap') this.gun.next(); if (b === 'map') { el.classList.remove('on'); if (Roam.on) { Home.street = true; Home.map(); } } if (b === 'pause') { el.classList.remove('on'); Roam.on ? Home.home() : this.pause(); }
   },
   // 着地の少し前に押しても、足場を離れた直後に押しても跳べる
   jump() { this.player.jumpT = .2; },
@@ -79,17 +79,17 @@ const G = {
   ui() {
     const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words; $('tps').checked = o.tps;
     const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'rotate', 'gore', 'fxs', 'words', 'tps']) $(i).addEventListener('input', save);
-    $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => this.finish(false, true);
+    $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Home.home() : this.finish(false, true);
     for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { $('opts').hidden = true; };
     this.radar = $('radar').getContext('2d');
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
-  go(s) { this.state = s; $('quit').textContent = Roam.on ? '街歩きを終える' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu() && !Roam.on; if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause'); if (this.menu() && !Roam.on) Music.play('home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
-  sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { Env.auto = false; Env.set('dusk', 'clear', true); } this.mission = m; this.newRun(); if (m !== ROAM) Music.play('battle'); this.play(); },
+  go(s) { const was = this.state; this.state = s; if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play('home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
+  sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) Music.play('battle'); this.play(); },
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
   newRun() {
-    const M = this.mods = Hunter.mods(); this.maxHp = 100 + M.hp; this.gun.load(M);
+    const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; this.gun.load(M);
     const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.reset(Math.PI); this.cd = undefined;
     this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) this.scene.remove(n.m); this.nades = []; World.resetBarrels(); FX.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
   },
@@ -106,14 +106,14 @@ const G = {
   aimFrom() { const c = this.camera; if (!this.opt.tps) return c.position.clone(); const f = new V3(0, 0, -1).applyQuaternion(c.quaternion); return c.position.clone().addScaledVector(f, Math.max(0, this.player.eye.clone().sub(c.position).dot(f))); },
   fromBody(d) { const o = this.aimFrom(), h = World.ray(o, d, 150); let L = h ? h.t : 150; for (const e of this.enemies) { const q = e.hit(o, d, L); if (q) L = q.t; } const p = o.clone().addScaledVector(d, L), E = this.player.eye.clone(); E.y -= .12; if (p.distanceTo(E) > 1.2) d.copy(p).sub(E).normalize(); return E; },
   muzzle(w) {
-    if (Roam.on) Roam.alert(this.player.p, w.id === 'rifle' && w.flash < .15 ? 14 : 34);
+    if (Roam.on) { Roam.alert(this.player.p, w.id === 'rifle' && w.flash < .15 ? 14 : 34); Folk.panic(this.player.p, 42); }
     const p = this.gun.toWorld(w.m.muzzle), f = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion); FX.flashLight(p, w.id === 'shotgun' ? 40 : 20, .08); if (this.opt.tps) FX.glow.emit({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, r: 7, gC: 4.2, b: 1.6, a: 1, s0: w.flash * 2.6, s1: w.flash * 1.2, life: .055, fin: 999 }); const q = p.clone().addScaledVector(f, .35); if (w.id !== 'rifle' || this.gun.shots % 4 === 0) FX.pops.add(q, POP.ring, w.id === 'shotgun' ? 1.5 : .7, .16, [2, 1.5, .8], { ring: 1 }); for (let i = 0; i < (w.pellets ? 12 : 4); i++) FX.streak.spark(p, f.clone().multiplyScalar(rand(5, 13)).add(new V3(rand(-2.5, 2.5), rand(-1, 3), rand(-2.5, 2.5))), rand(.08, .22), i % 2 ? [5, 2.4, .8] : [5, .9, 2]); if (w.pellets) { FX.pops.word(p.clone().addScaledVector(f, 1.8).add(new V3(0, .35, 0)), POP.zudon, 1.25, [1.8, 1.2, .3], .5); Post.burst(.8); } FX.smoke(p.clone().addScaledVector(f, .25), f, w.id === 'shotgun' ? 2.4 : 1); FX.blast(p, f, w.id === 'shotgun' ? 1.5 : this.player.crouch > .5 ? 1 : .45);
     const ej = () => { const q = this.gun.toWorld(w.m.port), v = new V3(rand(1.5, 2.6), rand(1.2, 2.2), rand(-.1, .7)).applyQuaternion(this.camera.quaternion).add(this.player.v); FX.shells.add(q, v, w.id === 'shotgun' ? 1.9 : w.id === 'pistol' ? .8 : 1, 14, w.shellC, 'shell'); }; w.id === 'shotgun' ? this.later(.42, ej) : ej();
   },
   later(t, f) { this.fuse.push({ t, f }); },
   damage(e, n, dir, part, by) {
     if (!e.alive) return; if (e.calm) { e.spot = 1.4; Roam.alert(e.p, 30); } if (e.boss && part === 'head') n *= .5; e.hp -= n; e.hurt = .28; e.spot = Math.max(e.spot, .45); e.shown = 2; const dead = e.hp <= 0, m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = dead ? 'kill' : 'on'; if (this.time !== this.hitS || dead) { const hd = part === 'head'; Sound.play(dead ? 'mark2' : 'mark', { vol: .55 }); Sound.play(hd ? 'skull' : 'flesh', { vol: hd ? 1.1 : 1, pos: e.p, ref: 14 }); if (dead) Sound.play('down', { vol: .7 }); } this.hitS = this.time;
-    if (dead) { Post.burst(.95); if (part === 'head') { Post.impact(); this.stop = .055; } e.kill(dir); this.kills++; const hd = part === 'head', s = (hd ? 150 : 100) + this.wave * 10; if (hd) this.heads++; this.combo = this.time - this.killAt < 3 ? this.combo + 1 : 1; this.killAt = this.time; this.score += s * this.combo; const g = (hd ? 20 : 10) + Math.min(this.combo - 1, 4) * 5; this.earn += g; if (Roam.on) { Hunter.earn(Math.round(g * (1 + this.mods.gold))); Hunter.save(); } if (this.combo > 1) this.banner(`${this.combo}連続撃破!!`, `賞金 +${g} G`); if (!this.queue && !this.enemies.some(q => q.alive)) { this.slow = .9; Post.impact(); }
+    if (dead) { Post.burst(.95); if (part === 'head') { Post.impact(); this.stop = .055; } e.kill(dir); this.kills++; const hd = part === 'head'; Life.stat('kills'); if (hd) { Life.stat('heads'); Radio.say('head'); } const s = (hd ? 150 : 100) + this.wave * 10; if (hd) this.heads++; this.combo = this.time - this.killAt < 3 ? this.combo + 1 : 1; this.killAt = this.time; this.score += s * this.combo; const g = (hd ? 20 : 10) + Math.min(this.combo - 1, 4) * 5; this.earn += g; if (Roam.on) { Hunter.earn(Math.round(g * (1 + this.mods.gold))); Hunter.save(); } if (this.combo > 1) this.banner(`${this.combo}連続撃破!!`, `賞金 +${g} G`); if (!this.queue && !this.enemies.some(q => q.alive)) { this.slow = .9; Post.impact(); }
       this.feed(`${hd ? 'ヘッドショット' : '敵を撃破'}　+${g} G`); if (this.mission.type !== 'endless' && this.kills % 8 === 0) { this.gun.supply(.4); this.nadeN = Math.min(4 + this.mods.nade, this.nadeN + 1); this.feed('弾薬を補給'); } }
   },
   feed(t) { const li = document.createElement('li'); li.textContent = t; $('feed').prepend(li); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 3200); },
@@ -124,7 +124,7 @@ const G = {
     for (const b of World.barrels) if (!b.dead && Math.hypot(b.x - p.x, b.z - p.z) < 5) this.hitBarrel(b, 99);
   },
   throwNade() {
-    if (!this.nadeN || this.gun.throwT > 0) return; this.nadeN--; this.gun.throwT = .55; this.gun.reloading = 0; Sound.play('pin', { vol: .7 });
+    if (this.safe || !this.nadeN || this.gun.throwT > 0) return; this.nadeN--; this.gun.throwT = .55; this.gun.reloading = 0; Sound.play('pin', { vol: .7 });
     this.later(.24, () => { const c = this.camera, m = new THREE.Mesh(this.nadeG, this.nadeM); m.castShadow = true; const p = (this.opt.tps ? this.player.eye : c.position).clone().add(new V3(.12, -.05, -.35).applyQuaternion(c.quaternion)), v = new V3(0, .22, -1).normalize().applyQuaternion(c.quaternion).multiplyScalar(15).add(this.player.v); this.scene.add(m); this.nades.push({ m, p, v, t: 2.3 }); });
   },
   shake(n) { this.trauma = Math.min(1, this.trauma + n); },
@@ -142,7 +142,7 @@ const G = {
     }
     for (const f of this.fuse.slice()) if ((f.t -= dt) <= 0) { this.fuse.splice(this.fuse.indexOf(f), 1); f.f(); }
     this.move(dt); if (S === 'play') { Roam.on ? Roam.tick(dt) : this.missionTick(dt); if (this.state !== 'play') return; this.shoot(dt); }
-    for (const e of this.enemies) e.update(dt, this.wave); this.nadeTick(dt); FX.update(dt, this.camera); City.update(dt, this.player.eye); Env.tick(dt, this.player.eye); this.gun.update(dt, this.look); Sound.setWind(FX.gust); this.sunFollow(this.player.p); this.hud(dt);
+    for (const e of this.enemies) e.update(dt, this.wave); if (Roam.on) Folk.tick(dt); if (Talk.on) { Talk.tick(dt); Radio.tick(dt); } this.nadeTick(dt); FX.update(dt, this.camera); City.update(dt, this.player.eye); Env.tick(dt, this.player.eye); this.gun.update(dt, this.look); Sound.setWind(FX.gust); this.sunFollow(this.player.p); this.hud(dt);
     if (S === 'dying' && (this.deadT += dt) > 2.4) Roam.on ? Roam.faint() : this.finish(false);
   },
   sunFollow(p) { const L = this.sun, u = this.shR * 2 / L.shadow.mapSize.x * 8, x = Math.round(p.x / u) * u, z = Math.round(p.z / u) * u; L.target.position.set(x, 0, z); L.position.copy(L.target.position).addScaledVector(this.sunDir, 55); },
@@ -150,7 +150,7 @@ const G = {
     let best = .1, r = null; const c = this.camera, f = new V3(0, 0, -1).applyQuaternion(c.quaternion); for (const e of this.enemies) if (e.alive && e.see) { const q = e.chestP.clone().sub(c.position), l = q.length(), a = Math.acos(clamp(q.divideScalar(l).dot(f), -1, 1)); if (a < best) { best = a; r = { e, a, l, q }; } } return r;
   },
   shoot() {
-    const I = this.input; let f = I.fire, pr = I.pressed; if (this.opt.auto && this.touch && !f) { const c = this.camera, d = new V3(0, 0, -1).applyQuaternion(c.quaternion), o = this.aimFrom(), h = World.ray(o, d, 60), L = h ? h.t : 60; if (this.enemies.some(e => e.hit(o, d, L))) { f = true; pr = this.gun.cool <= 0; } }
+    const I = this.input; if (this.safe) { if (I.pressed && !this.touch && !(this.safeT > this.time)) { this.safeT = this.time + 5; this.feed('市民の区域では撃てない'); } I.fire = I.pressed = I.ads = false; return; } let f = I.fire, pr = I.pressed; if (this.opt.auto && this.touch && !f) { const c = this.camera, d = new V3(0, 0, -1).applyQuaternion(c.quaternion), o = this.aimFrom(), h = World.ray(o, d, 60), L = h ? h.t : 60; if (this.enemies.some(e => e.hit(o, d, L))) { f = true; pr = this.gun.cool <= 0; } }
     if (f || pr) this.gun.tryFire(pr); I.pressed = false; if (!this.gun.cur.ammo && this.gun.since > .3 && this.gun.cur.left) this.gun.startReload();
   },
   move(dt) {
@@ -170,7 +170,7 @@ const G = {
     P.eye.set(P.p.x, P.p.y - P.lift + lerp(1.65, 1.08, P.crouch) - dead * 1.3 - Math.abs(Math.cos(P.walk)) * .032 * bob + g.land * .9, P.p.z); C.position.copy(P.eye); if (!this.opt.tps) C.position.x += Math.cos(P.yaw) * Math.sin(P.walk) * .02 * bob; C.position.z -= Math.sin(P.yaw) * Math.sin(P.walk) * .02 * bob;
     C.rotation.set(clamp(P.pitch + g.curP + Math.sin(T * 1.1) * q * .045, -1.54, 1.54), P.yaw + g.curY + Math.sin(T * .93 + 2) * q * .045, Math.sin(T * 1.23 + 4) * q * .05 + dead * 1.1 - x * .006 * (1 - g.ads) + smooth(0, .3, P.slide) * .05);
     if (this.opt.tps) this.follow(dt, dead); this.body.root.visible = this.opt.tps && this.cd > .75; if (this.opt.tps) this.body.tick(dt);
-    const tall = C.aspect < 1 ? 1.12 : 1; C.fov = damp(C.fov, lerp(this.W / this.H > 1.9 ? 62 : 68, Math.max(30, g.cur.fov * .9), g.ads * g.ads) * tall + P.sprint * 5, 24, dt); C.updateProjectionMatrix(); C.updateMatrixWorld(); const e = C.matrixWorld.elements; Object.assign(Sound.listener, { x: C.position.x, y: C.position.y, z: C.position.z, rx: e[0], rz: e[2] });
+    const tall = C.aspect < 1 ? 1.12 : 1; C.fov = damp(C.fov, lerp(this.W / this.H > 1.9 ? 62 : 68, Math.max(30, g.cur.fov * .9), g.ads * g.ads) * tall + P.sprint * 5, 24, dt); if (Talk.on) Talk.cam(dt); C.updateProjectionMatrix(); C.updateMatrixWorld(); const e = C.matrixWorld.elements; Object.assign(Sound.listener, { x: C.position.x, y: C.position.y, z: C.position.z, rx: e[0], rz: e[2] });
     if ((this.sunT = (this.sunT || 0) - dt) < 0) { this.sunT = .12; this.inSun = !World.ray(C.position, this.sunDir, 60, true); }
   },
   // 肩ごしのカメラ。壁や天井に当たるところまで寄せる
@@ -185,14 +185,14 @@ const G = {
   missionTick(dt) {
     const M = this.mission, T = M.type; this.regroup(dt); if (T === 'endless') return this.waves(dt);
     if (this.done) { if ((this.doneT -= dt) <= 0) this.finish(true); return; }
-    if (this.waveT > 0) { if ((this.waveT -= dt) <= 0) { this.wave = M.lv; this.spT = 0; this.queue = T === 'head' || T === 'survive' ? 99 : M.n; this.banner(T === 'boss' ? `賞金首 ${M.name}` : M.name, goalText(M)); } return; }
-    this.mt += dt; const boss = this.bossE, live = this.enemies.filter(e => e.alive && !e.isBoss).length;
-    if (T === 'boss' && !this.bossUp && (this.mt > 14 || this.kills >= 3)) { boss.boss = BOSSES[M.boss]; if (this.spawnOne(boss)) { this.bossUp = true; $('bossbar').hidden = false; $('bossname').textContent = M.name; this.banner(M.name, '賞金首が現れた'); Music.play('boss'); Post.burst(.9); Sound.play('down', { vol: .8 }); } }
+    if (this.waveT > 0) { if ((this.waveT -= dt) <= 0) { this.wave = M.lv; this.spT = 0; this.queue = T === 'head' || T === 'survive' ? 99 : M.n; this.banner(T === 'boss' ? `賞金首 ${M.name}` : M.name, goalText(M)); Radio.say('arena'); } return; }
+    this.mt += dt; Radio.watch(dt); const boss = this.bossE, live = this.enemies.filter(e => e.alive && !e.isBoss).length;
+    if (T === 'boss' && !this.bossUp && (this.mt > 14 || this.kills >= 3)) { boss.boss = BOSSES[M.boss]; if (this.spawnOne(boss)) { this.bossUp = true; $('bossbar').hidden = false; $('bossname').textContent = M.name; this.banner(M.name, '賞金首が現れた'); Radio.say('boss'); Radio.cutin(M.name, Thumb.face(BOSSES[M.boss].geo), yen(M.reward) + ' の賞金首'); Music.play('boss'); Post.burst(.9); Sound.play('down', { vol: .8 }); } }
     if (this.queue && live < M.max && (this.spT -= dt) < 0) { const e = this.enemies.find(e => !e.isBoss && !e.root.visible); if (e && this.spawnOne(e)) { if (this.queue !== 99) this.queue--; this.spT = rand(.5, 1.8); } }
-    this.leftN = live + this.queue;
+    this.leftN = live + this.queue; if (T === 'rush' && M.limit - this.mt < 30) Radio.say('time'); if ((T === 'survive' && this.mt > M.n / 2) || ((T === 'kill' || T === 'rush') && this.leftN <= M.n / 2)) { if (!this.half) { this.half = 1; Radio.say('half'); } } else this.half = 0;
     if (T === 'rush' && this.mt >= M.limit && this.leftN) return this.finish(false);
     const ok = T === 'head' ? this.heads >= M.n : T === 'survive' ? this.mt >= M.n : T === 'boss' ? this.bossUp && !boss.alive : !this.leftN;
-    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Sound.play('rare', { vol: .6 }); }
+    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Radio.say('win'); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Life.pass(90); Sound.play('rare', { vol: .6 }); }
   },
   progress() {
     const M = this.mission; if (this.waveT > 0 || this.done) return ''; return { kill: () => `残り ${this.leftN}人`, rush: () => `残り ${this.leftN}人　${mmss(M.limit - this.mt)}`, head: () => `ヘッドショット ${this.heads}/${M.n}`, survive: () => `あと ${mmss(M.n - this.mt)}`, boss: () => this.bossUp ? '賞金首を倒せ' : '手下を倒しておびき出せ', endless: () => `残り ${this.leftN || 0}人` }[M.type]();
@@ -212,9 +212,8 @@ const G = {
   },
   banner(a, b) { const e = $('banner'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   finish(win, quit) {
-    if (Roam.on) { const q = Roam.got, rows = []; if (q.jobs) rows.push([`街の仕事 ${q.jobs}件`, q.pay]); if (this.earn) rows.push(['撃破の賞金', Math.round(this.earn * (1 + this.mods.gold))]); Roam.stop(); for (const e of this.enemies) { e.alive = false; e.root.visible = false; } Env.set('dusk', 'clear', true); this.go('over'); return Home.result({ win: false, quit, pay: { rows, total: rows.reduce((a, r) => a + r[1], 0) }, roam: q.jobs }); }
     const M = this.mission, end = M.type === 'endless', nb = end && this.score > this.opt.best; if (nb) { this.opt.best = this.score; this.save(); }
-    const pay = Hunter.settle({ mission: M, win, earn: this.earn, waves: this.cleared }); this.done = false; for (const e of this.enemies) { e.alive = false; e.root.visible = false; }
+    const pay = Hunter.settle({ mission: M, win, earn: this.earn, waves: this.cleared }); this.done = false; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } Radio.clear(); Env.set(Life.look(), 'clear', true);
     this.go('over'); Home.result({ win, quit, pay, best: nb, late: M.type === 'rush' && !win && !quit && this.player.hp > 0 });
   },
   set(id, v) { const c = this.cache ||= {}; if (c[id] !== v) { c[id] = v; $(id).textContent = v; } },
@@ -223,13 +222,13 @@ const G = {
     $('ammo').classList.toggle('low', w.ammo <= w.mag * .25); $('hpb').style.transform = `scaleX(${P.hp / this.maxHp})`; $('hpb').classList.toggle('low', P.hp < this.maxHp * .35); $('blood').style.opacity = clamp(1 - P.hp / this.maxHp / .75, 0, 1) * .85 + Math.max(0, .35 - P.hurtT) * 1.3;
     this.set('tip', g.reloading ? 'リロード中' : !w.ammo && !w.left ? '弾切れ　武器を切り替え' : w.ammo && w.ammo <= w.mag * .2 && !this.touch ? 'Rでリロード' : '');
     const s = (g.spread() / Math.tan(this.camera.fov * Math.PI / 360)) * this.H / 2 + 3 + g.sz.x * 60, X = $('cross'); X.style.setProperty('--s', s.toFixed(1) + 'px'); X.style.opacity = clamp(1 - (this.opt.tps ? 0 : g.ads * 2.4) - P.sprint, 0, 1) * (g.reloading ? .25 : 1); for (const e of $('dirs').children) e.style.transform = `rotate(${(P.yaw - e._a + Math.PI)}rad)`;
-    if ((this.rdT = (this.rdT || 0) - dt) < 0) { this.rdT = .05; const c = this.radar, n = 176, k = 4.1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); c.fillStyle = 'rgba(20,12,28,.72)'; c.fillRect(0, 0, n, n); c.translate(88, 88); c.rotate(P.yaw); c.scale(k, k); c.translate(-P.p.x, -P.p.z); c.fillStyle = 'rgba(246,241,245,.5)'; World.near4(P.p.x - 22, P.p.z - 22, P.p.x + 22, P.p.z + 22, b => { if (b.y1 > P.p.y + .5 && b.y0 < P.p.y + 1.5) c.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); }); for (const e of this.enemies) if (e.alive && (e.shown > 0 || e.see)) { c.fillStyle = '#ff3f68'; c.beginPath(); c.arc(e.p.x, e.p.z, e.isBoss ? 2.1 : 1.25, 0, 7); c.fill(); } if (Roam.on) { c.fillStyle = '#38ffd0'; for (const q of PLACES) { c.beginPath(); c.arc(q.x, q.z, 1.5, 0, 7); c.fill(); } const q = Roam.job || Roam.pin; if (q) { const dx = q.x - P.p.x, dz = q.z - P.p.z, l = Math.hypot(dx, dz), m = Math.min(1, 18.5 / l); c.fillStyle = Roam.job ? '#ffb020' : '#fff'; c.beginPath(); c.arc(P.p.x + dx * m, P.p.z + dz * m, 2, 0, 7); c.fill(); } } c.restore(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(88, 78); c.lineTo(95, 96); c.lineTo(88, 92); c.lineTo(81, 96); c.fill(); }
+    if ((this.rdT = (this.rdT || 0) - dt) < 0) { this.rdT = .05; const c = this.radar, n = 176, k = 4.1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); c.fillStyle = 'rgba(20,12,28,.72)'; c.fillRect(0, 0, n, n); c.translate(88, 88); c.rotate(P.yaw); c.scale(k, k); c.translate(-P.p.x, -P.p.z); c.fillStyle = 'rgba(246,241,245,.5)'; World.near4(P.p.x - 22, P.p.z - 22, P.p.x + 22, P.p.z + 22, b => { if (b.y1 > P.p.y + .5 && b.y0 < P.p.y + 1.5) c.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); }); for (const e of this.enemies) if (e.alive && (e.shown > 0 || e.see)) { c.fillStyle = '#ff3f68'; c.beginPath(); c.arc(e.p.x, e.p.z, e.isBoss ? 2.1 : 1.25, 0, 7); c.fill(); } if (Roam.on) { c.fillStyle = 'rgba(255,63,104,.3)'; for (const t of TURF) { c.beginPath(); c.arc(t.x, t.z, t.r, 0, 7); c.fill(); } c.fillStyle = '#fff'; for (const k in Folk.cast) { const q = Folk.cast[k]; if (!q.off && q.root.visible) { c.beginPath(); c.arc(q.p.x, q.p.z, .9, 0, 7); c.fill(); } } c.fillStyle = '#38ffd0'; for (const q of PLACES) { c.beginPath(); c.arc(q.x, q.z, 1.5, 0, 7); c.fill(); } const q = Roam.job || Roam.pin; if (q) { const dx = q.x - P.p.x, dz = q.z - P.p.z, l = Math.hypot(dx, dz), m = Math.min(1, 18.5 / l); c.fillStyle = Roam.job ? '#ffb020' : '#fff'; c.beginPath(); c.arc(P.p.x + dx * m, P.p.z + dz * m, 2, 0, 7); c.fill(); } } c.restore(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(88, 78); c.lineTo(95, 96); c.lineTo(88, 92); c.lineTo(81, 96); c.fill(); }
   },
-  render() { const R = this.R; World.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % (this.lean ? 3 : 2) === 0; } const g = this.state === 'play' || this.state === 'pause' || this.state === 'dying'; Post.render(R, this.scene, this.camera, g && !this.opt.tps && this.gun.scene, this.gun.cam); },
+  render() { const R = this.R; World.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % (this.lean ? 3 : 2) === 0; } const g = (this.state === 'play' || this.state === 'pause' || this.state === 'dying') && !this.safe; Post.render(R, this.scene, this.camera, g && !this.opt.tps && this.gun.scene, this.gun.cam); },
   // それでも重いときは、小物を描く距離、雨の映り込み、影の更新を減らす
   ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = (this.touch ? .8 : 1) * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (Env.cur) Env.apply(); World.last = null; },
   loop(t) {
-    requestAnimationFrame(q => this.loop(q)); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
+    requestAnimationFrame(q => this.loop(q)); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; if (this.state === 'home' && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm(); this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
     if (ms < 200) this.avg = lerp(this.avg || 16, ms, .04); if ((this.adT = (this.adT || 0) + 1) > 70) { this.adT = 0; const o = this.pr; if (this.avg > 23) this.pr = Math.max(.8, this.pr * .86); else if (this.avg < 17.4 && this.pr < this.prMax && !this.dropped) this.pr = Math.min(this.prMax, this.pr * 1.08); if (this.pr < o) this.drops = (this.drops || 0) + 1; if (this.drops > 2) this.dropped = true; if (this.pr < o) this.ease(); if (this.pr !== o) this.resize(); }
   },

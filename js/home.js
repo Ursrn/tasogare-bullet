@@ -37,17 +37,17 @@ const yen = n => `${n.toLocaleString()} G`, stars = n => n ? '★'.repeat(n) : '
 const Home = {
   slot: 'rifle', sel: null, last: 1,
   init() {
-    for (const b of document.querySelectorAll('.back')) b.onclick = () => this.home();
-    $('toMis').onclick = $('rnext').onclick = () => this.missions(); $('toGacha').onclick = $('rgacha').onclick = () => this.gacha(); $('toGear').onclick = () => this.gear();
+    for (const b of document.querySelectorAll('.back')) b.onclick = () => this.back();
+    $('toMis').onclick = () => this.missions(); $('rnext').onclick = () => this.missions('main'); $('toGacha').onclick = $('rgacha').onclick = () => this.gacha(); $('toGear').onclick = () => this.gear();
     $('toHow').onclick = () => this.how(); $('pull1').onclick = () => this.pull(1); $('pull10').onclick = () => this.pull(10);
     $('case').onclick = () => this.open(); $('rvall').onclick = () => { for (const c of $('cards').children) this.flip(c); }; $('rvclose').onclick = () => { $('reveal').hidden = true; this.gacha(); }; $('rvagain').onclick = () => this.pull(this.last);
-    $('posters').onclick = e => { const m = e.target.closest('[data-m]'); if (m) this.start([...MISSIONS, ENDLESS].find(q => q.id === m.dataset.m)); };
+    
     $('slots').onclick = e => { const b = e.target.closest('[data-slot]'); if (b) { this.slot = b.dataset.slot; this.sel = null; this.gear(); } };
     $('items').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { this.sel = b.dataset.i; this.gear(); } };
-    $('detail').onclick = e => { const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq); Sound.play('bolt', { vol: .5 }); this.gear(); };
+    $('detail').onclick = e => { const t = e.target.closest('[data-tn]'); if (t) return this.tune(t.dataset.tn); const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq); Sound.play('bolt', { vol: .5 }); this.gear(); };
     $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
-    addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu()) return; if (!$('how').hidden) { $('how').hidden = true; return; } if ($('opts').hidden && $('reveal').hidden && G.state !== 'home') this.home(); });
-    this.drag(); this.home(false);
+    addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu()) return; if (!$('how').hidden) { $('how').hidden = true; return; } if ($('opts').hidden && $('reveal').hidden && G.state !== 'home') this.back(); else if (G.state === 'home' && Roam.on) Roam.back(); });
+    this.drag(); this.hub(); this.home(false);
   },
   // 表示を回しているあいだは指の向きと画面の向きが食い違うので、スクロールを自前で動かす
   drag() {
@@ -63,25 +63,11 @@ const Home = {
     addEventListener('click', e => { if (e.timeStamp < block) { e.stopPropagation(); e.preventDefault(); block = 0; } }, true);
   },
   purse() { for (const p of document.querySelectorAll('.purse')) p.textContent = yen(Hunter.s.money); },
-  home(go = true) {
-    if (Roam.on) return Roam.back();
-    const s = Hunter.s, n = Hunter.next(); this.purse(); $('rank').textContent = `${Hunter.rank()}の賞金稼ぎ　通算 ${yen(s.total)}`; $('nextM').textContent = n ? `次は「${n.name}」　${yen(n.reward)}` : '全依頼達成'; $('newDot').hidden = !this.fresh().length; if (go) G.go('home');
-  },
+  // 街の中から開いた画面は街へ、それ以外はホームへ戻る
+  back() { if (Roam.on && this.street) { this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { return Object.keys(Hunter.s.owned).filter(i => ITEM[i].star && !Hunter.s.seen[i] && (!slot || ITEM[i].slot === slot)); },
   how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
   start(m) { const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
-
-  // ---- 依頼 ----
-  missions() {
-    this.purse(); const s = Hunter.s, best = G.opt.best, next = Hunter.next();
-    $('posters').innerHTML = [...MISSIONS, ENDLESS].map(m => {
-      const end = m.type === 'endless', open = end || Hunter.unlocked(m), done = s.cleared[m.id], lv = end ? 0 : Math.min(5, Math.ceil(m.lv / 2));
-      return `<article class="poster ${m.type} ${open ? '' : 'lock'} ${m === next ? 'next' : ''}"><div class="pic">${open ? `<img src="${Thumb.face(m.face)}" alt="">` : '<b>？</b>'}${done ? '<i class="done">達成</i>' : ''}</div>
-        <h3>${open ? m.name : '未公開の依頼'}</h3><p>${open ? m.text : 'ひとつ前の依頼を達成すると受けられます。'}</p><p class="goal">${open ? goalText(m) : ''}${lv && open ? `<span aria-label="難しさ 5段階の${lv}">${'●'.repeat(lv)}${'○'.repeat(5 - lv)}</span>` : ''}</p>
-        <div class="pay num">${end ? (best ? `最高 ${best.toLocaleString()}点` : '制圧ごとに増額') : yen(m.reward)}${!end && open && !done ? `<small>初回 +${yen(m.reward / 2)}</small>` : ''}</div><button data-m="${m.id}" class="go" ${open ? '' : 'disabled'}>${open ? '出撃する' : '未公開'}</button></article>`;
-    }).join('');
-    G.go('missions'); const P = $('posters'), t = P.querySelector('.next') || P.firstElementChild; P.scrollLeft = t.offsetLeft - (P.clientWidth - t.offsetWidth) / 2;
-  },
 
   // ---- ガチャ ----
   gacha() {
@@ -114,17 +100,17 @@ const Home = {
     const o = s.owned[sel.id], on = s.equip[sel.slot] === sel.id, gun = WDEF[sel.slot]; let body;
     if (gun) {
       const w = Hunter.weapon(sel, o || 1), c = Hunter.weapon(ITEM[s.equip[sel.slot]]), row = (n, f, max, t) => { const a = f(w), b = f(c), p = v => clamp(v / max * 100, 3, 100).toFixed(0); return `<div class="bar"><span>${n}</span><i><u style="width:${p(a)}%"></u>${on ? '' : `<s style="left:${p(b)}%"></s>`}</i><b class="num">${t(w)}</b></div>`; };
-      body = `<p>${w.cal}</p>` + row('威力', q => q.dmg * (q.pellets || 1), sel.slot === 'shotgun' ? 300 : 130, q => Math.round(q.dmg) + (q.pellets ? `×${q.pellets}` : '')) + row('連射', q => q.rpm, sel.slot === 'shotgun' ? 110 : 1000, q => q.rpm) + row('弾数', q => q.mag, sel.slot === 'shotgun' ? 12 : 60, q => q.mag) + row('当てやすさ', q => 1 / q.hip, sel.slot === 'shotgun' ? 36 : 66, q => Math.round(1 / q.hip)) + (on ? '' : '<p class="hint">白い線は、いま装備している物の値です。</p>');
+      body = `<p>${w.cal}${Hunter.s.life.tune[sel.id] ? `　改造：${TUNE[Hunter.s.life.tune[sel.id]].name}` : ''}</p>` + row('威力', q => q.dmg * (q.pellets || 1), sel.slot === 'shotgun' ? 300 : 130, q => Math.round(q.dmg) + (q.pellets ? `×${q.pellets}` : '')) + row('連射', q => q.rpm, sel.slot === 'shotgun' ? 110 : 1000, q => q.rpm) + row('弾数', q => q.mag, sel.slot === 'shotgun' ? 12 : 60, q => q.mag) + row('当てやすさ', q => 1 / q.hip, sel.slot === 'shotgun' ? 36 : 66, q => Math.round(1 / q.hip)) + (on ? '' : '<p class="hint">白い線は、いま装備している物の値です。</p>');
     } else { const f = Hunter.effects(sel, o || 1); body = Object.keys(f).map(k => `<div class="fx"><span>${FX_TEXT[k][0]}</span><b class="num">${FX_TEXT[k][1](f[k])}</b></div>`).join(''); }
-    $('detail').innerHTML = `<div class="big s${sel.star} ${o ? '' : 'none'}">${Thumb.of(sel)}</div><div class="spec"><h3>${o ? sel.name : '未入手'} <small class="s${sel.star}">${stars(sel.star)}${o ? `　Lv.${o}` : ''}</small></h3><p>${o ? sel.note : 'ガチャで手に入ります。'}</p>${body}${!o ? '' : on ? (gun ? '<button disabled>装備中</button>' : '<button data-eq="off">外す</button>') : `<button class="go" data-eq="${sel.id}">装備する</button>`}</div>`;
+    $('detail').innerHTML = `<div class="big s${sel.star} ${o ? '' : 'none'}">${Thumb.of(sel)}</div><div class="spec"><h3>${o ? sel.name : '未入手'} <small class="s${sel.star}">${stars(sel.star)}${o ? `　Lv.${o}` : ''}</small></h3><p>${o ? sel.note : 'ガチャで手に入ります。'}</p>${body}${!o ? '' : on ? (gun ? '<button disabled>装備中</button>' : '<button data-eq="off">外す</button>') : `<button class="go" data-eq="${sel.id}">装備する</button>`}${gun && o ? `<div class="tn"><b>改造</b>${Object.entries(TUNE).map(([k, t]) => { const c = Hunter.s.life.tune[sel.id] === k; return `<button data-tn="${c ? 'off' : k}" aria-pressed="${c}"><b>${t.name}</b><span class="num">${c ? '外す' : yen(t.cost)}</span><small>${t.text}</small></button>`; }).join('')}${this.tmsg ? `<p>${this.tmsg}</p>` : ''}</div>` : ''}</div>`;
     if (!same) G.go('gear'); $('items').scrollTop = same ? top : 0;
   },
 
   // ---- 結果 ----
-  result({ win, quit, pay, best, late, roam }) {
+  result({ win, quit, pay, best, late }) {
     const M = G.mission, end = M.type === 'endless', acc = G.shotsN ? Math.round(G.hits / G.shotsN * 100) : 0; $('over').classList.toggle('win', !!win || end);
     $('rhead2').textContent = win ? '依頼達成' : quit ? '撤退' : end ? '夜が明けた' : late ? '時間切れ' : '依頼失敗'; $('rsub').textContent = end ? `終わらない夜　${G.score.toLocaleString()}点${best ? '（自己ベスト更新）' : `（自己ベスト ${G.opt.best.toLocaleString()}点）`}` : M.name;
-    if (roam !== undefined) { $('rhead2').textContent = '街歩きの成果'; $('rsub').textContent = roam ? `街の仕事を${roam}件こなした` : '賞金は受け取り済みです'; } $('pay').innerHTML = pay.rows.map(([n, v]) => `<div><span>${n}</span><b class="num">+${yen(v)}</b></div>`).join('') + `<div class="sum"><span>手に入れた賞金</span><b class="num">${yen(pay.total)}</b></div>`;
+    $('pay').innerHTML = pay.rows.map(([n, v]) => `<div><span>${n}</span><b class="num">+${yen(v)}</b></div>`).join('') + `<div class="sum"><span>手に入れた賞金</span><b class="num">${yen(pay.total)}</b></div>`;
     const st = [['撃破', G.kills], ['ヘッドショット', G.heads], ['命中率', acc + '%']]; if (end) st.unshift(['ウェーブ', G.wave]); $('rstat').innerHTML = st.map(([a, b]) => `<div><dt>${a}</dt><dd class="num">${b}</dd></div>`).join('');
     $('rnext').textContent = win ? '次の依頼へ' : '依頼を選ぶ'; $('rgacha').classList.toggle('can', Hunter.s.money >= PULL.one); this.home(false); if (pay.total) Sound.play('coin', { vol: .7 });
   },

@@ -59,13 +59,20 @@ function goalText(m) {
   return { kill: `敵を${m.n}人倒す`, rush: `${mmss(m.limit || 0)}以内に${m.n}人倒す`, head: `ヘッドショットで${m.n}人倒す`, survive: `${mmss(m.n)}生き残る`, boss: '賞金首を倒す', endless: 'できるだけ長く戦う' }[m.type];
 }
 
+// 武器の改造。どれも長所と短所があり、強さの合計は変えない
+const TUNE = {
+  light: { name: '軽量化', text: '動きが速くなる。威力は少し落ちる', cost: 300, fn: w => { w.speed = (w.speed || 1) * 1.08; w.dmg *= .92; } },
+  heavy: { name: '強装弾', text: '1発が重くなる。連射と弾数は落ちる', cost: 400, fn: w => { w.dmg *= 1.18; w.rpm = Math.round(w.rpm * .88); w.mag = Math.max(1, Math.round(w.mag * .88)); w.kick *= 1.12; } },
+  mag: { name: '拡張弾倉', text: '弾数が増える。リロードは遅くなる', cost: 350, fn: w => { w.mag = Math.round(w.mag * 1.3); w.res = Math.round(w.res * 1.15); w.reload *= 1.18; if (w.reloadE) w.reloadE *= 1.18; } },
+  grip: { name: '安定グリップ', text: '反動が減る。動きは少し重くなる', cost: 350, fn: w => { w.kick *= .76; w.side *= .76; w.speed = (w.speed || 1) * .95; } },
+};
 const PULL = { one: 300, ten: 2700, rate: { 3: .79, 4: .18, 5: .03 }, pity: 50, maxLv: 5, back: { 3: 60, 4: 200, 5: 1000 } };
 const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [15000, '腕利き'], [35000, '凄腕'], [80000, '黄昏の伝説']];
 
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { rifle: 'r0', shotgun: 's0', pistol: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, seen: {}, how: false, city: {} }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { rifle: 'r0', shotgun: 's0', pistol: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, seen: {}, how: false, city: {}, life: Life.fresh() }; },
   load() {
     const s = this.s = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) {}
     if (!o || typeof o !== 'object') return;
@@ -73,7 +80,7 @@ const Hunter = {
     s.money = num(o.money); s.total = num(o.total); s.since5 = num(o.since5); s.pulls = num(o.pulls); s.how = !!o.how;
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
-    for (const k in o.seen || {}) s.seen[k] = 1; for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
+    for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
     for (const { id } of SLOTS) { const e = o.equip?.[id]; if (s.owned[e] && ITEM[e]?.slot === id) s.equip[id] = e; }
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
@@ -84,7 +91,7 @@ const Hunter = {
   equip(id) { const it = ITEM[id]; if (!this.s.owned[id]) return; this.s.equip[it.slot] = id; this.s.seen[id] = 1; this.save(); },
   unequip(slot) { if (['armor', 'boots', 'gadget'].includes(slot)) { this.s.equip[slot] = null; this.save(); } },
   // 強化1段ごとに、武器の威力は6%、装備の効果は15%上がる
-  weapon(it, lv = this.s.owned[it.id] || 1) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); return w; },
+  weapon(it, lv = this.s.owned[it.id] || 1) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); const t = TUNE[this.s.life?.tune[it.id]]; if (t) t.fn(w); return w; },
   effects(it, lv = this.s.owned[it.id] || 1) { const r = {}; for (const k in it.fx) r[k] = it.fx[k] * (k === 'nade' ? 1 + (lv - 1) * .25 : 1 + .15 * (lv - 1)); return r; },
   mods() { const m = { hp: 0, dr: 0, speed: 0, jump: 0, ammo: 0, nade: 0, reload: 0, gold: 0, head: 0 }; for (const { id } of SLOTS) { const it = ITEM[this.s.equip[id]]; if (it?.fx) { const f = this.effects(it); for (const k in f) m[k] += f[k]; } } m.nade = Math.round(m.nade); return m; },
   // 1回分の抽選。atLeast: 10連の最後の1枠で★4以上を保証するときに使う
