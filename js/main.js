@@ -23,7 +23,7 @@ const G = {
     // ホーム画面に立つ主人公
     const hu = this.hunter = Hero.build(); hu.root.position.set(5.2, 0, -3); hu.root.rotation.y = .3; S.add(hu.root);
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
-    this.gun = new Arsenal(env, sun);
+    this.gun = new Arsenal(env, sun); City.dress(S, em);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
     this.bind(); this.ui(); Home.init(); this.newRun(); this.go('home'); this.tick(.016); this.render();
   },

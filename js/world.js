@@ -5,7 +5,8 @@ class CityBuilder {
   constructor() { this.m = new Map(); this.far = false; }
   add(mat, geo, m, color = 0xffffff) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone(); if (m) g.applyMatrix4(m); const p = g.attributes.position, S = this.far ? 96 : 36, i = Math.floor((p.getX(0) + p.getX(1) + p.getX(2)) / 3 / S), j = Math.floor((p.getZ(0) + p.getZ(1) + p.getZ(2)) / 3 / S), k = (this.far ? 'f' : 'n') + i + ',' + j;
-    let c = this.m.get(k); if (!c) this.m.set(k, c = { b: new Builder(), far: this.far, x: (i + .5) * S, z: (j + .5) * S }); (c.b.parts[mat] ||= []).push({ g, c: new THREE.Color(color), bone: 0 }); return this;
+    let c = this.m.get(k); if (!c) this.m.set(k, c = { b: new Builder(), far: this.far, x: (i + .5) * S, z: (j + .5) * S }); const q = new THREE.Color(color); if (World.zones && mat !== 'lit' && mat !== 'shop') { let x = 0, y = 0, z = 0; const n = p.count, s = Math.max(1, n / 36 | 0); let k = 0; for (let v = 0; v < n; v += s, k++) { x += p.getX(v); y += p.getY(v); z += p.getZ(v); } x /= k; y /= k; z /= k; for (const o of World.zones) if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y < o.y1) { q.multiply(o.c); break; } } // 部屋の中は、灯りの色で明るくしておく
+    (c.b.parts[mat] ||= []).push({ g, c: q, bone: 0 }); return this;
   }
 }
 const HC = 8, HX = CITY.x0 - 24, HZ = CITY.z0 - 24, HW = Math.ceil((CITY.x1 - CITY.x0 + 48) / HC), HH = Math.ceil((CITY.z1 - CITY.z0 + 48) / HC);
@@ -112,7 +113,7 @@ const World = {
   },
   // 看板。i: 0-9 横、10-17 縦。dir は面の向き（ラジアン）
   sign(x, y, z, ry, w, h, i, back = false) {
-    const T = 2304, n = i % 18, oy = i > 35 ? 2048 : i > 17 ? 1024 : 0, [u, v, uw, vh] = n < 10 ? [(n % 2) * .5, 1 - (oy + (n >> 1) * 128 + 128) / T, .5, 128 / T] : [(n - 10) * .125, 1 - (oy + 1024) / T, .125, 384 / T], g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (let k = 0; k < 4; k++) a.setXY(k, u + a.getX(k) * uw, v + a.getY(k) * vh);
+    const T = 2560, n = i > 35 ? i - 36 : i % 18, oy = i > 35 ? 2048 : i > 17 ? 1024 : 0, [u, v, uw, vh] = n < 10 ? [(n % 2) * .5, 1 - (oy + (n >> 1) * 128 + 128) / T, .5, 128 / T] : [(n - 10) * .125, 1 - (oy + 1024) / T, .125, 384 / T], g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (let k = 0; k < 4; k++) a.setXY(k, u + a.getX(k) * uw, v + a.getY(k) * vh);
     const put = r => { const q = g.clone().applyMatrix4(xf(x + Math.sin(r) * .07, y, z + Math.cos(r) * .07, 0, r)).toNonIndexed(); const o = this.lay('sg', x, z); o.p.push(...q.attributes.position.array); o.u.push(...q.attributes.uv.array); }; put(ry); if (back) put(ry + Math.PI);
     this.b.add('metal', Box(w + .08, h + .08, .12), xf(x, y, z, 0, ry), 0x17161c);
   },

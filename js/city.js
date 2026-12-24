@@ -194,17 +194,17 @@ const City = {
     this.pave(W, x0, z0, -36, z1); this.pave(W, -36, z0, x1, -36.2); this.pave(W, -37, -37, 1.5, 20); const o = { h: [12, 38], neon: 1.15 };
     // 広場の西：3本の路地で W1 通りと広場をつなぐ
     this.fill(W, r, -69, -50.5, -36, -30, { n: 'road', w: 'road', s: 'alley', e: 'road' }, { ...o, skip: (x, z) => x > -36.5 && z < -36 }); this.alley(W, r, -69, -30, -36, -26.6, false);
-    this.fill(W, r, -69, -26.6, -36, -6, { n: 'alley', w: 'road', s: 'alley', e: 'road' }, o); this.alley(W, r, -69, -6, -36, -2.6, false);
+    this.fill(W, r, -69, -26.6, -48.1, -6, { n: 'alley', w: 'road', s: 'alley' }, o); this.fill(W, r, -48, -26.6, -36, -16.3, { n: 'alley', e: 'road' }, o); this.safehouse(W, r, -48, -16.2, -36, -6.2); this.alley(W, r, -69, -6, -36, -2.6, false);
     this.fill(W, r, -69, -2.6, -36, 16.5, { n: 'alley', w: 'road', s: 'road', e: 'road' }, o);
     // 広場の北：大通りに面した一番派手な並び
-    this.fill(W, r, -32.8, -50.5, -4.6, -36, { n: 'road', s: 'road', e: 'road', w: 'alley' }, { h: [16, 42], neon: 1.5, alley: 99 });
+    this.gunshop(W, r, -15.4, -50.5, -4.6, -36.4); this.fill(W, r, -32.8, -50.5, -15.5, -36, { n: 'road', s: 'road', w: 'alley' }, { h: [16, 42], neon: 1.5, alley: 99 });
     this.curb(W, r, 'z', x0, z0, z1, -1, { skip: [[-32, -25], [-8, -1]] }); this.curb(W, r, 'x', z0, x0, x1, -1, { cars: .3, skip: [[-56, -40]] }); this.curb(W, r, 'x', z1, x0, -36, 1, {}); this.curb(W, r, 'z', x1, z0, -38, 1, { cars: 0 });
   },
   centralEast(W, r, [x0, z0, x1, z1]) {
     this.pave(W, 36, z0, x1, z1); this.pave(W, x0, z0, 36, -36.2); this.pave(W, 9, -37, 37, 20); const o = { h: [12, 40], neon: 1.15 };
     this.fill(W, r, 15, -50.5, 32.6, -36, { n: 'road', s: 'road', w: 'road', e: 'alley' }, { h: [20, 44], neon: 1.6, max: 18, alley: 99 });
     this.fill(W, r, 36, -50.5, 71, -28, { n: 'road', w: 'alley', s: 'alley', e: 'road' }, o); this.alley(W, r, 36, -28, 71, -24.6, false);
-    this.fill(W, r, 36, -24.6, 71, -8, { n: 'alley', w: 'road', s: 'alley', e: 'road' }, o); this.alley(W, r, 36, -8, 71, -4.8, false);
+    this.office(W, r, 36, -24.4, 48, -8.2); this.fill(W, r, 48.1, -24.6, 71, -8, { n: 'alley', s: 'alley', e: 'road' }, o); this.alley(W, r, 36, -8, 71, -4.8, false);
     this.parking(W, r, 47, -4.8, 74.5, 16.5); this.fill(W, r, 36, -4.8, 46.6, 16.5, { n: 'alley', w: 'road', s: 'road', e: 'road' }, { ...o, max: 12 });
     this.curb(W, r, 'z', x1, z0, z1, 1, { skip: [[-30, -23], [-10, 18]] }); this.curb(W, r, 'x', z0, x0, x1, -1, { cars: .3 }); this.curb(W, r, 'x', z1, 36, x1, 1, {}); this.curb(W, r, 'z', x0, z0, -38, -1, { cars: 0 });
   },
@@ -216,7 +216,7 @@ const City = {
   lineP(W, x, z, w, d) { W.b.add('concrete', Box(w, .012, d), xf(x, .042, z), 0xe4e2de); },
   centralSW(W, r, [x0, z0, x1, z1]) {
     this.pave(W, x0, z0, x1, z1); const o = { h: [9, 28], neon: 1 };
-    this.fill(W, r, -69, 36, -4.6, 56, { n: 'road', s: 'alley', w: 'road', e: 'road' }, { ...o, max: 12.5 }); this.alley(W, r, -69, 56, -4.6, 59.4, false);
+    this.ramen(W, r, -15, 36, -4.6, 46); this.fill(W, r, -15, 46.1, -4.6, 56, { s: 'alley', e: 'road' }, o); this.fill(W, r, -69, 36, -15.1, 56, { n: 'road', s: 'alley', w: 'road', e: 'road' }, { ...o, max: 12.5 }); this.alley(W, r, -69, 56, -4.6, 59.4, false);
     this.fill(W, r, -69, 59.4, -4.6, 77, { n: 'alley', s: 'road', w: 'road', e: 'road' }, { ...o, max: 12.5 });
     this.curb(W, r, 'x', z0, x0, -38, -1, {}); this.curb(W, r, 'x', z1, x0, x1, 1, {}); this.curb(W, r, 'z', x0, z0, z1, -1, { skip: [[54, 61]] }); this.curb(W, r, 'z', x1, 38, z1, 1, { skip: [[54, 61]] });
   },
