@@ -35,6 +35,7 @@ python3 -m http.server 8000
 | ファイル | 内容 |
 | --- | --- |
 | `index.html` | 画面、HUD、設定 |
+| `manifest.webmanifest`、`icons/` | ホーム画面に追加したときの全画面表示とアイコン |
 | `js/main.js` | ゲーム進行、入力、プレイヤー |
 | `js/weapons.js` | 銃、反動、リロード |
 | `js/enemies.js` | 敵 |
@@ -44,4 +45,4 @@ python3 -m http.server 8000
 | `js/audio.js` | 銃声などの音 |
 | `js/util.js` | 共通処理、質感の生成 |
 
-銃、音、質感はすべてコードで生成しており、外部の素材ファイルは使っていません。
+銃、音、質感はすべてコードで生成しており、アイコンのほかに素材ファイルはありません。

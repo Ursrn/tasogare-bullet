@@ -2,7 +2,11 @@
 <html lang="ja"><head><meta charset="utf-8">
 <title>黄昏バレット</title>
 <meta name="claude:search" content="雨上がりの夕焼けの街で、スーツ姿の敵と撃ち合うアニメ調の3Dの一人称シューティングゲーム（FPS）。アサルト、ショットガン、ピストル、手榴弾を使い、反動、粉塵、薬莢、血しぶき、集中線、漫画風の擬音がある。スライディングや連続撃破もできる。タッチ操作とキーボード・マウスの両対応。First-person shooter, wave survival, neon city.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="黄昏バレット">
+<meta name="theme-color" content="#1a1322"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--sand:#f6f1f5;--ink:#150f1c;--hot:#ff3f68}
@@ -45,11 +49,18 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 .tc,.tb.tc{display:none}.touch[data-s=play] #stick{display:block}
 .tb{position:absolute;padding:0;min-height:0;width:56px;height:56px;border-radius:50%;background:rgba(24,16,32,.4);border:1.5px solid rgba(246,241,245,.6);display:grid;place-items:center;pointer-events:auto;touch-action:none}
 .touch[data-s=play] .tb.tc{display:grid}.tb svg{width:28px;height:28px;fill:none;stroke:var(--sand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.tb.on{background:rgba(255,63,104,.75)}
-#stick{position:absolute;width:0;height:0;left:110px;top:calc(100% - 100px);opacity:.45;pointer-events:none}#stick::before{content:"";position:absolute;inset:-56px;border:2px solid var(--sand);border-radius:50%;background:rgba(24,16,32,.25)}#stick.on{opacity:.9}#stick.run::before{border-color:var(--hot)}#knob{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;background:rgba(246,241,245,.75)}
+#stick{position:absolute;width:0;height:0;left:calc(110px + var(--sl));top:calc(100% - 100px - var(--sb));opacity:.45;pointer-events:none}#stick::before{content:"";position:absolute;inset:-56px;border:2px solid var(--sand);border-radius:50%;background:rgba(24,16,32,.25)}#stick.on{opacity:.9}#stick.run::before{border-color:var(--hot)}#knob{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;background:rgba(246,241,245,.75)}
 #bf{right:104px;bottom:64px;width:88px;height:88px;background:rgba(255,63,104,.45)}#bf svg{width:42px;height:42px}#ba{right:26px;bottom:124px;width:66px;height:66px}#bj{right:12px;bottom:18px;width:88px;height:88px;background:rgba(246,241,245,.24)}#bj svg{width:42px;height:42px}#bc{right:120px;bottom:2px}#br{right:202px;bottom:40px}#bn{right:112px;bottom:162px}#bs{right:200px;bottom:112px}
 #bp{right:18px;top:12px;width:46px;height:46px}.nn{position:absolute;right:-4px;top:-4px;background:var(--ink);border-radius:9px;min-width:20px;font-size:15px;line-height:20px;text-align:center}
 .touch #hp{left:50%;margin-left:-150px;bottom:10px;width:120px}.touch #hpn{font-size:26px}.touch #arm{right:auto;left:50%;margin-left:-10px;bottom:6px;text-align:left}.touch #ammo{font-size:42px}.touch #left{font-size:20px}.touch #arm p{font-size:13px;margin:0}.touch #wcal{display:none}
 .tall.touch #hp{left:18px;margin:0;bottom:auto;top:112px}.tall.touch #arm{left:auto;margin:0;right:18px;bottom:236px;text-align:right}
+/* ノッチとホームバーを避ける。.rotでは表示が90度回るので、端末の上が画面の左になる */
+body{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
+body.rot{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px)}
+#radar,#info,.tall.touch #hp{translate:var(--sl) var(--st)}#pts,#feed,#bp{translate:calc(-1*var(--sr)) var(--st)}
+#hp{translate:var(--sl) calc(-1*var(--sb))}#arm,.tb:not(#bp),.tall.touch #arm{translate:calc(-1*var(--sr)) calc(-1*var(--sb))}
+.touch:not(.tall) #hp,.touch:not(.tall) #arm{translate:0 calc(-1*var(--sb))}
+.scr,#opts{border:0 solid transparent;border-width:var(--st) var(--sr) var(--sb) var(--sl)}body #title,body #over,body #pause,body #opts{background-origin:border-box}
 /* 画面 */
 .scr{position:absolute;inset:0;display:none;overflow:auto;touch-action:pan-y}
 [data-s=title] #title,[data-s=over] #over,[data-s=pause] #pause{display:flex}
