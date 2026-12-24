@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const SAVE = 'dustfront.v1';
 const G = {
   time: 0, state: 'home', mission: ENDLESS, mods: null, touch: matchMedia('(pointer:coarse)').matches, enemies: [], moveAmt: 0, trauma: 0, inSun: true,
-  opt: { sens: 1, vol: .9, assist: true, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, words: true, mark: true, tps: true, bgm: .55, best: 0 },
+  opt: { sens: 1, vol: .9, assist: true, oldAim: false, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, words: true, mark: true, tps: true, bgm: .55, best: 0 },
   input: { x: 0, y: 0, fire: false, ads: false, pressed: false, lx: 0, ly: 0, keys: {} },
   player: { p: new V3(0, 0, 30), v: new V3(), eye: new V3(0, 1.65, 30), yaw: 0, pitch: 0, hp: 100, crouch: 0, crT: 0, sprint: 0, walk: 0, air: false, vy: 0, hurtT: 9, h: 1.65 },
 
@@ -77,8 +77,8 @@ const G = {
   crBtn() { document.querySelector('[data-b=crouch]').classList.toggle('on', !!this.player.crT); },
 
   ui() {
-    const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words; $('hl').checked = o.mark; $('tps').checked = o.tps;
-    const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'rotate', 'gore', 'fxs', 'words', 'hl', 'tps']) $(i).addEventListener('input', save);
+    const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('oldaim').checked = o.oldAim; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words; $('hl').checked = o.mark; $('tps').checked = o.tps;
+    const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, oldAim: $('oldaim').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'oldaim', 'rotate', 'gore', 'fxs', 'words', 'hl', 'tps']) $(i).addEventListener('input', save);
     $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Home.home() : this.finish(false, true);
     for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { $('opts').hidden = true; };
     this.radar = $('radar').getContext('2d');
@@ -152,7 +152,7 @@ const G = {
   },
   sunFollow(p) { const L = this.sun, u = this.shR * 2 / L.shadow.mapSize.x * 8, x = Math.round(p.x / u) * u, z = Math.round(p.z / u) * u; L.target.position.set(x, 0, z); L.position.copy(L.target.position).addScaledVector(this.sunDir, 55); },
   shoot() {
-    const I = this.input; if (this.safe) { if (I.pressed && !this.touch && !(this.safeT > this.time)) { this.safeT = this.time + 5; this.feed('市民の区域では撃てない'); } I.fire = I.pressed = I.ads = false; if (this.nadeOn) Aim.ready(false); return; } let f = I.fire, pr = I.pressed; if (this.opt.auto && this.touch && !f) { const c = this.camera, d = new V3(0, 0, -1).applyQuaternion(c.quaternion), o = this.aimFrom(), h = World.ray(o, d, 60), L = h ? h.t : 60; if ((Aim.t && Aim.t.a < .035) || this.enemies.some(e => e.hit(o, d, L))) { f = true; pr = this.gun.cool <= 0; } }
+    const I = this.input; if (this.safe) { if (I.pressed && !this.touch && !(this.safeT > this.time)) { this.safeT = this.time + 5; this.feed('市民の区域では撃てない'); } I.fire = I.pressed = I.ads = false; if (this.nadeOn) Aim.ready(false); return; } let f = I.fire, pr = I.pressed; if (this.opt.auto && this.touch && !f) { const c = this.camera, d = new V3(0, 0, -1).applyQuaternion(c.quaternion), o = this.aimFrom(), h = World.ray(o, d, 60), L = h ? h.t : 60; if ((!this.opt.oldAim && Aim.t && Aim.t.a < .035) || this.enemies.some(e => e.hit(o, d, L))) { f = true; pr = this.gun.cool <= 0; } }
     if (f || pr) this.gun.tryFire(pr); I.pressed = false; if (!this.gun.cur.ammo && this.gun.since > .3 && this.gun.cur.left) this.gun.startReload();
   },
   move(dt) {
