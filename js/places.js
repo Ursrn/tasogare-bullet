@@ -104,5 +104,5 @@ Object.assign(City, {
   dress(scene, mat) {
     const g = this.wallGuns, box = this.gunWall = new THREE.Group(); const list = ['r4', 'r3', 'r2', 'r1', 's3', 's1', 's2', 'p3', 'p2']; list.forEach((id, i) => { const m = G.gun.model(ITEM[id]), q = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) q.add(c.clone()); q.rotation.y = 0; q.position.set(g.x + .05, [2.42, 1.72, 1.55][i / 3 | 0] - (i > 5 ? .0 : 0), g.z - 2.6 + (i % 3) * 2.6 + .1); q.scale.setScalar(1.5); if (i > 5) q.position.y = 1.02 + .32; box.add(q); }); scene.add(box);
   },
-  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1) || null; },
+  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1 && p.y > (q.y0 ?? -9)) || null; },
 });
