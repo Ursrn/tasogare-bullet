@@ -1,0 +1,102 @@
+// 銃声・環境音。すべて波形を計算して作る（音声ファイルなし）
+const Sound = {
+  ctx: null, vol: .9, buf: {}, 
+  init() {
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const c = this.ctx = new A(); c.resume().catch(() => {});
+    this.master = c.createGain(); this.master.gain.value = this.vol;
+    this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000;
+    const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; k.attack.value = .002; k.release.value = .16;
+    this.master.connect(this.muffle).connect(k).connect(c.destination);
+    // 街区に反射する残響
+    const sr = c.sampleRate, n = sr * 2.2 | 0, ir = c.createBuffer(2, n, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr; lp += (.5 * Math.exp(-t * 2) + .04) * (Math.random() * 2 - 1 - lp); d[i] = lp * Math.exp(-t * 3.6) * (t < .012 ? 0 : 1) * .5; }
+      for (const [t, g] of [[.045, .5], [.11, .42], [.19, .3], [.33, .22], [.52, .13]]) { const s = (t + ch * .011) * sr | 0; for (let i = 0; i < 500; i++) d[s + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 130); }
+    }
+    this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.master);
+    this.make(); this.wind();
+  },
+  gen(name, dur, fn, vars = 1) {
+    this.buf[name] = Array.from({ length: vars }, () => {
+      const sr = this.ctx.sampleRate, n = dur * sr | 0, b = this.ctx.createBuffer(1, n, sr), d = b.getChannelData(0), f = fn(sr);
+      for (let i = 0; i < n; i++) d[i] = f(i / sr) * Math.min(1, (n - i) / 200); return b;
+    });
+  },
+  shot(name, o) {
+    this.gen(name, o.dur, sr => {
+      let a1 = 0, a2 = 0, tl = 0, tl2 = 0, ph = 0, hp = 0; const v = 1 + (Math.random() - .5) * .12;
+      return t => {
+        const n = Math.random() * 2 - 1, fc = 260 + o.bright * v * Math.exp(-t * 26), k = 1 - Math.exp(-6.283 * fc / sr);
+        a1 += k * (n - a1); a2 += k * (a1 - a2);
+        ph += 6.283 * (42 + o.f * v * Math.exp(-t * 30)) / sr;
+        const kt = 1 - Math.exp(-6.283 * (180 + 1400 * Math.exp(-t * 7)) / sr); tl += kt * (n - tl); tl2 += kt * (tl - tl2);
+        hp += .3 * (n - hp);
+        let s = (n - hp) * Math.exp(-t * 420) * o.crack + a2 * Math.exp(-t * o.bodyD) * o.body * 2.4 + Math.sin(ph) * Math.exp(-t * o.boomD) * o.boom + tl2 * Math.exp(-t * o.tailD) * (1 - Math.exp(-t * 70)) * o.tail * 4;
+        if (o.mech && t > .035) { const q = t - .035; s += (Math.sin(q * 13800) + Math.sin(q * 21900) * .6 + n * .5) * Math.exp(-q * 95) * o.mech; }
+        return Math.tanh(s * o.drive) * .9;
+      };
+    }, 3);
+  },
+  clicks(name, list, dur) { // [時刻,音量,周波数,減衰]
+    this.gen(name, dur, () => { let l = 0; return t => { let s = 0; const n = Math.random() * 2 - 1; l += .45 * (n - l); for (const [a, g, f, d] of list) if (t >= a) { const q = t - a; s += g * Math.exp(-q * d) * (l * 1.1 + Math.sin(q * f * 6.283) * .4 + Math.sin(q * f * 1.73 * 6.283) * .25); } return s * .8; }; });
+  },
+  make() {
+    this.shot('rifle', { dur: 1.1, crack: 1.5, body: 1.5, bodyD: 17, bright: 6500, f: 150, boom: .95, boomD: 17, tail: .34, tailD: 5, mech: .1, drive: 1.9 });
+    this.shot('pistol', { dur: .9, crack: 1.3, body: 1.25, bodyD: 26, bright: 5200, f: 210, boom: .75, boomD: 24, tail: .24, tailD: 6, mech: .1, drive: 1.6 });
+    this.shot('shotgun', { dur: 1.5, crack: 1.3, body: 1.8, bodyD: 10, bright: 4200, f: 110, boom: 1.4, boomD: 9, tail: .5, tailD: 3.6, drive: 2.2 });
+    this.shot('ak', { dur: 1.2, crack: .9, body: 1.5, bodyD: 14, bright: 3600, f: 130, boom: 1, boomD: 14, tail: .42, tailD: 4.3, drive: 1.8 });
+    this.shot('boom', { dur: 2.8, crack: 1, body: 1.9, bodyD: 5, bright: 2600, f: 75, boom: 1.8, boomD: 4, tail: .9, tailD: 1.7, drive: 2.4 });
+    this.gen('shell', .5, () => { const f = 4300 + Math.random() * 1700, d = .07 + Math.random() * .05; return t => { let s = 0; for (const [a, g] of [[0, 1], [d, .5], [d * 1.7, .3], [d * 2.1, .18]]) if (t > a) { const q = t - a; s += g * Math.exp(-q * 60) * (Math.sin(q * f * 6.283) + Math.sin(q * f * 1.51 * 6.283) * .6); } return s * .28; }; }, 4);
+    this.gen('sand', .3, () => { let l = 0; return t => { l += .16 * (Math.random() * 2 - 1 - l); return l * Math.exp(-t * 22) * 2.2; }; }, 3);
+    this.gen('stone', .35, () => { let l = 0; return t => { const n = Math.random() * 2 - 1; l += .4 * (n - l); return (n - l) * Math.exp(-t * 130) * .8 + l * Math.exp(-t * 28) * .8 * (Math.random() < .3 + t ? .4 : 1); }; }, 3);
+    this.gen('ping', .7, () => { const f = 1700 + Math.random() * 1200; return t => (Math.sin(t * f * 6.283) + Math.sin(t * f * 2.76 * 6.283) * .5) * Math.exp(-t * 14) * .35 + (Math.random() - .5) * Math.exp(-t * 170); }, 3);
+    this.gen('rico', .6, sr => { const f = 2600 + Math.random() * 1500; let p = 0; return t => { p += 6.283 * f * Math.exp(-t * 2.1) / sr; return Math.sin(p) * Math.exp(-t * 7) * .22 * Math.min(1, t * 60); }; }, 3);
+    this.gen('woodhit', .25, () => { let l = 0; return t => { l += .25 * (Math.random() * 2 - 1 - l); return (l * 1.6 + Math.sin(t * 2300) * .4) * Math.exp(-t * 36); }; }, 2);
+    this.gen('step', .22, () => { let l = 0, m = 0; return t => { const n = Math.random() * 2 - 1; l += .22 * (n - l); m += .03 * (n - m); return ((l - m) * Math.exp(-t * 34) * 1.5 + (l - m) * .7 * Math.exp(-Math.abs(t - .07) * 80) + Math.sin(t * 900) * Math.exp(-t * 70) * .35) * 1.05 * Math.min(1, t * 200); }; }, 5);
+    this.gen('body', .5, () => { let l = 0; return t => { l += .07 * (Math.random() * 2 - 1 - l); return l * 3.4 * Math.exp(-t * 14) + Math.sin(t * 380) * .3 * Math.exp(-t * 26); }; }, 2);
+    // 体への命中（湿った打撃音）、頭への命中（硬い破裂音）、撃破の重低音
+    this.gen('flesh', .3, sr => { let l = 0, m = 0, p = 0; const f = 120 + Math.random() * 50; return t => { const n = Math.random() * 2 - 1; l += .5 * (n - l); m += .1 * (n - m); p += 6.283 * (f + 260 * Math.exp(-t * 60)) / sr; return Math.tanh((Math.sin(p) * Math.exp(-t * 26) * 1.3 + m * 3 * Math.exp(-t * 24) + (l - m) * (Math.exp(-t * 90) * 1.6 + Math.exp(-Math.abs(t - .045) * 60) * .7)) * 1.5) * .9; }; }, 4);
+    this.gen('skull', .5, sr => { let l = 0, p = 0; return t => { const n = Math.random() * 2 - 1; l += .6 * (n - l); p += 6.283 * (90 + 500 * Math.exp(-t * 50)) / sr; return Math.tanh((Math.sin(p) * Math.exp(-t * 20) * 1.4 + l * Math.exp(-t * 60) * 2 + (Math.sin(t * 15700) + Math.sin(t * 23600) * .6) * Math.exp(-t * 13) * .3) * 1.4) * .9; }; }, 3);
+    this.gen('down', .6, sr => { let p = 0; return t => { p += 6.283 * (48 + 90 * Math.exp(-t * 18)) / sr; return Math.sin(p) * Math.exp(-t * 8) * .95; }; });
+    this.gen('drip', .35, () => { let l = 0; return t => { l += .22 * (Math.random() * 2 - 1 - l); return l * (Math.random() < .5 ? 1 : .3) * Math.exp(-Math.abs(t - .08) * 16) * 1.1; }; }, 3);
+    this.gen('hit', .14, () => { let l = 0; return t => { l += .3 * (Math.random() * 2 - 1 - l); return (l * 1.3 + Math.sin(t * 6.283 * 190) * .8) * Math.exp(-t * 42); }; }, 2);
+    this.gen('whiz', .28, () => { let l = 0; return t => { const n = Math.random() * 2 - 1; l += .55 * (n - l); return (n * Math.exp(-t * 500) * 1.2 + l * Math.exp(-Math.abs(t - .05) * 26) * .5); }; }, 3);
+    this.clicks('magout', [[0, .5, 1900, 90], [.07, .35, 900, 60], [.1, .2, 3000, 110]], .3);
+    this.clicks('magin', [[0, .3, 1200, 90], [.06, .9, 1500, 65], [.075, .4, 2900, 100]], .3);
+    this.clicks('bolt', [[0, .6, 2300, 70], [.02, .25, 3400, 40], [.11, .95, 1700, 55], [.12, .4, 3600, 80]], .4);
+    this.clicks('pump', [[0, .8, 1100, 45], [.03, .3, 2600, 60], [.15, 1, 1400, 48], [.16, .4, 3000, 80]], .45);
+    this.clicks('shellin', [[0, .4, 1500, 100], [.05, .7, 1900, 70]], .25);
+    this.clicks('dry', [[0, .55, 2600, 150]], .1); this.clicks('swap', [[0, .3, 800, 40], [.09, .35, 1900, 90]], .3); this.clicks('pin', [[0, .5, 4200, 90], [.09, .3, 5200, 60]], .3);
+    this.clicks('mark', [[0, .5, 3100, 120]], .08); this.clicks('mark2', [[0, .6, 2500, 70], [.05, .6, 3750, 70]], .2);
+  },
+  wind() {
+    const c = this.ctx, sr = c.sampleRate, n = sr * 6, b = c.createBuffer(1, n, sr), d = b.getChannelData(0); let l = 0;
+    for (let i = 0; i < n; i++) { l += .06 * (Math.random() * 2 - 1 - l); d[i] = l; } for (let i = 0; i < 4000; i++) d[i] = lerp(d[n - 4000 + i], d[i], i / 4000);
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / sr; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .7;
+    this.windG = c.createGain(); this.windG.gain.value = .5; this.windF = f; s.connect(f).connect(this.windG).connect(this.master); s.start();
+  },
+  setWind(g) { if (this.ctx) { this.windG.gain.setTargetAtTime(.3 + g * .9, this.ctx.currentTime, .4); this.windF.frequency.setTargetAtTime(320 + g * 420, this.ctx.currentTime, .4); } },
+  // o: vol, rev, rate, pos（位置つきなら距離減衰・遅延・左右）
+  play(name, o = {}) {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    const s = c.createBufferSource(); s.buffer = pick(this.buf[name]); s.playbackRate.value = (o.rate || 1) * rand(.96, 1.04);
+    const g = c.createGain(); let v = o.vol ?? 1, node = s, delay = o.delay || 0, rev = o.rev || 0;
+    if (o.pos) {
+      const L = this.listener, dx = o.pos.x - L.x, dy = o.pos.y - L.y, dz = o.pos.z - L.z, dist = Math.hypot(dx, dy, dz), ref = o.ref || 4;
+      v *= ref / (ref + Math.max(0, dist - 1)); if (v < .004) return;
+      delay += dist / 343; rev *= 1 + dist / 25;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(900, 18000 * Math.exp(-dist / 22)) * (o.block ? .35 : 1); node.connect(f); node = f;
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp((dx * L.rx + dz * L.rz) / Math.max(dist, .5), -1, 1) * .8; node.connect(p); node = p; }
+    }
+    g.gain.value = v; node.connect(g); g.connect(this.master);
+    if (rev) { const r = c.createGain(); r.gain.value = rev; g.connect(r).connect(this.rev); }
+    s.start(c.currentTime + delay);
+  },
+  listener: { x: 0, y: 0, z: 0, rx: 1, rz: 0 },
+  deafen() { if (!this.ctx) return; const f = this.muffle.frequency, t = this.ctx.currentTime; f.cancelScheduledValues(t); f.setValueAtTime(500, t); f.exponentialRampToValueAtTime(20000, t + 2.6); },
+  setVol(v) { this.vol = v; if (this.ctx) this.master.gain.value = v; },
+};
