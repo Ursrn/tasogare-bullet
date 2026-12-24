@@ -1,4 +1,4 @@
-// ホーム画面に立つ主人公。敵とは別の専用モデルで、髪、コート、マフラーが風になびく
+// 主人公。黒いフードに銀の仮面、割れたマント。ホーム画面と街の三人称で同じ部品を使う
 const Hero = {
   // 毛束：3点の曲線に沿って先細りにする
   lock(a, b, c, w, flat = .45, n = 8, S = 7) {
@@ -17,84 +17,100 @@ const Hero = {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i); uv.setXY(i, x * .5 + .5, y * .5 + .5); const d = Math.max(0, -y), f = Math.max(0, z); x *= .079 * (1 - .52 * d ** 1.7); z = z * (z > 0 ? .088 : .096) * (1 - .24 * d ** 2) + d * d * .02 * f; y *= y < 0 ? .122 : .108; p.setXYZ(i, x, y, z);
     } g.computeVertexNormals(); return g;
   },
-  face() {
+  // 仮面：あごへ尖る一枚の装甲。中央に稜線が通る
+  shell() {
+    const g = new THREE.SphereGeometry(1, 44, 34), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i); uv.setXY(i, x * .5 + .5, y * .5 + .5); const d = Math.max(0, -y), f = Math.max(0, z), r = 1 - Math.min(1, Math.abs(x) * 1.6); x *= .076 * (1 - .74 * d ** 1.5) * (1 - .12 * Math.max(0, y) ** 2); z = z * (z > 0 ? .082 : .07) + f * r * (.016 + .014 * d) - Math.max(0, y) ** 2 * .012; y *= y < 0 ? .142 : .112; p.setXYZ(i, x, y, z);
+    } g.computeVertexNormals(); return g;
+  },
+  // 仮面の絵。glow は光る線だけを描く
+  mask(glow) {
     const t = Tex.canvas(1024, g => {
-      g.fillStyle = '#ffd9c2'; g.fillRect(0, 0, 1024, 1024); const L = new Path2D(); g.lineCap = g.lineJoin = 'round';
-      // 前髪とあごの影
-      g.fillStyle = '#e8a79c'; g.beginPath(); g.moveTo(120, 0); g.lineTo(904, 0); g.lineTo(904, 400); g.lineTo(800, 380); g.lineTo(730, 440); g.lineTo(640, 360); g.lineTo(540, 420); g.lineTo(450, 350); g.lineTo(340, 430); g.lineTo(260, 370); g.lineTo(120, 420); g.fill();
-      for (const s of [-1, 1]) {
-        g.save(); g.translate(512 - 16 * s, -118); g.scale(s * 1.2, 1.24);
-        g.fillStyle = '#fff8f6'; g.beginPath(); g.moveTo(92, 520); g.quadraticCurveTo(170, 452, 292, 474); g.quadraticCurveTo(276, 552, 190, 560); g.quadraticCurveTo(126, 556, 92, 520); g.fill(); // 白目
-        g.save(); g.clip(); const q = g.createLinearGradient(0, 450, 0, 566); q.addColorStop(0, '#7a1230'); q.addColorStop(.5, '#ff4a3c'); q.addColorStop(1, '#ffc24a'); g.fillStyle = q; g.beginPath(); g.ellipse(186, 508, 45, 58, 0, 0, 7); g.fill(); g.fillStyle = '#2a0a1c'; g.beginPath(); g.ellipse(186, 506, 16, 27, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(60,20,60,.42)'; g.fillRect(80, 440, 230, 38); g.restore();
-        g.fillStyle = '#fff'; g.beginPath(); g.ellipse(186 - 17 * s, 492, 11, 14, 0, 0, 7); g.fill();
-        g.fillStyle = '#1a1024'; g.beginPath(); g.moveTo(80, 522); g.quadraticCurveTo(160, 440, 298, 462); g.lineTo(340, 438); g.lineTo(318, 484); g.lineTo(334, 492); g.lineTo(296, 494); g.quadraticCurveTo(180, 466, 80, 522); g.fill(); // 上まつげ
-        g.strokeStyle = '#7a3a48'; g.lineWidth = 7; g.beginPath(); g.moveTo(140, 562); g.quadraticCurveTo(210, 572, 270, 540); g.stroke(); g.strokeStyle = '#a86068'; g.lineWidth = 5; g.beginPath(); g.moveTo(120, 462); g.quadraticCurveTo(190, 420, 280, 430); g.stroke();
-        g.fillStyle = '#8a86a0'; g.beginPath(); g.moveTo(62, 436); g.quadraticCurveTo(180, 372, 322, 366); g.quadraticCurveTo(190, 396, 70, 462); g.fill(); g.restore(); // 眉
-      }
-      g.strokeStyle = '#c07a74'; g.lineWidth = 8; g.beginPath(); g.moveTo(522, 640); g.lineTo(500, 668); g.lineTo(520, 674); g.stroke(); g.fillStyle = '#eeb0a2'; g.beginPath(); g.moveTo(524, 560); g.lineTo(560, 668); g.lineTo(526, 674); g.fill();
-      g.strokeStyle = '#7a2c3c'; g.lineWidth = 9; g.beginPath(); g.moveTo(436, 764); g.quadraticCurveTo(512, 776, 598, 742); g.stroke(); g.strokeStyle = '#d89a90'; g.lineWidth = 6; g.beginPath(); g.moveTo(482, 800); g.lineTo(546, 798); g.stroke(); // 片方だけ上げた口元
-      g.strokeStyle = '#c4505c'; g.lineWidth = 9; g.beginPath(); g.moveTo(712, 590); g.lineTo(640, 690); g.moveTo(662, 622); g.lineTo(692, 650); g.stroke(); // 頬の傷
+      const P = (c, ...q) => { g.fillStyle = c; g.beginPath(); q.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); }, bolt = c => { for (const s of [-1, 1]) { const X = x => 512 + s * x; P(c, [X(26), 470], [X(150), 372], [X(118), 440], [X(330), 300], [X(232), 452], [X(296), 430], [X(120), 590], [X(156), 500], [X(70), 540]); } }, cy = c => { P(c, [700, 560], [812, 470], [776, 600], [690, 676]); P(c, [676, 700], [742, 650], [700, 742]); P(c, [324, 560], [212, 470], [248, 600], [334, 676]); };
+      if (glow) { g.clearRect(0, 0, 1024, 1024); bolt('#ffffff'); cy('#25d3f5'); return; }
+      const q = g.createLinearGradient(0, 120, 0, 960); q.addColorStop(0, '#8496ae'); q.addColorStop(.42, '#c0d0e2'); q.addColorStop(.7, '#a2b3c9'); q.addColorStop(1, '#6b7c95'); g.fillStyle = q; g.fillRect(0, 0, 1024, 1024);
+      P('#dfe8f2', [512, 90], [512, 980], [420, 760], [400, 420]); P('#93a5bd', [512, 90], [512, 980], [604, 760], [624, 420]); P('#71829a', [200, 250], [420, 180], [470, 330], [250, 420]); P('#7a8ca4', [824, 250], [604, 180], [554, 330], [774, 420]);
+      g.strokeStyle = '#27303e'; g.lineWidth = 9; g.lineJoin = 'round'; for (const s of [-1, 1]) { const X = x => 512 + s * x; g.beginPath(); g.moveTo(X(0), 430); g.lineTo(X(96), 640); g.lineTo(X(60), 860); g.moveTo(X(96), 640); g.lineTo(X(300), 610); g.moveTo(X(40), 330); g.lineTo(X(300), 210); g.stroke(); }
+      P('#141a24', [470, 612], [512, 660], [554, 612], [512, 640]); bolt('#ffffff'); cy('#25c8ee'); g.fillStyle = '#ff7a30'; g.fillRect(724, 392, 30, 14);
     }); t.anisotropy = 4; return t;
   },
+  // 頭：頭の骨の中心を原点にする
+  makeHead() {
+    const g = new THREE.Group(), h = new Builder(), H = (q, m, c) => h.add('m', q, m, c), blk = 0x0b0d12, hood = 0x353c4b, S = this.shell(), M = (map, o) => map;
+    const f = new THREE.Mesh(S, Toon.mat({ map: this.mask() }, { flat: 0, rim: .6, spec: .5, key: 'heroF', vertexColors: false })), l = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ map: this.mask(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); for (const q of [f, l]) { q.position.set(0, -.004, .022); q.rotation.x = .06; q.frustumCulled = false; g.add(q); } l.scale.setScalar(1.006);
+    H(new THREE.SphereGeometry(1, 20, 14), xf(0, -.012, -.016, 0, 0, 0, .084, .108, .076), blk); H(limb([0, -.2, -.012], [0, -.06, -.01], .062, .06, 16), null, blk);
+    // フード：とがった額縁を、前から後ろへしぼる
+    const N = 26, K = 12, geo = (k0, inn) => { const P = [], I = []; for (let j = 0; j <= K; j++) for (let i = 0; i <= N; i++) { const v = j / K, a = i / N * 2 - 1, b = Math.abs(a), e = Math.max(0, (v - .2) / .8), w = j === K ? 0 : Math.sqrt(1 - e * e), c = Math.sin(b ** .74 * 2.12) * (1 + .12 * b), top = .158 - .1 * e ** 2.2, fold = Math.sin(v * 11 + b * 5) * .0045 * b, y = lerp(top, -.186 - .035 * v, b ** 1.3); P.push(Math.sign(a) * c * (.106 + .016 * Math.sin(Math.min(1, v * 1.3) * Math.PI)) * w * k0 + Math.sign(a) * fold * w, y - (inn ? .014 * (1 - b) : 0), (inn ? .02 * v : 0) + lerp(.142 - .05 * b ** 1.4 + .012 * (1 - b) ** 4, -.158 + .068 * b ** 1.6, 1 - (1 - v) ** 1.25) + fold); }
+      for (let j = 0; j < K; j++) for (let i = 0; i < N; i++) { const x = j * (N + 1) + i, y = x + N + 1; inn ? I.push(x, y, x + 1, x + 1, y, y + 1) : I.push(x, x + 1, y, x + 1, y + 1, y); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setIndex(I); q.computeVertexNormals(); q.rim = P.slice(0, (N + 1) * 3); return q; };
+    const o = geo(1); H(o, null, hood); H(geo(.9, true), null, 0x14171f); for (let i = 0; i < N; i++) H(limb(o.rim.slice(i * 3, i * 3 + 3), o.rim.slice(i * 3 + 3, i * 3 + 6), .0062, .00621, 6), null, 0x525c70);
+    const m = h.group({ m: Toon.mat({}, { rim: .9, spec: .08, key: 'hero' }) }, 1); g.add(m); return g;
+  },
+  // 体の部品。骨ごとの座標で A(骨, 形, 位置, 色) に渡す。光る部品は L に渡す
+  parts(A, L, hands) {
+    const B = BONE, ink = 0x232833, jk = 0x3b4354, jk2 = 0x4d5669, pan = 0x323947, gry = 0x8a93a4, lt = 0xc4cbd6, wht = 0xf0f2f6, cy = 0x25d3f5, org = 0xf27a2e, blk = 0x12141b, pf = (pts, z, d, m, c, bn = B.chest) => A(bn, new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: d, bevelEnabled: false }), m || xf(0, 0, z), c);
+    // 腰：太いベルト、下げた革ひも
+    A(B.hips, new THREE.SphereGeometry(1, 20, 14), xf(0, -.005, 0, 0, 0, 0, .162, .125, .12), pan); A(B.hips, Cyl(.15, .156, .05, 24), xf(0, .072, 0, .02, 0, -.03, 1, 1, .76), blk); A(B.hips, rbox(.07, .046, .016, .006), xf(.012, .072, .117), jk2); A(B.hips, rbox(.04, .02, .02, .004), xf(.012, .072, .12), gry);
+    for (const [x, r] of [[.07, .32], [-.075, -.2]]) A(B.hips, rbox(.03, .05, .016, .005), xf(x, .035, .112, 0, 0, r), jk2); for (const [a, b] of [[[.07, .02, .118], [.13, -.12, .118]], [[.13, -.12, .118], [.185, -.2, .06]], [[.185, -.2, .06], [.175, -.02, -.02]]]) A(B.hips, limb(a, b, .0095, .0096, 6), null, gry); A(B.hips, rbox(.03, .038, .014, .004), xf(.13, -.12, .122, 0, 0, .4), lt); L(B.hips, rbox(.008, .06, .006, .002), xf(.102, -.052, .13, 0, 0, .4), cy);
+    // 胴：明るい灰色のシャツ、胸の機械装甲、斜めがけのベルト
+    A(B.chest, new THREE.LatheGeometry([[.138, -.06], [.128, .04], [.134, .13], [.158, .24], [.17, .33], [.158, .4], [.1, .45], [.05, .475]].map(p => new THREE.Vector2(...p)), 26), xf(0, 0, 0, 0, 0, 0, 1, 1, .7), lt);
+    A(B.chest, rbox(.15, .13, .05, .018), xf(0, .315, .092, -.14), blk); for (const s of [-1, 1]) { A(B.chest, rbox(.052, .07, .03, .01), xf(s * .04, .33, .122, -.1, s * .3, s * .22), 0x3d4555); A(B.chest, rbox(.045, .026, .028, .007), xf(s * .036, .275, .122, .1, s * .3, s * -.3), jk2); A(B.chest, limb([s * .02, .39, .1], [s * .075, .255, .112], .008, .0081, 8), null, gry); } A(B.chest, rbox(.026, .1, .024, .007), xf(0, .315, .132, -.12), gry); L(B.chest, rbox(.01, .045, .01, .003), xf(0, .322, .144, -.12), cy);
+    A(B.chest, limb([-.12, .22, .095], [.1, .06, .1], .017, .0171, 6), null, jk2); A(B.chest, rbox(.05, .04, .02, .005), xf(-.03, .152, .118, 0, 0, -.62), wht); A(B.chest, Cyl(.052, .058, .12, 14), xf(0, .48, .002), blk);
+    // ブルゾン：前を開けて羽織る。丈は腰まで、裾はリブ
+    const G = (y0, y1, r0, r1, o0, o1, c, k = 1) => { const P = [], I = [], n = 26, m = 7; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const v = j / m, op = lerp(o0, o1, v), a = lerp(op, 6.2832 - op, i / n), r = lerp(r0, r1, v) + Math.sin(v * Math.PI) * .016 * k + Math.sin(a * 5 + v * 9) * .004 * k; P.push(Math.sin(a) * r, lerp(y0, y1, v), Math.cos(a) * r * .8 - .006); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const x = j * (n + 1) + i, y = x + n + 1; I.push(x, x + 1, y, x + 1, y + 1, y); } for (const f of [0, 1]) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P.map((v, i) => f && i % 3 !== 1 ? v * .97 : v), 3)); q.setIndex(f ? I.map((v, i, t) => t[i - i % 3 + [0, 2, 1][i % 3]]) : I); q.computeVertexNormals(); A(B.chest, q, null, f ? 0x4a5264 : c); } };
+    G(-.035, .27, .174, .194, .36, .46, jk); G(.27, .425, .194, .152, .46, .66, jk); G(.425, .47, .152, .098, .66, .9, jk, 0); G(-.08, -.03, .168, .174, .36, .36, blk, .2);
+    for (const s of [-1, 1]) { A(B.chest, new THREE.SphereGeometry(1, 16, 12), xf(s * .168, .388, -.004, 0, 0, s * -.42, .1, .066, .092), jk); A(B.chest, limb([s * .09, .455, .03], [s * .2, .4, .02], .0055, .0056, 6), null, gry); }
+    // 左胸の白い返し
+    pf([[-.01, .44], [.12, .405], [.142, .3], [.075, .1], [.004, .2]], 0, .012, xf(.062, 0, .15, -.05, .5), wht); for (const [x, y, w, h, r] of [[.05, .37, .05, .008, -.2], [.06, .345, .034, .006, -.2], [.05, .24, .01, .05, .3], [.075, .29, .03, .005, .8]]) A(B.chest, Box(w, h, .004), xf(.062, 0, .15, -.05, .5).multiply(xf(x, y, .013, 0, 0, r)), ink); A(B.chest, Cyl(.006, .006, .006, 10), xf(.062, 0, .15, -.05, .5).multiply(xf(.085, .335, .013, 1.5708)), org);
+    L(B.chest, rbox(.012, .085, .008, .003), xf(.112, .07, .13, 0, .7, .5), cy); L(B.chest, rbox(.01, .06, .008, .003), xf(-.118, .28, .138, 0, -.6, -.2), cy); A(B.chest, rbox(.055, .066, .02, .006), xf(-.12, .13, .124, 0, -.7), jk2);
+    // 腕：ふくらんだ袖、リブの袖口、黒い手袋
+    for (const [u, f, s] of [[B.ual, B.fal, 1], [B.uar, B.far, -1]]) {
+      A(u, new THREE.SphereGeometry(.084, 16, 12), xf(0, -.012, 0), jk); A(u, limb([0, 0, 0], [0, -.15, 0], .082, .088, 16), null, jk); A(u, limb([0, -.15, 0], [0, -.28, 0], .088, .07, 16), null, jk); A(f, new THREE.SphereGeometry(.071, 14, 10), null, jk); A(f, limb([0, 0, 0], [0, -.09, 0], .071, .079, 16), null, jk); A(f, limb([0, -.09, 0], [0, -.185, 0], .079, .056, 16), null, jk); A(f, limb([0, -.178, 0], [0, -.225, 0], .05, .046, 14), null, blk);
+      for (const y of [-.06, -.2]) A(u, new THREE.TorusGeometry(y < -.1 ? .082 : .085, .0045, 5, 18).rotateX(1.5708), xf(0, y, 0, .14), ink); A(f, new THREE.TorusGeometry(.074, .0045, 5, 18).rotateX(1.5708), xf(0, -.05, 0, -.12), ink);
+      A(u, rbox(.02, .1, .082, .008), xf(s * .082, -.12, .004), jk2); A(u, rbox(.008, .034, .05, .003), xf(s * .093, -.145, .004), lt); A(u, rbox(.008, .008, .056, .002), xf(s * .093, -.092, .004), wht); L(u, rbox(.008, .062, .009, .003), xf(s * .088, -.112, .05), cy); L(f, rbox(.034, .007, .034, .002), xf(s * .036, -.202, .026), cy);
+      if (hands) { A(f, limb([0, -.2, 0], [0, -.25, 0], .036, .032, 12), null, blk); A(f, rbox(.06, .088, .044, .015), xf(0, -.288, .006), ink); A(f, rbox(.05, .03, .05, .008), xf(0, -.27, .008), jk2); A(f, limb([0, -.3, .022], [0, -.33, .038], .0165), null, ink); }
+    }
+    // 脚：足首でしぼったパンツ、灰色の靴下、厚底のスニーカー
+    for (const [t, sh, ft, s] of [[B.thl, B.shl, B.ftl, 1], [B.thr, B.shr, B.ftr, -1]]) {
+      A(t, limb([0, .04, 0], [0, -.2, 0], .102, .098, 16), null, pan); A(t, limb([0, -.2, 0], [0, -.43, 0], .098, .078, 16), null, pan); A(sh, new THREE.SphereGeometry(.079, 14, 10), null, pan); A(sh, limb([0, 0, 0], [0, -.14, 0], .078, .084, 16), null, pan); A(sh, limb([0, -.14, 0], [0, -.255, 0], .084, .056, 16), null, pan); A(sh, limb([0, -.25, 0], [0, -.285, 0], .052, .05, 16), null, blk); A(sh, limb([0, -.28, 0], [0, -.4, 0], .043, .042, 14), null, gry);
+      A(t, limb([s * .097, -.06, .012], [s * .08, -.4, .012], .0055, .0056, 6), null, gry); A(sh, limb([s * .08, -.02, .014], [s * .07, -.22, .014], .0055, .0056, 6), null, gry); if (s > 0) { A(t, new THREE.TorusGeometry(.094, .011, 6, 20).rotateX(1.5708), xf(0, -.27, 0, 0, 0, .16), blk); A(t, rbox(.03, .034, .016, .005), xf(.03, -.265, .092, 0, .3), gry); L(t, rbox(.007, .06, .006, .002), xf(.055, -.33, .078, 0, .6, -.1), cy); }
+      const sole = (y, h, k, c) => { const o = new THREE.Shape(); o.moveTo(-.04 * k, -.095 * k); o.quadraticCurveTo(0, -.12 * k, .04 * k, -.095 * k); o.bezierCurveTo(.056 * k, -.02, .05 * k, .05, .062 * k, .11); o.bezierCurveTo(.064 * k, .19 * k, .03 * k, .222 * k, 0, .222 * k); o.bezierCurveTo(-.03 * k, .222 * k, -.064 * k, .19 * k, -.062 * k, .11); o.bezierCurveTo(-.05 * k, .05, -.056 * k, -.02, -.04 * k, -.095 * k); A(ft, new THREE.ExtrudeGeometry(o, { depth: h, bevelEnabled: false, curveSegments: 6 }), xf(0, y, 0, Math.PI / 2, 0, 0), c); };
+      sole(-.08, .02, 1.02, org); sole(-.05, .032, 1, wht); A(ft, rbox(.1, .034, .1, .01), xf(0, -.066, -.052), org); A(ft, new THREE.SphereGeometry(1, 18, 12), xf(0, -.044, .115, .1, 0, 0, .058, .042, .098), lt); A(ft, new THREE.SphereGeometry(1, 16, 10), xf(0, -.046, .168, 0, 0, 0, .046, .03, .05), jk2); A(ft, new THREE.SphereGeometry(1, 16, 12), xf(0, -.018, .045, .38, 0, 0, .052, .056, .1), blk); A(ft, rbox(.1, .074, .09, .02), xf(0, -.016, -.045), lt); A(ft, limb([0, -.02, -.012], [0, .055, -.018], .055, .059, 14), null, blk); A(ft, rbox(.056, .1, .02, .008), xf(0, .05, .046, -.32), jk2); A(ft, rbox(.03, .06, .014, .005), xf(0, .038, -.078, .15), org); for (const x of [-1, 1]) { A(ft, rbox(.008, .034, .12, .003), xf(x * .053, -.03, .03, .25), jk2); A(ft, rbox(.006, .01, .06, .002), xf(x * .058, -.014, .04, .5), org); } for (let i = 0; i < 3; i++) L(ft, rbox(.058, .009, .01, .003), xf(0, .016 - i * .015, .072 + i * .022, .5, 0, i % 2 ? .22 : -.22), cy);
+    }
+  },
+  // マントの絵：黒から灰、裾は水色。白い幾何学模様を散らす
+  capeTex() {
+    return this.cT ||= (() => { const t = Tex.canvas(512, g => {
+      const q = g.createLinearGradient(0, 0, 0, 512); q.addColorStop(0, '#1b1f29'); q.addColorStop(.35, '#2f3645'); q.addColorStop(.66, '#4a5468'); q.addColorStop(.76, '#3f7f9c'); q.addColorStop(.9, '#25d3f5'); q.addColorStop(1, '#7ff0ff'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); const r = seeded(5), T = (x, y, s, f, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y); g.lineTo(f ? x : x + s, y + s); g.fill(); };
+      for (let y = 0; y < 5; y++) for (let x = 0; x < 9; x++) if (r() < .55) T(20 + x * 54, 110 + y * 50, 50, r() < .5, r() < .3 ? '#e4e9f0' : r() < .5 ? '#8c96a8' : '#262c38'); g.strokeStyle = '#eef6fa'; g.lineWidth = 6; g.lineJoin = 'miter'; for (const x of [70, 330]) { g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(x + (i % 2) * 40, 330 + i * 18); g.stroke(); } g.fillStyle = '#25d3f5'; for (const [x, y] of [[150, 150], [420, 210], [280, 90]]) g.fillRect(x, y, 7, 60);
+    }); t.anisotropy = 4; return t; })();
+  },
+  // 裾が4つに割れて尖るマント。位置 u での長さ
+  tails(u) { const x = u * 4, k = Math.min(3, Math.floor(x)), f = x - k, L = [1, .84, .9, 1][k], p = [.3, .55, .45, .7][k]; return L * (1 - .36 * (f < p ? 1 - f / p : (f - p) / (1 - p)) ** 1.15); },
   // 風になびく布。fn(u, v, t, out) が点の位置を返す
-  cloth(nu, nv, fn, out, inn) {
-    const g = new THREE.BufferGeometry(), I = [], p = new Float32Array((nu + 1) * (nv + 1) * 3); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } g.setIndex(I);
-    const m = new THREE.Group(); for (const [c, side] of [[out, THREE.FrontSide], [inn, THREE.BackSide]]) { const q = new THREE.Mesh(g, Toon.mat({}, { rim: .7, key: 'hero', vertexColors: false, color: c, side })); q.castShadow = side === THREE.FrontSide; q.receiveShadow = true; q.frustumCulled = false; m.add(q); }
+  cloth(nu, nv, fn, out, inn, map) {
+    const g = new THREE.BufferGeometry(), I = [], p = new Float32Array((nu + 1) * (nv + 1) * 3); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } g.setIndex(I); if (map) { const U = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) U.push(i / nu, 1 - j / nv * this.tails(i / nu)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); }
+    const m = new THREE.Group(); for (const [c, side] of [[out, THREE.FrontSide], [inn, THREE.BackSide]]) { const q = new THREE.Mesh(g, Toon.mat(map ? { map } : {}, { rim: .7, key: map ? 'heroC' : 'hero', vertexColors: false, color: c, side })); q.castShadow = side === THREE.FrontSide; q.receiveShadow = true; q.frustumCulled = false; m.add(q); }
     const o = new V3(); m.wave = t => { let k = 0; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { fn(i / nu, j / nv, t, o); p[k++] = o.x; p[k++] = o.y; p[k++] = o.z; } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }; return m;
   },
+  // 立ち姿。骨の向きを直接決めて、街と同じ部品を置く
   build() {
-    const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(), head = this.head = new THREE.Group(); root.add(body); const b = new Builder(), h = new Builder(), A = (g, m, c) => b.add('m', g, m, c), H = (g, m, c) => h.add('m', g, m, c), M = { m: Toon.mat({}, { rim: .9, spec: .25, key: 'hero' }) };
-    const coat = 0x2a2850, dark = 0x15121f, shirt = 0x201c2c, pants = 0x1e1b2e, red = 0xe8274f, gold = 0xffb838, skin = 0xffd9c2, white = 0xf2eefb, sil = 0xc9cbe0;
-    // 脚：片足に重心をのせる
-    for (const [hip, kn, an, toe] of [[[-.088, .97, 0], [-.105, .53, .035], [-.115, .1, -.02], -.14], [[.088, .96, 0], [.165, .54, .1], [.225, .1, .035], .5]]) {
-      A(limb(hip, kn, .092, .061, 18), null, pants); A(new THREE.SphereGeometry(.061, 14, 10), xf(...kn), pants); A(limb(kn, an, .061, .042, 18), null, pants);
-      const R = xf(an[0], 0, an[2], 0, toe), a = new V3(...an), k = new V3(...kn), up = t => a.clone().lerp(k, t).toArray(); A(limb(up(-.04), up(.66), .05, .069, 18), null, dark); A(limb(up(.62), up(.7), .073, .073, 18), null, 0x2c2740); for (const t of [.16, .4]) { A(limb(up(t), up(t + .05), .06 + t * .018, .061 + t * .018, 18), null, 0x3a3450); const q = a.clone().lerp(k, t + .025); A(rbox(.026, .024, .012, .003), xf(q.x + Math.sin(toe) * .062, q.y, q.z + Math.cos(toe) * .062, 0, toe), gold); }
-      A(new THREE.SphereGeometry(1, 18, 12), R.clone().multiply(xf(0, .062, .075, 0, 0, 0, .046, .046, .12)), dark); A(rbox(.09, .026, .27, .01), R.clone().multiply(xf(0, .013, .05)), 0x3a3450); A(rbox(.08, .04, .07, .008), R.clone().multiply(xf(0, .025, -.05)), 0x3a3450);
-    }
-    // 胴：細い腰、胸元の開いた黒シャツ、ベルト
-    A(new THREE.SphereGeometry(1, 20, 14), xf(0, .97, 0, 0, 0, 0, .142, .105, .1), pants);
-    A(new THREE.LatheGeometry([[.132, 1.0], [.121, 1.08], [.124, 1.16], [.15, 1.28], [.166, 1.37], [.155, 1.44], [.1, 1.49], [.05, 1.515]].map(p => new THREE.Vector2(...p)), 28), xf(0, 0, 0, 0, 0, 0, 1, 1, .66), shirt);
-    A(Cyl(.138, .14, .042, 26), xf(0, 1.015, 0, .02, 0, -.04, 1, 1, .72), 0x6a3a2c); A(rbox(.056, .046, .014, .006), xf(0, 1.015, .104, 0, 0, -.04), gold); A(rbox(.034, .026, .016, .003), xf(0, 1.015, .106, 0, 0, -.04), dark);
-    A(Cyl(.148, .152, .036, 26), xf(.012, .945, 0, .05, 0, .24, 1, 1, .74), 0x4a2a24); for (let i = 0; i < 5; i++) A(Cyl(.0075, .0075, .036, 8), xf(-.075 + i * .024, .938 - i * .006, .108 - Math.abs(i - 2) * .004, 0, 0, .1), gold);
-    { const v = new THREE.Shape([[-.036, 1.505], [.036, 1.505], [.004, 1.38]].map(p => new THREE.Vector2(...p))); A(new THREE.ExtrudeGeometry(v, { depth: .006, bevelEnabled: false }), xf(0, .172, -.018, -.115), skin); } A(limb([0, 1.45, -.004], [0, 1.575, .012], .044, .04, 16), null, skin);
-    A(limb([-.03, 1.49, .085], [0, 1.39, .118], .0025), null, sil); A(limb([.03, 1.49, .085], [0, 1.39, .118], .0025), null, sil); A(rbox(.012, .026, .004, .002), xf(0, 1.378, .121), sil);
-    // 腕。右手は銃を立てて持ち、左手は腰にあてる
-    const arm = (s, e, w, hd) => { A(new THREE.SphereGeometry(.071, 18, 14), xf(...s), coat); A(limb(s, e, .066, .05, 18), null, coat); A(new THREE.SphereGeometry(.05, 14, 10), xf(...e), coat); const W = new V3(...w), E = new V3(...e), at = t => E.clone().lerp(W, t).toArray(); A(limb(e, at(.86), .05, .053, 18), null, coat); A(limb(at(.7), at(.88), .0565, .0585, 18), null, red); A(limb(at(.68), at(.71), .0585, .0585, 18), null, gold); A(limb(at(.86), at(1.02), .034, .03, 14), null, dark); };
-    arm([-.178, 1.415, -.01], [-.315, 1.19, -.015], [-.272, 1.165, .2]); arm([.178, 1.415, -.01], [.36, 1.19, -.085], [.2, 1.035, .05]);
-    for (const s of [-1, 1]) { A(new THREE.SphereGeometry(1, 16, 12), xf(s * .165, 1.435, -.004, 0, 0, s * -.38, .086, .046, .078), coat); A(rbox(.07, .012, .05, .005), xf(s * .168, 1.483, 0, 0, 0, s * -.36), gold); }
-    const G2 = (c, r, q) => A(limb(c[0], c[1], r), q || null, dark); // 手
-    A(rbox(.05, .078, .062, .018), xf(-.262, 1.17, .235, .1, .2, .1), dark); for (let i = 0; i < 4; i++) { const y = 1.142 + i * .0195; G2([[-.284, y, .262], [-.262, y + .002, .284]], .0102); G2([[-.262, y + .002, .284], [-.236, y + .002, .272]], .0098); } G2([[-.24, 1.198, .21], [-.226, 1.206, .256]], .0112);
-    A(rbox(.052, .032, .078, .013), xf(.168, 1.022, .066, .25, -.75, .25), dark); for (let i = 0; i < 4; i++) G2([[.148 + i * .008, 1.032 - i * .012, .102 - i * .004], [.096 + i * .008, 1.02 - i * .016, .112 - i * .002]], .0095);
-    body.add(b.group(M, 1));
-
-    // コート：前が開き、裾が風に流れる
-    const wind = (v, t, k) => Math.sin(t * 2.3 - v * 5 + k) * v; this.cloths = [];
-    const coatM = this.cloth(46, 22, (u, v, t, o) => {
-      const open = lerp(.62, .8, smooth(.1, .75, v)) - .12 * smooth(.5, 1, v), a = lerp(open, 6.2832 - open * .92, u), y = lerp(1.462, .3, v), back = (1 - Math.cos(a)) / 2, w = smooth(.33, 1, v), r = v < .4 ? lerp(.176, .146, smooth(0, .38, v)) : lerp(.146, .37, ((v - .4) / .6) ** .8), fold = 1 + Math.sin(a * 7 + 1 + v) * .055 * w, sh = 1 - .3 * (1 - smooth(0, .12, v));
-      o.set(Math.sin(a) * r * fold * sh, y - .02 * Math.abs(Math.sin(a)) * (1 - smooth(0, .1, v)), Math.cos(a) * r * fold * lerp(.7, .82, w) * sh - .012); o.x += w * w * (.2 * back + .1) * (1 + .16 * Math.sin(t * 1.7 - v * 3)) + wind(v, t, a * 2) * .022 * w; o.z += -w * w * .12 * back + wind(v, t, a * 3 + 2) * .02 * w; o.y += w * w * back * (.13 + .035 * Math.sin(t * 2.1 + a)) * (.5 + .5 * Math.sin(a + 3.6));
-    }, coat, red);
-    const collar = this.cloth(30, 5, (u, v, t, o) => { const a = lerp(.72, 5.56, u), f = Math.sin((u - .5) * Math.PI) ** 2, r = lerp(.094, .125, v); o.set(Math.sin(a) * r, 1.47 + v * lerp(.118, .062, f), Math.cos(a) * r * .86 - .014); }, coat, red);
-    // 襟の折り返しと、2本のマフラー
-    const lapel = s => this.cloth(4, 14, (u, v, t, o) => { const y = lerp(1.5, 1.02, v), a = s * lerp(.4, .66, v ** .7) + s * u * .62 * (1 - v) ** .5, r = lerp(.112, .152, smooth(0, .25, v)); o.set(Math.sin(a) * (r + .01), y + u * .03 * (1 - v), Math.cos(a) * (r + .012) * .76 + .008); }, 0x47418a, 0x47418a);
-    const tail = (z, y0, len, k, w) => this.cloth(5, 22, (u, v, t, o) => { const s = v * len, a = t * 2.6 - v * 6 + k; o.set(.05 + s * .92, y0 - s * .2 + Math.sin(a) * .055 * v + (u - .5) * w * (1 - .15 * v) + v * v * .1, z - s * .42 + Math.cos(a * .8 + u) * .06 * v + (u - .5) * .02); }, red, 0xb0143c);
-    this.cloths.push(coatM, collar, lapel(1), lapel(-1), tail(-.075, 1.5, .78, 0, .1), tail(-.095, 1.475, .56, 1.9, .085)); body.add(...this.cloths);
-    const sc = new Builder(); sc.add('m', new THREE.TorusGeometry(.069, .03, 12, 30).rotateX(1.45), xf(0, 1.513, .006, 0, 0, .06, 1.05, .95, .98), red); sc.add('m', new THREE.TorusGeometry(.073, .024, 12, 30).rotateX(1.7), xf(0, 1.482, .012, 0, 0, -.1, 1.05, 1, 1), 0xc81c44); body.add(sc.group(M, 1));
-
-    // 頭
-    head.position.set(0, 1.672, .018); head.scale.setScalar(1.1); const L = (a, c, d, w, col = white, f) => H(this.lock(a, c, d, w, f), xf(0, -1.672, 0), col); const face = new THREE.Mesh(this.skull(), Toon.mat({ map: this.face() }, { flat: 0, rim: .5, key: 'heroF', vertexColors: false })); face.castShadow = true; head.add(face);
-    for (const s of [-1, 1]) H(new THREE.SphereGeometry(1, 12, 10), xf(s * .079, -.012, -.006, 0, 0, s * .1, .011, .025, .017), skin); H(limb([.085, -.038, -.004], [.086, -.07, -.004], .0038), null, gold);
-    H(new THREE.SphereGeometry(1, 26, 18, 0, 6.2832, 0, 1.75), xf(0, .024, -.014, -.42, 0, 0, .091, .1, .1), white); H(new THREE.SphereGeometry(1, 20, 16), xf(0, -.004, -.034, 0, 0, 0, .085, .098, .076), 0xd9d2ec);
-    // 前髪：片目に少しかかる流し髪
-    for (const [x0, x1, y1, w, z1] of [[-.034, -.08, 1.664, .024, .07], [-.022, -.056, 1.634, .027, .096], [-.008, -.024, 1.65, .026, .108], [.004, .014, 1.684, .024, .112], [.014, .044, 1.672, .026, .104], [.026, .076, 1.655, .026, .076]]) L([x0, 1.775, .045], [(x0 + x1) * .62, 1.782, .118], [x1, y1, z1], w);
-    for (const s of [-1, 1]) { L([s * .06, 1.75, .02], [s * .108, 1.72, .045], [s * .088, 1.6, .05], .021); L([s * .066, 1.74, -.01], [s * .118, 1.68, 0], [s * .096, 1.585, .012], .023); L([s * .066, 1.72, -.05], [s * .125, 1.65, -.05], [s * .1 + .02, 1.56, -.06], .028, 0xd9d2ec); }
-    // 頭頂と後ろ：風下へ跳ねる
-    const rn = seeded(11); for (const [e, n] of [[.28, 5], [.68, 9], [1.08, 11], [1.5, 11]]) for (let i = 0; i < n; i++) { // 頂上から順に重ねる
-      const a = (i + (e > .5 ? .5 : 0) + rn() * .35) / n * 6.2832, nx = Math.sin(a) * Math.sin(e), ny = Math.cos(e), nz = Math.cos(a) * Math.sin(e); if (nz > .5 || (e > 1.4 && nz > .25)) continue;
-      const B = [nx * .084, 1.696 + ny * .094, nz * .09 - .014], l = .8 + rn() * .55, up = .034 * (e < .9 ? 1 : .35) * l; const T = [B[0] + (nx * .05 + .042) * l, B[1] + up - (e > .9 ? .055 * e * l : .008), B[2] + (nz * .06 - .052) * l];
-      L([B[0] - nx * .012 - .006, B[1] + .004, B[2] - nz * .012 + .012], [B[0] + nx * .045 * l + .012, B[1] + ny * .026 + .01, B[2] + nz * .045 * l - .008], T, .03 + rn() * .009, i % 3 ? white : 0xdcd5ee, .55);
-    }
-    head.add(h.group(M, 1)); body.add(head); this.gunAt = new THREE.Group(); body.add(this.gunAt); const d = new V3(-.2, .97, .1).normalize(), y = new V3(.1, .1, -1); y.addScaledVector(d, -y.dot(d)).normalize(); const zz = d.clone().negate(), xx = new V3().crossVectors(y, zz); this.gunAt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, zz)); this.gunAt.position.set(-.262, 1.172, .248); this.update(0); return this;
+    const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(), b = new Builder(), k = BONE, ink = 0x1c2029, at = [], frame = (a, c, f = [0, 0, 1]) => { const p = new V3(...a), y = p.clone().sub(new V3(...c)).normalize(), z = new V3(...f); z.addScaledVector(y, -z.dot(y)).normalize(); return new THREE.Matrix4().makeBasis(new V3().crossVectors(y, z), y, z).setPosition(p); }; root.add(body);
+    const sR = [-.186, 1.415, -.01], eR = [-.335, 1.19, -.02], wR = [-.272, 1.165, .2], sL = [.186, 1.415, -.01], eL = [.385, 1.2, -.075], wL = [.215, 1.035, .06]; at[k.hips] = xf(0, .94, 0); at[k.chest] = xf(0, 1.04, 0); at[k.uar] = frame(sR, eR); at[k.far] = frame(eR, wR, [0, 1, 0]); at[k.ual] = frame(sL, eL); at[k.fal] = frame(eL, wL, [0, .3, 1]);
+    for (const [t, s, f, hip, kn, an, toe] of [[k.thr, k.shr, k.ftr, [-.092, .97, 0], [-.112, .53, .035], [-.125, .1, -.02], -.2], [k.thl, k.shl, k.ftl, [.092, .96, 0], [.172, .54, .1], [.235, .1, .035], .5]]) { at[t] = frame(hip, kn); at[s] = frame(kn, an); at[f] = xf(an[0], .1, an[2], 0, toe); }
+    const put = m => (bn, g, q, c) => b.add(m, g, q ? at[bn].clone().multiply(q) : at[bn], c), A = (g, q, c) => b.add('m', g, q, c); this.parts(put('m'), put('l'), false);
+    // 手：右は銃をにぎり、左は腰にあてる
+    const G2 = (c, r) => A(limb(c[0], c[1], r), null, ink); A(limb(wR, [-.264, 1.168, .228], .036), null, ink); A(rbox(.05, .078, .062, .018), xf(-.262, 1.17, .235, .1, .2, .1), ink); for (let i = 0; i < 4; i++) { const y = 1.142 + i * .0195; G2([[-.284, y, .262], [-.262, y + .002, .284]], .0102); G2([[-.262, y + .002, .284], [-.236, y + .002, .272]], .0098); } G2([[-.24, 1.198, .21], [-.226, 1.206, .256]], .0112);
+    A(limb(wL, [.17, 1.022, .066], .034), null, ink); A(rbox(.052, .032, .078, .013), xf(.168, 1.022, .078, .25, -.75, .25), ink); for (let i = 0; i < 4; i++) G2([[.148 + i * .008, 1.032 - i * .012, .114 - i * .004], [.096 + i * .008, 1.02 - i * .016, .124 - i * .002]], .0095);
+    body.add(b.group({ m: Toon.mat({}, { rim: .9, spec: .1, key: 'hero' }), l: this.neon() }, 1));
+    // 立てた襟と、風に流れるマント
+    const T = this.capeTex(); this.cloths = [this.collar(1.04), this.cloth(32, 18, (u, v, t, o) => {
+      const l = v * this.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.2, .36, w), f = Math.sin(t * 2.2 - l * 5 + u * 9); o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w) + w * w * (.16 + .03 * Math.sin(t * 1.5)) + f * .02 * w, 1.462 - l * 1.02 - .045 * Math.abs(Math.sin(a)) * (1 - w) + w * w * (.05 + .03 * Math.sin(t * 1.9 + u * 6)), Math.cos(a) * r * lerp(.74, .8, w) - .02 - w * w * .1 * back + f * .018 * w);
+    }, 0xffffff, 0x9fb0c4, T)]; body.add(...this.cloths);
+    const head = this.head = this.makeHead(); head.position.set(0, 1.672, .018); head.scale.setScalar(1.12); body.add(head); this.gunAt = new THREE.Group(); body.add(this.gunAt); const d = new V3(-.2, .97, .1).normalize(), y = new V3(.1, .1, -1); y.addScaledVector(d, -y.dot(d)).normalize(); const zz = d.clone().negate(), xx = new V3().crossVectors(y, zz); this.gunAt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, zz)); this.gunAt.position.set(-.262, 1.172, .248); this.update(0); return this;
   },
+  neon() { return this.nM ||= new THREE.MeshBasicMaterial({ vertexColors: true }); },
+  // 肩まで広がる、角の尖った襟。y0: 胸の骨の高さ
+  collar(y0) { return this.cloth(36, 6, (u, v, t, o) => { const a = lerp(.5, 5.783, u), q = Math.min(1, Math.abs(u - .5) * 2), c = (q < .74 ? smooth(.2, .74, q) ** 1.6 : 1 - (q - .74) / .26), k = v * (1 - .5 * Math.max(0, q - .74) / .26), r = lerp(.118, .165 + c * .085, k); o.set(Math.sin(a) * r, y0 + .4 + k * (.07 + c * .085) + .02 * (1 - q), Math.cos(a) * r * .84 - .014 - c * k * .015); }, 0x414a5c, 0x59637a); },
   // 装備中のメイン武器を持たせる
   hold(it) {
     if (this.item === it) return; this.item = it; const m = G.gun.model(it), g = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); } g.position.set(0, .082, -.052); this.gunAt.clear(); this.gunAt.add(g);
