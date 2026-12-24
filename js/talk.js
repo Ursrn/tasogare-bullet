@@ -19,11 +19,11 @@ const Talk = {
   line() { // 次の台詞へ
     const s = this.lines[++this.i]; if (s === undefined) return this.choices(); const m = /^(n|smile|angry|surprise|sad|shut)\|/.exec(s); this.p.mood = m ? m[1] : 'n'; this.text = m ? s.slice(m[0].length) : s; this.c = 0; $('ttext').textContent = ''; $('tnext').hidden = true; if (this.p.mood === 'surprise' || this.p.mood === 'angry') this.hop = 1;
   },
-  tap() { if (this.ready) return; if (this.c < this.text.length) { this.c = this.text.length; this.show(); } else this.line(); },
+  tap() { if (this.ready) return; Sound.ui('uiTap', .9); if (this.c < this.text.length) { this.c = this.text.length; this.show(); } else this.line(); },
   skip() { if (this.ready) return this.end(); this.i = this.lines.length - 1; const s = this.lines[this.i]; this.i--; this.line(); this.c = this.text.length; this.show(); this.choices(); },
   show() { $('ttext').textContent = this.text.slice(0, this.c | 0); if (this.c >= this.text.length) { this.p.say = false; $('tnext').hidden = this.ready; if (this.i >= this.lines.length - 1 && !this.ready) this.choices(); } },
   choices() { if (this.ready) return; this.ready = true; const n = this.node, all = typeof n.ch === 'function' ? n.ch() : n.ch || [['じゃあな', null]]; this.ch = all.filter(c => !c[2]?.if || c[2].if()); if (!this.ch.length) this.ch = [['じゃあな', null]]; $('tnext').hidden = $('tskip').hidden = true; $('tch').innerHTML = this.ch.map((c, i) => `<button data-c="${i}" class="${c[2]?.tag === '重要' ? 'key' : ''}" style="--i:${i}">${c[2]?.tag ? `<i>${c[2].tag}</i>` : ''}${c[0]}</button>`).join(''); },
-  pick(i) { const c = this.ch?.[i]; if (!c || !this.ready) return; Sound.play('flip', { vol: .4 }); this.ready = false; const [, next, o] = c, r = o?.do?.(); if (!this.on) return; const to = typeof r === 'string' ? r : next; to ? this.go(to) : this.end(); },
+  pick(i) { const c = this.ch?.[i]; if (!c || !this.ready) return; Sound.ui('uiGo'); this.ready = false; const [, next, o] = c, r = o?.do?.(); if (!this.on) return; const to = typeof r === 'string' ? r : next; to ? this.go(to) : this.end(); },
   note(t) { const e = $('tnote'); e.textContent = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; Sound.play('coin', { vol: .4 }); },
   end(then) { if (!this.on) return; const p = this.p, o = this.o; this.on = false; p.say = false; p.mood = 'n'; this.p = null; if (p.id && !o.quick) Life.pass(5); Hunter.save(); if (then) { Home.street = true; then(); } else G.play(); o.end?.(); },
   tick(dt) {
@@ -60,7 +60,7 @@ const Radio = {
 const Offer = {
   cur: null, t: 0,
   show(j, text) { this.cur = j; this.t = 14; const e = $('offer'); $('otext').innerHTML = `<b>${j.title}</b><span>${text || j.text || j.J.text(j.d.name)}　${yen(j.reward)}</span>`; e.hidden = false; Sound.play('coin', { vol: .5 }); },
-  answer(y) { const j = this.cur; if (!j) return; this.hide(); if (y) Roam.take(j); else { Sound.play('swap', { vol: .4 }); Radio.push('minato', 'わかりました。ほかの賞金稼ぎに回しますね。', 1); } },
+  answer(y) { const j = this.cur; if (!j) return; this.hide(); Sound.ui(y ? 'uiGo' : 'uiBack'); if (y) Roam.take(j); else { Radio.push('minato', 'わかりました。ほかの賞金稼ぎに回しますね。', 1); } },
   hide() { this.cur = null; $('offer').hidden = true; },
   tick(dt) { if (!this.cur) return; if ((this.t -= dt) < 0 || Roam.job) return this.hide(); $('ofill').style.transform = `scaleX(${this.t / 14})`; },
 };
