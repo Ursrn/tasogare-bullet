@@ -161,6 +161,8 @@ const G = {
     this.rider.move(dt, lx, ly, x, y); C.updateProjectionMatrix(); C.updateMatrixWorld(); const e = C.matrixWorld.elements; Object.assign(Sound.listener, { x: C.position.x, y: C.position.y, z: C.position.z, rx: e[0], rz: e[2] }); this.inSun = false;
   },
   // 暗転のあいだに場面を替える
+  // 主人公のひとりごと。眺めたときに出る
+  muse(t) { const e = $('muse'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.style.animationDuration = `${Math.max(4, 2 + t.length * .1)}s`; e.classList.add('on'); },
   fade(f) { if (this.fading) return; this.fading = true; const e = $('fade'); e.classList.add('on'); setTimeout(() => { this.fading = false; f(); e.classList.remove('on'); }, 300); },
   move(dt) {
     if (this.rider) return this.ride(dt);

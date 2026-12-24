@@ -4,8 +4,8 @@ const KWARDS = [
   { id: 'kst', name: '中央駅前', en: 'CENTRAL GATE', x0: 272, z0: -168, x1: 448, z1: -62, danger: 1, lab: [360, -92], at: [360, -114, 0], t: '極光中央駅から官庁街へまっすぐ延びる大通り。朝は制服と背広が、同じ歩幅で流れていく。' },
   { id: 'gov', name: '中枢区', en: 'THE CORE', x0: 272, z0: -62, x1: 448, z1: 25.25, danger: 1, lab: [360, -18], at: [360, -58, Math.PI], t: '国家の決めごとが集まる極光庁。柵の内側には特務警護課のSPが立ち、許しのない者は一歩も入れない。' },
   { id: 'gin', name: '銀嶺通り', en: 'SILVER RIDGE', x0: 272, z0: 25.25, x1: 448, z1: 86, danger: 1, lab: [360, 56], at: [360, 34, Math.PI], t: '百貨店と専門店が並ぶ買い物の街。飾り窓を眺めるだけで日が暮れる。遊ぶならゲームセンターへ。' },
-  { id: 'tech', name: '先端技術区', en: 'TECH QUARTER', x0: 448, z0: -168, x1: 520, z1: 86, danger: 1, lab: [484, -40], at: [451, -80, -Math.PI / 2], t: '研究所と計算機の塔が立つ一帯。来年の道具が、今日の飾り窓に置いてある。車を買うならここ。' },
-  { id: 'cult', name: '文芸区', en: 'ARTS DISTRICT', x0: 208, z0: -168, x1: 272, z1: 86, danger: 1, lab: [240, -40], at: [269, -38, Math.PI / 2], t: '美術館と歌劇場のある地区。黄昏市から門をくぐると、最初に音楽が聞こえてくる。' },
+  { id: 'tech', name: '先端技術区', en: 'TECH QUARTER', x0: 448, z0: -168, x1: 520, z1: 86, danger: 1, lab: [452, -52], at: [451, -80, -Math.PI / 2], t: '研究所と計算機の塔が立つ一帯。来年の道具が、今日の飾り窓に置いてある。車を買うならここ。' },
+  { id: 'cult', name: '文芸区', en: 'ARTS DISTRICT', x0: 208, z0: -168, x1: 272, z1: 86, danger: 1, lab: [276, 12], at: [269, -38, Math.PI / 2], t: '美術館と歌劇場のある地区。黄昏市から門をくぐると、最初に音楽が聞こえてくる。' },
   { id: 'mare', name: '水際テラス', en: 'WATERSIDE', x0: 208, z0: 86, x1: 520, z1: 146, danger: 1, lab: [360, 114], at: [272, 133, Math.PI], t: '海ぞいの散歩道と水族館。夜は対岸の灯りが、水の上でゆっくり揺れる。' },
 ];
 const KYOKU_X = 208, inKyoku = x => x > KYOKU_X, cityOf = x => inYami(x) ? 1 : inKyoku(x) ? 2 : 0;
@@ -60,7 +60,7 @@ Object.assign(City, {
     W.box((a + b) / 2, Y, Z0 + .1, b - a, 1.25, .12, 'glass', 0x9ac0d8, 'glass'); for (let x = a + 1; x < b; x += 4.85) { W.b.add('metal', Box(.5, 1.3, .2), xf(x, Y + .65, Z0 + .1), 0xf0f2f8); W.b.add('lit', Box(.3, .08, .02), xf(x, Y + 1.1, Z0 + .22), 0x40e0a0); } W.box((a + b) / 2, Y, Z1 - .05, b - a, 1.2, .1, 'glass', 0x9ac0d8, 'glass'); W.solid(b - .1, Y, Z0, b, Y + 2, Z1, 'metal'); W.b.add('metal', Box(.1, 1.2, Z1 - Z0), xf(b, Y + .6, z), 0xc8d0dc);
     W.b.add('metal', Box(b - a + 6, .16, 4.4), xf((a + b) / 2, Y + 3.5, z + .1), 0xdfe4ee); for (let x = a + 2; x < b; x += 9) { W.b.add('metal', Box(.16, 3.5, .16), xf(x, Y + 1.75, Z1 - .3), 0x8a92a4); W.b.add('lit', Box(3, .05, .16), xf(x + 4, Y + 3.38, z), 0xf4f8ff); }
     for (const q of [2, 16]) { const x = X + q; W.b.add('wood', Box(1.8, .08, .5), xf(x, Y + .45, Z1 - .6), 0x8a5a3a); W.b.add('metal', Box(1.6, .42, .3), xf(x, Y + .21, Z1 - .6), 0x6a7080); W.solid(x - .9, Y, Z1 - .9, x + .9, Y + .49, Z1 - .3, 'wood'); } W.sign(X + 9, Y + 2.7, Z1 - .5, Math.PI, 4, 1, X < 200 ? 37 : 60, true); W.sign(X - 23.6, 3.6, -144.2, -Math.PI / 2, 2.4, .6, 75); W.glow(X - 24, .06, -144.2, 5, 5, 0x1c8a78);
-    this.spot('train', X + 6, Z0 + 1.2, '電車を待つ', 'train', Y, 13); W.b.far = F;
+    this.spot('train', X + 10, Z0 + 1.2, '電車を待つ', 'train', Y, 22); W.b.far = F;
   },
   // ---- 極光中央駅：吹き抜けの大きな駅 ----
   kstation(W, r) {
