@@ -1,8 +1,8 @@
 // ホーム画面に立つ主人公。敵とは別の専用モデルで、髪、コート、マフラーが風になびく
 const Hero = {
   // 毛束：3点の曲線に沿って先細りにする
-  lock(a, b, c, w, flat = .45, n = 8) {
-    const A = new V3(...a), B = new V3(...b), C = new V3(...c), P = [], I = [], S = 7, up = new V3(), t1 = new V3(), n1 = new V3(), q = new V3();
+  lock(a, b, c, w, flat = .45, n = 8, S = 7) {
+    const A = new V3(...a), B = new V3(...b), C = new V3(...c), P = [], I = [], up = new V3(), t1 = new V3(), n1 = new V3(), q = new V3();
     for (let i = 0; i <= n; i++) {
       const t = i / n, p = A.clone().multiplyScalar((1 - t) ** 2).addScaledVector(B, 2 * t * (1 - t)).addScaledVector(C, t * t); t1.copy(B).sub(A).multiplyScalar(1 - t).addScaledVector(q.copy(C).sub(B), t).normalize();
       up.set(p.x, (p.y - 1.68) * .6, p.z).normalize(); const side = n1.crossVectors(t1, up).normalize().clone(), nor = side.clone().cross(t1).normalize(), r = w * (1 - t) ** .75 * (.75 + .5 * Math.sin(Math.min(1, t * 2.2) * Math.PI * .5)) + .0006;

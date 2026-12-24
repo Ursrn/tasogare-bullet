@@ -11,6 +11,7 @@
 /* 通信 */
 #radio{position:absolute;left:118px;top:62px;width:min(330px,42cqw);display:flex;align-items:center;background:linear-gradient(90deg,rgba(11,9,14,.82),rgba(11,9,14,.5));translate:var(--sl) var(--st);text-shadow:none;--c:#35d0dc;border-left:3px solid var(--c)}#radio.on{animation:rd .22s cubic-bezier(.2,.9,.3,1)}@keyframes rd{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 #radio img{width:54px;height:54px;object-fit:cover;object-position:50% 30%;background:linear-gradient(150deg,var(--c) 50%,rgba(11,9,14,.6) 50%);flex:none}#radio div{padding:5px 12px 6px;min-width:0}#radio b{display:block;font-size:12px;font-weight:900;line-height:1.3;color:var(--c)}#radio span{display:block;font-size:13px;font-weight:700;line-height:1.4}
+.rad:not(.tall) #banner{top:132px}
 /* 舞いこむ依頼 */
 #offer{position:absolute;left:50%;top:128px;width:min(400px,60cqw);transform:translateX(-50%);background:rgba(11,9,14,.86);pointer-events:auto;touch-action:none;text-shadow:none;border-top:3px solid var(--sun);display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:6px 6px 8px 14px}#offer b{display:block;font-size:15px;font-weight:900;line-height:1.3;color:var(--sun)}#offer span{font-size:12px;line-height:1.35;display:block}#offer button{min-height:48px;padding:0 15px;font-size:14px;border-radius:0}#offer button.go{font-size:15px;min-height:48px;padding:0 18px}#ofill{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--sun);transform-origin:0 0}
 /* 安全区域と戦闘区域 */

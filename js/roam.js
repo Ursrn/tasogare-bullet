@@ -30,7 +30,7 @@ const Roam = {
   stop() { this.drop(); this.keep(); this.on = false; Env.auto = false; Folk.hide(); Offer.hide(); Radio.clear(); G.safe = false; document.body.classList.remove('safe'); this.clues([]); $('act').hidden = $('mark').hidden = $('dist').hidden = true; $('prog').hidden = true; World.siteM.visible = false; G.bossE.home = null; },
   keep() { const P = G.player.p; if (!City.here && P.y > -.2 && P.y < .3) this.at = { x: P.x, z: P.z, yaw: G.player.yaw }; Hunter.save(); },
   // 地区を移る、または倒れて運ばれる
-  arrive(q) { for (const e of G.enemies) { e.alive = false; e.root.visible = false; } this.place(q); G.player.v.set(0, 0, 0); this.dist = null; this.fight = 0; this.evT = Math.max(this.evT, 25); for (const t of TURF) t.live = false; Folk.shift(true); this.crowd(); World.last = null; this.keep(); },
+  arrive(q) { for (const e of G.enemies) { e.alive = false; e.root.visible = false; } this.place(q); G.player.v.set(0, 0, 0); this.dist = null; this.fight = 0; this.zT = 0; this.evT = Math.max(this.evT, 25); for (const t of TURF) t.live = false; Folk.shift(true); this.crowd(); World.last = null; this.keep(); },
   locked() { return this.on && (this.fight > 0 || ['on', 'meet'].includes(this.job?.stage)); },
   // ---- 毎フレーム ----
   tick(dt) {
@@ -62,7 +62,7 @@ const Roam = {
   alert(p, r) { for (const e of G.enemies) if (e.alive && e.calm && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r) { e.calm = false; if (!e.flee) e.goto(); } },
   // ---- 仕事 ----
   make(kind, d, near, o = {}) {
-    const J = JOBS[kind], P = G.player.p, danger = d.danger; let q = near ? this.spot(P.x, P.z, 55, 110) || this.spot(P.x, P.z, 40, 130) : this.spot(P.x, P.z, this.on ? 60 : 0, 0, d) || this.spot(P.x, P.z, 20, 0, d); if (!q) return null; if (near) d = districtAt(q.x, q.z); const b = kind === 'dread' ? DREAD[o.boss ?? (Math.random() * 2 | 0)] : kind === 'bounty' || kind === 'chase' ? pick(WANTED) : null; let to = null; if (kind === 'escort') { to = this.spot(q.x, q.z, 58, 105) || this.spot(q.x, q.z, 40, 120); if (!to) return null; }
+    const J = JOBS[kind], P = G.player.p, danger = d.danger; let q = near ? this.spot(P.x, P.z, 55, 110) || this.spot(P.x, P.z, 40, 130) : this.spot(P.x, P.z, this.on ? 60 : 0, 0, d) || this.spot(P.x, P.z, 20, 0, d); if (!q) return null; if (near) d = districtAt(q.x, q.z); const b = kind === 'dread' ? DREAD[o.boss ?? (Math.random() * 2 | 0)] : kind === 'bounty' || kind === 'chase' ? pick(WANTED) : null; let to = null; if (kind === 'escort') { to = o.to || this.spot(q.x, q.z, 58, 105) || this.spot(q.x, q.z, 40, 120); if (!to) return null; }
     return { kind, J, d, x: q.x, z: q.z, to, lv: kind === 'dread' ? 8 : 1 + danger * 2, hard: kind === 'dread' ? 5 : danger + 1, boss: b, title: o.title || (b && kind !== 'chase' ? b.name : J.name), text: o.text, who: o.who, story: o.story, info: o.info, reward: o.pay || Math.round((J.pay + J.up * (danger - 1) + rand(50)) * (o.k || 1) / 10) * 10, stage: 'go', face: b ? b.geo : (Math.random() * 3) | 0, t: 0, left: J.n, limit: J.limit || 0 };
   },
   // 会話から受ける仕事
