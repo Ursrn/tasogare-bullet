@@ -1,14 +1,14 @@
 // 会話、通信、選んで受ける依頼、名乗りの演出。台詞は story.js にある
 const Talk = {
   on: false, p: null, node: null, rot: {}, last: null,
-  init() {
+  init() { for (const k in ONCE) $(k).addEventListener('animationend', v => { if (v.animationName === ONCE[k]) $(k).classList.remove('on'); });
     $('talk').onclick = e => { const b = e.target.closest('[data-c]'); if (b) this.pick(+b.dataset.c); else if (e.target.closest('#tskip')) this.skip(); else this.tap(); };
     addEventListener('keydown', e => { if (G.state !== 'talk' || e.repeat) return; const n = /^Digit([1-6])$/.exec(e.code); if (n && this.ready) this.pick(n[1] - 1); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) { if (document.activeElement?.dataset?.c && e.code !== 'KeyE') return; e.preventDefault(); this.tap(); } else if (e.code === 'Escape') this.skip(); });
     $('offer').onpointerdown = e => { e.stopPropagation(); const b = e.target.closest('[data-o]'); if (b) Offer.answer(b.dataset.o === '1'); }; addEventListener('keydown', e => { if (G.state !== 'play' || !Offer.cur) return; if (e.code === 'KeyY') Offer.answer(true); if (e.code === 'KeyN') Offer.answer(false); });
   },
   // p: 話す相手、tree: 会話のデータ、o.end: 終わったあとの処理
   open(p, tree, o = {}) {
-    if (this.on) return; tree ||= TALK[p.id] || this.passer(p); this.on = true; this.p = p; this.tree = tree; this.o = o; this.k = 0; p.say = false; p.act = 'stop'; p.wait = 6; const P = G.player; P.v.set(0, 0, 0); P.crT = 0; G.gun.ads = 0; const c = CAST[p.id]; $('tname').innerHTML = `<b>${c ? c.name : p.name || p.role}</b><i>${c ? c.org : p.org || Roam.dist?.name || ''}</i>`; $('talk').style.setProperty('--c', c?.col || '#cfc6da'); $('tnote').hidden = true;
+    if (this.on) return; G.rider?.leave?.(); tree ||= TALK[p.id] || this.passer(p); this.on = true; this.p = p; this.tree = tree; this.o = o; this.k = 0; p.say = false; p.act = 'stop'; p.wait = 6; const P = G.player; P.v.set(0, 0, 0); P.crT = 0; G.gun.ads = 0; const c = CAST[p.id]; $('tname').innerHTML = `<b>${c ? c.name : p.name || p.role}</b><i>${c ? c.org : p.org || Roam.dist?.name || ''}</i>`; $('talk').style.setProperty('--c', c?.col || '#cfc6da'); $('tnote').hidden = true;
     G.go('talk'); Sound.play('swap', { vol: .3 }); Life.stat('talk'); const a = o.node || tree.start.find(q => !q[0] || q[0]())[1]; if (p.id) { Life.s.heard['met_' + p.id] = (Life.s.heard['met_' + p.id] || 0) + 1; Life.check(); } this.go(a);
   },
   go(id) {
@@ -22,7 +22,7 @@ const Talk = {
   tap() { if (this.ready) return; Sound.ui('uiTap', .9); if (this.c < this.text.length) { this.c = this.text.length; this.show(); } else this.line(); },
   skip() { if (this.ready) return this.end(); this.i = this.lines.length - 1; const s = this.lines[this.i]; this.i--; this.line(); this.c = this.text.length; this.show(); this.choices(); },
   show() { $('ttext').textContent = this.text.slice(0, this.c | 0); if (this.c >= this.text.length) { this.p.say = false; $('tnext').hidden = this.ready; if (this.i >= this.lines.length - 1 && !this.ready) this.choices(); } },
-  choices() { if (this.ready) return; this.ready = true; const n = this.node, all = typeof n.ch === 'function' ? n.ch() : n.ch || [['じゃあな', null]]; this.ch = all.filter(c => !c[2]?.if || c[2].if()); if (!this.ch.length) this.ch = [['じゃあな', null]]; $('tnext').hidden = $('tskip').hidden = true; $('tch').innerHTML = this.ch.map((c, i) => `<button data-c="${i}" class="${c[2]?.tag === '重要' ? 'key' : ''}" style="--i:${i}">${c[2]?.tag ? `<i>${c[2].tag}</i>` : ''}${c[0]}</button>`).join(''); },
+  choices() { if (this.ready) return; this.ready = true; const n = this.node; let all = typeof n.ch === 'function' ? n.ch() : n.ch || [['じゃあな', null]]; if (this.id === 'hub' && this.p.id && this.tree === TALK[this.p.id] && Gift.any().length && all.length < 7) { Gift.nodes(this.tree); all = [...all.slice(0, -1), ['贈り物を渡す', 'gift'], all[all.length - 1]]; } this.ch = all.filter(c => !c[2]?.if || c[2].if()); if (!this.ch.length) this.ch = [['じゃあな', null]]; $('tnext').hidden = $('tskip').hidden = true; $('tch').innerHTML = this.ch.map((c, i) => `<button data-c="${i}" class="${c[2]?.tag === '重要' ? 'key' : ''}" style="--i:${i}">${c[2]?.tag ? `<i>${c[2].tag}</i>` : ''}${c[0]}</button>`).join(''); },
   pick(i) { const c = this.ch?.[i]; if (!c || !this.ready) return; Sound.ui('uiGo'); this.ready = false; const [, next, o] = c, r = o?.do?.(); if (!this.on) return; const to = typeof r === 'string' ? r : next; to ? this.go(to) : this.end(); },
   note(t) { const e = $('tnote'); e.textContent = t; e.hidden = false; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; Sound.play('coin', { vol: .4 }); },
   end(then) { if (!this.on) return; const p = this.p, o = this.o; this.on = false; p.say = false; p.mood = 'n'; this.p = null; if (p.id && !o.quick) Life.pass(5); Hunter.save(); if (then) { Home.street = true; then(); } else G.play(); o.end?.(); },
@@ -36,12 +36,14 @@ const Talk = {
   },
   // 名前のない人の会話を組み立てる
   passer(p) {
-    const w = Env.weather, pool = inYami(G.player.p.x) ? PASSER.yami.filter(l => !this.said?.includes(l)) : [...PASSER.any, ...PASSER[Life.phase()], ...PASSER[Life.phase()], ...(PASSER[Roam.dist?.id] || []), ...(w === 'clear' ? [] : [...PASSER[w], ...PASSER[w]]), ...(F('st4') ? PASSER.good : [])].filter(l => !this.said?.includes(l)), t = pick(pool), u = pick((PASSER[Roam.dist?.id] || PASSER.any).filter(l => l !== t)); this.said = [...(this.said || []).slice(-14), t, u];
+    const w = Env.weather, pool = cityOf(G.player.p.x) ? PASSER[['', 'yami', 'kyoku'][cityOf(G.player.p.x)]].filter(l => !this.said?.includes(l)) : [...PASSER.any, ...PASSER[Life.phase()], ...PASSER[Life.phase()], ...(PASSER[Roam.dist?.id] || []), ...(w === 'clear' ? [] : [...PASSER[w], ...PASSER[w]]), ...(F('st4') ? PASSER.good : [])].filter(l => !this.said?.includes(l)), t = pick(pool), u = pick((PASSER[Roam.dist?.id] || PASSER.any).filter(l => l !== t)); this.said = [...(this.said || []).slice(-14), t, u];
     if (p.ask && !Roam.job && !Hunter.packed()) { const q = p.ask; return { start: [[null, 'a']], nodes: { a: { t: [q.t], ch: [['引き受ける', 'y', { do: () => { p.ask = null; Roam.order(q.kind, Roam.dist.id, { near: true }); }, tag: '依頼' }], ['いまは無理だ', 'n']] }, y: { t: [q.yes], ch: [['任せろ', null]] }, n: { t: ['sad|そうですか……。ごめんなさい、急に。'], do: () => { p.ask = null; }, ch: [['すまない', null]] } } }; }
     return { start: [[null, 'a']], nodes: { a: { t: [t], ch: [['このあたりのことを聞く', 'b'], ['じゃあ', null]] }, b: { t: [u], ch: [['ありがとう', null]] } } };
   },
 };
 const UP2 = new V3(0, 1, 0);
+// 一度きりの演出。終わるか、別の画面へ移ったら印を外す。残したままだと、街へ戻って画面が表示し直されるたびに同じ演出が再生される
+const ONCE = { cutin: 'ci', dist: 'ds', enter: 'ent', banner: 'bn' }, onceOff = () => { for (const k in ONCE) $(k).classList.remove('on'); };
 // 無線。優先度の高いものが割りこみ、同じ台詞は続けて流さない
 const Radio = {
   q: [], cur: null, t: 0, cd: {}, last: {},
@@ -49,7 +51,7 @@ const Radio = {
   push(who, text, pr = 1) { const m = /^(\w+)\|/.exec(text), o = { who, pr, mood: m ? m[1] : 'n', text: m ? text.slice(m[0].length) : text }; if (this.cur) { if (pr > this.cur.pr) this.q = this.q.filter(q => q.pr >= pr); else { if (pr < 1 || this.q.length > 1) return; this.q.push(o); return; } } this.start(o); },
   start(o) { this.cur = o; this.t = 1.7 + o.text.length * .085; const c = CAST[o.who] || { name: 'シグレ', col: '#ff3f68' }, e = $('radio'); e.hidden = false; document.body.classList.add('rad'); e.style.setProperty('--c', c.col); const has = ['angry'].includes(o.mood) ? 'n' : o.mood; $('rimg').src = o.who === 'shigure' ? Thumb.face(5) : Thumb.img['por_' + o.who + has] || Thumb.img['por_' + o.who + 'n'] || Folk.portrait(o.who); $('rname').textContent = c.name; $('rtext').textContent = o.text; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.play('radio', { vol: .35 }); },
   tick(dt) { if (this.cur && (this.t -= dt) < 0) { this.cur = null; const n = this.q.shift(); if (n) this.start(n); else this.clear(1); } },
-  clear(keep) { this.q = []; this.cur = null; if (!keep) this.cd = {}; $('radio').hidden = true; document.body.classList.remove('rad'); },
+  clear(keep) { this.q = []; this.cur = null; if (!keep) this.cd = {}; $('radio').hidden = true; document.body.classList.remove('rad'); if (!keep) $('cutin').classList.remove('on'); },
   // 戦いの様子に合わせて話す。街でも、ホームから受けた依頼でも使う
   watch(dt) {
     this.tick(dt); const P = G.player, foes = G.enemies.filter(e => e.alive), hot = foes.some(e => !e.calm && e.see); if (hot && !this.hot) this.say('seen'); this.hot = hot || (this.hot && foes.some(e => !e.calm)); if (P.hp > 0 && P.hp < G.maxHp * .34) this.say('low'); const g = G.gun.cur; if (this.hot && g.left + g.ammo < g.mag * .8) this.say('empty'); if (G.combo > 2 && G.time - G.killAt < .1) this.say('kill3'); const b = G.bossE; if (b.alive && b.boss && !b.flee && b.hp < b.maxHp / 2 && !b.saidH) { b.saidH = 1; if (Roam.job?.story === 'st4') { this.say('sig2'); this.cutin('宵闇のシグレ', Thumb.face(5), '消してやる。街も、お前の名前も。'); } else this.say('bosshalf'); }

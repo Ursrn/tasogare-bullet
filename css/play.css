@@ -1,0 +1,12 @@
+/* ゲームセンター、乗り物、暗転 */
+[data-s=arcade] #arcade{display:flex;flex-direction:column}#arcade{background:#150c2c}#arcade h2 i{color:#5cffd0}#gmhow{margin:0;font-size:13px;font-weight:700;line-height:1.4;flex:1;min-width:0}
+#gmbox{flex:1;min-height:0;display:grid;place-items:center;padding:2px 14px 12px;container-type:size}#gmc{width:min(100cqw,200cqh);aspect-ratio:2;touch-action:none;cursor:pointer;border:3px solid #5cffd0;background:#1c1244}
+@container (max-aspect-ratio:1/1){#gmc{width:min(100cqw,100cqh);aspect-ratio:1}}
+#fade{position:absolute;inset:0;background:#0b0712;opacity:0;pointer-events:none;transition:opacity .28s;z-index:3}#fade.on{opacity:1}
+#spd{position:absolute;left:50%;bottom:14px;translate:-50% calc(-1*var(--sb));font-size:44px;line-height:1;font-style:italic}#spd::after{content:"km/h";font-size:16px;margin-left:5px}
+.riding #cross,.riding #arm,.riding #hp,.riding.touch[data-s=play] .tb:not(#bp):not(#bm),.scoping #cross,.scoping.touch[data-s=play] .tb:not(#bp){display:none!important}
+.scoping #hud::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at center,transparent 44cqh,#07060b 45cqh)}.scoping #act,.scoping #bp{z-index:1}.scoping #stick{display:none!important}
+
+/* 眺めたときのひとりごと */
+#muse{position:absolute;left:50%;bottom:36%;transform:translateX(-50%);width:max-content;max-width:46%;margin:0;padding:9px 20px;background:linear-gradient(90deg,transparent,rgba(12,8,22,.82) 9%,rgba(12,8,22,.82) 91%,transparent);color:#fff;font-size:14px;font-weight:700;line-height:1.7;text-align:center;opacity:0;pointer-events:none}#muse.on{animation:muse 5s both}@keyframes muse{0%{opacity:0}7%,86%{opacity:1}100%{opacity:0}}
+.scoping #enter,.scoping #banner,.scoping #muse{display:none}

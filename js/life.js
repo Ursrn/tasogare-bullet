@@ -2,8 +2,8 @@
 const PHASES = [['dawn', '朝', 300], ['noon', '昼', 600], ['dusk', '夕方', 960], ['night', '夜', 1170]];
 const Life = {
   get s() { return Hunter.s.life ||= this.fresh(); },
-  fresh() { return { min: 1000, day: 1, xp: 0, flags: {}, info: {}, heard: {}, stat: {}, log: [], tune: {}, news: {} }; },
-  load(o) { const s = this.fresh(), n = v => Number.isFinite(v) ? v : 0; if (o && typeof o === 'object') { s.min = clamp(n(o.min), 0, 1439); s.day = Math.max(1, n(o.day) | 0); s.xp = Math.max(0, n(o.xp) | 0); for (const k of ['flags', 'info', 'heard', 'stat', 'news']) for (const i in o[k] || {}) s[k][i] = n(+o[k][i]); for (const i in o.tune || {}) if (ITEM[i]) s.tune[i] = String(o.tune[i]); if (Array.isArray(o.log)) s.log = o.log.slice(-40).map(l => ({ d: n(l?.d), t: String(l?.t || '').slice(0, 60), p: n(l?.p) })); } return s; },
+  fresh() { return { min: 1000, day: 1, xp: 0, flags: {}, info: {}, heard: {}, stat: {}, log: [], tune: {}, news: {}, bag: {}, cars: {}, car: 'std' }; },
+  load(o) { const s = this.fresh(), n = v => Number.isFinite(v) ? v : 0; if (o && typeof o === 'object') { s.min = clamp(n(o.min), 0, 1439); s.day = Math.max(1, n(o.day) | 0); s.xp = Math.max(0, n(o.xp) | 0); s.car = String(o.car || 'std'); for (const k of ['flags', 'info', 'heard', 'stat', 'news', 'bag', 'cars']) for (const i in o[k] || {}) s[k][i] = n(+o[k][i]); for (const i in o.tune || {}) if (ITEM[i]) s.tune[i] = String(o.tune[i]); if (Array.isArray(o.log)) s.log = o.log.slice(-40).map(l => ({ d: n(l?.d), t: String(l?.t || '').slice(0, 60), p: n(l?.p) })); } return s; },
   // ---- 時計。歩いている間はゆっくり、移動や仕事ではまとめて進む ----
   phase(m = this.s.min) { return m < 300 || m >= 1170 ? 'night' : m >= 960 ? 'dusk' : m >= 600 ? 'noon' : 'dawn'; },
   look() { const m = this.s.min; return m >= 60 && m < 300 ? 'late' : this.phase(); },
@@ -26,7 +26,8 @@ const Life = {
 const FEATS = [
   { id: 'k50', name: '引き金の重み', text: '敵を50人倒す', k: 'kills', n: 50 }, { id: 'k300', name: '街の掃除屋', text: '敵を300人倒す', k: 'kills', n: 300 }, { id: 'h50', name: '眉間に一発', text: 'ヘッドショットで50人倒す', k: 'heads', n: 50 },
   { id: 'j1', name: '最初の仕事', text: '街の仕事を1件終える', k: 'jobs', n: 1 }, { id: 'j20', name: '頼れる稼業', text: '街の仕事を20件終える', k: 'jobs', n: 20 }, { id: 'esc', name: '盾の背中', text: '護衛を3件やりとげる', k: 'j_escort', n: 3 }, { id: 'pro', name: '足で稼ぐ', text: '調査を3件やりとげる', k: 'j_probe', n: 3 }, { id: 'res', name: '差しのべた手', text: '3人を救い出す', k: 'j_rescue', n: 3 },
-  { id: 'met', name: '顔なじみ', text: '名前のある人物10人と話す', f: () => CAST_IDS().filter(i => Life.s.heard['met_' + i]).length, n: 10 }, { id: 'inf', name: '黄昏通', text: '街の情報を12件集める', f: () => Object.keys(Life.s.info).length, n: 12 }, { id: 'dis', name: '六つの街角', text: '6つの地区すべてを訪れる', f: () => DISTRICTS.filter(d => d.id !== 'yami' && Life.n('v_' + d.id)).length, n: 6 },
+  { id: 'met', name: '顔なじみ', text: '名前のある人物10人と話す', f: () => CAST_IDS().filter(i => Life.s.heard['met_' + i]).length, n: 10 }, { id: 'inf', name: '黄昏通', text: '街の情報を12件集める', f: () => Object.keys(Life.s.info).length, n: 12 }, { id: 'dis', name: '六つの街角', text: '6つの地区すべてを訪れる', f: () => DISTRICTS.filter(d => !['yami', 'kyoku'].includes(d.id) && Life.n('v_' + d.id)).length, n: 6 },
   { id: 'yam', name: '夕闇の歩き方', text: '夕闇市の6つの区画すべてを訪れる', f: () => WARDS.filter(d => Life.n('v_' + d.id)).length, n: 6 }, { id: 'fur', name: '帰る部屋', text: 'セーフハウスに家具を8つ置く', f: () => Hunter.s.room.put.length, n: 8 },
+  { id: 'kyo', name: '光の都', text: '極光市の6つの地区すべてを訪れる', f: () => KWARDS.filter(d => Life.n('v_' + d.id)).length, n: 6 }, { id: 'drv', name: '夕焼けの運転手', text: '自分の車で5km走る', f: () => Math.floor(Life.n('km')), n: 5 }, { id: 'gaz', name: '眺める人', text: '飾り窓や絵や水槽を15か所眺める', k: 'gaze', n: 15 }, { id: 'gif', name: '包みの向こう', text: '5人に贈り物を渡す', f: () => Object.keys(Life.s.heard).filter(k => k.startsWith('love_')).length, n: 5 }, { id: 'toy', name: '景品棚の主', text: 'クレーンゲームで5個取る', k: 'toy', n: 5 },
   { id: 'eat', name: '一番星の常連', text: 'ラーメンを5杯食べる', k: 'ramen', n: 5 }, { id: 'mis', name: '主の座', text: '黄昏の主カグラを倒す', f: () => Hunter.s.cleared.m10 ? 1 : 0, n: 1 }, { id: 'sto', name: '宵闇の向こう', text: '「消えた荷」の真相を知る', f: () => Life.flag('st4') ? 1 : 0, n: 1 },
 ];

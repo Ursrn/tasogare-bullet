@@ -108,7 +108,7 @@ const Hunter = {
     // 前の保存データでは、武器の枠が種類ごとに分かれていた
     const q = { ...o.equip }; ['rifle', 'shotgun', 'pistol'].forEach((k, i) => { if (!q[GUNS[i]] && q[k]) q[GUNS[i]] = q[k]; });
     for (const { id } of SLOTS) { const e = q[id], it = ITEM[e]; if (!s.owned[e]) continue; if (!GUNS.includes(id)) { if (it.slot === id) s.equip[id] = e; } else if (isGun(it)) { const w = GUNS.find(k => k !== id && s.equip[k] === e); if (w) s.equip[w] = s.equip[id]; s.equip[id] = e; } }
-    for (const d of Array.isArray(o.due) ? o.due.slice(0, 9) : []) if (d && typeof d.t === 'string' && num(d.n)) s.due.push({ t: d.t.slice(0, 40).replace(/[<>&]/g, ''), n: num(d.n), w: String(d.w || '').slice(0, 20).replace(/[<>&]/g, '') });
+    for (const d of Array.isArray(o.due) ? o.due.slice(0, 9) : []) if (d && typeof d.t === 'string' && num(d.n)) s.due.push({ t: d.t.slice(0, 40).replace(/[<>&]/g, ''), n: num(d.n), w: String(d.w || '').slice(0, 20).replace(/[<>&]/g, ''), h: clamp(num(d.h), 0, 5) });
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
   rank() { return RANKS.filter(r => this.s.total >= r[0]).pop()[1]; },
@@ -138,7 +138,7 @@ const Hunter = {
   },
   // 達成した仕事。事務所で報告すると報酬を受け取れる。たまるのは3件まで
   DUE: 3, packed() { return this.s.due.length >= this.DUE; },
-  owe(t, n, w = '') { this.s.due.push({ t, n, w }); this.save(); },
+  owe(t, n, w = '', h = 0) { this.s.due.push({ t, n, w, h }); this.save(); },
   report() { const L = this.s.due, n = L.reduce((a, d) => a + d.n, 0); this.s.due = []; this.earn(n); this.save(); return { L, n }; },
   // 依頼の精算
   settle(run) {

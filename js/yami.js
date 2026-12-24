@@ -10,7 +10,7 @@ const WARDS = [
 ];
 const YAMI_X = -208, inYami = x => x < YAMI_X, wardAt = (x, z) => inYami(x) ? WARDS.find(w => x >= w.x0 && x < w.x1 && z >= w.z0 && z < w.z1) || WARDS[0] : null;
 // 地図や案内で使う区分け。黄昏市は地区、夕闇市は区画
-const areaAt = (x, z) => wardAt(x, z) || districtAt(x, z);
+const areaAt = (x, z) => wardAt(x, z) || kwardAt(x, z) || districtAt(x, z);
 DISTRICTS.push({ id: 'yami', name: '夕闇市', en: 'YUYAMI', x0: -400, z0: -168, x1: YAMI_X, z1: 146, foes: 5, danger: 4 });
 // 通行人の歩く道。y の付いた道は夕闇市のもので、白線を引かない
 ROADS.v.push({ c: -304, w: 8, a: -160, b: 134, y: 1 }, ...[-275, -267, -243, -235].map(c => ({ c, w: .4, a: -48, b: 72, y: 1 })));

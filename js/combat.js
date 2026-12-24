@@ -1,10 +1,10 @@
 // 戦いを見やすく、狙いやすくする：敵の赤い輪郭と目印、照準の補助、グレネードの構え、戦闘エリアの赤い壁
 const Aim = {
   snap: 0, t: null, i: 0,
-  // 赤い輪郭。同じ骨で動く裏向きの面を、画面上で一定の太さだけふくらませて描く
+  // 赤い枠線。同じ骨で動く裏向きの面を、画面上で一定の太さだけふくらませて描く（裏向きの材質では法線が反転するので引く）。体より奥に置くので、服や顔には線がかからない
   mat() {
-    if (this.m) return this.m; const m = this.m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false }); m.color.setRGB(3.4, .16, .3); this.px = { value: new THREE.Vector2(.006, .012) };
-    m.onBeforeCompile = s => { s.uniforms.px = this.px; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 px;').replace('#include <project_vertex>', '#include <project_vertex>\nvec2 on=(projectionMatrix*vec4(transformedNormal,0.)).xy;gl_Position.xy+=on/max(length(on),1e-4)*px*min(gl_Position.w,60.);'); }; m.customProgramCacheKey = () => 'foeline'; return m;
+    if (this.m) return this.m; const m = this.m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false }); m.color.setRGB(2, .07, .16); this.px = { value: new THREE.Vector2(.006, .012) };
+    m.onBeforeCompile = s => { s.uniforms.px = this.px; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 px;').replace('#include <project_vertex>', '#include <project_vertex>\nvec2 on=(projectionMatrix*vec4(transformedNormal,0.)).xy;gl_Position.xy-=on/max(length(on),1e-4)*px*min(gl_Position.w,60.);vec4 far=projectionMatrix*(mvPosition-vec4(0.,0.,.3,0.));gl_Position.z=far.z/far.w*gl_Position.w;'); }; m.customProgramCacheKey = () => 'foeline'; return m;
   },
   dress(e) { const o = e.line = new THREE.SkinnedMesh(e.mesh.geometry, this.mat()); o.bind(e.mesh.skeleton, e.mesh.bindMatrix); o.frustumCulled = false; o.visible = false; e.mesh.add(o); },
   init(S) {
@@ -14,24 +14,31 @@ const Aim = {
     const d = this.dots = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, .5), fog: false }), 26); d.frustumCulled = false; d.visible = false; S.add(d); this.b2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .7, .25), transparent: true, opacity: .75, depthWrite: false, fog: false, side: THREE.DoubleSide }); const r = this.land = new THREE.Mesh(new THREE.RingGeometry(4.7, 5, 56).rotateX(-Math.PI / 2), this.b2), q = new THREE.Mesh(new THREE.CircleGeometry(.35, 20).rotateX(-Math.PI / 2), this.b2); r.add(q); r.visible = false; S.add(r); Arena.init(S);
   },
   tick(dt) {
-    this.snap = Math.max(0, this.snap - dt); const c = G.camera.position, on = G.opt.mark && !G.safe && G.state !== 'talk', n = G.enemies.length, P = G.player.p; this.px.value.set(4.4 / G.W, 4.4 / G.H);
+    this.snap = Math.max(0, this.snap - dt); const c = G.camera.position, on = G.opt.mark && !G.safe && G.state !== 'talk', n = G.enemies.length, P = G.player.p; this.px.value.set(3.4 / G.W, 3.4 / G.H);
     // 見えているかどうかは、1フレームに2人ずつ調べる
     for (let k = 0; k < 2; k++) { const e = G.enemies[this.i = (this.i + 1) % n]; e.vis = e.alive && e.root.visible && c.distanceTo(e.chestP) < 95 && (World.los(c, e.headP) || World.los(c, e.chestP)); }
     for (const e of G.enemies) { const l = Math.hypot(e.p.x - P.x, e.p.z - P.z), show = on && e.alive && l < 95, s = e.tip; e.line.visible = show; if (e.line.geometry !== e.mesh.geometry) e.line.geometry = e.mesh.geometry; const kn = show && e.root.visible && (e.vis || e.shown > 0 || (Arena.shut && l < 60)); s.visible = kn; if (kn) { s.position.copy(e.headP); s.position.y += .34 + l * .012; s.material.opacity = damp(s.material.opacity, e.vis ? 1 : .38, 10, dt); s.scale.setScalar((e.isBoss ? .062 : .044) * (e.vis ? 1 : .8)); } }
-    this.t = G.safe ? null : this.target(this.snap > 0 ? .36 : .17); $('cross').classList.toggle('lock', !!this.t && this.t.a < Math.max(.014, .32 / this.t.l) && !G.nadeOn);
+    const old = G.opt.oldAim; this.t = G.safe ? null : old ? this.target0() : this.target(this.snap > 0 ? .36 : .17); $('cross').classList.toggle('lock', !old && !!this.t && this.t.a < Math.max(.014, .32 / this.t.l) && !G.nadeOn);
     if (G.nadeOn && G.state === 'play') this.arc(); else this.dots.visible = this.land.visible = false;
   },
   // 照準に最も近い、見えている敵。体のうち照準にいちばん近い点を返す
   target(max) {
     let r = null, best = max; const c = G.camera, f = new V3(0, 0, -1).applyQuaternion(c.quaternion), p = new V3(); for (const e of G.enemies) if (e.alive && e.vis) for (const k of [0, .3, .6, .85, 1]) { p.lerpVectors(e.hipP, e.headP, k).sub(c.position); const l = p.length(); if (l > 80) break; const a = Math.acos(clamp(p.divideScalar(l).dot(f), -1, 1)); if (a < best) { best = a; r = { e, a, l, q: p.clone() }; } } return r;
   },
+  // 設定の「前のエイムに戻す」：補助を強くする前の動き。胸だけを狭い範囲で探し、弱く寄せる。弾は寄せない
+  target0() { let best = .1, r = null; const c = G.camera, f = new V3(0, 0, -1).applyQuaternion(c.quaternion); for (const e of G.enemies) if (e.alive && e.see) { const q = e.chestP.clone().sub(c.position), l = q.length(), a = Math.acos(clamp(q.divideScalar(l).dot(f), -1, 1)); if (a < best) { best = a; r = { e, a, l, q }; } } return r; },
+  help0(lx, ly, dt) {
+    const t = this.target0(), P = G.player, g = G.gun; if (!t) return [lx, ly]; const s = lerp(.5, 1, smooth(.02, .1, t.a)); lx *= s; ly *= s; if (!(G.input.fire || g.ads > .5) || t.a <= .012) return [lx, ly];
+    const dy = Math.atan2(-t.q.x, -t.q.z) - (P.yaw + g.curY); return [lx - Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, 2.6 * dt), ly - (Math.asin(clamp(t.q.y, -1, 1)) - P.pitch - g.curP) * Math.min(1, 1.6 * dt)];
+  },
   // 指の動きに足す分。撃つ・狙う間は敵へ寄せ、照準の近くでは視点をゆっくりにする
   help(lx, ly, dt) {
+    if (G.opt.oldAim) return this.help0(lx, ly, dt);
     const t = this.t, I = G.input, P = G.player; if (!t || !t.e.alive) return [lx, ly]; const sl = lerp(.42, 1, smooth(.01, .15, t.a)); lx *= sl; ly *= sl; const free = 1 - smooth(.02, .07, Math.hypot(lx, ly)), k = (this.snap > 0 ? 15 : I.fire || G.gun.ads > .5 ? 7 : t.a < .11 ? 1.5 : 0) * free; if (!k) return [lx, ly];
     const dy = Math.atan2(-t.q.x, -t.q.z) - (P.yaw + G.gun.curY), w = Math.min(1, k * dt); return [lx - Math.atan2(Math.sin(dy), Math.cos(dy)) * w, ly - (Math.asin(clamp(t.q.y, -1, 1)) - P.pitch - G.gun.curP) * w * .8];
   },
   // 照準がわずかに外れていても、体の近くなら弾を寄せる（タッチ操作のときだけ）
-  bend(d) { if (!G.touch || !G.opt.assist) return d; const t = this.target(.05); if (!t) return d; const f = new V3(0, 0, -1).applyQuaternion(G.camera.quaternion), q = new THREE.Quaternion().setFromUnitVectors(f, t.q); return d.applyQuaternion(q); },
+  bend(d) { if (!G.touch || !G.opt.assist || G.opt.oldAim) return d; const t = this.target(.05); if (!t) return d; const f = new V3(0, 0, -1).applyQuaternion(G.camera.quaternion), q = new THREE.Quaternion().setFromUnitVectors(f, t.q); return d.applyQuaternion(q); },
   // ---- グレネードの構え。ボタンで構え、「投げる」で放つ ----
   toss() { const c = G.camera; return { p: (G.opt.tps ? G.player.eye : c.position).clone().add(new V3(.12, -.05, -.35).applyQuaternion(c.quaternion)), v: new V3(0, .22, -1).normalize().applyQuaternion(c.quaternion).multiplyScalar(15).add(G.player.v) }; },
   ready(on) {
