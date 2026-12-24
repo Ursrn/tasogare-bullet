@@ -66,6 +66,9 @@ const Sound = {
     this.gen('drip', .35, () => { let l = 0; return t => { l += .22 * (Math.random() * 2 - 1 - l); return l * (Math.random() < .5 ? 1 : .3) * Math.exp(-Math.abs(t - .08) * 16) * 1.1; }; }, 3);
     this.gen('hit', .14, () => { let l = 0; return t => { l += .3 * (Math.random() * 2 - 1 - l); return (l * 1.3 + Math.sin(t * 6.283 * 190) * .8) * Math.exp(-t * 42); }; }, 2);
     this.gen('whiz', .28, () => { let l = 0; return t => { const n = Math.random() * 2 - 1; l += .55 * (n - l); return (n * Math.exp(-t * 500) * 1.2 + l * Math.exp(-Math.abs(t - .05) * 26) * .5); }; }, 3);
+    // 赤い壁：閉じる重い音と、触れたときの電気の音
+    this.gen('gate', .9, sr => { let p = 0, l = 0; return t => { p += 6.283 * (44 + 150 * Math.exp(-t * 9)) / sr; l += .3 * (Math.random() * 2 - 1 - l); return Math.tanh((Math.sin(p) * Math.exp(-t * 5) * 1.1 + l * Math.exp(-t * 16) * 1.4 + Math.sin(t * 5200) * Math.sin(t * 7900) * Math.exp(-t * 7) * .25) * 1.1); }; });
+    this.gen('wall', .3, () => t => (Math.sin(t * 1400 + Math.sin(t * 380) * 5) * .5 + (Math.random() * 2 - 1) * .25) * Math.exp(-t * 13) * Math.min(1, t * 300));
     this.clicks('magout', [[0, .5, 1900, 90], [.07, .35, 900, 60], [.1, .2, 3000, 110]], .3);
     this.clicks('magin', [[0, .3, 1200, 90], [.06, .9, 1500, 65], [.075, .4, 2900, 100]], .3);
     this.clicks('bolt', [[0, .6, 2300, 70], [.02, .25, 3400, 40], [.11, .95, 1700, 55], [.12, .4, 3600, 80]], .4);

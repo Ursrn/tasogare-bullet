@@ -30,20 +30,28 @@ const Roam = {
   stop() { this.drop(); this.keep(); this.on = false; Env.auto = false; Folk.hide(); Offer.hide(); Radio.clear(); G.safe = false; document.body.classList.remove('safe'); this.clues([]); $('act').hidden = $('mark').hidden = $('dist').hidden = true; $('prog').hidden = true; World.siteM.visible = false; G.bossE.home = null; },
   keep() { const P = G.player.p; if (!City.here && P.y > -.2 && P.y < .3) this.at = { x: P.x, z: P.z, yaw: G.player.yaw }; Hunter.save(); },
   // 地区を移る、または倒れて運ばれる
-  arrive(q) { for (const e of G.enemies) { e.alive = false; e.root.visible = false; } this.place(q); G.player.v.set(0, 0, 0); this.dist = null; this.fight = 0; this.zT = 0; this.evT = Math.max(this.evT, 25); for (const t of TURF) t.live = false; Folk.shift(true); this.crowd(); World.last = null; this.keep(); },
-  locked() { return this.on && (this.fight > 0 || ['on', 'meet'].includes(this.job?.stage)); },
+  arrive(q) { Arena.clear(); for (const e of G.enemies) { e.alive = false; e.root.visible = false; } this.place(q); G.player.v.set(0, 0, 0); this.dist = null; this.fight = 0; this.zT = 0; this.evT = Math.max(this.evT, 25); for (const t of TURF) t.live = false; Folk.shift(true); this.crowd(); World.last = null; this.keep(); },
+  locked() { return this.on && (Arena.shut || this.fight > 0 || ['on', 'meet'].includes(this.job?.stage)); },
   // ---- 毎フレーム ----
   tick(dt) {
     const P = G.player.p, d = districtAt(P.x, P.z); if (d !== this.dist) { if ((this.dT += dt) > .8 || !this.dist) { this.dist = d; this.dT = 0; if (!Life.n('v_' + d.id)) Life.stat('v_' + d.id); const e = $('dist'); e.hidden = false; e.innerHTML = `<b>${d.name}</b><i>${d.en}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } } else this.dT = 0;
     if (Env.said) { Env.said = 0; G.feed({ clear: '雨と霧が晴れた', rain: '雨が降りはじめた', fog: '霧が出てきた' }[Env.weather]); if (Env.weather === 'rain') Radio.say('rain'); } Life.pass(dt * .5); if ((this.keepT -= dt) < 0) { this.keepT = 20; this.keep(); }
     const hot = G.enemies.some(e => e.alive && !e.calm && (e.see || e.flee)); this.fight = hot ? 7 : Math.max(0, this.fight - dt); Music.play(this.fight ? (this.job?.kind === 'dread' && this.job.stage === 'on' ? 'boss' : 'battle') : 'home'); for (const [k, n, t] of [['full', 25, 'ラーメンの元気が切れた'], ['plate', 40, '防弾プレートが割れた']]) if (this[k] > 0 && (this[k] -= dt) <= 0) { this[k] = 0; G.maxHp -= n; G.player.hp = Math.min(G.player.hp, G.maxHp); G.feed(t); }
-    this.zone(dt); this.seek(); Radio.watch(dt); Offer.tick(dt); if (this.job) this.work(dt); else { G.wave = d.danger * 2; if (!Offer.cur && (this.evT -= dt) < 0 && !this.fight && !City.here && G.safe) this.event(); }
+    this.zone(dt); this.ring(); this.seek(); Radio.watch(dt); Offer.tick(dt); if (this.job) this.work(dt); else { G.wave = d.danger * 2; if (!Offer.cur && (this.evT -= dt) < 0 && !this.fight && !City.here && G.safe) this.event(); }
     if ((this.grT -= dt) < 0) { this.grT = 1.5; this.turf(d); this.lore(); } this.mark(); for (const m of this.gem || []) if (m.visible) { m.rotation.y += dt * 1.8; m.children[0].position.y = 1.15 + Math.sin(G.time * 2.4) * .07; }
   },
   // 市民の街では銃をしまう。仕事の現場と縄張り、撃たれているときだけ抜ける
   zone(dt) {
-    const P = G.player.p, j = this.job, t = TURF.find(t => Math.hypot(t.x - P.x, t.z - P.z) < t.r + 12), on = !!(t || G.enemies.some(e => e.alive && !e.calm && Math.hypot(e.p.x - P.x, e.p.z - P.z) < 70) || (j && (j.stage === 'on' && (j.kind !== 'probe' || j.trap) && this.far(j) < 82))); if (on) this.zT = 5; else this.zT = Math.max(0, (this.zT || 0) - dt); const armed = on || this.zT > 0; if (armed === this.armed) return;
+    const P = G.player.p, j = this.job, t = TURF.find(t => Math.hypot(t.x - P.x, t.z - P.z) < t.r + 12), on = !!(t || (Arena.shut) || G.enemies.some(e => e.alive && !e.calm && Math.hypot(e.p.x - P.x, e.p.z - P.z) < 70) || (j && (j.stage === 'on' && (j.kind !== 'probe' || j.trap) && this.far(j) < 82))); if (on) this.zT = 5; else this.zT = Math.max(0, (this.zT || 0) - dt); const armed = on || this.zT > 0; if (armed === this.armed) return;
     const first = this.armed === null; this.armed = armed; G.safe = !armed; document.body.classList.toggle('safe', !armed); const z = $('zone'); z.textContent = armed ? '戦闘区域' : '安全区域'; z.classList.toggle('hot', armed); if (first) return; Sound.play(armed ? 'bolt' : 'swap', { vol: .5 }); if (armed) { G.input.fire = G.input.pressed = false; Radio.say('zone'); } else { G.input.ads = G.input.fire = false; $('ba').classList.remove('on'); Radio.say('safe'); }
+  },
+  // 赤い壁を出す場所。仕事の現場、縄張り、護衛中の襲撃
+  ring() {
+    const j = this.job, P = G.player.p; if (j && j.stage === 'on') {
+      const foe = G.enemies.some(e => e.alive && e.job); if (j.kind === 'escort') { if (!foe) Arena.clear(); else if (Arena.c?.key !== 'amb' + j.amb) Arena.set(j.p.p.x, j.p.p.z, 45, 'amb' + j.amb); return; }
+      if ((j.kind === 'probe' && !j.trap) || (j.kind === 'rescue' && j.p && !j.p.mute)) return Arena.clear(); j.at ||= { x: j.x, z: j.z }; j.no ||= this.jobNo = (this.jobNo || 0) + 1; return Arena.set(j.at.x, j.at.z, j.kind === 'chase' ? 66 : 48, 'job' + j.no);
+    }
+    const t = TURF.find(t => t.live && Math.hypot(t.x - P.x, t.z - P.z) < t.r + 40); t ? Arena.set(t.x, t.z, t.r + 15, 'turf') : Arena.clear();
   },
   // 縄張りの一団。近づくか撃つまでは襲ってこない
   turf(d) {
@@ -56,10 +64,10 @@ const Roam = {
   },
   foe(at, r, calm, boss) {
     let e = boss ? G.bossE : G.enemies.find(e => !e.isBoss && !e.root.visible) || G.enemies.find(e => !e.isBoss && !e.alive) || G.enemies.find(e => !e.isBoss && e.alive && !e.job && !e.see); if (!e) return null; if (boss) e.boss = boss;
-    const P = G.player.p; let q; for (let i = 0; i < 12; i++) { q = World.pos(World.around(at.x, at.z, r)); if (Math.hypot(q.x - P.x, q.z - P.z) > 15 && !(Math.hypot(q.x - P.x, q.z - P.z) < 50 && World.los(new V3(q.x, 1.5, q.z), G.player.eye))) break; }
+    const P = G.player.p; let q; for (let i = 0; i < 12; i++) { q = World.pos(World.around(at.x, at.z, r)); if (Arena.has(q, 2) && Math.hypot(q.x - P.x, q.z - P.z) > 15 && !(Math.hypot(q.x - P.x, q.z - P.z) < 50 && World.los(new V3(q.x, 1.5, q.z), G.player.eye))) break; }
     e.spawn(q.x, q.z, G.wave); e.home = { x: at.x, z: at.z, r: Math.max(9, r) }; if (calm) { e.calm = true; e.state = 'calm'; e.yaw = rand(6.28); e.path = []; e.idle = rand(1, 5); } return e;
   },
-  alert(p, r) { for (const e of G.enemies) if (e.alive && e.calm && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r) { e.calm = false; if (!e.flee) e.goto(); } },
+  alert(p, r) { for (const e of G.enemies) if (e.alive && e.calm && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r) { e.calm = false; e.goto(); } },
   // ---- 仕事 ----
   make(kind, d, near, o = {}) {
     const J = JOBS[kind], P = G.player.p, danger = d.danger; let q = near ? this.spot(P.x, P.z, 55, 110) || this.spot(P.x, P.z, 40, 130) : this.spot(P.x, P.z, this.on ? 60 : 0, 0, d) || this.spot(P.x, P.z, 20, 0, d); if (!q) return null; if (near) d = districtAt(q.x, q.z); const b = kind === 'dread' ? DREAD[o.boss ?? (Math.random() * 2 | 0)] : kind === 'bounty' || kind === 'chase' ? pick(WANTED) : null; let to = null; if (kind === 'escort') { to = o.to || this.spot(q.x, q.z, 58, 105) || this.spot(q.x, q.z, 40, 120); if (!to) return null; }
@@ -74,7 +82,7 @@ const Roam = {
   event() { // 歩いているときに、ふいに舞いこむ仕事。受けるかどうかは選べる
     this.evT = rand(110, 190); const k = pick(['rush', 'bounty', 'rush', 'chase', 'sweep', 'rescue']), j = this.make(k, this.dist, true); if (j) { j.sudden = true; j.life = 170; Offer.show(j); }
   },
-  drop() { this.vip = null; this.clues([]); for (const p of Folk.guest.slice()) Folk.free(p); for (const e of G.enemies) if (e.job) { e.job = false; if (e.isBoss || e.flee) { e.alive = false; e.root.visible = false; } e.flee = null; } this.job = null; $('bossbar').hidden = true; $('bossbar').classList.remove('ally'); $('prog').hidden = true; World.siteM.visible = false; },
+  drop() { Arena.clear(); this.vip = null; this.clues([]); for (const p of Folk.guest.slice()) Folk.free(p); for (const e of G.enemies) if (e.job) { e.job = false; if (e.isBoss || e.flee) { e.alive = false; e.root.visible = false; } e.flee = null; } this.job = null; $('bossbar').hidden = true; $('bossbar').classList.remove('ally'); $('prog').hidden = true; World.siteM.visible = false; },
   work(dt) {
     const j = this.job, J = j.J, P = G.player.p, D = Math.hypot(P.x - j.x, P.z - j.z), mine = G.enemies.filter(e => e.alive && e.job); G.wave = j.lv; if (j.limit && (j.limit -= dt) <= 0) return this.fail('間に合わなかった'); if (j.sudden && j.stage === 'go' && !j.limit && (j.life -= dt) < 0) return this.fail('相手は去っていった'); if (j.limit && j.limit < 30) Radio.say('time'); if (['escort', 'probe', 'rescue'].includes(j.kind)) return this[j.kind](j, dt, D, mine);
     if (j.stage === 'go') { if (D < 74) { j.stage = 'on'; for (const e of G.enemies) if (e.alive && !e.see && !e.isBoss) { e.alive = false; e.root.visible = false; } const c = j.kind !== 'rush'; Radio.say(j.kind === 'hold' ? 'hold' : 'near'); for (let i = 0; i < Math.min(J.max, j.left); i++) if (j.kind !== 'chase' && this.tag(this.foe(j, 9, c))) j.left--; if (j.boss) { const b = this.tag(this.foe(j, 3, true, j.kind === 'chase' ? { ...j.boss, hp: 420 + j.lv * 20, burst: 1 } : j.boss)); if (b && j.kind === 'chase') { b.flee = { i: 0, far: 0 }; j.left = 0; } } if (j.kind === 'hold') { j.gauge = 0; const m = World.siteM; m.position.set(j.x, .06, j.z); m.visible = true; } } return; }
@@ -128,11 +136,13 @@ const Roam = {
   },
   // ---- 話す、調べる ----
   seek() {
-    const P = G.player.p, hot = this.fight > 5, at = (q, r) => Math.hypot(q.x - P.x, q.z - P.z) < r && Math.abs((q.y || 0) - P.y) < 1.4; let s = null; const c = this.clue?.find(q => q.m.visible && at(q, 1.9)); if (c) s = { id: 'c' + c.x, act: 'clue', c, label: '手がかりを調べる' };
+    const w = Arena.act(); if (w) return this.show(w); const P = G.player.p, hot = this.fight > 5, at = (q, r) => Math.hypot(q.x - P.x, q.z - P.z) < r && Math.abs((q.y || 0) - P.y) < 1.4; let s = null; const c = this.clue?.find(q => q.m.visible && at(q, 1.9)); if (c) s = { id: 'c' + c.x, act: 'clue', c, label: '手がかりを調べる' };
     if (!s && !hot) { const p = Folk.near(P); if (p) s = p.talk ? { id: 'p' + p.key, act: 'talk', p, label: p.name } : { id: 'p' + p.key + (p.ask ? 1 : 0), act: 'talk', p, label: p.id ? CAST[p.id].name : p.ask ? '困っている人' : p.role }; } if (!s && !hot) { const l = this.lores?.find(l => !Life.s.info[l.id] && at(l, 2)); if (l) s = { id: l.id, act: 'lore', l, label: '気になるものを調べる' }; }
     if (!s && !hot) { const q = SPOTS.find(s => at(s, s.r + .4)); if (q) s = HOURS[q.id] && !Folk.open(q.id) ? { id: q.id + 'x', act: 'closed', label: Folk.hours(q.id) } : ['shop', 'supply', 'eat', 'rumor'].includes(q.act) ? { id: q.id, act: 'closed', label: CAST[HOURS[q.id].who].name + 'は席を外している' } : q; }
-    if (s?.id !== this.act?.id) { const b = $('act'); b.hidden = !s; if (s) { b.classList.toggle('me', s.act === 'talk'); b.innerHTML = `<b>${G.touch ? { talk: '話す', closed: '―' }[s.act] || '調べる' : 'E'}</b>${s.label}`; } } this.act = s;
+    this.show(s);
   },
+  // 右側の大きなボタンに出す
+  show(s) { if (s?.id !== this.act?.id) { const b = $('act'); b.hidden = !s; if (s) { b.className = s.act === 'talk' ? 'me' : s.act === 'quit' ? 'quit' : s.act === 'closed' ? 'off' : ''; b.innerHTML = `<b>${G.touch ? { talk: '話す', closed: '―', quit: '中断', shop: '買う', rest: '休む' }[s.act] || '調べる' : 'E'}</b><span>${s.label}</span>`; } } this.act = s; },
   pay(n) { if (Hunter.s.money < n) { G.feed(`あと ${yen(n - Hunter.s.money)} 足りない`); Sound.play('dry', { vol: .6 }); return false; } Hunter.s.money -= n; Hunter.save(); Sound.play('coin', { vol: .6 }); return true; },
   supply() { const P = G.player; let ok = P.hp >= G.maxHp && G.nadeN >= 3 + G.mods.nade; for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) ok = false; } if (ok) return 'full'; if (!this.pay(80)) return false; G.gun.supply(1); G.nadeN = Math.max(G.nadeN, 3 + G.mods.nade); P.hp = G.maxHp; return true; },
   eat(n) { if (this.full > 0) { this.full = 240; return true; } if (n && !this.pay(n)) return false; this.full = 240; G.maxHp += 25; G.player.hp = G.maxHp; Life.pass(20); if (n && City.here?.id === 'ramen') Life.stat('ramen'); Talk.note('体力の上限 +25（4分間）'); return true; },
@@ -141,7 +151,7 @@ const Roam = {
   buyInfo() { const l = LORE.filter(l => !Life.s.info[l.id]); if (!l.length || !this.pay(100)) return false; Life.last = pick(l).id; Life.learn(Life.last); return true; },
   use() {
     const s = this.act; if (!s || G.state !== 'play') return; const menu = f => { Home.street = true; f(); };
-    ({ talk: () => s.p.talk ? s.p.talk() : Talk.open(s.p), clue: () => { s.c.m.visible = false; this.found(s.c.text); }, lore: () => { Life.learn(s.l.id); this.lore(); G.banner(INFO[s.l.id].name, 'データベースに記録した'); }, closed: () => G.feed(s.label), gear: () => menu(() => Home.gear()), rest: () => menu(() => Home.bed()), board: () => menu(() => Home.missions('normal')),
+    ({ quit: () => Arena.use(), talk: () => s.p.talk ? s.p.talk() : Talk.open(s.p), clue: () => { s.c.m.visible = false; this.found(s.c.text); }, lore: () => { Life.learn(s.l.id); this.lore(); G.banner(INFO[s.l.id].name, 'データベースに記録した'); }, closed: () => G.feed(s.label), gear: () => menu(() => Home.gear()), rest: () => menu(() => Home.bed()), board: () => menu(() => Home.missions('normal')),
       cache: () => { if (this.caches[s.id] > G.time) return G.feed('いまは空だ'); this.caches[s.id] = G.time + 150; G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); Sound.play('magin', { vol: .8 }); G.feed('弾薬を補給'); } })[s.act]?.();
   },
   back() { // メニューから街へ戻る。装備を替えていたら持ちなおす
