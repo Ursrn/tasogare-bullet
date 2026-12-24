@@ -36,8 +36,8 @@ const Talk = {
   },
   // 名前のない人の会話を組み立てる
   passer(p) {
-    const w = Env.weather, pool = [...PASSER.any, ...PASSER[Life.phase()], ...PASSER[Life.phase()], ...(PASSER[Roam.dist?.id] || []), ...(w === 'clear' ? [] : [...PASSER[w], ...PASSER[w]]), ...(F('st4') ? PASSER.good : [])].filter(l => !this.said?.includes(l)), t = pick(pool), u = pick((PASSER[Roam.dist?.id] || PASSER.any).filter(l => l !== t)); this.said = [...(this.said || []).slice(-14), t, u];
-    if (p.ask && !Roam.job) { const q = p.ask; return { start: [[null, 'a']], nodes: { a: { t: [q.t], ch: [['引き受ける', 'y', { do: () => { p.ask = null; Roam.order(q.kind, Roam.dist.id, { near: true }); }, tag: '依頼' }], ['いまは無理だ', 'n']] }, y: { t: [q.yes], ch: [['任せろ', null]] }, n: { t: ['sad|そうですか……。ごめんなさい、急に。'], do: () => { p.ask = null; }, ch: [['すまない', null]] } } }; }
+    const w = Env.weather, pool = inYami(G.player.p.x) ? PASSER.yami.filter(l => !this.said?.includes(l)) : [...PASSER.any, ...PASSER[Life.phase()], ...PASSER[Life.phase()], ...(PASSER[Roam.dist?.id] || []), ...(w === 'clear' ? [] : [...PASSER[w], ...PASSER[w]]), ...(F('st4') ? PASSER.good : [])].filter(l => !this.said?.includes(l)), t = pick(pool), u = pick((PASSER[Roam.dist?.id] || PASSER.any).filter(l => l !== t)); this.said = [...(this.said || []).slice(-14), t, u];
+    if (p.ask && !Roam.job && !Hunter.packed()) { const q = p.ask; return { start: [[null, 'a']], nodes: { a: { t: [q.t], ch: [['引き受ける', 'y', { do: () => { p.ask = null; Roam.order(q.kind, Roam.dist.id, { near: true }); }, tag: '依頼' }], ['いまは無理だ', 'n']] }, y: { t: [q.yes], ch: [['任せろ', null]] }, n: { t: ['sad|そうですか……。ごめんなさい、急に。'], do: () => { p.ask = null; }, ch: [['すまない', null]] } } }; }
     return { start: [[null, 'a']], nodes: { a: { t: [t], ch: [['このあたりのことを聞く', 'b'], ['じゃあ', null]] }, b: { t: [u], ch: [['ありがとう', null]] } } };
   },
 };

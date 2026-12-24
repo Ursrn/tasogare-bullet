@@ -1,8 +1,10 @@
 // 賞金稼ぎのデータ：依頼、武器と装備の一覧、所持金とガチャの記録
 const SLOTS = [
-  { id: 'rifle', name: 'メイン' }, { id: 'shotgun', name: 'ショットガン' }, { id: 'pistol', name: 'ピストル' },
+  { id: 'w1', name: '武器1' }, { id: 'w2', name: '武器2' }, { id: 'w3', name: '武器3' },
   { id: 'armor', name: '上着' }, { id: 'boots', name: '靴' }, { id: 'gadget', name: '道具' },
 ];
+// 持ち歩ける武器は3つまで。種類の組み合わせは自由
+const GUNS = ['w1', 'w2', 'w3'], KINDS = { rifle: 'アサルト', smg: 'サブマシンガン', shotgun: 'ショットガン', sniper: 'スナイパー', lmg: '機関銃', launcher: 'ランチャー', pistol: 'ピストル' }, isGun = it => !!KINDS[it?.slot];
 // d: WDEF から変える性能、pal: 色、opt: 追加の部品（weapons.js の Models が読む）
 const ITEMS = [
   { id: 'r0', slot: 'rifle', star: 0, name: '相棒', note: '長年使っている、くせのない一丁。' },
@@ -10,15 +12,37 @@ const ITEMS = [
   { id: 'r2', slot: 'rifle', star: 4, name: '宵闇', note: '消音器つき。反動が小さく、遠くまで当てやすい。', d: { cal: '消音フルオート', dmg: 39, rpm: 760, hip: .02, kick: .0078, side: .003, flash: .1 }, pal: { tan: 0x3a2f6c, blk: 0x1c1830, gm: 0x37345a }, opt: { sup: 1 } },
   { id: 'r3', slot: 'rifle', star: 4, name: '一番星', note: '1発が重い狙撃銃。頭に当てれば一撃。', d: { cal: 'セミオート狙撃', dmg: 105, head: 3, rpm: 190, auto: false, mag: 12, res: 72, hip: .034, ads: .0005, kick: .03, back: 2.6, up: 1.6, fov: 30, gfov: 30, speed: .96, flash: .34 }, pal: { tan: 0xf0ecf6, blk: 0xd9d2e6, gm: 0x3c3a52 }, opt: { long: 1, scope: 1 } },
   { id: 'r4', slot: 'rifle', star: 5, name: '残照', note: '金の銃身と大型弾倉。撃ち続けるほど街が染まる。', d: { cal: '大型弾倉フルオート', dmg: 45, rpm: 840, mag: 60, res: 300, hip: .021, kick: .0095, side: .0036, flash: .32 }, pal: { tan: 0xffb020, blk: 0x3a1430, gm: 0x5a2440 }, opt: { long: 1, drum: 1, glow: 0xff6a20 } },
+  { id: 'r5', slot: 'rifle', star: 3, name: '木枯らし', note: '連射は遅いが、1発ずつが重い。', d: { cal: '大口径フルオート', dmg: 47, rpm: 560, mag: 24, res: 144, kick: .0155, back: 1.7 }, pal: { tan: 0x8a5a34, blk: 0x3a2a24 } },
+  { id: 'n1', slot: 'sniper', star: 3, name: '遠雷', note: '音が届くころには、もう終わっている。並んだ相手もまとめて貫く。', pal: { tan: 0x5a7a5a, blk: 0x2c382e } },
+  { id: 'n2', slot: 'sniper', star: 4, name: '白夜', note: '消音器つきの白い一丁。撃っても遠くの敵に気づかれにくい。', d: { dmg: 190, rpm: 54, flash: .1, reload: 2.5, reloadE: 3 }, pal: { tan: 0xf0ecf6, blk: 0xcfc8de, gm: 0x4a4860 }, opt: { sup: 1 } },
+  { id: 'n3', slot: 'sniper', star: 5, name: '彗星', note: '尾を引く一撃。夜の端から端まで届く。', d: { dmg: 260, head: 3.5, rpm: 60, mag: 7, res: 42, flash: .6 }, pal: { tan: 0xffb020, blk: 0x241440, gm: 0x4a2a6a }, opt: { heavy: 1, glow: 0x40d0ff } },
+  { id: 'm1', slot: 'smg', star: 3, name: '小夜風', note: '軽くて速い。走りながらでも当てやすい。', pal: { tan: 0x3a8a7a, blk: 0x223034 } },
+  { id: 'm2', slot: 'smg', star: 4, name: '蜂雀', note: '羽音のような連射。消音器つき。', d: { cal: '消音フルオート', dmg: 25, rpm: 1080, mag: 38, res: 266, flash: .1 }, pal: { tan: 0xff5a8a, blk: 0x3a2040 }, opt: { sup: 1 } },
+  { id: 'm3', slot: 'smg', star: 5, name: '流星群', note: '願いごとを言い終わる前に、弾倉が空になる。', d: { dmg: 28, rpm: 1200, mag: 60, res: 360, hip: .016, kick: .0066 }, pal: { tan: 0xffb820, blk: 0x1c2450, gm: 0x3a3a7a }, opt: { drum: 1, glow: 0x40e0ff } },
+  { id: 'l1', slot: 'lmg', star: 3, name: '地鳴り', note: '重い。だが弾はなかなか尽きない。', pal: { tan: 0x7a7a58, blk: 0x30322a } },
+  { id: 'l2', slot: 'lmg', star: 4, name: '百鬼', note: '通りの端まで弾幕で埋める。', d: { dmg: 42, rpm: 700, mag: 110, res: 330, reload: 3.8, reloadE: 4.3 }, pal: { tan: 0x9a2440, blk: 0x281824, gm: 0x4a3444 } },
+  { id: 'l3', slot: 'lmg', star: 5, name: '夜行列車', note: '走りだしたら、終点まで止まらない。', d: { dmg: 46, rpm: 760, mag: 150, res: 450, kick: .0105, speed: .9 }, pal: { tan: 0xffa820, blk: 0x1a2038, gm: 0x3a3450 }, opt: { glow: 0xff5a20 } },
+  { id: 'k1', slot: 'launcher', star: 4, name: '打上花火', note: '榴弾を4発。物陰の相手にも届く。近すぎると自分も危ない。', pal: { tan: 0x2f7a8a, blk: 0x20262e, shell: 0xffb020 } },
+  { id: 'k2', slot: 'launcher', star: 5, name: '大団円', note: '6発の締めくくり。幕を下ろすのは、いつもこの音。', d: { dmg: 210, mag: 6, res: 18, rpm: 95, reload: .65 }, pal: { tan: 0xffb020, blk: 0x3a1030, gm: 0x5a2448, shell: 0xff4060 }, opt: { glow: 0xff3a60 } },
   { id: 's0', slot: 'shotgun', star: 0, name: '用心棒', note: '近くの相手を確実に止める。' },
   { id: 's1', slot: 'shotgun', star: 3, name: '雷門', note: '装弾数が多く、次の一発が早い。', d: { rpm: 80, mag: 9, res: 45 }, pal: { wd: 0xb02838, gm: 0x403c50 } },
   { id: 's2', slot: 'shotgun', star: 4, name: '大花火', note: '一度に14発の散弾を放つ。', d: { pellets: 14, dmg: 14, hip: .05, ads: .038, kick: .058, flash: .6, res: 42 }, pal: { wd: 0x2458b0, gm: 0x33406a, shell: 0xffc030 }, opt: { shroud: 0xff8a3c } },
   { id: 's3', slot: 'shotgun', star: 5, name: '鬼灯', note: '弾がまとまり、中距離でも効く。', d: { dmg: 21, pellets: 10, rpm: 92, mag: 10, res: 60, hip: .03, ads: .02, flash: .55 }, pal: { wd: 0x2a1020, gm: 0x7a1c34, shell: 0xff7a30 }, opt: { shroud: 0xffb020, glow: 0xff5020 } },
+  { id: 's4', slot: 'shotgun', star: 4, name: '夕立', note: '引き金を引く間、散弾が降りつづく。', d: { cal: 'フルオート散弾', auto: true, dmg: 11, pellets: 8, rpm: 190, mag: 12, res: 60, hip: .05, kick: .03, back: 2.2, reload: .42 }, pal: { wd: 0x2a5a5a, gm: 0x35505a, shell: 0x40d0c0 }, opt: { shroud: 0x40a0a0 } },
   { id: 'p0', slot: 'pistol', star: 0, name: '野良猫', note: '小さくて頼れる、いつもの護身用。' },
   { id: 'p1', slot: 'pistol', star: 3, name: '夜鷹', note: '連射が利く。弾も多い。', d: { dmg: 31, rpm: 540, mag: 21, res: 126 }, pal: { slide: 0x1fa8a0, blk: 0x20303a }, opt: { mag: 1 } },
   { id: 'p2', slot: 'pistol', star: 4, name: '月白', note: '大口径。ピストルとは思えない重さ。', d: { cal: '大口径', dmg: 78, head: 3, rpm: 240, mag: 8, res: 56, kick: .034, back: 2.4, up: 3.4, flash: .4 }, pal: { slide: 0xf6f2ff, blk: 0x6a5a90, gm: 0x8a86a8 }, opt: { comp: 1 } },
   { id: 'p3', slot: 'pistol', star: 5, name: '明星', note: '引き金を引く間、撃ち続ける金の一丁。', d: { cal: 'フルオート', dmg: 38, rpm: 820, auto: true, mag: 30, res: 210, kick: .011, up: 1.4, speed: 1.12 }, pal: { slide: 0xffb820, blk: 0x401838, gm: 0x6a2848 }, opt: { mag: 1, comp: 1, glow: 0xff6a20 } },
+  { id: 'p4', slot: 'pistol', star: 4, name: '野分', note: '消音器がわりの重い先端。撃っても騒ぎになりにくい。', d: { cal: '消音セミオート', dmg: 46, rpm: 460, mag: 17, res: 119, flash: .1, kick: .013 }, pal: { slide: 0x3a4a5a, blk: 0x1c2028, gm: 0x50606e }, opt: { comp: 1 } },
 
+  { id: 'a5', slot: 'armor', star: 3, name: '作業用つなぎ', note: '動きやすく、破れにくい。', fx: { speed: .03, dr: .05 }, col: '#3a7a8a' },
+  { id: 'a6', slot: 'armor', star: 4, name: '夜走りのブルゾン', note: '背中の刺しゅうは、読めないほど細かい。', fx: { hp: 20, speed: .06 }, col: '#c0305a' },
+  { id: 'a7', slot: 'armor', star: 5, name: '夕闇の鎧装', note: '闇市で一度だけ値がついた、黒い防護服。', fx: { hp: 70, dr: .1 }, col: '#6a3aa0' },
+  { id: 'b4', slot: 'boots', star: 3, name: '安全靴', note: '鉄板入り。小指が無事だと、判断も冴える。', fx: { dr: .05 }, col: '#a87a3a' },
+  { id: 'b5', slot: 'boots', star: 4, name: '影踏み', note: '夕方の長い影を渡って歩く。', fx: { speed: .07, dr: .04 }, col: '#6a4ac0' },
+  { id: 'g6', slot: 'gadget', star: 3, name: '絆創膏の束', note: '小さな傷を甘く見ない。', fx: { hp: 12 }, col: '#e88a8a', art: 'patch' },
+  { id: 'g7', slot: 'gadget', star: 4, name: '花火師の腰袋', note: 'しけらせないのが腕の見せどころ。', fx: { nade: 2, ammo: .1 }, col: '#c0482a', art: 'nade' },
+  { id: 'g8', slot: 'gadget', star: 5, name: '黄昏の懐中時計', note: '針はいつも、日の入りを指している。', fx: { reload: .22, ammo: .25 }, col: '#ffb020', art: 'watch' },
   { id: 'a1', slot: 'armor', star: 3, name: '革のコート', note: '古着屋で見つけた厚手の一着。', fx: { hp: 15 }, col: '#8a4a34' },
   { id: 'a2', slot: 'armor', star: 3, name: '防刃ベスト', note: 'シャツの下に着込む。', fx: { dr: .08 }, col: '#4c5a7c' },
   { id: 'a3', slot: 'armor', star: 4, name: '防弾コート', note: '裏地に防弾板を仕込んである。', fx: { hp: 30, dr: .08 }, col: '#3a2f6c' },
@@ -72,7 +96,7 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { rifle: 'r0', shotgun: 's0', pistol: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, seen: {}, how: false, city: {}, life: Life.fresh() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, due: [], seen: {}, how: false, city: {}, life: Life.fresh(), room: Deco.start() }; },
   load() {
     const s = this.s = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) {}
     if (!o || typeof o !== 'object') return;
@@ -80,15 +104,21 @@ const Hunter = {
     s.money = num(o.money); s.total = num(o.total); s.since5 = num(o.since5); s.pulls = num(o.pulls); s.how = !!o.how;
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
-    for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
-    for (const { id } of SLOTS) { const e = o.equip?.[id]; if (s.owned[e] && ITEM[e]?.slot === id) s.equip[id] = e; }
+    for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
+    // 前の保存データでは、武器の枠が種類ごとに分かれていた
+    const q = { ...o.equip }; ['rifle', 'shotgun', 'pistol'].forEach((k, i) => { if (!q[GUNS[i]] && q[k]) q[GUNS[i]] = q[k]; });
+    for (const { id } of SLOTS) { const e = q[id], it = ITEM[e]; if (!s.owned[e]) continue; if (!GUNS.includes(id)) { if (it.slot === id) s.equip[id] = e; } else if (isGun(it)) { const w = GUNS.find(k => k !== id && s.equip[k] === e); if (w) s.equip[w] = s.equip[id]; s.equip[id] = e; } }
+    for (const d of Array.isArray(o.due) ? o.due.slice(0, 9) : []) if (d && typeof d.t === 'string' && num(d.n)) s.due.push({ t: d.t.slice(0, 40).replace(/[<>&]/g, ''), n: num(d.n), w: String(d.w || '').slice(0, 20).replace(/[<>&]/g, '') });
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
   rank() { return RANKS.filter(r => this.s.total >= r[0]).pop()[1]; },
   earn(n) { this.s.money += n; this.s.total += n; },
   unlocked(m) { const i = MISSIONS.indexOf(m); return i <= 0 || !!this.s.cleared[MISSIONS[i - 1].id]; },
   next() { return MISSIONS.find(m => !this.s.cleared[m.id]); },
-  equip(id) { const it = ITEM[id]; if (!this.s.owned[id]) return; this.s.equip[it.slot] = id; this.s.seen[id] = 1; this.save(); },
+  // 武器は枠を指定して持つ。別の枠にある物を選んだら入れ替える
+  slotOf(id) { const E = this.s.equip; return GUNS.find(k => E[k] === id) || GUNS.find(k => ITEM[E[k]].slot === ITEM[id].slot) || [...GUNS].sort((a, b) => ITEM[E[a]].star - ITEM[E[b]].star)[0]; },
+  equip(id, to) { const it = ITEM[id], E = this.s.equip; if (!this.s.owned[id]) return; if (isGun(it)) { to = GUNS.includes(to) ? to : this.slotOf(id); const at = GUNS.find(k => E[k] === id); if (at && at !== to) E[at] = E[to]; E[to] = id; } else E[it.slot] = id; this.s.seen[id] = 1; this.save(); },
+  hero() { const E = this.s.equip; return ITEM[E[GUNS.find(k => !['pistol', 'launcher'].includes(ITEM[E[k]].slot)) || 'w1']]; }, // ホームで主人公が構える一丁
   unequip(slot) { if (['armor', 'boots', 'gadget'].includes(slot)) { this.s.equip[slot] = null; this.save(); } },
   // 強化1段ごとに、武器の威力は6%、装備の効果は15%上がる
   weapon(it, lv = this.s.owned[it.id] || 1) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); const t = TUNE[this.s.life?.tune[it.id]]; if (t) t.fn(w); return w; },
@@ -106,10 +136,14 @@ const Hunter = {
     const cost = n === 10 ? PULL.ten : PULL.one; if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
     for (let i = 0; i < n; i++) out.push(this.roll(n === 10 && i === 9 && !out.some(r => r.it.star >= 4) ? 4 : 3, rnd)); this.save(); return out;
   },
+  // 達成した仕事。事務所で報告すると報酬を受け取れる。たまるのは3件まで
+  DUE: 3, packed() { return this.s.due.length >= this.DUE; },
+  owe(t, n, w = '') { this.s.due.push({ t, n, w }); this.save(); },
+  report() { const L = this.s.due, n = L.reduce((a, d) => a + d.n, 0); this.s.due = []; this.earn(n); this.save(); return { L, n }; },
   // 依頼の精算
   settle(run) {
-    const m = run.mission, g = 1 + this.mods().gold, rows = []; if (run.win) { rows.push(['依頼の報酬', m.reward]); if (!this.s.cleared[m.id]) rows.push(['初回達成ボーナス', Math.round(m.reward / 2)]); this.s.cleared[m.id] = (this.s.cleared[m.id] || 0) + 1; }
+    const m = run.mission, g = 1 + this.mods().gold, rows = []; let due = 0; if (run.win) { due = Math.round(m.reward * (this.s.cleared[m.id] ? 1 : 1.5) * g); this.owe(m.name, due, this.s.cleared[m.id] ? '' : '初回達成'); this.s.cleared[m.id] = (this.s.cleared[m.id] || 0) + 1; }
     if (run.waves) rows.push([`制圧 ${run.waves}回`, run.waves * (run.waves + 1) * 40]); if (run.earn) rows.push(['撃破の賞金', run.earn]);
-    const sum = rows.reduce((a, r) => a + r[1], 0), extra = Math.round(sum * (g - 1)); if (extra) rows.push(['装備の上乗せ', extra]); this.earn(sum + extra); this.save(); return { rows, total: sum + extra };
+    const sum = rows.reduce((a, r) => a + r[1], 0), extra = Math.round(sum * (g - 1)); if (extra) rows.push(['装備の上乗せ', extra]); this.earn(sum + extra); this.save(); return { rows, total: sum + extra, due };
   },
 };
