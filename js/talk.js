@@ -1,7 +1,7 @@
 // 会話、通信、選んで受ける依頼、名乗りの演出。台詞は story.js にある
 const Talk = {
   on: false, p: null, node: null, rot: {}, last: null,
-  init() {
+  init() { for (const k in ONCE) $(k).addEventListener('animationend', v => { if (v.animationName === ONCE[k]) $(k).classList.remove('on'); });
     $('talk').onclick = e => { const b = e.target.closest('[data-c]'); if (b) this.pick(+b.dataset.c); else if (e.target.closest('#tskip')) this.skip(); else this.tap(); };
     addEventListener('keydown', e => { if (G.state !== 'talk' || e.repeat) return; const n = /^Digit([1-6])$/.exec(e.code); if (n && this.ready) this.pick(n[1] - 1); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) { if (document.activeElement?.dataset?.c && e.code !== 'KeyE') return; e.preventDefault(); this.tap(); } else if (e.code === 'Escape') this.skip(); });
     $('offer').onpointerdown = e => { e.stopPropagation(); const b = e.target.closest('[data-o]'); if (b) Offer.answer(b.dataset.o === '1'); }; addEventListener('keydown', e => { if (G.state !== 'play' || !Offer.cur) return; if (e.code === 'KeyY') Offer.answer(true); if (e.code === 'KeyN') Offer.answer(false); });
@@ -42,6 +42,8 @@ const Talk = {
   },
 };
 const UP2 = new V3(0, 1, 0);
+// 一度きりの演出。終わるか、別の画面へ移ったら印を外す。残したままだと、街へ戻って画面が表示し直されるたびに同じ演出が再生される
+const ONCE = { cutin: 'ci', dist: 'ds', enter: 'ent', banner: 'bn' }, onceOff = () => { for (const k in ONCE) $(k).classList.remove('on'); };
 // 無線。優先度の高いものが割りこみ、同じ台詞は続けて流さない
 const Radio = {
   q: [], cur: null, t: 0, cd: {}, last: {},
@@ -49,7 +51,7 @@ const Radio = {
   push(who, text, pr = 1) { const m = /^(\w+)\|/.exec(text), o = { who, pr, mood: m ? m[1] : 'n', text: m ? text.slice(m[0].length) : text }; if (this.cur) { if (pr > this.cur.pr) this.q = this.q.filter(q => q.pr >= pr); else { if (pr < 1 || this.q.length > 1) return; this.q.push(o); return; } } this.start(o); },
   start(o) { this.cur = o; this.t = 1.7 + o.text.length * .085; const c = CAST[o.who] || { name: 'シグレ', col: '#ff3f68' }, e = $('radio'); e.hidden = false; document.body.classList.add('rad'); e.style.setProperty('--c', c.col); const has = ['angry'].includes(o.mood) ? 'n' : o.mood; $('rimg').src = o.who === 'shigure' ? Thumb.face(5) : Thumb.img['por_' + o.who + has] || Thumb.img['por_' + o.who + 'n'] || Folk.portrait(o.who); $('rname').textContent = c.name; $('rtext').textContent = o.text; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.play('radio', { vol: .35 }); },
   tick(dt) { if (this.cur && (this.t -= dt) < 0) { this.cur = null; const n = this.q.shift(); if (n) this.start(n); else this.clear(1); } },
-  clear(keep) { this.q = []; this.cur = null; if (!keep) this.cd = {}; $('radio').hidden = true; document.body.classList.remove('rad'); },
+  clear(keep) { this.q = []; this.cur = null; if (!keep) this.cd = {}; $('radio').hidden = true; document.body.classList.remove('rad'); if (!keep) $('cutin').classList.remove('on'); },
   // 戦いの様子に合わせて話す。街でも、ホームから受けた依頼でも使う
   watch(dt) {
     this.tick(dt); const P = G.player, foes = G.enemies.filter(e => e.alive), hot = foes.some(e => !e.calm && e.see); if (hot && !this.hot) this.say('seen'); this.hot = hot || (this.hot && foes.some(e => !e.calm)); if (P.hp > 0 && P.hp < G.maxHp * .34) this.say('low'); const g = G.gun.cur; if (this.hot && g.left + g.ammo < g.mag * .8) this.say('empty'); if (G.combo > 2 && G.time - G.killAt < .1) this.say('kill3'); const b = G.bossE; if (b.alive && b.boss && !b.flee && b.hp < b.maxHp / 2 && !b.saidH) { b.saidH = 1; if (Roam.job?.story === 'st4') { this.say('sig2'); this.cutin('宵闇のシグレ', Thumb.face(5), '消してやる。街も、お前の名前も。'); } else this.say('bosshalf'); }

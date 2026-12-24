@@ -1,10 +1,10 @@
 // 戦いを見やすく、狙いやすくする：敵の赤い輪郭と目印、照準の補助、グレネードの構え、戦闘エリアの赤い壁
 const Aim = {
   snap: 0, t: null, i: 0,
-  // 赤い輪郭。同じ骨で動く裏向きの面を、画面上で一定の太さだけふくらませて描く
+  // 赤い枠線。同じ骨で動く裏向きの面を、画面上で一定の太さだけふくらませて描く（裏向きの材質では法線が反転するので引く）。体より奥に置くので、服や顔には線がかからない
   mat() {
-    if (this.m) return this.m; const m = this.m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false }); m.color.setRGB(3.4, .16, .3); this.px = { value: new THREE.Vector2(.006, .012) };
-    m.onBeforeCompile = s => { s.uniforms.px = this.px; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 px;').replace('#include <project_vertex>', '#include <project_vertex>\nvec2 on=(projectionMatrix*vec4(transformedNormal,0.)).xy;gl_Position.xy+=on/max(length(on),1e-4)*px*min(gl_Position.w,60.);'); }; m.customProgramCacheKey = () => 'foeline'; return m;
+    if (this.m) return this.m; const m = this.m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false }); m.color.setRGB(2, .07, .16); this.px = { value: new THREE.Vector2(.006, .012) };
+    m.onBeforeCompile = s => { s.uniforms.px = this.px; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 px;').replace('#include <project_vertex>', '#include <project_vertex>\nvec2 on=(projectionMatrix*vec4(transformedNormal,0.)).xy;gl_Position.xy-=on/max(length(on),1e-4)*px*min(gl_Position.w,60.);vec4 far=projectionMatrix*(mvPosition-vec4(0.,0.,.3,0.));gl_Position.z=far.z/far.w*gl_Position.w;'); }; m.customProgramCacheKey = () => 'foeline'; return m;
   },
   dress(e) { const o = e.line = new THREE.SkinnedMesh(e.mesh.geometry, this.mat()); o.bind(e.mesh.skeleton, e.mesh.bindMatrix); o.frustumCulled = false; o.visible = false; e.mesh.add(o); },
   init(S) {
@@ -14,7 +14,7 @@ const Aim = {
     const d = this.dots = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, .5), fog: false }), 26); d.frustumCulled = false; d.visible = false; S.add(d); this.b2 = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .7, .25), transparent: true, opacity: .75, depthWrite: false, fog: false, side: THREE.DoubleSide }); const r = this.land = new THREE.Mesh(new THREE.RingGeometry(4.7, 5, 56).rotateX(-Math.PI / 2), this.b2), q = new THREE.Mesh(new THREE.CircleGeometry(.35, 20).rotateX(-Math.PI / 2), this.b2); r.add(q); r.visible = false; S.add(r); Arena.init(S);
   },
   tick(dt) {
-    this.snap = Math.max(0, this.snap - dt); const c = G.camera.position, on = G.opt.mark && !G.safe && G.state !== 'talk', n = G.enemies.length, P = G.player.p; this.px.value.set(4.4 / G.W, 4.4 / G.H);
+    this.snap = Math.max(0, this.snap - dt); const c = G.camera.position, on = G.opt.mark && !G.safe && G.state !== 'talk', n = G.enemies.length, P = G.player.p; this.px.value.set(3.4 / G.W, 3.4 / G.H);
     // 見えているかどうかは、1フレームに2人ずつ調べる
     for (let k = 0; k < 2; k++) { const e = G.enemies[this.i = (this.i + 1) % n]; e.vis = e.alive && e.root.visible && c.distanceTo(e.chestP) < 95 && (World.los(c, e.headP) || World.los(c, e.chestP)); }
     for (const e of G.enemies) { const l = Math.hypot(e.p.x - P.x, e.p.z - P.z), show = on && e.alive && l < 95, s = e.tip; e.line.visible = show; if (e.line.geometry !== e.mesh.geometry) e.line.geometry = e.mesh.geometry; const kn = show && e.root.visible && (e.vis || e.shown > 0 || (Arena.shut && l < 60)); s.visible = kn; if (kn) { s.position.copy(e.headP); s.position.y += .34 + l * .012; s.material.opacity = damp(s.material.opacity, e.vis ? 1 : .38, 10, dt); s.scale.setScalar((e.isBoss ? .062 : .044) * (e.vis ? 1 : .8)); } }
