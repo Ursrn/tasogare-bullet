@@ -1,6 +1,7 @@
 // 銃声・環境音。すべて波形を計算して作る（音声ファイルなし）
+const UIVOL = { uiTap: .5, uiTab: .5, uiGo: .7, uiBack: .5 };
 const Sound = {
-  ctx: null, vol: .9, buf: {}, 
+  ctx: null, vol: .9, buf: {}, n: 0, // n: 鳴らした回数
   init() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -18,7 +19,7 @@ const Sound = {
       for (const [t, g] of [[.045, .5], [.11, .42], [.19, .3], [.33, .22], [.52, .13]]) { const s = (t + ch * .011) * sr | 0; for (let i = 0; i < 500; i++) d[s + i] += (Math.random() * 2 - 1) * g * Math.exp(-i / 130); }
     }
     this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .55; this.rev.connect(rg).connect(this.master);
-    this.make(); this.menu(); this.wind(); Music.sync();
+    this.make(); this.menu(); this.buttons(); this.wind(); Music.sync();
   },
   gen(name, dur, fn, vars = 1) {
     this.buf[name] = Array.from({ length: vars }, () => {
@@ -73,6 +74,21 @@ const Sound = {
     this.clicks('dry', [[0, .55, 2600, 150]], .1); this.clicks('swap', [[0, .3, 800, 40], [.09, .35, 1900, 90]], .3); this.clicks('pin', [[0, .5, 4200, 90], [.09, .3, 5200, 60]], .3);
     this.clicks('mark', [[0, .5, 3100, 120]], .08); this.clicks('mark2', [[0, .6, 2500, 70], [.05, .6, 3750, 70]], .2);
   },
+  // 画面のボタンの音。撃鉄のような硬い芯に、短い電子音を重ねる
+  buttons() {
+    const osc = (q, f) => q < 0 ? 0 : Math.tanh((Math.sin(q * f * 6.283) + Math.sin(q * f * 2 * 6.283) * .35) * 1.4), tick = (q, k) => q < 0 ? 0 : (Math.random() * 2 - 1) * Math.exp(-q * k), fade = (q, k) => q < 0 ? 0 : Math.exp(-q * k) * Math.min(1, q * 900);
+    this.gen('uiTap', .09, () => t => tick(t, 700) * .5 + osc(t, 1480) * fade(t, 70) * .32 + Math.sin(t * 1500) * Math.exp(-t * 90) * .3);
+    this.gen('uiTab', .12, () => t => tick(t, 900) * .35 + osc(t, 1760) * fade(t, 85) * .22 + osc(t - .035, 2350) * fade(t - .035, 65) * .24);
+    this.gen('uiGo', .42, sr => { let p = 0; return t => { p += 6.283 * (70 + 190 * Math.exp(-t * 42)) / sr; return Math.sin(p) * Math.exp(-t * 20) * .75 + tick(t, 320) * .45 + tick(t - .045, 420) * .28 + osc(t - .02, 880) * fade(t - .02, 24) * .2 + osc(t - .075, 1319) * fade(t - .075, 13) * .24; }; });
+    this.gen('uiBack', .2, () => t => tick(t, 600) * .35 + osc(t, 1175) * fade(t, 55) * .24 + osc(t - .045, 784) * fade(t - .045, 34) * .28);
+  },
+  // どのボタンでも鳴らす。固有の音を持つボタン（装備、移動、ガチャなど）では、その音だけにする
+  press(e) {
+    const b = e.target.closest?.('button,summary,input[type=checkbox]'); if (!b || b.disabled || b.matches('#act') || b.closest('#offer,[data-b]')) return; const n = this.n, k = b.type === 'checkbox' ? 'uiTab' : b.matches('.back,#resume,#howok,#quit,#tskip,[data-o="0"],[data-a=drop]') || /^(戻る|閉じる)$/.test(b.textContent.trim()) ? 'uiBack' : b.matches('.go,.tile,#toCity') ? 'uiGo' : b.closest('.tabs,#slots') ? 'uiTab' : 'uiTap';
+    setTimeout(() => { if (this.n === n) this.ui(k, b.type === 'checkbox' && !b.checked ? .8 : 1); }, 0);
+  },
+  // 最初の1回は、音が使えるようになるのを待って鳴らす
+  ui(k, rate = 1) { this.init(); const c = this.ctx; if (!c) return; const f = () => this.play(k, { vol: UIVOL[k], rate }); c.state === 'running' ? f() : c.resume().then(f, () => {}); },
   // 賞金とガチャの音
   menu() {
     const bell = (f, q) => q < 0 ? 0 : (Math.sin(q * f * 6.283) + Math.sin(q * f * 2.76 * 6.283) * .3) * Math.exp(-q * 9);
@@ -96,6 +112,7 @@ const Sound = {
   setWind(g) { if (this.ctx) { this.windG.gain.setTargetAtTime(.3 + g * .9, this.ctx.currentTime, .4); this.windF.frequency.setTargetAtTime(320 + g * 420, this.ctx.currentTime, .4); } },
   // o: vol, rev, rate, pos（位置つきなら距離減衰・遅延・左右）
   play(name, o = {}) {
+    if (name !== 'radio') this.n++;
     const c = this.ctx; if (!c || c.state !== 'running') return;
     const s = c.createBufferSource(); s.buffer = pick(this.buf[name]); s.playbackRate.value = (o.rate || 1) * rand(.96, 1.04);
     const g = c.createGain(); let v = o.vol ?? 1, node = s, delay = o.delay || 0, rev = o.rev || 0;
