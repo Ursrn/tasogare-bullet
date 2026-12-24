@@ -1,31 +1,14 @@
-// 三人称視点で動く主人公。敵と同じ骨組みに、ホーム画面の主人公の頭、コート、マフラーを着せる
+// 三人称視点で動く主人公。敵と同じ骨組みに、ホーム画面の主人公と同じ部品を着せる
 class Walker extends Enemy {
-  static geo() {
-    const b = new Builder(), B = BONE, A = (bn, g, m, c) => b.add('m', g, m, c, bn), coat = 0x2a2850, dark = 0x15121f, shirt = 0x201c2c, pants = 0x1e1b2e, red = 0xe8274f, gold = 0xffb838, skin = 0xffd9c2;
-    A(B.hips, new THREE.SphereGeometry(1, 18, 12), xf(0, .0, 0, 0, 0, 0, .148, .11, .106), pants); A(B.hips, Cyl(.142, .146, .044, 22), xf(0, .075, 0, .02, 0, -.04, 1, 1, .74), 0x6a3a2c); A(B.hips, rbox(.056, .046, .014, .006), xf(0, .075, .108), gold); A(B.hips, Cyl(.152, .156, .036, 22), xf(.012, .01, 0, .05, 0, .24, 1, 1, .76), 0x4a2a24);
-    A(B.chest, new THREE.LatheGeometry([[.134, -.05], [.123, .04], [.127, .13], [.152, .24], [.166, .33], [.155, .4], [.1, .45], [.05, .475]].map(p => new THREE.Vector2(...p)), 24), xf(0, 0, 0, 0, 0, 0, 1, 1, .68), shirt); A(B.chest, limb([0, .41, -.004], [0, .55, .012], .045, .041, 14), null, skin);
-    for (const s of [-1, 1]) { A(B.chest, new THREE.SphereGeometry(1, 14, 10), xf(s * .165, .4, -.004, 0, 0, s * -.38, .088, .05, .08), coat); A(B.chest, rbox(.07, .012, .05, .005), xf(s * .168, .449, 0, 0, 0, s * -.36), gold); }
-    A(B.chest, new THREE.TorusGeometry(.069, .031, 10, 24).rotateX(1.45), xf(0, .478, .006, 0, 0, .06, 1.08, .95, 1), red); A(B.chest, new THREE.TorusGeometry(.076, .025, 10, 24).rotateX(1.7), xf(0, .447, .01, 0, 0, -.1, 1.05, 1, 1), 0xc81c44);
-    A(B.chest, Cyl(.166, .17, .046, 26), xf(0, -.005, -.012, 0, 0, 0, 1, 1, .8), 0x15121f); A(B.chest, rbox(.07, .034, .012, .005), xf(0, -.005, -.15), gold);
-    for (const [u, f] of [[B.ual, B.fal], [B.uar, B.far]]) { A(u, limb([0, 0, 0], [0, -.28, 0], .067, .051, 14), null, coat); A(f, new THREE.SphereGeometry(.051, 12, 8), null, coat); A(f, limb([0, 0, 0], [0, -.2, 0], .051, .054, 14), null, coat); A(f, limb([0, -.17, 0], [0, -.215, 0], .0575, .059, 14), null, red); A(f, limb([0, -.163, 0], [0, -.171, 0], .0585, .0585, 14), null, gold); A(f, limb([0, -.2, 0], [0, -.25, 0], .035, .031, 12), null, dark); A(f, rbox(.058, .086, .042, .015), xf(0, -.288, .006), dark); A(f, limb([0, -.3, .022], [0, -.33, .038], .0165), null, dark); }
-    for (const [t, s, ft] of [[B.thl, B.shl, B.ftl], [B.thr, B.shr, B.ftr]]) {
-      A(t, limb([0, .03, 0], [0, -.43, 0], .094, .064, 14), null, pants); A(s, new THREE.SphereGeometry(.064, 12, 8), null, pants); A(s, limb([0, 0, 0], [0, -.16, 0], .063, .06, 14), null, pants); A(s, limb([0, -.13, 0], [0, -.4, 0], .07, .052, 14), null, dark); A(s, limb([0, -.115, 0], [0, -.145, 0], .074, .074, 14), null, 0x2c2740); for (const y of [-.22, -.32]) { A(s, limb([0, y, 0], [0, y - .02, 0], .068 + (y + .22) * .08, .066 + (y + .22) * .08, 14), null, 0x3a3450); A(s, rbox(.026, .024, .012, .003), xf(0, y - .01, .066 + (y + .22) * .08), gold); }
-      A(ft, new THREE.SphereGeometry(1, 14, 10), xf(0, -.045, .055, 0, 0, 0, .046, .044, .115), dark); A(ft, rbox(.088, .024, .25, .008), xf(0, -.083, .035), 0x3a3450);
-    }
-    return b.geometry('m', 1.6, true);
-  }
+  static geo(m) { const b = new Builder(), put = k => (bn, g, q, c) => b.add(k, g, q, c, bn); Hero.parts(put('m'), put('l'), true); return ['m', 'l'].map(k => b.geometry(k, 1.6, true)); }
   constructor(mat) {
-    Enemy.geo[6] = Walker.geo(); super(6, mat); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1.08); B[k.head].scale.setScalar(1); B[k.head].add(hd);
+    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, Toon.mat({}, { rim: .6, cool: .8, key: 'hero' })); const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1); B[k.head].scale.setScalar(1); B[k.head].add(hd);
     this.guns = {}; this.hold = new THREE.Group(); this.hold.rotation.y = Math.PI; B[k.gun].add(this.hold); this.phase = 0; this.aimT = 0; this.sp = 0; this.dir = 0; this.lag = 0; this.byaw = 0; this.alive = true;
-    // コートとマフラー：走ると後ろへ流れる
-    const S = this, red = 0xe8274f; this.cloths = [
-      Hero.cloth(30, 14, (u, v, t, o) => {
-        const s = S.sp, open = lerp(.62, .8, smooth(.1, .75, v)) - .12 * smooth(.5, 1, v), a = lerp(open, 6.2832 - open * .92, u), back = (1 - Math.cos(a)) / 2, w = smooth(.33, 1, v), r = v < .4 ? lerp(.18, .152, smooth(0, .38, v)) : lerp(.152, .3 + s * .05, ((v - .4) / .6) ** .8), fold = 1 + Math.sin(a * 7 + 1 + v) * .055 * w, sh = 1 - .3 * (1 - smooth(0, .12, v)), fl = Math.sin(t * (3 + s * 9) - v * 5 + a * 2);
-        o.set(Math.sin(a) * r * fold * sh, lerp(.43, -.7, v) - .02 * Math.abs(Math.sin(a)) * (1 - smooth(0, .1, v)), Math.cos(a) * r * fold * lerp(.7, .82, w) * sh - .012); const m = Math.min(1.3, s); o.z -= w * w * (.05 + .34 * m) * back; o.y += w * w * (.02 + .22 * m - Math.max(0, S.leanX || 0) * .22 * back + S.up * .3 + S.low * .34) * (.35 + .65 * back) + w * fl * .02 * (.4 + m); o.x += w * w * (S.lag * .5 + fl * .018 * (.5 + m)); o.z += w * fl * .016;
-      }, 0x2a2850, red),
-      Hero.cloth(20, 4, (u, v, t, o) => { const a = lerp(.72, 5.56, u), f = Math.sin((u - .5) * Math.PI) ** 2, r = lerp(.096, .127, v); o.set(Math.sin(a) * r, .435 + v * lerp(.118, .062, f), Math.cos(a) * r * .86 - .014); }, 0x2a2850, red),
-      ...[[.03, .47, .8, 0, .1], [-.02, .45, .58, 1.9, .085]].map(([x, y, len, q, wd]) => Hero.cloth(3, 14, (u, v, t, o) => { const m = Math.min(1.2, S.sp), s = v * len, a = t * (2.6 + m * 7) - v * 6 + q; o.set(x + (u - .5) * wd * (1 - .15 * v) + Math.sin(a) * .06 * v + S.lag * v * .6, y - s * (lerp(.8, .2, Math.min(1, m)) + Math.max(0, S.leanX || 0) * .9) + Math.cos(a * .8) * .035 * v * (.4 + m) + S.up * s * .5, -.085 - s * lerp(.42, .95, Math.min(1, m)) - v * .06); }, red, 0xb0143c)),
-    ]; B[k.chest].add(...this.cloths); this.up = this.low = 0; this.root.visible = false; this.pose(); this.reset(0);
+    // マント：走ると後ろへ流れる
+    const S = this; this.cloths = [Hero.cloth(40, 14, (u, v, t, o) => {
+      const s = S.sp, m = Math.min(1.3, s), l = v * Hero.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.255, .34 + s * .03, w), fl = Math.sin(t * (2.4 + s * 9) - l * 5 + u * 9);
+      o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w), .422 - l * 1.17 - .045 * Math.abs(Math.sin(a)) * (1 - w), Math.cos(a) * r * lerp(.76, .82, w) - .02); o.z -= w * w * (.05 + .5 * m) * (.4 + .6 * back); o.y += w * w * (.01 + .3 * m - Math.max(0, S.leanX || 0) * .25 * back + S.up * .34 + S.low * .4) * (.4 + .6 * back) + w * fl * .022 * (.4 + m); o.x += w * (S.lag * .55 * w + fl * .02 * (.4 + m)); o.z += w * fl * .016;
+    }, 0xffffff, 0xffffff, Hero.capeTex())]; B[k.chest].add(...this.cloths); this.up = this.low = 0; this.root.visible = false; this.root.scale.set(Hero.W, Hero.H, Hero.W); this.pose(); this.reset(0);
   }
   arm(w) { // 手に持つ銃を、いま使っている武器に合わせる
     if (this.w === w.m) return; this.w = w.m; let g = this.guns[w.name]; if (!g) { g = this.guns[w.name] = new THREE.Group(); g.parts = []; const hide = new Set([w.m.hand, w.m.rh, w.m.flash, w.m.shell]), mv = new Set([w.m.mag, w.m.bolt, w.m.pump]); for (const c of w.m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); if (mv.has(c)) g.parts.push([c, q]); } g.scale.setScalar(1.06); } this.hold.clear(); this.hold.add(g); this.gm = g;
@@ -44,7 +27,7 @@ class Walker extends Enemy {
     const c = Math.cos(this.byaw), n = Math.sin(this.byaw); if (s > .35) this.dir = wrap(this.dir + wrap(Math.atan2(P.v.x, P.v.z) - this.byaw - this.dir) * (1 - Math.exp(-16 * dt))); const back = Math.abs(this.dir) > 1.9; this.hip = damp(this.hip || 0, s > .35 ? clamp((back ? wrap(this.dir + Math.PI) : this.dir) * .62, -.85, .85) : 0, 10, dt);
     // 加速、停止、旋回に合わせた体の傾き
     const ax = (P.v.x - this.vx) / Math.max(dt, .004), az = (P.v.z - this.vz) / Math.max(dt, .004); this.vx = P.v.x; this.vz = P.v.z; this.lx.v += clamp(ax * c - az * n + (run ? rate * 5 : rate * 1.5), -40, 40) * dt * .62; this.lz.v += clamp(ax * n + az * c, -40, 40) * dt * .62; for (const q of [this.lx, this.lz, this.ld, this.fx, this.fz]) q.step(dt);
-    const was = this.ph; if (!P.air) this.ph += (s * dt * (P.slide ? 0 : 1)) / Gait.cycle(s) + this.tw * dt * 1.5; this.fwd = P.sprint; this.kick = clamp(g.sz.x, -.05, .12);
+    const was = this.ph; if (!P.air) this.ph += (s / Hero.W * dt * (P.slide ? 0 : 1)) / Gait.cycle(s / Hero.W) + this.tw * dt * 1.5; this.fwd = P.sprint; this.kick = clamp(g.sz.x, -.05, .12);
     if (!P.air && !P.slide && s > .5 && Math.floor(was * 2) !== Math.floor(this.ph * 2)) { Sound.play('step', { vol: lerp(.32, .62, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, run); }
     if (P.air && !this.was) { this.lead = Math.sin(this.ph * 6.283) > 0 ? 1 : -1; this.jt = 0; } if (!P.air && this.was) this.ld.v = Math.max(-5, Math.min(-1.4, this.fall * .42)); this.was = P.air; this.fall = P.vy; this.jt = (this.jt || 0) + dt;
     this.crouch = P.crouch; this.air = damp(this.air || 0, P.air ? 1 : 0, P.air ? 20 : 13, dt); this.vyq = damp(this.vyq || 0, clamp(P.vy / 5.7, -1.2, 1), 14, dt); this.sl = damp(this.sl || 0, P.slide ? 1 : 0, P.slide ? 14 : 8, dt); this.up = damp(this.up, P.air ? clamp(-P.vy * .22, -.3, 1) : 0, 7, dt); this.low = Math.max(this.crouch * .8, this.sl); this.dead = dead ? G.deadT || 0 : 0; this.pitch = damp(this.pitch || 0, (P.pitch + g.curP) * Math.max(this.aim, .35), 25, dt);
@@ -52,7 +35,7 @@ class Walker extends Enemy {
   }
   pose() {
     if (!this.lx) { const S = () => new Spring(120, 15); this.lx = S(); this.lz = S(); this.ld = new Spring(150, 17); this.fx = new Spring(190, 15); this.fz = new Spring(190, 15); return; } if (!this.gm) return;
-    const P = G.player, W = G.gun, B = this.bones, k = BONE, s = this.spd, a = this.aim * (1 - this.re * .55), sl = this.sl, ar = this.air, c = this.crouch * (1 - sl) * (1 - ar), w = Math.max(this.w0, this.tw * .7) * (1 - sl), gs = Math.max(s, 1.3), p = this.ph, J = Gait.jog(s) * this.w0, Q = Gait.dash(s) * this.w0 * (1 - sl), co = Math.cos(p * 6.2832), T = G.time, pit = this.pitch, pis = W.cur.id === 'pistol', land = Math.max(-.34, Math.min(0, this.ld.x * 1.6));
+    const P = G.player, W = G.gun, B = this.bones, k = BONE, s = this.spd, a = this.aim * (1 - this.re * .55), sl = this.sl, ar = this.air, c = this.crouch * (1 - sl) * (1 - ar), w = Math.max(this.w0, this.tw * .7) * (1 - sl), gs = Math.max(s / Hero.W, 1.3), p = this.ph, J = Gait.jog(s) * this.w0, Q = Gait.dash(s) * this.w0 * (1 - sl), co = Math.cos(p * 6.2832), T = G.time, pit = this.pitch, pis = W.cur.id === 'pistol', land = Math.max(-.34, Math.min(0, this.ld.x * 1.6));
     const dt = this.dead, buck = kf(dt, [[0, 0], [.3, 1], [2, 1]]), D = kf(dt, [[.18, 0], [.72, 1], [.82, .95], [.92, 1]]);
     this.root.position.copy(P.p); this.root.position.y -= P.lift; this.root.rotation.set(0, this.byaw, 0); if (D) { this.root.rotateX(-1.5 * D); this.root.position.y += .13 * D; }
     // 腰
@@ -74,7 +57,7 @@ class Walker extends Enemy {
     g.quaternion.copy(q); g.position.set(0, .085, .055).applyQuaternion(q).add(at); g.updateMatrix(); const F = new V3(0, 0, 1), rh = at;
     // 左手。銃を支える、弾倉を替える、腕を振る、手榴弾を投げる
     const h = this.w.hand.position, lh = new V3(-h.x * 1.06, h.y * 1.06 - .025, -h.z * 1.06).applyMatrix4(g.matrix); lh.lerp(swing(1, -co * amp - rest), slack); if (ar && !this.aim) lh.lerp(new V3(.44, .32 - this.vyq * .24, .08), ar * .75 * (1 - this.aim)); if (sl) lh.lerp(new V3(.44, -.06, -.3), sl * (1 - this.aim * .7)); if (thr) lh.lerp(new V3(kf(thr, [[0, .2], [.28, .36], [.46, .2], [.7, -.02], [1, .1]]), kf(thr, [[0, .2], [.28, .62], [.46, .74], [.7, .2], [1, .15]]), kf(thr, [[0, .1], [.28, -.26], [.46, .34], [.7, .42], [1, .2]])), kf(thr, [[0, 0], [.14, 1], [.75, 1], [1, 0]])); if (D) lh.lerp(new V3(.5, .46, .04), D);
-    ik(B[k.uar], B[k.far], new V3(-.178, .385, 0), rh, .28, .28, new V3(lerp(-.7, -.25, slack), -1, lerp(-.3, -1.2, slack)), F); ik(B[k.ual], B[k.fal], new V3(.178, .385, 0), lh, .28, .28, new V3(lerp(.7, .25, slack), -1, lerp(.1, -1.2, slack)), F);
+    ik(B[k.uar], B[k.far], new V3(-.222, .392, 0), rh, .28, .28, new V3(lerp(-.7, -.25, slack), -1, lerp(-.3, -1.2, slack)), F); ik(B[k.ual], B[k.fal], new V3(.222, .392, 0), lh, .28, .28, new V3(lerp(.7, .25, slack), -1, lerp(.1, -1.2, slack)), F);
     // 脚
     const X = Math.sin(this.dir), Z = Math.cos(this.dir), hs = Math.sin(hyaw), hc = Math.cos(hyaw), ys = Math.sin(this.hip), yc = Math.cos(this.hip), o = this.lo ||= {}, bk = Z < -.3;
     for (const [t, sh, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) {

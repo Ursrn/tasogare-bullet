@@ -90,7 +90,7 @@ python3 -m http.server 8000
 | `js/audio.js` | 銃声などの音 |
 | `js/music.js`、`audio/` | BGM（ホーム、戦闘、賞金首）の再生とMP3 |
 | `tools/bgm.html`、`tools/bgm.js` | BGMの作曲と書き出し |
-| `js/hero.js` | ホーム画面の主人公 |
+| `js/hero.js` | 主人公の見た目（ホーム画面と街で共通） |
 | `js/util.js` | 共通処理、質感の生成 |
 
 銃、音、BGM、質感はすべてコードで生成しており、素材ファイルはアイコンと、コードから書き出したBGMのMP3だけです。

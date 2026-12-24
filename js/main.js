@@ -138,7 +138,7 @@ const G = {
     if (this.slow > 0) { this.slow -= dt; dt *= .28; } if (this.stop > 0) { this.stop -= dt; dt *= .06; } this.time += dt; Post.update(dt); const S = this.state;
     if (this.menu()) { // 夕日を背にした主人公を映す
       const c = this.camera, h = this.hunter, p = h.root.position, a = c.aspect, tall = a < 1, t = this.time; h.hold(ITEM[Hunter.s.equip.rifle]); h.update(t);
-      const d = tall ? 4.1 : 2.4, sx = Math.sin(t * .22) * .12; c.position.set(p.x + .35 + sx, tall ? 1 : 1.02, p.z + d); c.lookAt(p.x + (tall ? 0 : -.74 * Math.min(1.25, a / 1.8)) + sx * .4, tall ? .66 : 1.22, p.z); c.fov = tall ? 48 : 41; c.updateProjectionMatrix(); c.updateMatrixWorld(); FX.update(dt, c); City.update(dt, c.position); Env.tick(dt, c.position); Sound.setWind(FX.gust); this.sunFollow(p); return;
+      const d = tall ? 4.4 : 2.72, sx = Math.sin(t * .22) * .12; c.position.set(p.x + .35 + sx, tall ? 1 : 1.1, p.z + d); c.lookAt(p.x + (tall ? 0 : -.74 * Math.min(1.25, a / 1.8)) + sx * .4, tall ? .72 : 1.3, p.z); c.fov = tall ? 48 : 41; c.updateProjectionMatrix(); c.updateMatrixWorld(); FX.update(dt, c); City.update(dt, c.position); Env.tick(dt, c.position); Sound.setWind(FX.gust); this.sunFollow(p); return;
     }
     for (const f of this.fuse.slice()) if ((f.t -= dt) <= 0) { this.fuse.splice(this.fuse.indexOf(f), 1); f.f(); }
     this.move(dt); if (S === 'play') { Roam.on ? Roam.tick(dt) : this.missionTick(dt); if (this.state !== 'play') return; this.shoot(dt); }

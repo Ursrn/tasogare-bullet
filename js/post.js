@@ -1,8 +1,8 @@
 // アニメ調の描画：段階的な影の材質、輪郭線、光のにじみ、集中線
 const Toon = {
   ramp() { if (this.r) return this.r; const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0, 0, 150, 255, 255, 255, 255]), 10, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return this.r = t; },
-  // o.flat: 模様をどれだけ平らに塗るか(0-1)、o.rim: 縁の光、o.extra: 色への追加処理
-  mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, extra = '', vary = '', uniforms = {}, key = '', ...o } = {}) {
+  // o.flat: 模様をどれだけ平らに塗るか(0-1)、o.rim: 縁の光、o.extra: 色への追加処理、o.cool: 黒や灰色が夕日で茶色くならない強さ
+  mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, cool = 0, extra = '', vary = '', uniforms = {}, key = '', ...o } = {}) {
     const m = new THREE.MeshToonMaterial({ vertexColors: true, map: map || null, emissiveMap: emissiveMap || null, gradientMap: this.ramp(), ...o });
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uniforms);
@@ -10,9 +10,9 @@ const Toon = {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${vary}`)
         .replace('#include <map_fragment>', map ? `vec4 tx=mix(texture2D(map,vMapUv),textureLod(map,vMapUv,7.),${flat.toFixed(2)});diffuseColor*=tx;` : '')
         .replace('#include <color_fragment>', `#include <color_fragment>\n${extra}`)
-        .replace('#include <opaque_fragment>', `{vec3 vd=normalize(vViewPosition);float rm=1.-max(dot(normal,vd),0.);${rim ? `outgoingLight+=smoothstep(.66,.7,rm)*(diffuseColor.rgb*.8+vec3(.22,.12,.3))*${rim.toFixed(2)};` : ''}${spec ? `float sp=dot(normal,normalize(vd+normalize(vec3(-.5,.8,.35))));outgoingLight+=smoothstep(.955,.965,sp)*vec3(.9,.86,1.)*${spec.toFixed(2)};` : ''}}\n#include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `{${cool ? `vec3 dc=diffuseColor.rgb;float st=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.5,.2))*vec3(.92,.98,1.16),${cool.toFixed(2)}*(1.-smoothstep(.1,.3,st)));` : ''}vec3 vd=normalize(vViewPosition);float rm=1.-max(dot(normal,vd),0.);${rim ? `outgoingLight+=smoothstep(.66,.7,rm)*(diffuseColor.rgb*.8+vec3(.22,.12,.3))*${rim.toFixed(2)};` : ''}${spec ? `float sp=dot(normal,normalize(vd+normalize(vec3(-.5,.8,.35))));outgoingLight+=smoothstep(.955,.965,sp)*vec3(.9,.86,1.)*${spec.toFixed(2)};` : ''}}\n#include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => ['toon', key, flat, rim, spec, !!map].join(); return m;
+    m.customProgramCacheKey = () => ['toon', key, flat, rim, spec, cool, !!map].join(); return m;
   },
 };
 const Post = {
