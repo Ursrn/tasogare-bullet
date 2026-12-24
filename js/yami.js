@@ -6,7 +6,7 @@ const WARDS = [
   { id: 'rust', name: '錆街', en: 'RUST ROW', x0: -400, z0: 11, x1: -298, z1: 80, danger: 3, lab: [-352, 44], at: [-310, 26, Math.PI / 2], t: '閉まった病院のまわりに人が住みついた一帯。名前を聞かない医者がいる。' },
   { id: 'stack', name: '積層団地', en: 'THE STACKS', x0: -400, z0: -168, x1: -298, z1: -56, danger: 4, hot: 1, lab: [-352, -116], at: [-310, -76, Math.PI / 2], t: '部屋の上に部屋を継ぎ足した団地。中庭は、ならず者の溜まり場になっている。' },
   { id: 'scrap', name: '解体場', en: 'SCRAPYARD', x0: -298, z0: -168, x1: -208, z1: -56, danger: 4, hot: 1, lab: [-253, -116], at: [-297, -78, -Math.PI / 2], t: '盗まれた車がばらされる場所。持ち主が探しに来たころには、ねじ1本になっている。' },
-  { id: 'smug', name: '密輸港', en: 'SMUGGLERS\' PIER', x0: -400, z0: 80, x1: -208, z1: 146, danger: 4, hot: 1, lab: [-304, 116], at: [-302, 88, Math.PI], t: '地図にない桟橋。灯りをつけない船が、夜ごと荷を下ろしていく。' },
+  { id: 'smug', name: '密輸港', en: 'SMUGGLERS\' PIER', x0: -400, z0: 80, x1: -208, z1: 146, danger: 4, hot: 1, lab: [-290, 110], at: [-302, 88, Math.PI], t: '地図にない桟橋。灯りをつけない船が、夜ごと荷を下ろしていく。' },
 ];
 const YAMI_X = -208, inYami = x => x < YAMI_X, wardAt = (x, z) => inYami(x) ? WARDS.find(w => x >= w.x0 && x < w.x1 && z >= w.z0 && z < w.z1) || WARDS[0] : null;
 // 地図や案内で使う区分け。黄昏市は地区、夕闇市は区画

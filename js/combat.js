@@ -54,18 +54,35 @@ const Arena = {
         float al=(.05+s*.17*(1.-n*.6)+g*.34*(.35+n))*up+(1.-smoothstep(.0,.22,abs(y-.12)))*.9+(1.-smoothstep(.0,.08,abs(y-3.)))*.45;gl_FragColor=vec4(vec3(2.3,.13,.26),clamp(al*k,0.,.92));}` }));
     m.frustumCulled = false; m.visible = false; m.renderOrder = 8; S.add(m);
   },
-  set(x, z, r, key) { if (this.c?.key === key) { return; } this.c = { x, z, r, key }; this.shut = false; this.ask = 0; },
+  set(x, z, r, key) { if (this.c?.key === key) return; this.c = { x, z, r, key, ...this.floor(x, z, r) }; this.shut = false; this.ask = this.lost = this.dry = 0; },
+  // 壁の内側だけを歩いて行き来できる範囲を調べる。建物で分断されるなら、壁を少し広げて試す
+  floor(x, z, r) {
+    let best = null; for (const R of [r, r + 7, r + 14, r + 21]) {
+      const n = Math.ceil(R) * 2 + 3, i0 = Math.floor(x - CITY.x0) - (n >> 1), j0 = Math.floor(z - CITY.z0) - (n >> 1), ok = new Uint8Array(n * n), all = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = i0 + i, b = j0 + j; if (a >= 0 && b >= 0 && a < World.N && b < World.NZ && !World.grid[b * World.N + a] && Math.hypot(a + CITY.x0 + .5 - x, b + CITY.z0 + .5 - z) < R - .6) { ok[j * n + i] = 1; all.push(j * n + i); } }
+      let s = -1, d = 1e9, m = 0, edge = 0; for (const c of all) { const l = Math.hypot(c % n + i0 + CITY.x0 + .5 - x, (c / n | 0) + j0 + CITY.z0 + .5 - z); if (l < d) { d = l; s = c; } } if (s < 0) continue; const q = [s]; ok[s] = 2;
+      while (q.length) { const c = q.pop(); m++; if (Math.hypot(c % n + i0 + CITY.x0 + .5 - x, (c / n | 0) + j0 + CITY.z0 + .5 - z) > R - 2.2) edge++; for (const e of [c + 1, c - 1, c + n, c - n]) if (ok[e] === 1) { ok[e] = 2; q.push(e); } }
+      const k = m / all.length, f = { r: R, n, i0, j0, ok, open: edge > 0 }; if (!best || k > best.k + .04) best = { k, f }; if (k > .93 && edge) break;
+    } return best?.f || { open: false };
+  },
+  // その場所が、壁の内側のひとつながりの範囲に入っているか
+  inn(p) { const c = this.c, n = c.n; if (!c.ok) return false; const i = Math.floor(p.x - CITY.x0) - c.i0, j = Math.floor(p.z - CITY.z0) - c.j0; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (i + a >= 0 && j + b >= 0 && i + a < n && j + b < n && c.ok[(j + b) * n + i + a] === 2) return true; return false; },
   clear() { if (!this.c) return; if (this.shut && G.state === 'play') Sound.play('swap', { vol: .5 }); this.c = null; this.shut = false; this.ask = 0; },
   d(p) { return this.c ? Math.hypot(p.x - this.c.x, p.z - this.c.z) : 0; },
   // 敵の行き先や出てくる場所を、壁の内側に限る
-  has(p, m = 1.5) { return !this.c || this.d(p) < this.c.r - m; },
+  has(p, m = 1.5) { return !this.c || (this.d(p) < this.c.r - m && this.inn(p)); },
   tick(dt) {
     const c = this.c, m = this.m; this.k = damp(this.k, c ? (this.shut ? 1 : .6) : 0, 5, dt); this.ask = Math.max(0, this.ask - dt); m.visible = this.k > .02 && !G.menu(); this.u.k.value = this.k; this.u.t.value += dt; this.u.e.value.copy(G.player.eye); if (!c) return;
     m.position.set(c.x, -.6, c.z); m.scale.set(c.r, 22, c.r); this.u.r.value = c.r; const l = this.d(G.player.p);
-    if (!this.shut && l < c.r - 1.6 && G.state === 'play') { this.shut = true; Sound.play('bolt', { vol: .8 }); Sound.play('gate', { vol: .7 }); G.banner('戦闘エリア', '赤い壁に触れると、依頼を中断できる'); }
-    // 外に残った敵は、内側の見えない所へ回り込ませる
-    if (this.shut) for (const e of G.enemies) if (e.alive && !e.vis && this.d(e.p) > c.r - .4 && (e.out = (e.out || 0) + dt) > 3) { e.out = 0; for (let i = 0; i < 12; i++) { const q = World.pos(World.around(c.x, c.z, c.r - 4)); if (Math.hypot(q.x - G.player.p.x, q.z - G.player.p.z) > 14 && !World.los(new V3(q.x, 1.5, q.z), G.player.eye)) { e.p.set(q.x, 0, q.z); e.path = []; e.repath = 0; if (e.home) { e.home.x = q.x; e.home.z = q.z; } break; } } }
+    if (!this.shut && c.open && l < c.r - 1.6 && G.state === 'play' && G.player.p.y < 1 && this.inn(G.player.p)) { this.shut = true; Sound.play('bolt', { vol: .8 }); Sound.play('gate', { vol: .7 }); G.banner('戦闘エリア', '赤い壁に触れると、依頼を中断できる'); }
+    // 柵などを越えて、行き止まりの側に入りこんだら壁を開ける
+    if (this.shut) { const P = G.player.p; if (P.y < .5 && !this.inn(P)) { if ((this.lost += dt) > 2.5) { this.lost = 0; this.shut = false; } } else this.lost = 0; }
+    // 戦っているのに相手がずっと見えないときは、近くへ回り込ませる
+    if (this.shut) { const L = G.enemies.filter(e => e.alive && !e.calm && !e.flee); if (!L.length || L.some(e => e.vis || e.see)) this.dry = 0; else if ((this.dry += dt) > 18) { this.dry = 8; this.move(L.sort((a, b) => this.far(b) - this.far(a))[0]); } }
+    // 外や行き止まりに残った敵は、内側の見えない所へ回り込ませる
+    if (this.shut) for (const e of G.enemies) if (e.alive && !e.vis && (this.d(e.p) > c.r - .4 || !this.inn(e.p)) && (e.out = (e.out || 0) + dt) > 3) { e.out = 0; this.move(e); }
   },
+  far(e) { return Math.hypot(e.p.x - G.player.p.x, e.p.z - G.player.p.z); },
+  move(e) { const c = this.c, P = G.player.p; for (let i = 0; i < 40; i++) { const q = World.pos(World.around(i < 20 ? P.x : c.x, i < 20 ? P.z : c.z, i < 20 ? 32 : c.r - 3)); if (this.has(q) && Math.hypot(q.x - P.x, q.z - P.z) > 14 && (i > 34 || !World.los(new V3(q.x, 1.5, q.z), G.player.eye))) { e.p.set(q.x, 0, q.z); e.path = []; e.repath = 0; e.state = e.calm ? e.state : 'move'; if (e.home) { e.home.x = q.x; e.home.z = q.z; } return true; } } return false; },
   // 閉じた壁は越えられない
   hold(P) { if (!this.shut) return; const c = this.c, x = P.x - c.x, z = P.z - c.z, l = Math.hypot(x, z), m = c.r - .45; if (l <= m) return; const k = m / l - 1; World.move(P, x * k, z * k, .3, 1.7); if (!(this.bz > G.time)) { this.bz = G.time + .7; Sound.play('wall', { vol: .5 }); const f = new V3(x / l, 0, z / l); FX.pops.add(new V3(P.x + f.x * .4, P.y + 1.2, P.z + f.z * .4), POP.ring, 1.3, .3, [2.6, .4, .6], { ring: 1 }); } },
   near() { return this.shut && this.c.r - this.d(G.player.p) < 2.6; },
