@@ -88,6 +88,9 @@ const Sound = {
     const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / sr; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .7;
     this.windG = c.createGain(); this.windG.gain.value = .5; this.windF = f; s.connect(f).connect(this.windG).connect(this.master); s.start();
   },
+  // 雨音：風と同じ雑音の高いところだけを鳴らす
+  setRain(v) { if (!this.ctx) return; const c = this.ctx; if (!this.rainG) { if (!v) return; const n = c.sampleRate * 3, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (.6 + (Math.random() < .004 ? 1.6 : 0)); const s = c.createBufferSource(); s.buffer = b; s.loop = true; const h = c.createBiquadFilter(), l = this.rainF = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 900; l.type = 'lowpass'; l.frequency.value = 6500; this.rainG = c.createGain(); this.rainG.gain.value = 0; s.connect(h).connect(l).connect(this.rainG).connect(this.master); s.start(); }
+    if (Math.abs(v - (this.rainV ?? -1)) > .02) { this.rainV = v; this.rainG.gain.setTargetAtTime(v * .075, c.currentTime, .5); this.rainF.frequency.setTargetAtTime(v < .6 ? 1700 : 6500, c.currentTime, .3); } },
   setWind(g) { if (this.ctx) { this.windG.gain.setTargetAtTime(.3 + g * .9, this.ctx.currentTime, .4); this.windF.frequency.setTargetAtTime(320 + g * 420, this.ctx.currentTime, .4); } },
   // o: vol, rev, rate, pos（位置つきなら距離減衰・遅延・左右）
   play(name, o = {}) {

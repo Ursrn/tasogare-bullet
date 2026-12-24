@@ -64,6 +64,7 @@ const Home = {
   },
   purse() { for (const p of document.querySelectorAll('.purse')) p.textContent = yen(Hunter.s.money); },
   home(go = true) {
+    if (Roam.on) return Roam.back();
     const s = Hunter.s, n = Hunter.next(); this.purse(); $('rank').textContent = `${Hunter.rank()}の賞金稼ぎ　通算 ${yen(s.total)}`; $('nextM').textContent = n ? `次は「${n.name}」　${yen(n.reward)}` : '全依頼達成'; $('newDot').hidden = !this.fresh().length; if (go) G.go('home');
   },
   fresh(slot) { return Object.keys(Hunter.s.owned).filter(i => ITEM[i].star && !Hunter.s.seen[i] && (!slot || ITEM[i].slot === slot)); },
@@ -120,10 +121,10 @@ const Home = {
   },
 
   // ---- 結果 ----
-  result({ win, quit, pay, best, late }) {
+  result({ win, quit, pay, best, late, roam }) {
     const M = G.mission, end = M.type === 'endless', acc = G.shotsN ? Math.round(G.hits / G.shotsN * 100) : 0; $('over').classList.toggle('win', !!win || end);
     $('rhead2').textContent = win ? '依頼達成' : quit ? '撤退' : end ? '夜が明けた' : late ? '時間切れ' : '依頼失敗'; $('rsub').textContent = end ? `終わらない夜　${G.score.toLocaleString()}点${best ? '（自己ベスト更新）' : `（自己ベスト ${G.opt.best.toLocaleString()}点）`}` : M.name;
-    $('pay').innerHTML = pay.rows.map(([n, v]) => `<div><span>${n}</span><b class="num">+${yen(v)}</b></div>`).join('') + `<div class="sum"><span>手に入れた賞金</span><b class="num">${yen(pay.total)}</b></div>`;
+    if (roam !== undefined) { $('rhead2').textContent = '街歩きの成果'; $('rsub').textContent = roam ? `街の仕事を${roam}件こなした` : '賞金は受け取り済みです'; } $('pay').innerHTML = pay.rows.map(([n, v]) => `<div><span>${n}</span><b class="num">+${yen(v)}</b></div>`).join('') + `<div class="sum"><span>手に入れた賞金</span><b class="num">${yen(pay.total)}</b></div>`;
     const st = [['撃破', G.kills], ['ヘッドショット', G.heads], ['命中率', acc + '%']]; if (end) st.unshift(['ウェーブ', G.wave]); $('rstat').innerHTML = st.map(([a, b]) => `<div><dt>${a}</dt><dd class="num">${b}</dd></div>`).join('');
     $('rnext').textContent = win ? '次の依頼へ' : '依頼を選ぶ'; $('rgacha').classList.toggle('can', Hunter.s.money >= PULL.one); this.home(false); if (pay.total) Sound.play('coin', { vol: .7 });
   },

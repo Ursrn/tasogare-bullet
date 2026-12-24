@@ -47,22 +47,33 @@ class Enemy {
     m.bind(new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())), new THREE.Matrix4()); this.alive = false; this.root.visible = false; this.p = new V3(); this.v = new V3(); this.eye = new V3(); this.headP = new V3(); this.chestP = new V3(); this.hipP = new V3();
   }
   spawn(x, z, wave) {
-    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0 }); if (this.boss) { this.hp = this.maxHp = this.boss.hp; this.mesh.geometry = Enemy.geo[this.boss.geo]; } this.root.scale.setScalar(this.boss ? 1.12 : 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
+    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0, home: null, calm: false, flee: null, job: false, acc: 0 }); this.mesh.visible = true; if (this.boss) { this.hp = this.maxHp = this.boss.hp; this.mesh.geometry = Enemy.geo[this.boss.geo]; } this.root.scale.setScalar(this.boss ? 1.12 : 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
   }
   goto() { // 射線が通り、近くに遮蔽のある位置を選ぶ
-    const P = G.player.p; let best = -1e9, at = null; for (let i = 0; i < 14; i++) { const c = World.around(P.x, P.z, 26), q = World.pos(c), d = Math.hypot(q.x - P.x, q.z - P.z), me = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (d < 5 || d > 26) continue; const n = World.N; let cov = 0; for (const e of [1, -1, n, -n]) if (World.grid[c + e]) cov++; const s = (World.los(new V3(q.x, 1.4, q.z), G.player.eye) ? 9 : 0) + cov * 2 - me * .35 - Math.abs(d - 13) * .3 + rand(3); if (s > best) { best = s; at = q; } }
+    if (this.flee) return this.run(); const P = G.player.p, H = this.home; let best = -1e9, at = null; for (let i = 0; i < 14; i++) { const c = H ? World.around(H.x, H.z, H.r + 6) : World.around(P.x, P.z, 26), q = World.pos(c), d = Math.hypot(q.x - P.x, q.z - P.z), me = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (d < 5 || (!H && d > 26)) continue; const n = World.N; let cov = 0; for (const e of [1, -1, n, -n]) if (World.grid[c + e]) cov++; const s = (World.los(new V3(q.x, 1.4, q.z), G.player.eye) ? 9 : 0) + cov * 2 - me * .35 - Math.abs(d - 13) * .3 + rand(3); if (s > best) { best = s; at = q; } }
     if (at) { this.path = World.path(this.p.x, this.p.z, at.x, at.z); this.pi = 0; } this.state = 'move'; this.repath = rand(3, 5.5);
   }
+  // 追われる運び屋：遠くの地点へ走り続け、着いたら次へ向かう
+  run() { const P = G.player.p; let b = null, bs = -1e9; for (let i = 0; i < 10; i++) { const q = World.pos(World.around(this.p.x, this.p.z, 46)), a = Math.hypot(q.x - this.p.x, q.z - this.p.z), s = Math.hypot(q.x - P.x, q.z - P.z) + rand(14) - (a < 18 ? 30 : 0); if (s > bs) { bs = s; b = q; } } this.path = World.path(this.p.x, this.p.z, b.x, b.z); this.pi = 0; this.state = 'move'; this.repath = 30; }
+  // 街にたむろしている間。見回りをして、相手に気づくと戦いはじめる
+  loiter(dt, dist) {
+    if ((this.seeT -= dt) < 0) { this.seeT = .3; const P = G.player, f = Math.cos(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw), r = (f > .2 ? 24 : 9) * (P.crouch > .5 ? .6 : 1) * (G.state === 'play' ? 1 : 0); this.see = dist < r && !City.here?.light && (World.los(this.eye, P.eye) || (dist < 7 && G.moveAmt > .3 && P.crouch < .5)); if (this.see) { this.spot += .3; if (this.spot > .8) { Roam.alert(this.p, 22); this.see = false; return; } } else this.spot = Math.max(0, this.spot - .1); }
+    let sp = 0; const n = this.path[this.pi]; if (n) { const x = n.x - this.p.x, z = n.z - this.p.z, l = Math.hypot(x, z); if (l < .35) this.pi++; else { sp = 1.25; this.v.x = x / l * sp; this.v.z = z / l * sp; let d = Math.atan2(x, z) - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 5); } } else if ((this.idle -= dt) < 0) { this.idle = rand(4, 11); const q = World.pos(World.around(this.home.x, this.home.z, 6)); this.path = World.path(this.p.x, this.p.z, q.x, q.z); this.pi = 0; }
+    if (sp) { const x = this.p.x, z = this.p.z; World.move(this.p, this.v.x * dt, this.v.z * dt, .28, 1.7); const m = Math.hypot(this.p.x - x, this.p.z - z); this.phase += m * 2.55; if (m < sp * dt * .25 && (this.stuck += dt) > 1) { this.stuck = 0; this.path = []; } } this.walk = damp(this.walk, sp, 8, dt); this.aim = damp(this.aim, 0, 6, dt); this.aimP = damp(this.aimP, 0, 6, dt); this.crouch = damp(this.crouch, 0, 6, dt); this.pose(dt);
+  }
   update(dt, wave) {
-    if (!this.root.visible) return; this.t += dt; if (!this.alive) return this.dying(dt);
+    if (!this.root.visible) return; const far = Math.hypot(G.player.p.x - this.p.x, G.player.p.z - this.p.z);
+    // 遠くの敵は数フレームに1回だけ動かす
+    this.mesh.visible = far < 105; if (far > 48 && this.alive) { this.acc += dt; if ((this.fr = (this.fr || 0) + 1) % (far > 80 ? 5 : 3)) return; dt = Math.min(.17, this.acc); this.acc = 0; }
+    this.t += dt; if (!this.alive) return this.dying(dt); if (this.calm) { this.kick = this.hurt = 0; return this.loiter(dt, far); }
     const P = G.player; this.hurt = Math.max(0, this.hurt - dt); this.kick = damp(this.kick, 0, 14, dt); this.shown = Math.max(0, this.shown - dt);
     if ((this.seeT -= dt) < 0) { this.seeT = .16; const s = P.hp > 0 && !G.done && World.los(this.eye, P.eye); if (s && !this.see && this.spot > 0) this.spot = Math.min(this.spot, .15); this.see = s; }
     this.spot = clamp(this.spot + (this.see ? dt : -dt * .6), 0, 1.4);
     const dx = P.p.x - this.p.x, dz = P.p.z - this.p.z, dist = Math.hypot(dx, dz); let sp = 0, want = this.yaw;
     if (this.state === 'move') {
       const n = this.path[this.pi];
-      if (n) { const ax = n.x - this.p.x, az = n.z - this.p.z, l = Math.hypot(ax, az); if (l < .35) this.pi++; else { sp = this.see && dist < 16 ? 2.3 : 3.9; this.v.x = damp(this.v.x, ax / l * sp, 9, dt); this.v.z = damp(this.v.z, az / l * sp, 9, dt); want = this.see && this.spot > .5 ? Math.atan2(dx, dz) : Math.atan2(ax, az); } }
-      this.repath -= dt; if (!n || this.repath < 0) { if (this.see) { this.state = 'fight'; this.relT = rand(2.6, 5); this.burst = 0; this.shotT = Math.max(.05, .55 - wave * .03); this.crT = Math.random() < .4 ? 1 : 0; } else this.goto(); }
+      if (n) { const ax = n.x - this.p.x, az = n.z - this.p.z, l = Math.hypot(ax, az); if (l < .35) this.pi++; else { sp = this.flee ? (dist < 30 ? 5 : 4.1) : this.see && dist < 16 ? 2.3 : 3.9; this.v.x = damp(this.v.x, ax / l * sp, 9, dt); this.v.z = damp(this.v.z, az / l * sp, 9, dt); want = this.see && this.spot > .5 && !this.flee ? Math.atan2(dx, dz) : Math.atan2(ax, az); } }
+      this.repath -= dt; if (!n || this.repath < 0) { if (this.see && !this.flee) { this.state = 'fight'; this.relT = rand(2.6, 5); this.burst = 0; this.shotT = Math.max(.05, .55 - wave * .03); this.crT = Math.random() < .4 ? 1 : 0; } else this.goto(); }
     }
     if (this.state === 'fight') { want = Math.atan2(dx, dz); if ((this.relT -= dt) < 0 || (!this.see && this.spot <= 0)) { this.crT = 0; this.goto(); } }
     if (!sp) { this.v.x = damp(this.v.x, 0, 10, dt); this.v.z = damp(this.v.z, 0, 10, dt); }

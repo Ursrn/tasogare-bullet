@@ -273,12 +273,13 @@ class Arsenal {
     this.light.intensity = this.flashT > 0 ? 1.6 : 0;
     this.cam.fov = lerp(50, w.gfov, A); this.cam.updateProjectionMatrix();
     // 日陰に入ると銃も暗くなる
-    this.shade = damp(this.shade ?? 1, G.inSun ? 1 : 0, 9, dt); this.sun.intensity = 3.4 * this.shade; this.hemi.intensity = lerp(2, 2.7, this.shade); GunMats.metal.envMapIntensity = lerp(1.2, 1.7, this.shade); GunMats.poly.envMapIntensity = GunMats.cloth.envMapIntensity = lerp(.8, 1.2, this.shade);
+    this.shade = damp(this.shade ?? 1, G.inSun ? 1 : 0, 9, dt); const L = Math.max(G.gunL ?? 1, City.here?.light ? .95 : 0); this.sun.intensity = 3.4 * this.shade * L; this.hemi.intensity = lerp(2, 2.7, this.shade) * L; GunMats.metal.envMapIntensity = lerp(1.2, 1.7, this.shade); GunMats.poly.envMapIntensity = GunMats.cloth.envMapIntensity = lerp(.8, 1.2, this.shade);
     this.sun.position.copy(this.sunDir).applyQuaternion(G.camera.quaternion.clone().invert());
     this.scene.updateMatrixWorld();
   }
   // 銃ローカルの点を世界座標へ（描画FOVの差を補正）
   toWorld(p, out = new V3()) {
+    if (G.opt.tps && G.body.w === this.cur.m) { const h = G.body.hold.children[0]; h.updateWorldMatrix(true, false); return out.copy(p).applyMatrix4(h.matrixWorld); }
     out.copy(p).applyMatrix4(this.cur.m.g.matrixWorld); const k = Math.tan(G.camera.fov * Math.PI / 360) / Math.tan(this.cam.fov * Math.PI / 360); out.x *= k; out.y *= k; return out.applyMatrix4(G.camera.matrixWorld);
   }
 }

@@ -65,7 +65,7 @@ const World = {
   path(ax, az, bx, bz) {
     const n = this.N, m = this.NZ, g = this.grid, S = this.near(this.cell(ax, az)), E = this.near(this.cell(bx, bz)), run = ++this.run, ex = E % n, ey = E / n | 0, heap = [[0, S]];
     this.gS[S] = 0; this.seen[S] = run; this.from[S] = -1; let guard = 0;
-    while (heap.length && guard++ < 5000) {
+    while (heap.length && guard++ < 16000) {
       const top = heap[0], last = heap.pop(); if (heap.length) { let i = 0; heap[0] = last; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[i][0]) break; const t = heap[c]; heap[c] = heap[i]; heap[i] = t; i = c; } }
       const c = top[1]; if (c === E) break; const cx = c % n, cy = c / n | 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -87,7 +87,7 @@ const World = {
   // 視点の近くにあって、画面に入りうるものだけを残す
   cull(cam, force) {
     const p = cam.position, e = cam.matrixWorld.elements, L = this.last ||= { x: 1e9, z: 0, a: 0, b: 0 }; if (!force && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) < 1.2 && e[8] * L.a + e[10] * L.b > .993) return; L.x = p.x; L.z = p.z; const l = Math.hypot(e[8], e[10]) || 1; L.a = e[8] / l; L.b = e[10] / l;
-    const q = this.quality ?? 1; for (const c of this.chunks) { const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - c.s / 2; c.g.visible = d < c.r * (c.far ? 1 : q); }
+    const q = this.quality ?? 1; for (const c of this.chunks) { const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - c.s / 2; c.g.visible = d < c.r * (c.far ? this.reach ?? 1 : q); }
     const F = this.fr ||= new THREE.Frustum(), M = this.fm ||= new THREE.Matrix4(), S = this.fs ||= new THREE.Sphere(); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, this.fv ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, this.fv.copy(cam.matrixWorld).invert())); S.radius = 27; S.center.y = 4;
     const ci = Math.floor(p.x / 24), cj = Math.floor(p.z / 24), vis = []; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const x = (ci + i + .5) * 24, z = (cj + j + .5) * 24, d = Math.hypot(x - p.x, z - p.z); if (d > 180) continue; S.center.x = x; S.center.z = z; if (d < 36 || F.intersectsSphere(S)) vis.push([d - 12, (ci + i) + ',' + (cj + j)]); } vis.sort((a, b) => a[0] - b[0]);
     for (const k in this.prefabs) { const P = this.prefabs[k], A = P.at.array, C = P.ct.array, R = P.r * q; let n = 0; for (const [d, key] of vis) { if (d > R) break; const a = P.cells.get(key); if (a) for (const o of a) { if (n >= P.cap) break; A.set(o.m, n * 16); C.set(o.c, n * 3); n++; } } P.at.needsUpdate = P.ct.needsUpdate = true; P.at.updateRange = { offset: 0, count: Math.max(16, n * 16) }; for (const m of P.meshes) { m.count = n; m.visible = n > 0; } }
@@ -192,8 +192,8 @@ const World = {
   build(scene, touch) {
     this.scene = scene; this.b = new CityBuilder(); this.flats = new Map(); this.quality = touch ? .8 : 1; const r = seeded(42), b = this.b, noise = Tex.noise();
     // アニメ塗りの材質。広域のむらと足元の陰だけ残す
-    const mk2 = (t, { ground, normalScale, metalness, emissiveIntensity = 1, flat = .55, ...o } = {}) => Toon.mat(t, { ...o, emissiveIntensity, flat, vertexColors: !ground, vary: 'uniform sampler2D nz;', uniforms: { nz: { value: noise } }, key: ground ? 'g' : 'w',
-      extra: `{vec2 q=vWp.xz+vWp.y*vec2(.7,.4);float a=smoothstep(.46,.5,texture2D(nz,q*.031).r);diffuseColor.rgb*=mix(vec3(.88,.86,.96),vec3(1.04),a);${ground ? '' : 'diffuseColor.rgb*=mix(vec3(.72,.66,.86),vec3(1.),smoothstep(.1,.5,vWp.y));'}}` });
+    const mk2 = (t, { ground, normalScale, metalness, emissiveIntensity = 1, flat = .55, ...o } = {}) => Toon.mat(t, { ...o, emissiveIntensity, flat, vertexColors: !ground, vary: 'uniform sampler2D nz;uniform float wet;', uniforms: { nz: { value: noise }, wet: Env.wetU }, key: ground ? 'g' : 'w',
+      extra: `{vec2 q=vWp.xz+vWp.y*vec2(.7,.4);float a=smoothstep(.46,.5,texture2D(nz,q*.031).r);diffuseColor.rgb*=mix(vec3(.88,.86,.96),vec3(1.04),a);diffuseColor.rgb*=1.-.42*wet*smoothstep(.12,.02,vWp.y)*step(-.5,vWp.y);${ground ? '' : 'diffuseColor.rgb*=mix(vec3(.72,.66,.86),vec3(1.),smoothstep(.1,.5,vWp.y));'}}` });
     const n2 = v => ({ normalScale: new THREE.Vector2(v, v) });
     const M = this.mats = { plaster: mk2(Tex.panel(), { flat: .3 }), concrete: mk2(Tex.concrete(), n2(.6)), wood: mk2(Tex.wood(), n2(.7)), corr: mk2(Tex.corr(), { flat: 0 }), metal: mk2(Tex.paint(), { flat: 1, rim: .5, spec: .5 }), cloth: mk2(Tex.burlap(), n2(.6)), pave: mk2(Tex.pave(), { flat: .25 }), tower: mk2(Tex.tower(), { ...n2(.6), emissive: 0xffffff, emissiveIntensity: 1.5, flat: 0 }), zak: mk2(Tex.zak(), { emissive: 0xffffff, emissiveIntensity: 1.5, flat: 0 }), apart: mk2(Tex.apart(), { emissive: 0xffffff, emissiveIntensity: 1.5, flat: 0 }), brick: mk2(Tex.brick(), { flat: .1 }) };
     M.glass = Toon.mat({}, { rim: .4, key: 'glass', extra: '{float q=fract((vWp.x+vWp.z)*.55+vWp.y*.6);float k=step(.62,q)*step(q,.8)+step(.86,q)*step(q,.9);diffuseColor.rgb=mix(diffuseColor.rgb*1.5+vec3(.04,.05,.12),vec3(.62,.6,.9),k*.55);}' }); M.leaf = Toon.mat({}, { side: THREE.DoubleSide, key: 'leaf' });
@@ -231,10 +231,10 @@ const World = {
   },
   resetBarrels() { for (const o of this.barrels) { if (o.b) this.unsolid(o.b); o.hp = 45; o.dead = false; o.g.visible = true; o.b = this.solid(o.x - .27, 0, o.z - .27, o.x + .27, .88, o.z + .27, 'metal', o); } },
   sky(scene, sun, fog) {
-    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sun: { value: sun }, fogC: { value: fog }, nz: { value: Tex.noise() }, gust: { value: 0 }, raw: { value: 0 } },
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { sun: { value: sun }, fogC: { value: fog }, nz: { value: Tex.noise() }, gust: { value: 0 }, stars: { value: 1 }, cover: { value: 0 }, ...Object.fromEntries(['T', 'A0', 'A1', 'H0', 'H1', 'SC', 'C0', 'C1', 'L0', 'L1'].map(k => [k, { value: new THREE.Color() }])) },
       vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: `varying vec3 d;uniform vec3 sun,fogC;uniform sampler2D nz;uniform float gust;void main(){vec3 v=normalize(d);float h=max(v.y,0.),s=max(dot(v,sun),0.);float w=max(dot(normalize(v.xz),normalize(sun.xz)),-1.)*.5+.5;vec3 c=mix(mix(vec3(.34,.30,.86),vec3(1.05,.36,.52),w),vec3(.07,.10,.46),smoothstep(.0,.75,h));c=mix(c,mix(vec3(.62,.36,.80),vec3(1.5,.66,.30),w),exp(-h*5.5));c+=vec3(1.4,.7,.35)*(smoothstep(.965,.968,s)*.35+smoothstep(.985,.987,s)*1.2);vec2 st=v.xz/(h+.15)*34.;float sr=fract(sin(dot(floor(st),vec2(12.99,78.23)))*43758.5);c+=step(.985,sr)*smoothstep(.22,.0,length(fract(st)-.5))*smoothstep(.3,.6,h)*1.6;
-      vec2 q=v.xz/(h+.26);float cn=texture2D(nz,q*.085).r*.62+texture2D(nz,q*vec2(.27,.21)).g*.38;float cl=smoothstep(.53,.545,cn),ch=smoothstep(.585,.6,cn-dot(normalize(v.xz),normalize(sun.xz))*.01);vec3 cc=mix(mix(vec3(.55,.34,.80),vec3(1.05,.42,.52),w),mix(vec3(.95,.66,.98),vec3(1.7,1.0,.72),w),ch);c=mix(c,cc,cl*smoothstep(.015,.16,h));if(v.y<0.)c=mix(fogC,vec3(.10,.09,.12),min(1.,-v.y*3.));gl_FragColor=vec4(c,1.);
+      fragmentShader: `varying vec3 d;uniform vec3 sun,fogC;uniform sampler2D nz;uniform float gust,stars,cover;uniform vec3 T,A0,A1,H0,H1,SC,C0,C1,L0,L1;void main(){vec3 v=normalize(d);float h=max(v.y,0.),s=max(dot(v,sun),0.);float w=max(dot(normalize(v.xz),normalize(sun.xz)),-1.)*.5+.5;vec3 c=mix(mix(A0,A1,w),T,smoothstep(.0,.75,h));c=mix(c,mix(H0,H1,w),exp(-h*5.5));c+=SC*(smoothstep(.965,.968,s)*.35+smoothstep(.985,.987,s)*1.2);vec2 st=v.xz/(h+.15)*34.;float sr=fract(sin(dot(floor(st),vec2(12.99,78.23)))*43758.5);c+=step(.985,sr)*smoothstep(.22,.0,length(fract(st)-.5))*smoothstep(.3,.6,h)*1.6*stars;
+      vec2 q=v.xz/(h+.26);float cn=texture2D(nz,q*.085).r*.62+texture2D(nz,q*vec2(.27,.21)).g*.38+cover;float cl=smoothstep(.53,.545,cn),ch=smoothstep(.585,.6,cn-dot(normalize(v.xz),normalize(sun.xz))*.01);vec3 cc=mix(mix(C0,C1,w),mix(L0,L1,w),ch);c=mix(c,cc,cl*smoothstep(.015,.16,h));if(v.y<0.)c=fogC;gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
