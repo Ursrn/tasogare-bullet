@@ -64,7 +64,7 @@ const Home = {
   },
   purse() { for (const p of document.querySelectorAll('.purse')) p.textContent = yen(Hunter.s.money); },
   // 街の中から開いた画面は街へ、それ以外はホームへ戻る
-  back() { if (Roam.on && this.street) { this.street = false; return Roam.back(); } this.home(); },
+  back() { if (Shop.back()) return; if (Roam.on && this.street) { this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { return Object.keys(Hunter.s.owned).filter(i => ITEM[i].star && !Hunter.s.seen[i] && (!slot || ITEM[i].slot === slot)); },
   how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
   start(m) { const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },

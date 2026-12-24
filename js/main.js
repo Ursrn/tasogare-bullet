@@ -25,7 +25,7 @@ const G = {
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Home.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Home.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
   },
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
@@ -35,7 +35,7 @@ const G = {
     this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still()) this.render();
   },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database'].includes(this.state); }, // 背景を動かさない画面
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop'].includes(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
@@ -84,7 +84,7 @@ const G = {
     this.radar = $('radar').getContext('2d');
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
-  go(s) { const was = this.state; this.state = s; if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play('home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
+  go(s) { const was = this.state; this.state = s; if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play(s === 'shop' ? 'shop' : 'home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
   sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) Music.play('battle'); this.play(); },
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
@@ -130,7 +130,7 @@ const G = {
   shake(n) { this.trauma = Math.min(1, this.trauma + n); },
   hurt(n, from) {
     const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n * (1 - this.mods.dr); P.hurtT = 0; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
-    const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); }
+    if (P.hp <= 0 && Roam.on && Roam.saver) { Roam.saver = 0; P.hp = 50; this.slow = .8; this.feed('予備の血で踏みとどまった'); Sound.play('rare', { vol: .5 }); } const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); }
   },
 
   // ---- 1フレーム ----
@@ -157,7 +157,7 @@ const G = {
     this.look = { x: lx, y: ly }; P.yaw -= lx; if (ly > 0 && this.gun.recP > 0) { const c = Math.min(ly, this.gun.recP); this.gun.recP -= c; this.gun.curP -= Math.min(c, this.gun.curP); ly -= c; } P.pitch = clamp(P.pitch - ly, -1.45, 1.45);
     const sprint = live && (k.ShiftLeft || I.run) && y < -.5 && !I.fire && !I.ads && !this.gun.reloading; P.slide = Math.max(0, P.slide - dt); if (sprint && P.crT && !P.slide) { P.crT = 0; this.crBtn(); }
     P.jumpT -= dt; if (live && P.jumpT > 0 && P.airT < .13 && P.vy <= .01) { P.jumpT = 0; P.vy = 5.7 * (1 + this.mods.jump); P.air = true; P.airT = 1; P.slide = 0; FX.pops.add(P.p, POP.puffring, 1.9, .35, [1.3, 1.1, 1.5], { ring: 1, flat: 1 }); if (P.crT) { P.crT = 0; this.crBtn(); } Sound.play('step', { vol: .8, rate: 1.15 }); } P.sprint = damp(P.sprint, sprint ? 1 : 0, 10, dt); P.crouch = damp(P.crouch, P.crT, 11, dt);
-    const sp = 4.1 * lerp(1, 1.55, P.sprint) * lerp(1, .52, P.crouch) * lerp(1, .58, this.gun.ads) * this.gun.cur.speed * (1 + this.mods.speed), s = Math.sin(P.yaw), c = Math.cos(P.yaw), ac = P.air ? 4.5 : 11; if (P.slide) { const q = 4 + P.slide * 6.5; P.v.x = P.sx * q; P.v.z = P.sz * q; } else { P.v.x = damp(P.v.x, (x * c + y * s) * sp, ac, dt); P.v.z = damp(P.v.z, (y * c - x * s) * sp, ac, dt); }
+    const sp = 4.1 * lerp(1, 1.55, P.sprint) * lerp(1, .52, P.crouch) * lerp(1, .58, this.gun.ads) * this.gun.cur.speed * (1 + this.mods.speed + (Roam.on && Roam.fast > 0 ? Roam.fastK : 0)), s = Math.sin(P.yaw), c = Math.cos(P.yaw), ac = P.air ? 4.5 : 11; if (P.slide) { const q = 4 + P.slide * 6.5; P.v.x = P.sx * q; P.v.z = P.sz * q; } else { P.v.x = damp(P.v.x, (x * c + y * s) * sp, ac, dt); P.v.z = damp(P.v.z, (y * c - x * s) * sp, ac, dt); }
     const ox = P.p.x, oz = P.p.z; World.move(P.p, P.v.x * dt, P.v.z * dt, .3, 1.7); const d = Math.hypot(P.p.x - ox, P.p.z - oz); Arena.hold(P.p);
     const fl = World.floor(P.p.x, P.p.z, P.p.y + .38); if (P.air || P.p.y > fl + .42) { P.air = true; P.airT += dt; P.vy -= 13.5 * dt; P.p.y += P.vy * dt; if (P.p.y <= fl) { if (P.vy < -2.5) { FX.pops.add(P.p, POP.puffring, 2.4, .4, [1.3, 1.1, 1.5], { ring: 1, flat: 1 }); this.gun.land = -.07; Sound.play('step', { vol: 1 }); for (let i = 0; i < 4; i++) FX.step(P.p, true); } P.lift = clamp(fl - P.p.y, 0, .5); P.p.y = fl; P.vy = 0; P.air = false; P.airT = 0; } } else { P.p.y = damp(P.p.y, fl, 18, dt); P.airT = 0; } P.lift = damp(P.lift, 0, 13, dt);
     this.moveAmt = damp(this.moveAmt, P.air ? .2 : clamp(d / dt / 4.1, 0, 1.4), 9, dt); const ow = P.walk; if (!P.air) P.walk += d * lerp(1.75, 1.35, P.sprint); if (Math.floor(ow / Math.PI + .5) !== Math.floor(P.walk / Math.PI + .5) && !this.opt.tps) { Sound.play('step', { vol: lerp(.32, .6, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, P.sprint > .5); }

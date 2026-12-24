@@ -45,7 +45,7 @@ Object.assign(City, {
     W.b.far = false; W.sign(x - .4, 3.2, z1 + .16, 0, 4.6, 1.15, 40); W.sign(x + .4, 3.2, z0 - .16, Math.PI, 4.6, 1.15, 40);
     f.B('wood', x0 + 2.4, 0, z, .9, 1.02, 7, 0x5a3026, 1); f.B('glass', x0 + 2.4, 1.02, z, .8, .05, 6.8, 0x5a7890); f.B('lit', x0 + 2.87, .5, z, .02, .05, 6.4, 0xff8a3a); f.B('metal', x0 + 2.4, 1.07, z - 2.6, .5, .36, .42, 0x33323a); f.B('lit', x0 + 2.66, 1.2, z - 2.6, .02, .16, .3, 0x50e0c0);
     for (const y of [1.25, 1.95, 2.65]) f.B('wood', x0 + .42, y, z, .08, .06, 8, 0x3a1e18); this.wallGuns = { x: x0 + .52, z, ry: Math.PI / 2 }; for (const s of [-1, 1]) f.shelf(x1 - .62, z + s * 3.1, 'z', 3.6, 2.1, 0x4a2a24, r); f.table(x + 1.2, z, 1.2, 3, 0x5a3026, .9); for (let i = 0; i < 4; i++) f.B('metal', x + 1.2, .9, z - 1.1 + i * .7, .5, .2, .34, [0x4a5a3a, 0x3a4a5a, 0x5a4a3a, 0x4a5a3a][i]);
-    f.poster(x1 - .37, 2.7, z - 5.3, -Math.PI / 2, .7, 1, 0xf0e6d0, 0x9c2438); f.poster(x + 3.6, 2, z0 + .37, 0, .8, 1.1, 0x2a5a78, 0xf0e6d0); f.lampS(x0 + 2.4, 2.5, z - 1.8); f.lampS(x0 + 2.4, 2.5, z + 1.8); this.put.crate(x1 - .9, z1 - 1.1, .9); this.spot('gunshop', x0 + 3.2, z, '武器を買う（ガチャ）', 'shop');
+    f.poster(x1 - .37, 2.7, z - 5.3, -Math.PI / 2, .7, 1, 0xf0e6d0, 0x9c2438); f.poster(x + 3.6, 2, z0 + .37, 0, .8, 1.1, 0x2a5a78, 0xf0e6d0); f.lampS(x0 + 2.4, 2.5, z - 1.8); f.lampS(x0 + 2.4, 2.5, z + 1.8); this.put.crate(x1 - .9, z1 - 1.1, .9); this.spot('gunshop', x0 + 3.2, z, '武器店 鉄火', 'shop');
   },
   // 賞金稼ぎ事務所：依頼の掲示板
   office(W, r, x0, z0, x1, z1) {
@@ -67,17 +67,17 @@ Object.assign(City, {
   conveni(W, r, x0, z0, x1, z1) {
     const f = this.fur, x = (x0 + x1) / 2, z = (z0 + z1) / 2; this.room(W, r, 'store', '24H STORE', x0, z0, x1, z1, { doors: [['s', 2, 1.8]], wins: [['s', -2.4, 5.4, .5, 2.7]], out: 0xe8f0f0, floorM: 'pave', floor: 0xf4f6f8, ceil: 0xd8dce4, light: 0xf0f6ff, h: 22, faces: { n: 'road', s: 'road', e: 'road', w: 'alley' }, icon: '店' }); W.b.far = false; W.b.add('lit', Box(x1 - x0, .1, .06), xf(x, 3.45, z1 + .08), 0x20c0a0); W.sign(x, 3.05, z1 + .12, 0, 4, 1, 3);
     for (let i = 0; i < 3; i++) f.shelf(x0 + 2.4 + i * 1.9, z - .6, 'z', Math.min(7, z1 - z0 - 6), 1.5, 0xd8dce0, r); f.shelf(x - 1, z0 + .65, 'x', x1 - x0 - 4, 2.1, 0xd8dce0, r); f.B('wood', x1 - 2.6, 0, z + 1, .8, 1, 4, 0xe8e6ec, 1); f.B('metal', x1 - 2.6, 1, z + 1.6, .4, .3, .4, 0x33323a); f.B('lit', x1 - 2.6, 1, z - .2, .5, .4, .6, 0xffb060); f.B('metal', x1 - .7, 0, z + 1, .5, 2.1, 3.6, 0x8a6a50, 1); for (let i = 0; i < 9; i++) f.B('cloth', x1 - .98, 1.1 + (i % 3) * .3, z - .3 + (i / 3 | 0) * .9, .06, .22, .7, [0xd3304c, 0xf0f0f4, 0x2c6f98][i % 3]);
-    this.spot('store', x1 - 3.4, z + 1, '弾と救急セットを買う（80 G）', 'supply');
+    this.spot('store', x1 - 3.4, z + 1, '24H STORE', 'shop');
   },
   ramen(W, r, x0, z0, x1, z1) {
     const f = this.fur, x = (x0 + x1) / 2, z = (z0 + z1) / 2; this.room(W, r, 'ramen', 'ラーメン 一番星', x0, z0, x1, z1, { doors: [['n', -2, 1.6]], wins: [['n', 1.8, 3.4, 1, 2.4]], out: 0x9c3a30, trim: 0x5a2a20, floorM: 'pave', floor: 0xc89a78, light: 0xffc080, h: 15, faces: { n: 'road', s: 'alley' }, icon: '麺' }); W.b.far = false; W.sign(x, 3.2, z0 - .16, Math.PI, 5, 1.25, 2); for (const q of [-1, 1]) W.stamp('lantern', x - 2 + q * 1.2, 2.4, z0 - .5);
     f.B('wood', x + .6, 0, z + .6, 5.6, 1, .7, 0x8a3a28, 1); f.B('wood', x + .6, 1, z + .5, 5.8, .06, .9, 0xc89a68); for (let i = 0; i < 6; i++) { f.stool(x - 1.8 + i * .95, z - .4); if (i % 2) { W.b.add('cloth', Cyl(.15, .09, .1, 14), xf(x - 1.8 + i * .95, 1.12, z + .4), 0xf0ece8); W.b.add('cloth', Cyl(.13, .13, .02, 14), xf(x - 1.8 + i * .95, 1.16, z + .4), 0xd89040); } } f.B('metal', x + .6, 0, z1 - .8, 6, .95, .8, 0xb8bcc4, 1); for (let i = 0; i < 3; i++) W.b.add('metal', Cyl(.3, .3, .5, 16), xf(x - .8 + i * 1.3, 1.2, z1 - .8), 0x9a9ca6); for (let i = 0; i < 6; i++) f.poster(x - 1.8 + i, 2.6, z1 - .37, Math.PI, .34, .8, 0xf3e6cf, 0xa02020); for (let i = 0; i < 3; i++) f.lampS(x - 1 + i * 1.7, 2.3, z + .5, 0xffa050); f.table(x0 + 1.2, z + 2, .9, .9); f.chair(x0 + 1.2, z + 1.1, 0, 0xb03040); f.chair(x0 + 1.2, z + 2.9, 2, 0xb03040);
-    this.spot('ramen', x + .6, z - .7, 'ラーメンを食べて体力を回復（50 G）', 'eat');
+    this.spot('ramen', x + .6, z - .7, 'ラーメン 一番星', 'shop');
   },
   bar(W, r, x0, z0, x1, z1) {
     const f = this.fur, x = (x0 + x1) / 2, z = (z0 + z1) / 2; this.room(W, r, 'bar', 'BAR MIDNIGHT', x0, z0, x1, z1, { doors: [['w', 1.5, 1.5]], wins: [['w', -2.4, 2.4, 1, 2.4]], out: 0x2a2434, trim: 0x4a1c30, floor: 0x4a2c28, ceil: 0x3a3044, light: 0xff8ab0, h: 9, faces: { w: 'road', e: 'road' }, neon: 1.6, icon: '酒' }); W.b.far = false; W.sign(x0 - .16, 3.2, z, -Math.PI / 2, 4.4, 1.1, 1);
     f.B('wood', x + 1.4, 0, z, .7, 1.05, 6, 0x3a1c20, 1); f.B('wood', x + 1.4, 1.05, z, .85, .05, 6.2, 0x8a4a34); f.B('lit', x + 1.03, .15, z, .02, .05, 5.8, 0xff3f8a); for (let i = 0; i < 5; i++) f.stool(x + .5, z - 2.3 + i * 1.15, 0x8a1c40); for (const y of [1.1, 1.6, 2.1]) { f.B('wood', x1 - .5, y, z, .3, .04, 5, 0x3a1c20); f.B('lit', x1 - .38, y - .02, z, .02, .02, 5, 0xffa060); for (let i = 0; i < 18; i++) if (r() < .85) W.b.add('glass', Cyl(.02, .045, .28, 8), xf(x1 - .5, y + .18, z - 2.3 + i * .27), pick2(r, [0x3a8a5a, 0xc87a30, 0xd8d0e0, 0x8a2c40])); } f.sofa(x0 + 1.6, z1 - 1, 2, 2.2, 0x6a1c40); f.table(x0 + 1.6, z1 - 2.3, 1, .6, 0x2a1418, .5); f.B('metal', x0 + 1, 0, z0 + 1, .9, 1.5, .6, 0x5a1c30, 1); f.B('lit', x0 + 1, .7, z0 + 1.31, .7, .5, .02, 0x40d0ff); for (let i = 0; i < 3; i++) f.lampS(x + 1.4, 2.3, z - 2 + i * 2, 0xff7a9a);
-    this.spot('bar', x + .6, z, '情報を買う（100 G）', 'rumor');
+    this.spot('bar', x + .6, z, 'BAR MIDNIGHT', 'shop');
   },
   // 廃ビル：4階まで階段で上がれる。床と壁が抜けている
   slab(W, x0, z0, x1, z1, hole, y, t, mat, col) { const [a, b, c, d] = hole, B = (p, q, u, v) => { if (u - p > .05 && v - q > .05) W.box((p + u) / 2, y - t, (q + v) / 2, u - p, t, v - q, mat, col, 'concrete'); }; B(x0, z0, x1, b); B(x0, d, x1, z1); B(x0, b, a, d); B(c, b, x1, d); },

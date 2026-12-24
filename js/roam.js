@@ -23,7 +23,7 @@ const Roam = {
   on: false, job: null, list: [], pin: null, at: { x: -39.4, z: -2.5, yaw: -Math.PI / 2 },
   get city() { return Hunter.s.city ||= {}; },
   start(quiet) { // 前にいた場所から続ける
-    this.on = true; this.job = null; this.evT = 60; this.grT = 2; this.dist = null; this.dT = 0; this.fight = 0; this.caches = {}; this.full = this.plate = 0; this.act = null; this.armed = null; this.keepT = 20; for (const t of TURF) { t.live = false; t.clear = 0; } this.board(); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.wleft = 90 + rand(60); Env.set(Life.look(), 'clear', true); Folk.shift(true); this.crowd(); this.zone(0); Radio.clear(); if (!quiet) Radio.say('start'); Music.play('home');
+    this.on = true; this.job = null; this.evT = 60; this.grT = 2; this.dist = null; this.dT = 0; this.fight = 0; this.caches = {}; this.full = this.plate = this.fast = this.saver = 0; this.act = null; this.armed = null; this.keepT = 20; for (const t of TURF) { t.live = false; t.clear = 0; } this.board(); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.wleft = 90 + rand(60); Env.set(Life.look(), 'clear', true); Folk.shift(true); this.crowd(); this.zone(0); Radio.clear(); if (!quiet) Radio.say('start'); Music.play('home');
   },
   crowd() { for (const p of Folk.crowd) if (!p.busy) { p.off = true; p.root.visible = false; Folk.enter(p, true); } },
   place(q) { const P = G.player; P.p.set(q.x, q.y || 0, q.z); P.yaw = q.yaw; P.pitch = 0; P.eye.set(q.x, (q.y || 0) + 1.65, q.z); G.body.reset(q.yaw + Math.PI); },
@@ -36,7 +36,7 @@ const Roam = {
   tick(dt) {
     const P = G.player.p, d = districtAt(P.x, P.z); if (d !== this.dist) { if ((this.dT += dt) > .8 || !this.dist) { this.dist = d; this.dT = 0; if (!Life.n('v_' + d.id)) Life.stat('v_' + d.id); const e = $('dist'); e.hidden = false; e.innerHTML = `<b>${d.name}</b><i>${d.en}</i>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); } } else this.dT = 0;
     if (Env.said) { Env.said = 0; G.feed({ clear: '雨と霧が晴れた', rain: '雨が降りはじめた', fog: '霧が出てきた' }[Env.weather]); if (Env.weather === 'rain') Radio.say('rain'); } Life.pass(dt * .5); if ((this.keepT -= dt) < 0) { this.keepT = 20; this.keep(); }
-    const hot = G.enemies.some(e => e.alive && !e.calm && (e.see || e.flee)); this.fight = hot ? 7 : Math.max(0, this.fight - dt); Music.play(this.fight ? (this.job?.kind === 'dread' && this.job.stage === 'on' ? 'boss' : 'battle') : 'home'); for (const [k, n, t] of [['full', 25, 'ラーメンの元気が切れた'], ['plate', 40, '防弾プレートが割れた']]) if (this[k] > 0 && (this[k] -= dt) <= 0) { this[k] = 0; G.maxHp -= n; G.player.hp = Math.min(G.player.hp, G.maxHp); G.feed(t); }
+    const hot = G.enemies.some(e => e.alive && !e.calm && (e.see || e.flee)); this.fight = hot ? 7 : Math.max(0, this.fight - dt); Music.play(this.fight ? (this.job?.kind === 'dread' && this.job.stage === 'on' ? 'boss' : 'battle') : 'home'); for (const [k, n, t] of [['full', 25, 'ラーメンの元気が切れた'], ['plate', 40, '防弾プレートが割れた'], ['fast', 0, '足の軽さが元に戻った']]) if (this[k] > 0 && (this[k] -= dt) <= 0) { this[k] = 0; G.maxHp -= n; G.player.hp = Math.min(G.player.hp, G.maxHp); G.feed(t); }
     this.zone(dt); this.ring(); this.seek(); Radio.watch(dt); Offer.tick(dt); if (this.job) this.work(dt); else { G.wave = d.danger * 2; if (!Offer.cur && (this.evT -= dt) < 0 && !this.fight && !City.here && G.safe) this.event(); }
     if ((this.grT -= dt) < 0) { this.grT = 1.5; this.turf(d); this.lore(); } this.mark(); for (const m of this.gem || []) if (m.visible) { m.rotation.y += dt * 1.8; m.children[0].position.y = 1.15 + Math.sin(G.time * 2.4) * .07; }
   },
@@ -138,20 +138,19 @@ const Roam = {
   seek() {
     const w = Arena.act(); if (w) return this.show(w); const P = G.player.p, hot = this.fight > 5, at = (q, r) => Math.hypot(q.x - P.x, q.z - P.z) < r && Math.abs((q.y || 0) - P.y) < 1.4; let s = null; const c = this.clue?.find(q => q.m.visible && at(q, 1.9)); if (c) s = { id: 'c' + c.x, act: 'clue', c, label: '手がかりを調べる' };
     if (!s && !hot) { const p = Folk.near(P); if (p) s = p.talk ? { id: 'p' + p.key, act: 'talk', p, label: p.name } : { id: 'p' + p.key + (p.ask ? 1 : 0), act: 'talk', p, label: p.id ? CAST[p.id].name : p.ask ? '困っている人' : p.role }; } if (!s && !hot) { const l = this.lores?.find(l => !Life.s.info[l.id] && at(l, 2)); if (l) s = { id: l.id, act: 'lore', l, label: '気になるものを調べる' }; }
-    if (!s && !hot) { const q = SPOTS.find(s => at(s, s.r + .4)); if (q) s = HOURS[q.id] && !Folk.open(q.id) ? { id: q.id + 'x', act: 'closed', label: Folk.hours(q.id) } : ['shop', 'supply', 'eat', 'rumor'].includes(q.act) ? { id: q.id, act: 'closed', label: CAST[HOURS[q.id].who].name + 'は席を外している' } : q; }
+    if (!s && !hot) { const q = SPOTS.find(s => at(s, s.r + .4)); if (q) s = HOURS[q.id] && !Folk.open(q.id) ? { id: q.id + 'x', act: 'closed', label: Folk.hours(q.id) } : q.act === 'shop' && !Folk.atShop(q.id) ? { id: q.id + 'y', act: 'closed', label: CAST[HOURS[q.id].who].name + 'は席を外している' } : q; }
     this.show(s);
   },
   // 右側の大きなボタンに出す
   show(s) { if (s?.id !== this.act?.id) { const b = $('act'); b.hidden = !s; if (s) { b.className = s.act === 'talk' ? 'me' : s.act === 'quit' ? 'quit' : s.act === 'closed' ? 'off' : ''; b.innerHTML = `<b>${G.touch ? { talk: '話す', closed: '―', quit: '中断', shop: '買う', rest: '休む' }[s.act] || '調べる' : 'E'}</b><span>${s.label}</span>`; } } this.act = s; },
   pay(n) { if (Hunter.s.money < n) { G.feed(`あと ${yen(n - Hunter.s.money)} 足りない`); Sound.play('dry', { vol: .6 }); return false; } Hunter.s.money -= n; Hunter.save(); Sound.play('coin', { vol: .6 }); return true; },
-  supply() { const P = G.player; let ok = P.hp >= G.maxHp && G.nadeN >= 3 + G.mods.nade; for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) ok = false; } if (ok) return 'full'; if (!this.pay(80)) return false; G.gun.supply(1); G.nadeN = Math.max(G.nadeN, 3 + G.mods.nade); P.hp = G.maxHp; return true; },
-  eat(n) { if (this.full > 0) { this.full = 240; return true; } if (n && !this.pay(n)) return false; this.full = 240; G.maxHp += 25; G.player.hp = G.maxHp; Life.pass(20); if (n && City.here?.id === 'ramen') Life.stat('ramen'); Talk.note('体力の上限 +25（4分間）'); return true; },
-  guard() { this.plate = 300; G.maxHp += 40; G.player.hp = Math.min(G.maxHp, G.player.hp + 40); Talk.note('体力の上限 +40（5分間）'); return ''; },
-  rumor() { if (!this.pay(100)) return false; this.order('bounty', pick(DISTRICTS.filter(d => d !== this.dist)).id, { k: 1.5 }); return true; },
-  buyInfo() { const l = LORE.filter(l => !Life.s.info[l.id]); if (!l.length || !this.pay(100)) return false; Life.last = pick(l).id; Life.learn(Life.last); return true; },
+  eat() { if (this.full > 0) { this.full = 240; return; } this.full = 240; G.maxHp += 25; G.player.hp = G.maxHp; Life.pass(20); if (Talk.on) Talk.note('体力の上限 +25（4分間）'); },
+  guard() { this.plate = 300; G.maxHp += 40; G.player.hp = Math.min(G.maxHp, G.player.hp + 40); },
+  rumor() { this.order('bounty', pick(DISTRICTS.filter(d => d !== this.dist)).id, { k: 1.5 }); },
+  buyInfo() { const l = LORE.filter(l => !Life.s.info[l.id]); if (!l.length) return; Life.last = pick(l).id; Life.learn(Life.last); },
   use() {
     const s = this.act; if (!s || G.state !== 'play') return; const menu = f => { Home.street = true; f(); };
-    ({ quit: () => Arena.use(), talk: () => s.p.talk ? s.p.talk() : Talk.open(s.p), clue: () => { s.c.m.visible = false; this.found(s.c.text); }, lore: () => { Life.learn(s.l.id); this.lore(); G.banner(INFO[s.l.id].name, 'データベースに記録した'); }, closed: () => G.feed(s.label), gear: () => menu(() => Home.gear()), rest: () => menu(() => Home.bed()), board: () => menu(() => Home.missions('normal')),
+    ({ quit: () => Arena.use(), shop: () => menu(() => Shop.open(s.shop || s.id)), talk: () => s.p.talk ? s.p.talk() : Talk.open(s.p), clue: () => { s.c.m.visible = false; this.found(s.c.text); }, lore: () => { Life.learn(s.l.id); this.lore(); G.banner(INFO[s.l.id].name, 'データベースに記録した'); }, closed: () => G.feed(s.label), gear: () => menu(() => Home.gear()), rest: () => menu(() => Home.bed()), board: () => menu(() => Home.missions('normal')),
       cache: () => { if (this.caches[s.id] > G.time) return G.feed('いまは空だ'); this.caches[s.id] = G.time + 150; G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); Sound.play('magin', { vol: .8 }); G.feed('弾薬を補給'); } })[s.act]?.();
   },
   back() { // メニューから街へ戻る。装備を替えていたら持ちなおす

@@ -108,6 +108,8 @@ const Folk = {
   // ---- 名前のある人の居場所 ----
   where(k) { return CAST[k].at[Life.phase()]; },
   open(id) { const h = HOURS[id]; return !h || h.on.includes(Life.phase()); },
+  // 店主が店にいて、手が空いているか
+  atShop(id) { const p = this.cast[HOURS[id].who]; return !p.off && !p.busy && !p.late; },
   hours(id) { const h = HOURS[id]; if (!h) return '出入り自由'; if (h.on.length === 4) return '24時間'; return `${this.open(id) ? '営業中' : '準備中'}　${h.on.map(p => TIMES[p].name).join('・')}`; },
   shift(now) { for (const k in this.cast) { const p = this.cast[k]; if (p.busy) continue; const a = this.where(k); if (!a) { p.off = true; p.root.visible = false; continue; } const d = Math.hypot(a[0] - p.p.x, a[1] - p.p.z), G0 = G.player.p; if (!now && !p.off && d > 1 && Math.hypot(p.p.x - G0.x, p.p.z - G0.z) < 45) { p.late = 1; continue; } this.home(k); } },
   home(k) { const p = this.cast[k], a = this.where(k); p.late = 0; if (!a) { p.off = true; p.root.visible = false; return; } p.off = false; const y = a[5] ? World.base(a[0], a[1]) : 0; let x = a[0], z = a[1]; if (!a[3].match(/鉄火$|事務所$|一番星$|MIDNIGHT$|STORE$/) && !y) { const c = World.pos(World.near(World.cell(x, z))); x = c.x; z = c.z; } p.put(x, z, a[2], y); p.rest = a[2]; p.post = a[4] || (k === 'shion' && AT('noon') ? 'sweep' : { ritsu: 'hip', doujima: 'hip', nagi: 'hip', aoi: 'idle', yuzu: 'phone' }[k] || 'idle'); if (p.tool) p.tool.visible = p.post === 'sweep'; p.mood = 'n'; },
