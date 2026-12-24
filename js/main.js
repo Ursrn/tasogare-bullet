@@ -134,7 +134,7 @@ const G = {
   },
   shake(n) { this.trauma = Math.min(1, this.trauma + n); },
   hurt(n, from) {
-    const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n * (1 - this.mods.dr); P.hurtT = 0; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
+    const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n * (1 - this.mods.dr); P.hurtT = 0; this.hurtN = (this.hurtN || 0) + 1; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
     if (P.hp <= 0 && Roam.on && Roam.saver) { Roam.saver = 0; P.hp = 50; this.slow = .8; this.feed('予備の血で踏みとどまった'); Sound.play('rare', { vol: .5 }); } const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); }
   },
 
@@ -187,14 +187,14 @@ const G = {
   missionTick(dt) {
     const M = this.mission, T = M.type; Arena.set(2, 5, 70, 'mission'); Roam.show(Arena.act()); this.regroup(dt); if (T === 'endless') return this.waves(dt);
     if (this.done) { if ((this.doneT -= dt) <= 0) this.finish(true); return; }
-    if (this.waveT > 0) { if ((this.waveT -= dt) <= 0) { this.wave = M.lv; this.spT = 0; this.queue = T === 'head' || T === 'survive' ? 99 : M.n; this.banner(T === 'boss' ? `賞金首 ${M.name}` : M.name, goalText(M)); Radio.say('arena'); } return; }
+    if (this.waveT > 0) { if ((this.waveT -= dt) <= 0) { this.wave = M.lv; this.spT = 0; this.queue = T === 'head' || T === 'survive' ? 99 : M.n; this.banner(T === 'boss' ? `賞金首 ${M.name}` : M.name, goalText(M)); G.hurtN = 0; Math.random() < .5 ? Radio.say('arena') : Minato.say('take', this.mission); } return; }
     this.mt += dt; Radio.watch(dt); const boss = this.bossE, live = this.enemies.filter(e => e.alive && !e.isBoss).length;
     if (T === 'boss' && !this.bossUp && (this.mt > 14 || this.kills >= 3)) { boss.boss = BOSSES[M.boss]; if (this.spawnOne(boss)) { this.bossUp = true; $('bossbar').hidden = false; $('bossname').textContent = M.name; this.banner(M.name, '賞金首が現れた'); Radio.say('boss'); Radio.cutin(M.name, Thumb.face(BOSSES[M.boss].geo), yen(M.reward) + ' の賞金首'); Music.play('boss'); Post.burst(.9); Sound.play('down', { vol: .8 }); } }
     if (this.queue && live < M.max && (this.spT -= dt) < 0) { const e = this.enemies.find(e => !e.isBoss && !e.root.visible); if (e && this.spawnOne(e)) { if (this.queue !== 99) this.queue--; this.spT = rand(.5, 1.8); } }
     this.leftN = live + this.queue; if (T === 'rush' && M.limit - this.mt < 30) Radio.say('time'); if ((T === 'survive' && this.mt > M.n / 2) || ((T === 'kill' || T === 'rush') && this.leftN <= M.n / 2)) { if (!this.half) { this.half = 1; Radio.say('half'); } } else this.half = 0;
     if (T === 'rush' && this.mt >= M.limit && this.leftN) return this.finish(false);
     const ok = T === 'head' ? this.heads >= M.n : T === 'survive' ? this.mt >= M.n : T === 'boss' ? this.bossUp && !boss.alive : !this.leftN;
-    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Radio.say('win'); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Life.pass(90); Sound.play('rare', { vol: .6 }); }
+    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Minato.won(this.mission); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Life.pass(90); Sound.play('rare', { vol: .6 }); }
   },
   progress() {
     const M = this.mission; if (this.waveT > 0 || this.done) return ''; return { kill: () => `残り ${this.leftN}人`, rush: () => `残り ${this.leftN}人　${mmss(M.limit - this.mt)}`, head: () => `ヘッドショット ${this.heads}/${M.n}`, survive: () => `あと ${mmss(M.n - this.mt)}`, boss: () => this.bossUp ? '賞金首を倒せ' : '手下を倒しておびき出せ', endless: () => `残り ${this.leftN || 0}人` }[M.type]();

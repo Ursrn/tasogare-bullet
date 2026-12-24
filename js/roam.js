@@ -80,7 +80,7 @@ const Roam = {
   board() { // 掲示板。足りない種類を足す。古い依頼はときどき入れ替わる
     if (this.list.length > 5 && Life.s.day * 1440 + Life.s.min > (this.bT || 0)) this.list = this.list.filter(() => Math.random() < .6); this.bT = Life.s.day * 1440 + Life.s.min + 200; const ds = DISTRICTS.slice().sort(() => Math.random() - .5); ['bounty', 'sweep', 'escort', 'probe', 'rescue', 'hold', 'chase', 'bounty', 'dread'].forEach((k, i) => { if (this.list.filter(j => j.kind === k).length < (k === 'bounty' ? 2 : 1)) { const j = this.make(k, k === 'dread' ? pick(DISTRICTS.filter(d => d.danger > 2)) : ds[i % ds.length]); if (j) this.list.push(j); } }); this.list.sort((a, b) => a.reward - b.reward);
   },
-  take(j) { if (Hunter.packed()) { G.banner('先に事務所へ報告を', '報告していない仕事が3件たまっている'); Sound.play('dry', { vol: .6 }); return; } if (this.job) this.drop(); this.job = j; this.pin = null; this.list = this.list.filter(q => q !== j); G.banner(j.title, `${j.d.name}　${yen(j.reward)}`); Sound.play('swap', { vol: .6 }); if (j.boss) Thumb.face(j.boss.geo); Radio.say(j.title.includes('ジン') ? 'jin' : 'go'); },
+  take(j) { if (Hunter.packed()) { G.banner('先に事務所へ報告を', '報告していない仕事が3件たまっている'); Sound.play('dry', { vol: .6 }); return; } if (this.job) this.drop(); this.job = j; this.pin = null; this.list = this.list.filter(q => q !== j); G.banner(j.title, `${j.d.name}　${yen(j.reward)}`); Sound.play('swap', { vol: .6 }); if (j.boss) Thumb.face(j.boss.geo); j.title.includes('ジン') ? Radio.say('jin') : Minato.say('take', j); G.hurtN = 0; },
   event() { // 歩いているときに、ふいに舞いこむ仕事。受けるかどうかは選べる
     this.evT = rand(110, 190); const k = pick(['rush', 'bounty', 'rush', 'chase', 'sweep', 'rescue']), j = this.make(k, this.dist, true); if (j) { j.sudden = true; j.life = 170; Offer.show(j); }
   },
@@ -122,10 +122,10 @@ const Roam = {
   lore() { const P = G.player.p; this.lores ||= LORE.map(l => ({ ...l, ...World.pos(World.near(World.cell(l.x, l.z))) })); if (!this.gem) this.clues([]); const n = this.lores.filter(l => !Life.s.info[l.id] && Math.hypot(l.x - P.x, l.z - P.z) < 60); for (let i = 0; i < 2; i++) { const g = this.gem[3 + i], l = n[i]; g.visible = !!l; if (l) g.position.set(l.x, 0, l.z); } },
   tag(e) { if (e) e.job = true; return e; },
   done() {
-    const j = this.job, n = Math.round(j.reward * (1 + G.mods.gold)); Hunter.owe(j.title, n, j.d.name); this.city[j.kind] = (this.city[j.kind] || 0) + 1; Life.log(j.title, n); Life.stat('jobs'); Life.stat('j_' + j.kind); if (j.boss) Life.stat('b_' + j.boss.name); Life.gain(30 + j.reward / 40 | 0); if (j.story) { Life.set(j.story); if (j.story === 'st2') Life.s.heard.met_yuzu = 1; Life.check(); } if (j.info) Life.learn(j.info);
-    this.alert(j, 60); this.drop(); Life.pass(60); G.slow = Math.max(G.slow, .7); G.banner('仕事完了!!', `事務所で報告して ${yen(n)} を受け取ろう`); Sound.play('rare', { vol: .6 }); G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 2); G.feed('弾薬を補給'); this.evT = rand(80, 140); Radio.say(j.story || 'win'); Hunter.save();
+    const j = this.job, n = Math.round(j.reward * (1 + G.mods.gold)); Hunter.owe(j.title, n, j.d.name, j.hard); this.city[j.kind] = (this.city[j.kind] || 0) + 1; Life.log(j.title, n); Life.stat('jobs'); Life.stat('j_' + j.kind); if (j.boss) Life.stat('b_' + j.boss.name); Life.gain(30 + j.reward / 40 | 0); if (j.story) { Life.set(j.story); if (j.story === 'st2') Life.s.heard.met_yuzu = 1; Life.check(); } if (j.info) Life.learn(j.info);
+    this.alert(j, 60); this.drop(); Life.pass(60); G.slow = Math.max(G.slow, .7); G.banner('仕事完了!!', `事務所で報告して ${yen(n)} を受け取ろう`); Sound.play('rare', { vol: .6 }); G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 2); G.feed('弾薬を補給'); this.evT = rand(80, 140); j.story ? Radio.say(j.story) : Minato.won(j); Hunter.save();
   },
-  fail(t) { const s = this.job?.story; this.drop(); Radio.say(/逃げ|離れ|去/.test(t) ? 'lost' : 'lose'); G.banner(t, s ? '同じ人に話しかければ、もう一度挑める' : '街ではまた次の仕事が見つかる'); this.evT = rand(40, 70); },
+  fail(t) { const j = this.job, s = j?.story; this.drop(); /逃げ|離れ|去/.test(t) ? (Minato.run = -1, Radio.say('lost')) : Minato.lost(j); G.banner(t, s ? '同じ人に話しかければ、もう一度挑める' : '街ではまた次の仕事が見つかる'); this.evT = rand(40, 70); },
   faint() { // 倒れたらセーフハウスで目を覚ます。手に入れた賞金は減らない
     if (this.job) this.drop(); Life.pass(180, true); this.arrive({ x: -39.4, z: -7.3, yaw: 0 }); G.player.hp = G.maxHp; G.player.crT = 0; G.gun.ads = 0; G.deadT = 0; G.gun.supply(1); G.state = 'play'; document.body.dataset.s = 'play'; G.crBtn(); if (!G.touch) G.lock(); this.evT = 60; G.banner('セーフハウス', '誰かが運んでくれたらしい'); Radio.say('faint');
   },

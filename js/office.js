@@ -1,7 +1,7 @@
 // 仕事の報告と、建物に入ったときの合図
 // 達成した仕事は事務所で報告して、はじめて報酬になる
 const Report = {
-  busy: false, say: { hi: ['おかえりなさい。報告書、確認しますね。', '無事でよかった。では、ひとつずつ。', '待っていました。はんこ、温めておきましたよ。'], many: 'こんなにためて……。心配するので、こまめに来てください。', end: ['確認しました。おつかれさまでした。', 'はい、たしかに。今日はちゃんと寝てくださいね。', '完璧です。次もお願いしたいくらい。'], none: ['いまは報告する仕事がありません。掲示板、見ていきます？'] },
+  busy: false, say: { hi: ['おかえりなさい。報告書、確認しますね。', 'あ、足音でわかりました。どうぞ、座ってください。', '髪に葉っぱ、ついてますよ。……はい、取れました。では報告を。', '今日の分ですね。お茶と、いいほうの椅子を用意しました。', '無線で聞いていても、顔を見るまでは終わった気がしなくて。', '無事でよかった。では、ひとつずつ。', '待っていました。はんこ、温めておきましたよ。'], many: 'こんなにためて……。心配するので、こまめに来てください。', end: ['確認しました。おつかれさまでした。', 'はい、たしかに。今日はちゃんと寝てくださいね。', '完璧です。次もお願いしたいくらい。'], none: ['いまは報告する仕事がありません。掲示板、見ていきます？', '報告は空っぽ。……遊びに来てくれたんですか？', '書類がないと、机が広いですね。'] },
   // 報告する場所。たまっている仕事がないときは null
   at() { if (!Hunter.s.due.length) return null; const p = this.p ||= PLACES.find(q => q.id === 'office'); return (this.o ||= { x: p.x, z: p.z, name: '事務所へ報告' }); },
   // 依頼の結果や掲示板から向かう。街の中にいるときは目印だけを出す
@@ -17,7 +17,7 @@ const Report = {
   // お金は先に受け取っておき、はんこの演出は見た目だけにする
   stamp() {
     if (this.busy || !Hunter.s.due.length) return; this.busy = true; const rk = Hunter.rank(), { L, n } = Hunter.report(), S = [...$('rpslips').children], w = G.opt.fxs ? 520 : 0; let sum = 0; Life.stat('report', L.length); this.foot(0);
-    const one = i => { if (G.state !== 'report') return Home.purse(); if (i < S.length) { sum += L[i].n; S[i].classList.add('ok'); S[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); Sound.play('stamp', { vol: .9 }); Sound.play('coin', { vol: .45, delay: .12 }); this.foot(sum); return setTimeout(() => one(i + 1), w); } const up = Hunter.rank() !== rk; this.who(up ? `おめでとうございます。今日から「${Hunter.rank()}」の賞金稼ぎです！` : pick(this.say.end), 'smile'); if (up) Sound.play('rare', { vol: .7 }); Home.purse(); this.foot(n, 'end'); }; setTimeout(() => one(0), w / 2);
+    const one = i => { if (G.state !== 'report') return Home.purse(); if (i < S.length) { sum += L[i].n; S[i].classList.add('ok'); S[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); Sound.play('stamp', { vol: .9 }); Sound.play('coin', { vol: .45, delay: .12 }); this.foot(sum); return setTimeout(() => one(i + 1), w); } const up = Hunter.rank() !== rk, bye = Minato.bye(L); this.who(up ? `おめでとうございます。今日から「${Hunter.rank()}」の賞金稼ぎです！` : bye[1], up ? 'smile' : bye[0]); if (up) Sound.play('rare', { vol: .7 }); Home.purse(); this.foot(n, 'end'); }; setTimeout(() => one(0), w / 2);
   },
   init() { $('rpsum').onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'go') this.stamp(); if (a === 'board') Home.missions('normal'); }; },
 };
