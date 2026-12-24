@@ -2,11 +2,11 @@
 class Walker extends Enemy {
   static geo(m) { const b = new Builder(), put = k => (bn, g, q, c) => b.add(k, g, q, c, bn); Hero.parts(put('m'), put('l'), true); return ['m', 'l'].map(k => b.geometry(k, 1.6, true)); }
   constructor(mat) {
-    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, mat); const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1.08); B[k.head].scale.setScalar(1); B[k.head].add(hd);
+    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, mat); const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1); B[k.head].scale.setScalar(1); B[k.head].add(hd);
     this.guns = {}; this.hold = new THREE.Group(); this.hold.rotation.y = Math.PI; B[k.gun].add(this.hold); this.phase = 0; this.aimT = 0; this.sp = 0; this.dir = 0; this.lag = 0; this.byaw = 0; this.alive = true;
-    // 立てた襟とマント：走ると後ろへ流れる
-    const S = this; this.cloths = [Hero.collar(0), Hero.cloth(28, 14, (u, v, t, o) => {
-      const s = S.sp, m = Math.min(1.3, s), l = v * Hero.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.202, .3 + s * .03, w), fl = Math.sin(t * (2.4 + s * 9) - l * 5 + u * 9);
+    // マント：走ると後ろへ流れる
+    const S = this; this.cloths = [Hero.cloth(28, 14, (u, v, t, o) => {
+      const s = S.sp, m = Math.min(1.3, s), l = v * Hero.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.255, .34 + s * .03, w), fl = Math.sin(t * (2.4 + s * 9) - l * 5 + u * 9);
       o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w), .422 - l * .98 - .045 * Math.abs(Math.sin(a)) * (1 - w), Math.cos(a) * r * lerp(.76, .82, w) - .02); o.z -= w * w * (.05 + .5 * m) * (.4 + .6 * back); o.y += w * w * (.01 + .3 * m - Math.max(0, S.leanX || 0) * .25 * back + S.up * .34 + S.low * .4) * (.4 + .6 * back) + w * fl * .022 * (.4 + m); o.x += w * (S.lag * .55 * w + fl * .02 * (.4 + m)); o.z += w * fl * .016;
     }, 0xffffff, 0x9fb0c4, Hero.capeTex())]; B[k.chest].add(...this.cloths); this.up = this.low = 0; this.root.visible = false; this.pose(); this.reset(0);
   }
@@ -57,7 +57,7 @@ class Walker extends Enemy {
     g.quaternion.copy(q); g.position.set(0, .085, .055).applyQuaternion(q).add(at); g.updateMatrix(); const F = new V3(0, 0, 1), rh = at;
     // 左手。銃を支える、弾倉を替える、腕を振る、手榴弾を投げる
     const h = this.w.hand.position, lh = new V3(-h.x * 1.06, h.y * 1.06 - .025, -h.z * 1.06).applyMatrix4(g.matrix); lh.lerp(swing(1, -co * amp - rest), slack); if (ar && !this.aim) lh.lerp(new V3(.44, .32 - this.vyq * .24, .08), ar * .75 * (1 - this.aim)); if (sl) lh.lerp(new V3(.44, -.06, -.3), sl * (1 - this.aim * .7)); if (thr) lh.lerp(new V3(kf(thr, [[0, .2], [.28, .36], [.46, .2], [.7, -.02], [1, .1]]), kf(thr, [[0, .2], [.28, .62], [.46, .74], [.7, .2], [1, .15]]), kf(thr, [[0, .1], [.28, -.26], [.46, .34], [.7, .42], [1, .2]])), kf(thr, [[0, 0], [.14, 1], [.75, 1], [1, 0]])); if (D) lh.lerp(new V3(.5, .46, .04), D);
-    ik(B[k.uar], B[k.far], new V3(-.178, .385, 0), rh, .28, .28, new V3(lerp(-.7, -.25, slack), -1, lerp(-.3, -1.2, slack)), F); ik(B[k.ual], B[k.fal], new V3(.178, .385, 0), lh, .28, .28, new V3(lerp(.7, .25, slack), -1, lerp(.1, -1.2, slack)), F);
+    ik(B[k.uar], B[k.far], new V3(-.222, .392, 0), rh, .28, .28, new V3(lerp(-.7, -.25, slack), -1, lerp(-.3, -1.2, slack)), F); ik(B[k.ual], B[k.fal], new V3(.222, .392, 0), lh, .28, .28, new V3(lerp(.7, .25, slack), -1, lerp(.1, -1.2, slack)), F);
     // 脚
     const X = Math.sin(this.dir), Z = Math.cos(this.dir), hs = Math.sin(hyaw), hc = Math.cos(hyaw), ys = Math.sin(this.hip), yc = Math.cos(this.hip), o = this.lo ||= {}, bk = Z < -.3;
     for (const [t, sh, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) {
