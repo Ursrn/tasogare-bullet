@@ -7,6 +7,8 @@ const TIMES = {
   night: { name: '夜', dir: [.42, .72, -.38], sunC: C3(.42, .52, 1), sun: 1.9, hs: C3(.24, .26, .82), hg: C3(.34, .14, .44), hemi: 1.75, fog: C3(.13, .065, .25), T: C3(.012, .018, .10), A0: C3(.05, .05, .24), A1: C3(.12, .07, .32), H0: C3(.14, .08, .34), H1: C3(.40, .13, .40), SC: C3(.55, .6, .85), C0: C3(.07, .05, .20), C1: C3(.15, .07, .28), L0: C3(.13, .11, .34), L1: C3(.28, .16, .44), stars: 1.8, win: 1.9, sign: 1.75, lit: 2.7, glow: 1.7, gun: .62, dust: .42 },
   late: { name: '夜', dir: [-.3, .8, .36], sunC: C3(.30, .44, .95), sun: 1.5, hs: C3(.14, .19, .62), hg: C3(.16, .10, .30), hemi: 1.6, fog: C3(.045, .045, .14), T: C3(.004, .008, .045), A0: C3(.014, .022, .10), A1: C3(.03, .03, .13), H0: C3(.05, .05, .17), H1: C3(.13, .07, .20), SC: C3(.6, .7, .9), C0: C3(.025, .03, .10), C1: C3(.05, .04, .13), L0: C3(.06, .07, .18), L1: C3(.12, .10, .24), stars: 2.4, win: .62, sign: 1.35, lit: 2.5, glow: 1.45, gun: .48, dust: .3 },
 };
+// 夕闇市の空。時間が変わっても、いつも日が沈みきる手前の暗さ
+TIMES.yami = { name: '夕闇', dir: [-.58, .5, -.42], sunC: C3(1, .42, .3), sun: 2, hs: C3(.34, .24, .56), hg: C3(.52, .2, .18), hemi: 1.8, fog: C3(.2, .075, .115), T: C3(.03, .015, .07), A0: C3(.09, .035, .15), A1: C3(.3, .07, .1), H0: C3(.22, .07, .16), H1: C3(.85, .22, .1), SC: C3(1.2, .3, .15), C0: C3(.1, .045, .13), C1: C3(.32, .09, .12), L0: C3(.2, .1, .2), L1: C3(.62, .2, .16), stars: .5, win: 1.5, sign: 1.65, lit: 2.6, glow: 1.6, gun: .72, dust: .5 };
 const WEATHERS = {
   clear: { name: '晴れ', dens: .0042, sun: 1, hemi: 1, wet: 0, cover: 0, grey: 0, dim: 1 },
   rain: { name: '雨', dens: .0078, sun: .3, hemi: 1.02, wet: 1, cover: .12, grey: .55, dim: .62 },
@@ -16,11 +18,13 @@ const Env = {
   time: 'dusk', weather: 'clear', wetU: { value: 0 }, cur: null, k: 1, auto: false, left: 0, wleft: 0,
   init() { this.sky = World.skyM.uniforms; this.cur = this.goal(); this.rain(); this.apply(); },
   goal() { // 時間帯の色に、天候の重さを混ぜる
-    const t = TIMES[this.time], w = WEATHERS[this.weather], o = {}, g = c => { const l = (c.r * .3 + c.g * .55 + c.b * .15), q = C3(l * .92, l * .94, l * 1.16); return c.clone().lerp(q, w.grey).multiplyScalar(w.dim); };
+    const t = this.gloom ? TIMES.yami : TIMES[this.time], w = WEATHERS[this.weather], o = {}, g = c => { const l = (c.r * .3 + c.g * .55 + c.b * .15), q = C3(l * .92, l * .94, l * 1.16); return c.clone().lerp(q, w.grey).multiplyScalar(w.dim); };
     for (const k of ['fog', 'T', 'A0', 'A1', 'H0', 'H1', 'C0', 'C1', 'L0', 'L1']) o[k] = g(t[k]); if (this.weather === 'fog') { for (const k of ['T', 'A0', 'A1', 'H0', 'H1', 'C0', 'C1', 'L0', 'L1']) o[k].lerp(o.fog, .75); } o.SC = t.SC.clone().multiplyScalar(this.weather === 'clear' ? 1 : .12); o.sunC = t.sunC.clone(); o.hs = t.hs.clone(); o.hg = t.hg.clone();
-    o.dir = new V3(...t.dir).normalize(); Object.assign(o, { sun: t.sun * w.sun, hemi: t.hemi * w.hemi, stars: t.stars * (this.weather === 'clear' ? 1 : 0), win: t.win + (this.weather === 'clear' ? 0 : .3), sign: t.sign, lit: t.lit, glow: Math.max(t.glow, w.wet * .6) * (1 + w.wet * .35), gun: t.gun * (w.dim * .4 + .6), dust: t.dust * w.dim, dens: w.dens, wet: w.wet, cover: w.cover }); return o;
+    o.dir = new V3(...t.dir).normalize(); Object.assign(o, { sun: t.sun * w.sun, hemi: t.hemi * w.hemi, stars: t.stars * (this.weather === 'clear' ? 1 : 0), win: t.win + (this.weather === 'clear' ? 0 : .3), sign: t.sign, lit: t.lit, glow: Math.max(t.glow, w.wet * .6) * (1 + w.wet * .35), gun: t.gun * (w.dim * .4 + .6), dust: t.dust * w.dim, dens: this.gloom ? Math.max(w.dens, .0085) : w.dens, wet: w.wet, cover: w.cover }); return o;
   },
   set(time, weather, now) { this.time = time || this.time; this.weather = weather || this.weather; this.from = this.cur; this.to = this.goal(); this.k = now ? 1 : 0; if (now) { this.cur = this.to; this.apply(); } },
+  // 夕闇市への出入りで空の色を替える
+  shade(on, now) { on = !!on; if (on === !!this.gloom) return; this.gloom = on; this.set(null, null, now); },
   // 自由探索では時間が流れ、天気が変わる
   tick(dt, p) {
     if (this.auto) { if ((this.wleft -= dt) <= 0) { this.wleft = 110 + Math.random() * 130; const w = this.weather === 'clear' ? (Math.random() < .68 ? 'rain' : 'fog') : 'clear'; this.set(null, w); this.said = 1; } }

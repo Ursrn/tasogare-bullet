@@ -26,6 +26,7 @@ const Life = {
 const FEATS = [
   { id: 'k50', name: '引き金の重み', text: '敵を50人倒す', k: 'kills', n: 50 }, { id: 'k300', name: '街の掃除屋', text: '敵を300人倒す', k: 'kills', n: 300 }, { id: 'h50', name: '眉間に一発', text: 'ヘッドショットで50人倒す', k: 'heads', n: 50 },
   { id: 'j1', name: '最初の仕事', text: '街の仕事を1件終える', k: 'jobs', n: 1 }, { id: 'j20', name: '頼れる稼業', text: '街の仕事を20件終える', k: 'jobs', n: 20 }, { id: 'esc', name: '盾の背中', text: '護衛を3件やりとげる', k: 'j_escort', n: 3 }, { id: 'pro', name: '足で稼ぐ', text: '調査を3件やりとげる', k: 'j_probe', n: 3 }, { id: 'res', name: '差しのべた手', text: '3人を救い出す', k: 'j_rescue', n: 3 },
-  { id: 'met', name: '顔なじみ', text: '名前のある人物10人と話す', f: () => CAST_IDS().filter(i => Life.s.heard['met_' + i]).length, n: 10 }, { id: 'inf', name: '黄昏通', text: '街の情報を12件集める', f: () => Object.keys(Life.s.info).length, n: 12 }, { id: 'dis', name: '六つの街角', text: '6つの地区すべてを訪れる', f: () => DISTRICTS.filter(d => Life.n('v_' + d.id)).length, n: 6 },
+  { id: 'met', name: '顔なじみ', text: '名前のある人物10人と話す', f: () => CAST_IDS().filter(i => Life.s.heard['met_' + i]).length, n: 10 }, { id: 'inf', name: '黄昏通', text: '街の情報を12件集める', f: () => Object.keys(Life.s.info).length, n: 12 }, { id: 'dis', name: '六つの街角', text: '6つの地区すべてを訪れる', f: () => DISTRICTS.filter(d => d.id !== 'yami' && Life.n('v_' + d.id)).length, n: 6 },
+  { id: 'yam', name: '夕闇の歩き方', text: '夕闇市の6つの区画すべてを訪れる', f: () => WARDS.filter(d => Life.n('v_' + d.id)).length, n: 6 }, { id: 'fur', name: '帰る部屋', text: 'セーフハウスに家具を8つ置く', f: () => Hunter.s.room.put.length, n: 8 },
   { id: 'eat', name: '一番星の常連', text: 'ラーメンを5杯食べる', k: 'ramen', n: 5 }, { id: 'mis', name: '主の座', text: '黄昏の主カグラを倒す', f: () => Hunter.s.cleared.m10 ? 1 : 0, n: 1 }, { id: 'sto', name: '宵闇の向こう', text: '「消えた荷」の真相を知る', f: () => Life.flag('st4') ? 1 : 0, n: 1 },
 ];

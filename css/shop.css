@@ -10,3 +10,4 @@
 .ware .go{min-height:46px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;border-radius:0;width:100%}.ware .go .num{font-size:21px;line-height:1}.ware .go small{font-size:13px;font-weight:900}.ware .go:disabled{background:#8f8494;color:#1a1322;justify-content:center;opacity:.8}.ware.out .wic{filter:grayscale(.7)}.ware .poor{background:#c8a0a8}.ware.got{animation:got .5s}@keyframes got{30%{transform:scale(1.04);background:#fff}}
 @container (max-aspect-ratio:1/1){#counter{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}#keeper{display:grid;grid-template-columns:110px 1fr;align-items:start}#keeper img{grid-row:1/4;height:110px;min-height:0}#keeper b{margin:0}#shop{background:#0f0c13}}
 @media(prefers-reduced-motion:reduce){.ware.got{animation:none}}
+.wic img.f{width:100%;height:100px}

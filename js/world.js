@@ -1,5 +1,5 @@
 // 街の土台：当たり判定、経路探索、広い街を軽く描く仕組みと、広場の組み立て（街全体の配置は city.js）
-const CITY = { x0: -208, x1: 208, z0: -168, z1: 146 };
+const CITY = { x0: -400, x1: 208, z0: -168, z1: 146 };
 // 近くは細かい部品、遠くは建物の形だけを、区画ごとにまとめて描く
 class CityBuilder {
   constructor() { this.m = new Map(); this.far = false; }
@@ -51,7 +51,8 @@ const World = {
   // ---- 経路探索（1mグリッドA*） ----
   buildNav() {
     const n = this.N = CITY.x1 - CITY.x0, m = this.NZ = CITY.z1 - CITY.z0, g = this.grid = new Uint8Array(n * m), r = .42;
-    const block = (x0, z0, x1, z1) => { for (let j = Math.max(0, Math.ceil(z0 - r - .5 - CITY.z0)); j <= Math.min(m - 1, Math.floor(z1 + r - .5 - CITY.z0)); j++) for (let i = Math.max(0, Math.ceil(x0 - r - .5 - CITY.x0)); i <= Math.min(n - 1, Math.floor(x1 + r - .5 - CITY.x0)); i++) g[j * n + i] = 1; };
+    const cells = (a, b, o, k) => { let i = Math.max(0, Math.ceil(a - r - .5 - o)), e = Math.min(k - 1, Math.floor(b + r - .5 - o)); if (i > e) i = e = clamp(Math.floor((a + b) / 2 - o), 0, k - 1); return [i, e]; }; // 薄い柵も必ず1マスはふさぐ
+    const block = (x0, z0, x1, z1) => { const [i0, i1] = cells(x0, x1, CITY.x0, n), [j0, j1] = cells(z0, z1, CITY.z0, m); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) g[j * n + i] = 1; };
     for (const b of this.boxes) if (b.y1 > .38 && b.y0 < 1.7) block(b.x0, b.z0, b.x1, b.z1); for (const p of this.pits) for (const o of p.open || []) block(o[0], o[1], o[2], o[3]);
     this.gS = new Float32Array(n * m); this.from = new Int32Array(n * m); this.seen = new Int32Array(n * m); this.run = 0;
     // 出撃地点から到達できるマスだけを使う
@@ -63,15 +64,15 @@ const World = {
   around(x, z, r) { for (let i = 0; i < 24; i++) { const a = rand(6.283), d = Math.sqrt(Math.random()) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (px <= CITY.x0 || px >= CITY.x1 || pz <= CITY.z0 || pz >= CITY.z1) continue; const c = this.cell(px, pz); if (!this.grid[c]) return c; } return this.near(this.cell(x, z)); },
   near(c) { if (!this.grid[c]) return c; const n = this.N, m = this.NZ, cx = c % n, cy = c / n | 0; for (let r = 1; r < 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const x = cx + i, y = cy + j; if (x >= 0 && y >= 0 && x < n && y < m && !this.grid[y * n + x]) return y * n + x; } return c; },
   path(ax, az, bx, bz) {
-    const n = this.N, m = this.NZ, g = this.grid, S = this.near(this.cell(ax, az)), E = this.near(this.cell(bx, bz)), run = ++this.run, ex = E % n, ey = E / n | 0, heap = [[0, S]];
+    const n = this.N, m = this.NZ, g = this.grid, S = this.near(this.cell(ax, az)), E = this.near(this.cell(bx, bz)), run = ++this.run, ex = E % n, ey = E / n | 0, heap = [[0, S, 0]];
     this.gS[S] = 0; this.seen[S] = run; this.from[S] = -1; let guard = 0;
-    while (heap.length && guard++ < 16000) {
+    while (heap.length && guard++ < 40000) {
       const top = heap[0], last = heap.pop(); if (heap.length) { let i = 0; heap[0] = last; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= heap[i][0]) break; const t = heap[c]; heap[c] = heap[i]; heap[i] = t; i = c; } }
-      const c = top[1]; if (c === E) break; const cx = c % n, cy = c / n | 0;
+      const c = top[1]; if (c === E) break; if (top[2] > this.gS[c] + .01) continue; const cx = c % n, cy = c / n | 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         if (!i && !j) continue; const x = cx + i, y = cy + j; if (x < 0 || y < 0 || x >= n || y >= m) continue; const e = y * n + x; if (g[e] || (i && j && (g[cy * n + x] || g[y * n + cx]))) continue;
         const s = this.gS[c] + (i && j ? 1.414 : 1); if (this.seen[e] === run && s >= this.gS[e]) continue; this.seen[e] = run; this.gS[e] = s; this.from[e] = c;
-        heap.push([s + Math.hypot(x - ex, y - ey), e]); let k = heap.length - 1; while (k) { const p = k - 1 >> 1; if (heap[p][0] <= heap[k][0]) break; const t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; }
+        heap.push([s + Math.hypot(x - ex, y - ey) * 1.2, e, s]); let k = heap.length - 1; while (k) { const p = k - 1 >> 1; if (heap[p][0] <= heap[k][0]) break; const t = heap[p]; heap[p] = heap[k]; heap[k] = t; k = p; }
       }
     }
     if (this.seen[E] !== run) return []; const r = []; for (let c = E; c !== S && c >= 0; c = this.from[c]) r.push(this.pos(c)); return r.reverse();
@@ -113,7 +114,7 @@ const World = {
   },
   // 看板。i: 0-9 横、10-17 縦。dir は面の向き（ラジアン）
   sign(x, y, z, ry, w, h, i, back = false) {
-    const T = 2560, n = i > 35 ? i - 36 : i % 18, oy = i > 35 ? 2048 : i > 17 ? 1024 : 0, [u, v, uw, vh] = n < 10 ? [(n % 2) * .5, 1 - (oy + (n >> 1) * 128 + 128) / T, .5, 128 / T] : [(n - 10) * .125, 1 - (oy + 1024) / T, .125, 384 / T], g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (let k = 0; k < 4; k++) a.setXY(k, u + a.getX(k) * uw, v + a.getY(k) * vh);
+    const T = 3584, n = i > 35 ? i - 36 : i % 18, oy = i > 35 ? 2048 : i > 17 ? 1024 : 0, [u, v, uw, vh] = i > 35 || n < 10 ? [(n % 2) * .5, 1 - (oy + (n >> 1) * 128 + 128) / T, .5, 128 / T] : [(n - 10) * .125, 1 - (oy + 1024) / T, .125, 384 / T], g = new THREE.PlaneGeometry(w, h), a = g.attributes.uv; for (let k = 0; k < 4; k++) a.setXY(k, u + a.getX(k) * uw, v + a.getY(k) * vh);
     const put = r => { const q = g.clone().applyMatrix4(xf(x + Math.sin(r) * .07, y, z + Math.cos(r) * .07, 0, r)).toNonIndexed(); const o = this.lay('sg', x, z); o.p.push(...q.attributes.position.array); o.u.push(...q.attributes.uv.array); }; put(ry); if (back) put(ry + Math.PI);
     this.b.add('metal', Box(w + .08, h + .08, .12), xf(x, y, z, 0, ry), 0x17161c);
   },

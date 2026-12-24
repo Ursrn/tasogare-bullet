@@ -20,7 +20,7 @@ const City = {
   build(W, r) {
     this.W = W; this.r = r; const t = W.touch; this.prefabs(W); this.prefabs2(W); this.initHoles(W); W.b.far = true; this.ground(W); this.roads(W, r);
     for (const l of this.lots()) l[1].call(this, W, r, l[0]);
-    this.bridge(W, -44, -72.4, -51.6, 1, -1); this.bridge(W, -30, 122.6, 137.6, -1, 1); this.bridge(W, 62, 78.4, 93.6, -1, -1); this.subway(W, r); W.b.far = true; this.viaduct(W, r); W.b.far = true; this.shore(W, r); this.gates(W, r); this.edges(W, r); W.b.far = false;
+    this.bridge(W, -44, -72.4, -51.6, 1, -1); this.bridge(W, -30, 122.6, 137.6, -1, 1); this.bridge(W, 62, 78.4, 93.6, -1, -1); this.subway(W, r); W.b.far = true; this.viaduct(W, r); W.b.far = true; this.shore(W, r); this.gates(W, r); this.edges(W, r); this.yami(W); W.b.far = false;
   },
   // 区画と、その組み立て方
   lots() {
@@ -105,7 +105,7 @@ const City = {
   // 四角い範囲から穴（地下への入口）を除いた残りに f を呼ぶ
   cut(x0, z0, x1, z1, f, i = 0) { const H = this.holes || []; for (; i < H.length; i++) { const [a, b, c, d] = H[i]; if (a >= x1 || c <= x0 || b >= z1 || d <= z0) continue; if (b > z0) this.cut(x0, z0, x1, b, f, i + 1); if (d < z1) this.cut(x0, d, x1, z1, f, i + 1); const p = Math.max(z0, b), q = Math.min(z1, d); if (a > x0) this.cut(x0, p, a, q, f, i + 1); if (c < x1) this.cut(c, p, x1, q, f, i + 1); return; } if (x1 - x0 > .05 && z1 - z0 > .05) f(x0, z0, x1, z1); },
   ground(W) {
-    const st = Tex.asphalt(); for (const k in st) st[k].repeat.set(1 / 7.1, 1 / 7.1); const s = new THREE.Shape([[-260, -260], [260, -260], [260, 146.2], [-260, 146.2]].map(p => new THREE.Vector2(p[0], p[1])));
+    const st = Tex.asphalt(); for (const k in st) st[k].repeat.set(1 / 7.1, 1 / 7.1); const s = new THREE.Shape([[-480, -260], [260, -260], [260, 146.2], [-480, 146.2]].map(p => new THREE.Vector2(p[0], p[1])));
     for (const [a, b, c, d] of this.holes || []) s.holes.push(new THREE.Path([[a, b], [a, d], [c, d], [c, b]].map(p => new THREE.Vector2(p[0], p[1])))); const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals();
     this.groundM = W.mk2(st, { ground: true, flat: .12, color: 0x9a92ac }); const m = new THREE.Mesh(g, this.groundM); m.receiveShadow = true; m.matrixAutoUpdate = false; W.scene.add(m);
   },
@@ -115,7 +115,7 @@ const City = {
   },
   line(W, x, z, w, d, c = 0xe4e2de) { W.b.add('concrete', Box(w, .012, d), xf(x, .003, z), c); },
   roads(W, r) {
-    const V = ROADS.v, H = ROADS.h, L = (...a) => this.line(W, ...a), cross = (h, v) => h.a < v.c && h.b > v.c && v.a < h.c + h.w && v.b > h.c - h.w;
+    const V = ROADS.v.filter(q => !q.y), H = ROADS.h.filter(q => !q.y), L = (...a) => this.line(W, ...a), cross = (h, v) => h.a < v.c && h.b > v.c && v.a < h.c + h.w && v.b > h.c - h.w;
     // 中央線（交差点の中は引かない）
     for (const v of V) for (let z = v.a + 2; z < v.b; z += 4) if (!H.some(h => cross(h, v) && Math.abs(z - h.c) < h.w / 2 + 3.4)) L(v.c, z, .14, 2);
     for (const h of H) for (let x = h.a + 2; x < h.b; x += 4) if (!V.some(v => cross(h, v) && Math.abs(x - v.c) < v.w / 2 + 3.4)) { L(x, h.c, 2, .14); if (h.w > 14) for (const s of [-1, 1]) L(x, h.c + s * 3.6, 2, .1); }
@@ -137,7 +137,8 @@ const City = {
   // ---- 建物 ----
   // f: 面ごとの役割 { n,s,w,e: 'road' | 'alley' | undefined }
   bld(W, r, x0, z0, x1, z1, h, f, o = {}) {
-    const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, far = W.b.far, mat = o.mat || (h > 24 ? 'tower' : 'zak'), col = o.col ?? pick2(r, [0xb8bcc8, 0x8d93a4, 0xc8bcb4, 0x6f7484, 0xa89ca4, 0x93a0a8, 0xb49a90, 0x7c7a90]);
+    if (!o.y0 && this.swap(W, r, x0, z0, x1, z1, h, () => this.bld(W, r, x0, z0, x1, z1, h, f, o))) return;
+    const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, far = W.b.far, mat = o.mat || (h > 24 ? 'tower' : 'zak'), col = o.col ?? pick2(r, o.cols || [0xb8bcc8, 0x8d93a4, 0xc8bcb4, 0x6f7484, 0xa89ca4, 0x93a0a8, 0xb49a90, 0x7c7a90]);
     W.b.far = true; const y0 = o.y0 || 0; W.b.add(mat, Box(w, h - y0, d), xf(x, (h + y0) / 2, z), col); W.solid(x0, y0, z0, x1, h, z1, 'concrete').far = 1; W.b.add('metal', Box(w + .3, .4, d + .3), xf(x, h + .1, z), 0x2a2832);
     if (w > 5 && d > 5) { if (h > 12 && r() < .6) W.b.add(mat, Box(w * .45, 2.8, d * .45), xf(x + w * .1, h + 1.4, z - d * .1), col); else if (r() < .55) W.stamp('tank', x + w * .22, h + .3, z + d * .2); W.stamp('unit', x - w * .24, h + .3, z + d * .22, r() < .5 ? 0 : 1.57); }
     for (const k in f) if (f[k]) { const [fx, fz, ry] = FACE[k], L = fx ? d : w, X = fx > 0 ? x1 : fx < 0 ? x0 : x, Z = fz > 0 ? z1 : fz < 0 ? z0 : z; if (f[k] === 'road') this.front(W, r, X, Z, fx, fz, ry, L, h, o); else this.back(W, r, X, Z, fx, fz, ry, L, h, o); }
@@ -233,6 +234,6 @@ const City = {
   // 街の外周：遠くの高層ビルと、通行止めの柵
   edges(W, r) {
     const cols = [0xb8bcc8, 0x8d93a4, 0xc8bcb4, 0x6f7484, 0xa89ca4, 0x93a0a8], add = (x, z, w, h) => { W.b.add('tower', Box(w, h, w), xf(x, h / 2, z), pick2(r, cols)); W.b.add('lit', Box(.7, .7, .7), xf(x, h + .8, z), 0xff2030); };
-    for (let x = -230; x <= 230; x += 21) for (const k of [0, 1]) add(x + r() * 8, CITY.z0 - 18 - k * 34 - r() * 10, 14 + r() * 8, 26 + k * 22 + r() * 34); for (let z = -150; z < 130; z += 21) for (const s of [-1, 1]) for (const k of [0, 1]) add(s * (CITY.x1 + 18 + k * 32 + r() * 8), z + r() * 8, 14 + r() * 7, 24 + k * 20 + r() * 34);
+    for (let x = -230; x <= 230; x += 21) for (const k of [0, 1]) add(x + r() * 8, CITY.z0 - 18 - k * 34 - r() * 10, 14 + r() * 8, 26 + k * 22 + r() * 34); for (let z = -150; z < 130; z += 21) for (const s of [-1, 1]) for (const k of [0, 1]) { const a = [s * (CITY.x1 + 18 + k * 32 + r() * 8), z + r() * 8, 14 + r() * 7, 24 + k * 20 + r() * 34]; s > 0 ? add(...a) : pick2(r, cols); } // 西は夕闇市
   },
 };

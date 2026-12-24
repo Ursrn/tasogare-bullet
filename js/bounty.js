@@ -72,7 +72,7 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { rifle: 'r0', shotgun: 's0', pistol: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, seen: {}, how: false, city: {}, life: Life.fresh() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { rifle: 'r0', shotgun: 's0', pistol: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, seen: {}, how: false, city: {}, life: Life.fresh(), room: Deco.start() }; },
   load() {
     const s = this.s = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) {}
     if (!o || typeof o !== 'object') return;
@@ -80,7 +80,7 @@ const Hunter = {
     s.money = num(o.money); s.total = num(o.total); s.since5 = num(o.since5); s.pulls = num(o.pulls); s.how = !!o.how;
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
-    for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
+    for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
     for (const { id } of SLOTS) { const e = o.equip?.[id]; if (s.owned[e] && ITEM[e]?.slot === id) s.equip[id] = e; }
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },

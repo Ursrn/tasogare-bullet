@@ -14,6 +14,7 @@ const Ico = {
   coffee: '<path d="M16 38h54v28q0 20-20 20H36q-20 0-20-20z" fill="#fff6f0"/><path d="M70 46h8q10 0 10 11t-10 11h-9" stroke-width="6"/><ellipse cx="43" cy="39" rx="27" ry="7" fill="#6a3a20"/><path d="M8 90h72" stroke-width="6"/><path d="M34 26q-6-8 0-16M50 26q-6-8 0-16" stroke="#b9aec6" stroke-width="5"/>',
   cake: '<path d="M12 60l58-26 18 18v30H12z" fill="#ffe9c8"/><path d="M12 60l58-26 18 18z" fill="#fff6f0"/><path d="M12 70h76" stroke="#ff6a8a" stroke-width="7"/><circle cx="58" cy="36" r="10" fill="#ff3f68"/><path d="M58 26q4-10 12-8" stroke="#4a8a3a" stroke-width="5"/>',
   blood: '<path d="M24 14h52v48q0 14-14 14H38q-14 0-14-14z" fill="#fff6f0"/><path d="M30 34h40v26q0 10-10 10H40q-10 0-10-10z" fill="#e0203c"/><path d="M50 76v16M42 14V6h16v8"/><path d="M44 44h12M50 38v12" stroke="#fff6f0" stroke-width="5"/>',
+  pill: '<path d="M34 10h32v14H34z" fill="#ffb020"/><path d="M28 24h44q6 4 6 12v44q0 10-10 10H32q-10 0-10-10V36q0-8 6-12z" fill="#a8683a"/><path d="M22 46h56v26H22z" fill="#fff6f0"/><path d="M32 60h9l5-9 7 17 5-8h10" stroke="#ff3f68" stroke-width="5"/>',
   book: '<path d="M16 14h60q8 0 8 8v66H24q-8 0-8-8z" fill="#2f6a8a"/><path d="M24 80h60v8H24q-5-4 0-8z" fill="#fff6f0"/><path d="M34 28h36v20H34z" fill="#ffe9c8"/><path d="M40 35h24M40 41h16"/>',
   map: '<path d="M10 24l26-10 28 10 26-10v62L64 86 36 76 10 86z" fill="#f3e6cf"/><path d="M36 14v62M64 24v62"/><path d="M20 62q14-22 28-10t30-18" stroke="#ff3f68" stroke-width="5" stroke-dasharray="7 7"/><path d="M74 24l8 8M82 24l-8 8" stroke="#ff3f68" stroke-width="5"/>',
   key: '<circle cx="32" cy="36" r="20" fill="#ffb020"/><circle cx="32" cy="36" r="8" fill="#1a1024"/><path d="M46 50l38 38M68 72l10-10M78 82l8-8" stroke="#1a1024" stroke-width="13"/><path d="M46 50l38 38M68 72l10-10M78 82l8-8" stroke="#ffb020" stroke-width="6"/>',
@@ -36,7 +37,10 @@ const WARE = {
   drink: { name: '疾走ドリンク', text: '中身は聞かないこと。3分間、足が14%速くなる。', price: 120, ic: 'drink', can: () => Roam.fast > 0 && 'いまは飲まないほうがいい', buy: () => { Roam.fast = 180; Roam.fastK = .14; } },
   blood: { name: '予備の血', text: '倒れる寸前に1度だけ効いて、体力50で踏みとどまる。', price: 280, ic: 'blood', can: () => Roam.saver && 'もう備えてある', buy: () => { Roam.saver = 1; } },
   map: { name: '密売人の地図', text: '賞金首の隠れ家に印がある。報酬は1.5倍。買うとすぐ仕事が始まる。', price: 100, ic: 'map', can: onJob, buy: () => { Roam.rumor(1); }, shut: 1 },
+  tonic: { name: '気つけ薬', text: '5分間、撃たれてから体力が戻りはじめるまでの時間が半分になる。', price: 60, ic: 'pill', can: () => Roam.tonic > 0 && 'もう飲んでいる', buy: () => { Roam.tonic = 300; } },
+  parts: { name: '拾った弾薬箱', text: '車の荷台から出てきた弾。全部の銃の弾を満タンにする。', price: 45, ic: 'ammo', can: () => { for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) return ''; } return 'もう満タン'; }, buy: () => { G.gun.supply(1); } },
 };
+const furnWare = id => ({ name: FURN[id].name, text: FURN[id].text, tag: Hunter.s.room.own[id] ? `持っている ${Hunter.s.room.own[id]}` : '家具', price: FURN[id].price, art: () => `<img src="${Deco.icon(id)}" alt="" class="f">`, can: () => Hunter.s.room.own[id] > 8 && 'もう十分ある', buy: () => Deco.buy(id) });
 const gunWare = i => ({ name: i.name, text: i.note, tag: slotName(i.slot), price: 1200, art: () => Thumb.of(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
 // hi: 迎える言葉、ty: 買ったとき、no: お金が足りないとき、links: ほかの画面への入口
 const SHOPS = {
@@ -46,6 +50,14 @@ const SHOPS = {
   bar: { name: 'BAR MIDNIGHT', en: 'BAR', who: 'shion', hi: ['今夜は静かです。静かな夜ほど、よく聞こえます。', 'グラスの割れる音はお断りです。'], ty: 'ごゆっくり、どうぞ。', no: 'お代が少々足りないようです。', list: () => [WARE.dusk, WARE.rumor] },
   info: { name: '地下の情報屋', en: 'INFORMANT', who: 'nemu', hi: ['いま何時？　夜か。じゃあ、朝だね。', '枕、買い替えたい。だから値引きしない。'], ty: 'データベースに送っておいたよ。', no: 'お金、足りない。夢の中でなら売ってあげる。', list: () => [WARE.info, WARE.rumor] },
   black: { name: '廃ビルの闇市場', en: 'NIGHT MARKET', who: 'bakuto', hi: ['夜は短い。早く選びな。', '今夜の客はあんたで三人目だ。'], ty: 'まいど。領収書は出ねえよ。', no: '金がねえなら客じゃねえ。', list: () => [WARE.plate, WARE.nade3, WARE.drink] },
+  furn: { name: '家具 月の舟', en: 'FURNITURE', who: 'kiku', hi: ['ごゆっくり。座ってみても、かまいませんよ。', '置く場所を思い浮かべてから選ぶと、間違えません。'], ty: 'お届けしておきます。', no: 'お代が足りないようです。取り置きしておきますね。', list: () => ['sofa2', 'chair', 'low', 'chabu', 'kota', 'rug', 'rug2', 'lamp', 'plant', 'desk', 'tv', 'aqua', 'board', 'juke', 'arcade', 'bag', 'cat', 'sofa'].map(furnWare) },
+  cafe: { name: '喫茶 夕凪', en: 'CAFE', who: 'natsume', hi: ['いらっしゃいませ。いつもの席、空いております。', '本日の豆は深煎りです。'], ty: 'お待たせいたしました。', no: 'お代は、また今度でも。……いえ、冗談です。', list: () => [WARE.coffee, WARE.cake] },
+  pharm: { name: '薬局 白つめ草', en: 'PHARMACY', who: 'ichika', hi: ['お大事に、の前に。今日はどうしました？', '寝てます？　寝てないですよね。わかります。'], ty: 'お大事に！', no: 'お金が足りないです。水を飲んで寝るのは無料ですよ。', list: () => [WARE.med, WARE.tonic] },
+  book: { name: '古書 よみさし', en: 'USED BOOKS', who: 'fumi', hi: ['……どうぞ。声は小さめで。', '街のことなら、三番目の棚に。'], ty: '続きが気になったら、また来てください。', no: '立ち読みでも、いいですけど。', list: () => [{ ...WARE.info, name: '余白の書きこみ', ic: 'book' }, furnWare('books'), furnWare('desk')] },
+  uradana: { name: '裏棚', en: 'BEHIND THE SHELF', who: 'karasu', hi: ['値札はない。言った額が値段だ。', '欲しい物は、もう出してある。'], ty: 'どこで買ったかは、忘れろ。', no: '金がないなら、時間も使わせるな。', list: () => [WARE.plate, WARE.nade3, WARE.drink, WARE.map, furnWare('moon'), furnWare('safe')] },
+  clinic: { name: '闇医院', en: 'BACK-ALLEY CLINIC', who: 'kuroe', hi: ['座れ。見せろ。', '血の跡をたどって来たのか。自分のだぞ、それ。'], ty: '無茶をするなとは言わない。戻ってこい。', no: '払える分だけ置いていけ。足りない分は、出直せ。', list: () => [WARE.blood, WARE.med, WARE.tonic] },
+  akame: { name: '酒場 赤目', en: 'TAVERN', who: 'azami', hi: ['座りな。何にする。', '仮面のままで飲める杯もあるよ。'], ty: 'ゆっくりしていきな。', no: 'つけはきかないよ。横丁の決まりでね。', list: () => [{ ...WARE.dusk, name: '特製「赤目」', text: '喉が焼ける一杯。体力の上限が4分間 +25。' }, WARE.rumor] },
+  garo: { name: 'ガロ解体', en: 'SCRAP & PARTS', who: 'garo', hi: ['踏むなよ、釘がある。', '掘り出し物だ。掘ったのは俺だがな。'], ty: 'まいど！　返品はばらして返すぞ。', no: '金が足りねえ。鉄でもいいぞ、持ってるならな。', list: () => [WARE.parts, WARE.nade1, furnWare('drumt'), furnWare('street')] },
 };
 const Shop = {
   id: null, line: '', last: null,

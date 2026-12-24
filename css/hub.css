@@ -43,3 +43,4 @@
 @container (max-height:350px) and (min-aspect-ratio:1/1){.t5 span,.t6 span{display:none}#toCity{min-height:64px;padding:8px 30px 10px 24px}#toCity b{font-size:23px}}
 @container (max-aspect-ratio:1/1){.t5 span,.t6 span{display:none}#hbg{clip-path:polygon(0 38%,100% 30%,100% 100%,0 100%)}#home::before{clip-path:polygon(0 37.4%,100% 29.4%,100% 30%,0 38%)}#home::after{display:none}#hnav{width:auto;right:18px;top:42%;bottom:140px}#hbar{flex-wrap:wrap;gap:4px 14px}#toCity{left:18px;min-height:64px;bottom:50px}#hbg i{font-size:22cqw}.t2{margin-right:0}#mapbox{flex-direction:column}#mapw{width:100%;height:auto}#pbox,#dbox{grid-template-columns:1fr;overflow:auto}.sub header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){#wipe{display:none}[data-s=home] .tile{animation:none}}
+#mapsw{margin-right:auto}#mapw.yami #mdists button{min-height:38px;padding:3px 7px;font-size:12px;white-space:nowrap}#mapw.yami #mdists i{font-size:11px}
