@@ -90,7 +90,7 @@ const G = {
   pause() { if (this.state === 'play') this.go('pause'); },
   newRun() {
     const M = this.mods = Hunter.mods(); this.maxHp = 100 + M.hp; this.gun.load(M);
-    const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.byaw = Math.PI; this.cd = undefined;
+    const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.reset(Math.PI); this.cd = undefined;
     this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) this.scene.remove(n.m); this.nades = []; World.resetBarrels(); FX.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
   },
 
@@ -129,7 +129,7 @@ const G = {
   },
   shake(n) { this.trauma = Math.min(1, this.trauma + n); },
   hurt(n, from) {
-    const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n * (1 - this.mods.dr); P.hurtT = 0; this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
+    const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n * (1 - this.mods.dr); P.hurtT = 0; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
     const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); }
   },
 
@@ -163,7 +163,7 @@ const G = {
     const sp = 4.1 * lerp(1, 1.55, P.sprint) * lerp(1, .52, P.crouch) * lerp(1, .58, this.gun.ads) * this.gun.cur.speed * (1 + this.mods.speed), s = Math.sin(P.yaw), c = Math.cos(P.yaw), ac = P.air ? 4.5 : 11; if (P.slide) { const q = 4 + P.slide * 6.5; P.v.x = P.sx * q; P.v.z = P.sz * q; } else { P.v.x = damp(P.v.x, (x * c + y * s) * sp, ac, dt); P.v.z = damp(P.v.z, (y * c - x * s) * sp, ac, dt); }
     const ox = P.p.x, oz = P.p.z; World.move(P.p, P.v.x * dt, P.v.z * dt, .3, 1.7); const d = Math.hypot(P.p.x - ox, P.p.z - oz);
     const fl = World.floor(P.p.x, P.p.z, P.p.y + .38); if (P.air || P.p.y > fl + .42) { P.air = true; P.airT += dt; P.vy -= 13.5 * dt; P.p.y += P.vy * dt; if (P.p.y <= fl) { if (P.vy < -2.5) { FX.pops.add(P.p, POP.puffring, 2.4, .4, [1.3, 1.1, 1.5], { ring: 1, flat: 1 }); this.gun.land = -.07; Sound.play('step', { vol: 1 }); for (let i = 0; i < 4; i++) FX.step(P.p, true); } P.lift = clamp(fl - P.p.y, 0, .5); P.p.y = fl; P.vy = 0; P.air = false; P.airT = 0; } } else { P.p.y = damp(P.p.y, fl, 18, dt); P.airT = 0; } P.lift = damp(P.lift, 0, 13, dt);
-    this.moveAmt = damp(this.moveAmt, P.air ? .2 : clamp(d / dt / 4.1, 0, 1.4), 9, dt); const ow = P.walk; if (!P.air) P.walk += d * lerp(1.75, 1.35, P.sprint); if (Math.floor(ow / Math.PI + .5) !== Math.floor(P.walk / Math.PI + .5)) { Sound.play('step', { vol: lerp(.32, .6, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, P.sprint > .5); }
+    this.moveAmt = damp(this.moveAmt, P.air ? .2 : clamp(d / dt / 4.1, 0, 1.4), 9, dt); const ow = P.walk; if (!P.air) P.walk += d * lerp(1.75, 1.35, P.sprint); if (Math.floor(ow / Math.PI + .5) !== Math.floor(P.walk / Math.PI + .5) && !this.opt.tps) { Sound.play('step', { vol: lerp(.32, .6, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, P.sprint > .5); }
     P.hurtT += dt; if (P.hurtT > 4.5 && P.hp > 0) P.hp = Math.min(this.maxHp, P.hp + 16 * dt);
     // カメラ
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma, T = this.time * 31, C = this.camera, g = this.gun, bob = this.moveAmt * (1 - g.ads * .75), dead = this.state === 'dying' ? smooth(0, .9, this.deadT || 0) : 0;

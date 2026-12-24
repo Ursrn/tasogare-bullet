@@ -68,6 +68,7 @@ python3 -m http.server 8000
 | `js/weapons.js` | 銃、反動、リロード |
 | `js/enemies.js` | 敵 |
 | `js/walker.js` | 三人称視点で動く主人公 |
+| `js/gait.js` | 歩き方と走り方（主人公と敵で共通） |
 | `js/roam.js` | 自由探索、街の仕事、地図 |
 | `js/world.js` | 街の土台（当たり判定、経路探索、描画の間引き）と広場 |
 | `js/city.js`、`js/districts.js` | 6地区の道路と建物 |

@@ -20,7 +20,7 @@ const Roam = {
   start() { // 前にいた場所から続ける
     this.on = true; this.job = null; this.got = { jobs: 0, pay: 0 }; this.evT = 45; this.grT = 6; this.dist = null; this.dT = 0; this.fight = 0; this.caches = {}; this.full = 0; this.act = null; this.board(true); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.left = 210; Env.wleft = 90 + rand(60); Env.set(this.city.time in TIMES ? this.city.time : 'dusk', 'clear', true); Music.play('home');
   },
-  place(q) { const P = G.player; P.p.set(q.x, q.y || 0, q.z); P.yaw = q.yaw; P.pitch = 0; P.eye.set(q.x, (q.y || 0) + 1.65, q.z); G.body.byaw = q.yaw + Math.PI; },
+  place(q) { const P = G.player; P.p.set(q.x, q.y || 0, q.z); P.yaw = q.yaw; P.pitch = 0; P.eye.set(q.x, (q.y || 0) + 1.65, q.z); G.body.reset(q.yaw + Math.PI); },
   stop() { this.keep(); this.on = false; this.job = null; Env.auto = false; $('act').hidden = $('mark').hidden = $('dist').hidden = true; $('prog').hidden = true; World.siteM.visible = false; G.bossE.home = null; },
   keep() { const P = G.player.p; if (!City.here && P.y > -.2 && P.y < .3) this.at = { x: P.x, z: P.z, yaw: G.player.yaw }; this.city.time = Env.time; Hunter.save(); },
   // ---- 毎フレーム ----

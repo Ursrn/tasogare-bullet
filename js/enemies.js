@@ -59,7 +59,7 @@ class Enemy {
   loiter(dt, dist) {
     if ((this.seeT -= dt) < 0) { this.seeT = .3; const P = G.player, f = Math.cos(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw), r = (f > .2 ? 24 : 9) * (P.crouch > .5 ? .6 : 1) * (G.state === 'play' ? 1 : 0); this.see = dist < r && !City.here?.light && (World.los(this.eye, P.eye) || (dist < 7 && G.moveAmt > .3 && P.crouch < .5)); if (this.see) { this.spot += .3; if (this.spot > .8) { Roam.alert(this.p, 22); this.see = false; return; } } else this.spot = Math.max(0, this.spot - .1); }
     let sp = 0; const n = this.path[this.pi]; if (n) { const x = n.x - this.p.x, z = n.z - this.p.z, l = Math.hypot(x, z); if (l < .35) this.pi++; else { sp = 1.25; this.v.x = x / l * sp; this.v.z = z / l * sp; let d = Math.atan2(x, z) - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 5); } } else if ((this.idle -= dt) < 0) { this.idle = rand(4, 11); const q = World.pos(World.around(this.home.x, this.home.z, 6)); this.path = World.path(this.p.x, this.p.z, q.x, q.z); this.pi = 0; }
-    if (sp) { const x = this.p.x, z = this.p.z; World.move(this.p, this.v.x * dt, this.v.z * dt, .28, 1.7); const m = Math.hypot(this.p.x - x, this.p.z - z); this.phase += m * 2.55; if (m < sp * dt * .25 && (this.stuck += dt) > 1) { this.stuck = 0; this.path = []; } } this.walk = damp(this.walk, sp, 8, dt); this.aim = damp(this.aim, 0, 6, dt); this.aimP = damp(this.aimP, 0, 6, dt); this.crouch = damp(this.crouch, 0, 6, dt); this.pose(dt);
+    if (sp) { const x = this.p.x, z = this.p.z; World.move(this.p, this.v.x * dt, this.v.z * dt, .28, 1.7); const m = Math.hypot(this.p.x - x, this.p.z - z); this.phase += m * 6.2832 / Gait.cycle(this.walk); if (m < sp * dt * .25 && (this.stuck += dt) > 1) { this.stuck = 0; this.path = []; } } this.walk = damp(this.walk, sp, 8, dt); this.aim = damp(this.aim, 0, 6, dt); this.aimP = damp(this.aimP, 0, 6, dt); this.crouch = damp(this.crouch, 0, 6, dt); this.pose(dt);
   }
   update(dt, wave) {
     if (!this.root.visible) return; const far = Math.hypot(G.player.p.x - this.p.x, G.player.p.z - this.p.z);
@@ -79,7 +79,7 @@ class Enemy {
     if (!sp) { this.v.x = damp(this.v.x, 0, 10, dt); this.v.z = damp(this.v.z, 0, 10, dt); }
     for (const e of G.enemies) if (e !== this && e.alive) { const x = this.p.x - e.p.x, z = this.p.z - e.p.z, l = Math.hypot(x, z); if (l < .8 && l > .001) { this.v.x += x / l * 5 * dt; this.v.z += z / l * 5 * dt; } }
     const ox = this.p.x, oz = this.p.z; World.move(this.p, this.v.x * dt, this.v.z * dt, .28, 1.7); const mv = Math.hypot(this.p.x - ox, this.p.z - oz); if (sp && mv < sp * dt * .25) { if ((this.stuck += dt) > .7) { this.stuck = 0; this.goto(); } } else this.stuck = 0;
-    this.walk = damp(this.walk, mv / Math.max(dt, 1e-3), 10, dt); const op = this.phase; this.phase += mv * 2.55; if (Math.floor(op / Math.PI) !== Math.floor(this.phase / Math.PI) && mv > .004) { Sound.play('step', { vol: .5, pos: this.p, ref: 2.5 }); if (dist < 22) FX.step(this.p, this.walk > 3); }
+    this.walk = damp(this.walk, mv / Math.max(dt, 1e-3), 10, dt); const op = this.phase; this.phase += mv * 6.2832 / Gait.cycle(this.walk); if (Math.floor(op / Math.PI) !== Math.floor(this.phase / Math.PI) && mv > .004) { Sound.play('step', { vol: .5, pos: this.p, ref: 2.5 }); if (dist < 22) FX.step(this.p, this.walk > 3); }
     let dy = want - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw += clamp(dy * 9, -6, 6) * dt; this.crouch = damp(this.crouch, this.crT, 7, dt); this.aim = damp(this.aim, this.see && this.spot > .12 ? 1 : 0, 8, dt); this.aimP = damp(this.aimP, Math.atan2(P.eye.y - .15 - this.eye.y, dist), 8, dt);
     // 射撃（点射）
     if (this.see && this.aim > .85 && Math.abs(dy) < .25 && this.spot > .5 && P.hp > 0) { if ((this.shotT -= dt) < 0) { if (this.burst <= 0) this.burst = 2 + rand(4) + (this.boss?.burst || 0) | 0; this.fire(dist, wave); this.shotT = --this.burst > 0 ? .11 : rand(.65, 1.7) - Math.min(wave, 10) * .04; } }
@@ -100,17 +100,19 @@ class Enemy {
   }
   kill(dir) { this.alive = false; this.dieT = 0; this.thud = false; const l = Math.hypot(dir.x, dir.z) || 1; this.fall = new V3(dir.x / l, 0, dir.z / l); this.fallAx = new V3(this.fall.z, 0, -this.fall.x); }
   pose() {
-    const B = this.bones, k = BONE, L = this.alive ? 0 : this.limp || 0, w = Math.min(1, this.walk / 3) * (1 - L), run = this.walk > 3 ? 1 : 0, c = this.crouch * (1 - L), ph = this.phase, F = new V3(0, 0, 1);
+    const B = this.bones, k = BONE, L = this.alive ? 0 : this.limp || 0, w = Math.min(1, this.walk / 1.2) * (1 - L), sp = Math.max(1.2, this.walk), J = Gait.jog(sp) * w, c = this.crouch * (1 - L), ph = this.phase, n = ph / 6.2832, co = Math.cos(ph), F = new V3(0, 0, 1);
     if (this.alive) { this.root.position.set(this.p.x, 0, this.p.z); this.root.rotation.set(0, this.yaw, 0); }
-    const hy = .92 - c * .36 - w * .04 + Math.abs(Math.sin(ph)) * .035 * w - L * .05; B[0].position.set(0, hy, 0); B[0].rotation.set(0, Math.sin(ph) * .12 * w, 0);
-    const lean = .06 + w * .1 + run * .1 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(0, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim) * (1 - L), Math.sin(ph) * .03 * w + L * .15);
+    const hy = .93 - c * .36 - w * .03 - J * .045 + Gait.bob(n, sp) * w - L * .05, py = -co * lerp(.09, .17, J) * w, roll = Math.sin(ph) * .05 * w; B[0].position.set(0, hy, -.02 * J); B[0].rotation.set(.1 * J, py, roll);
+    const lean = .05 + w * .05 + J * .16 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(0, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim - py * 1.3 * (1 - this.aim)) * (1 - L), -roll * .8 + L * .15);
     B[k.head].rotation.set(-lean * .8 + L * -.45 - this.aimP * this.aim * .4, -.3 * this.aim * (1 - L), L * .5);
     // 銃と両腕
     const a = this.aim, g = B[k.gun]; g.position.set(lerp(-.02, -.09, a) - L * .25, lerp(.27, .43, a) + Math.sin(ph * 2) * .012 * w - L * .1, lerp(.26, .31, a) - this.kick * .035); g.rotation.set(lerp(.5, -lean - this.aimP * .5, a) - this.kick * .04 + L * .4, lerp(.75, -.35, a) - L * 1.2, L * 1.4); g.updateMatrix();
     const rh = new V3(0, -.085, -.05).applyMatrix4(g.matrix), lh = new V3(0, -.035, .21).applyMatrix4(g.matrix); if (L) { rh.lerp(new V3(-.52, .22, .05), L); lh.lerp(new V3(.5, .5, .06), L); }
     ik(B[k.uar], B[k.far], new V3(-.2, .4, 0), rh, .28, .28, new V3(-.7, -1, -.3), F); ik(B[k.ual], B[k.fal], new V3(.2, .4, 0), lh, .28, .28, new V3(.6, -1, 0), F);
     // 足
-    for (const [t, s, f, sd, o] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, Math.PI]]) { const q = ph + o, st = .34 * w * (1 + run * .25), z = Math.sin(q) * st + (1 - w) * (sd * .13 + c * sd * .16), y = .1 + Math.max(0, Math.cos(q)) * (.13 + run * .12) * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03, 0), new V3(sd * (.12 + L * .13), y, z + L * .1), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.max(0, -Math.sin(q)) * .5 * w + L * .8, sd * .15, 0))); }
+    // 横や後ろへ動くときは、その向きへ足を運ぶ
+    const go = Math.hypot(this.v.x, this.v.z) > .3 ? Math.atan2(this.v.x, this.v.z) - this.yaw : 0, X = Math.sin(go), Z = Math.cos(go), bk = Z < -.3 ? .5 : 1, o = this.lo ||= {};
+    for (const [t, s, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) { Gait.leg(n + off, sp, o); const y = .1 + (o.y - .1) * bk * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03 + sd * Math.sin(roll) * .09, -sd * .09 * Math.sin(py)), new V3(sd * (.12 + L * .13) + o.x * X * w, y, o.x * Z * w + (1 - w) * (sd * .11 + c * sd * .16) + L * .1), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r * w * (bk < 1 ? .3 : 1) + L * .8, sd * .15, 0))); }
     this.root.updateMatrixWorld(true); this.headP.set(0, .1, 0).applyMatrix4(B[k.head].matrixWorld); this.eye.copy(this.headP); this.chestP.set(0, .28, 0).applyMatrix4(B[1].matrixWorld); this.hipP.setFromMatrixPosition(B[0].matrixWorld);
   }
   // 弾の判定：頭は球、胴と脚はカプセル
