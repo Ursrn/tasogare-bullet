@@ -27,7 +27,7 @@ const World = {
     let ci = hx(o.x), cj = hz(o.z); const si = d.x > 0 ? 1 : -1, sj = d.z > 0 ? 1 : -1, di = Math.abs(HC * ix), dj = Math.abs(HC * iz); let ti = d.x ? (HX + (ci + (si > 0 ? 1 : 0)) * HC - o.x) * ix : Infinity, tj = d.z ? (HZ + (cj + (sj > 0 ? 1 : 0)) * HC - o.z) * iz : Infinity;
     for (;;) {
       for (const b of this.cells[cj * HW + ci]) {
-        if (b.q === q || (sunOnly && b.far)) continue; b.q = q; let t0 = (b.x0 - o.x) * ix, t1 = (b.x1 - o.x) * ix, a = 0; if (t0 > t1) { const t = t0; t0 = t1; t1 = t; }
+        if (b.q === q || b.ghost || (sunOnly && b.far)) continue; b.q = q; let t0 = (b.x0 - o.x) * ix, t1 = (b.x1 - o.x) * ix, a = 0; if (t0 > t1) { const t = t0; t0 = t1; t1 = t; }
         let u0 = (b.y0 - o.y) * iy, u1 = (b.y1 - o.y) * iy; if (u0 > u1) { const t = u0; u0 = u1; u1 = t; } if (u0 > t0) { t0 = u0; a = 1; } if (u1 < t1) t1 = u1; if (t0 > t1) continue;
         u0 = (b.z0 - o.z) * iz; u1 = (b.z1 - o.z) * iz; if (u0 > u1) { const t = u0; u0 = u1; u1 = t; } if (u0 > t0) { t0 = u0; a = 2; } if (u1 < t1) t1 = u1;
         if (t0 > t1 || t0 < 0 || t0 >= best) continue; best = t0; hit = b; ax = a;
@@ -38,7 +38,7 @@ const World = {
     if (!hit) return null; const n = new V3(); n[['x', 'y', 'z'][ax]] = -Math.sign(d[['x', 'y', 'z'][ax]]); return { t: best, n, s: hit.s, b: hit };
   },
   los(a, b) { const d = b.clone().sub(a), l = d.length(); const h = this.ray(a, d.divideScalar(l), l); return !h || h.t > l - .1; },
-  floor(x, z, y) { let f = this.base(x, z); for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + .02 && b.y1 > f) f = b.y1; return f; },
+  floor(x, z, y) { let f = this.base(x, z); for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + .02 && b.y1 > f) f = b.y1; return x > 278 && z < -102 ? Term.ramp(x, z, y, f) : f; },
   inside(x, y, z) { for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; },
   // 半径rの円柱を動かす
   move(p, dx, dz, r, h, step = .38) {
