@@ -20,7 +20,7 @@ const Arms = {
     else if (k === 'smg') { glow(2, [3, 5, 5.4], .04); Q.add(at(.2), POP.star2, rand(.24, .42), .045, n % 2 ? [.8, 2, 2.2] : [2.2, .9, 1.8]); spray(3, 9, 3, .12, n % 2 ? A.c : A.c2); if (n % 5 === 4) FX.smoke(at(.2), f, 1); }
     else if (k === 'shotgun') { // 扇に広がる火の粉と、腹に響く輪
       glow(3.6, [8, 3.6, 1]); Q.add(at(.5), POP.star, 1.5, .09, [2.2, 1.5, .7]); Q.add(at(.9), POP.ring, 2.2, .2, [2.2, 1.3, .5], { ring: 1 }); for (let i = 0; i < 20; i++) { const a = rand(-.45, .45), v = rand(7, 20), d = f.clone().multiplyScalar(v).addScaledVector(side, Math.sin(a) * v); d.y += rand(-1.5, 3); S.spark(p, d, rand(.18, .5), i % 3 ? A.c2 : [6, 4.6, 1.6]); }
-      Q.word(at(1.8, .35), POP.zudon, 1.25, [1.8, 1.2, .3], .5); Post.burst(.8); Post.shock(at(1.4), 2.2, .7, .22); FX.smoke(at(.3), f, 3);
+      Post.burst(.8); Post.shock(at(1.4), 2.2, .7, .22); FX.smoke(at(.3), f, 3);
     } else if (k === 'sniper') { // 横へ抜ける長い閃光と、銃口のまわりの歪み
       glow(4, [3, 7, 3.6], .1); Q.add(at(.4), POP.spear, 4.6, .13, [1.3, 2.2, 1.5], { rot: 0 }); Q.add(at(.4), POP.flare, 2, .1, [2, 2.3, 2], { rot: .78 }); for (let i = 0; i < 3; i++) Q.add(at(1 + i * 1.5), POP.ring, 1.5 - i * .35, .2 + i * .07, [1.1, 1.9, 1.3], { ring: 1 }); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) this.wisp(p, side.clone().multiplyScalar(s * rand(1.5, 4)).add(new V3(0, rand(.1, .5), 0)), .5);
       spray(6, 22, 1, .16, A.c2); Post.burst(.7); Post.shock(at(1), 3, .9, .3);

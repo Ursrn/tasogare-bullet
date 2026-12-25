@@ -35,7 +35,7 @@ const Foes = {
     if (!e.sh?.visible) return null; const M = _m.copy(e.sh.matrixWorld).invert(), a = _x.copy(o).applyMatrix4(M), b = _y.copy(o).add(d).applyMatrix4(M).sub(a); if (b.z > -.05 || a.z < 0) return null; const t = -a.z / b.z, x = a.x + b.x * t, y = a.y + b.y * t; return t < max && Math.abs(x) < .33 && Math.abs(y) < .64 ? { t, part: 'shield' } : null;
   },
   chip(e, n) { // 盾を削る。壊れると、しばらくひるむ
-    e.shp -= n; e.shown = 2; e.kick = .5; if (e.calm) Roam.alert(e.p, 30); if (e.shp > 0) return; this.off(e); e.hurt = .5; e.shotT = 1.6; Sound.play('stone', { vol: 1, pos: e.p, ref: 14 }); Sound.play('mark2', { vol: .4 }); FX.pops.add(e.chestP, POP.star, 2.4, .2, [1.2, 1.9, 2.6]); for (let i = 0; i < 14; i++) FX.streak.spark(e.chestP, new V3(rand(-5, 5), rand(-1, 5), rand(-5, 5)), rand(.15, .4), [1, 2.4, 4.5]); G.feed('盾を壊した');
+    e.shp -= n; Dmg.hit(e, n, { guard: true }); e.shown = 2; e.kick = .5; if (e.calm) Roam.alert(e.p, 30); if (e.shp > 0) return; this.off(e); e.hurt = .5; e.shotT = 1.6; Sound.play('stone', { vol: 1, pos: e.p, ref: 14 }); Sound.play('mark2', { vol: .4 }); FX.pops.add(e.chestP, POP.star, 2.4, .2, [1.2, 1.9, 2.6]); for (let i = 0; i < 14; i++) FX.streak.spark(e.chestP, new V3(rand(-5, 5), rand(-1, 5), rand(-5, 5)), rand(.15, .4), [1, 2.4, 4.5]); G.feed('盾を壊した');
   },
   // ---- 種類ごとの動き。update から毎フレーム呼ぶ ----
   // 横へ跳ぶ

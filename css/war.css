@@ -43,3 +43,11 @@
 @media(prefers-reduced-motion:reduce){#bh.low{animation:none}}
 /* 回復ボタンと重ならないよう、戦闘中のアクションの説明は丸の上に置く */
 .touch:not(.safe) #act{flex-direction:column;align-items:flex-end;gap:5px}
+/* 与えたダメージの数字。b が縁どり、b::after が色の付いた文字 */
+#dmg{position:absolute;inset:0;overflow:hidden}#dmg div{--g:linear-gradient(#fff 42%,color-mix(in srgb,var(--k) 72%,#fff) 60%,var(--k) 82%);position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;will-change:transform,opacity;text-shadow:none}
+#dmg b{position:absolute;left:0;top:0;translate:-50% -50%;transform:skewX(-8deg);padding:0 .14em;font-weight:800;font-style:italic;font-size:30px;line-height:1;letter-spacing:.02em;white-space:nowrap;color:#140a20;-webkit-text-stroke:6px #140a20;stroke-linejoin:round}
+#dmg b::after{content:attr(data-n);position:absolute;left:0;top:0;padding:inherit;-webkit-text-stroke:0;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+#dmg i{position:absolute;left:0;top:13px;translate:-50% 0;transform:skewX(-8deg);font:italic 800 10px/1 "Barlow Condensed",sans-serif;letter-spacing:.2em;color:#ffd23c;-webkit-text-stroke:3px #140a20;paint-order:stroke fill}
+#dmg .hd{--g:linear-gradient(#fffbe0 34%,#ffd23c 56%,#ff8a1e 80%)}#dmg .gd{--g:linear-gradient(#fff 34%,#8fe6ff 58%,#3aa8f0 80%)}#dmg .gd b{font-size:24px}#dmg .gd i{color:#8fe6ff}
+#dmg .ko{--g:linear-gradient(#fff 34%,#ff9db4 54%,#ff2f5e 80%)}#dmg .ko i{color:#fff}#dmg .hd.ko{--g:linear-gradient(#fffbe0 30%,#ffd23c 52%,#ff3f68 80%)}
+#dmg u{display:none;position:absolute;left:-72px;top:-5px;width:144px;height:9px;background:linear-gradient(90deg,transparent,#ff2f5e 25%,#fff 65%,#ff2f5e);clip-path:polygon(0 60%,72% 0,100% 45%,70% 100%);transform:rotate(-13deg) scaleX(var(--w))}#dmg .ko u{display:block}#dmg .hd.ko u{background:linear-gradient(90deg,transparent,#ff8a1e 25%,#fff6c8 65%,#ffb020)}

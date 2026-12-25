@@ -148,8 +148,8 @@ const Post = {
     if (this.q > 1) { v.copy(G.sunDir).multiplyScalar(300).add(cam.position); const w = v.clone().applyMatrix4(cam.matrixWorldInverse).z; v.applyMatrix4(cam.projectionMatrix); const e = Math.max(Math.abs(v.x), Math.abs(v.y)); U.sp.value.set(v.x * .5 + .5, v.y * .5 + .5, w < 0 ? (1 - smooth(1.1, 2.1, e)) * (Env.cur?.shaft ?? 0) * (1 - (this.inn || 0)) : 0); }
   },
 };
-// 漫画的な記号：星形の閃光、衝撃波の輪、擬音の文字
-const POP = { star: 0, star2: 1, ring: 2, flare: 3, shard: 4, puffring: 5, spear: 6, zudon: 8, bang: 9, zaku: 10, dokan: 11, gan: 12, ko: 13, baki: 14, pshu: 15 };
+// 漫画的な記号：星形の閃光、衝撃波の輪
+const POP = { star: 0, star2: 1, ring: 2, flare: 3, shard: 4, puffring: 5, spear: 6 };
 class Pops {
   constructor(max) {
     this.max = max; this.a = []; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -170,15 +170,12 @@ class Pops {
       cell(4, () => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-20, 110); g.lineTo(34, -112); g.lineTo(26, 30); g.fill(); });
       cell(5, () => { g.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const t = i / 16 * 6.2832; g.beginPath(); g.arc(Math.cos(t) * 98, Math.sin(t) * 98, 16 + r() * 10, 0, 7); g.fill(); } });
       cell(6, () => { g.fillStyle = 'rgba(255,255,255,.95)'; for (const [l, w] of [[125, 10], [60, 20]]) { g.beginPath(); g.moveTo(-l, 0); g.lineTo(0, -w); g.lineTo(l, 0); g.lineTo(0, w); g.fill(); } });
-      const F = '"Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif';
-      ['ズドン!!', 'バンッ!', 'ザシュッ', 'ドカーン!!', 'ガンッ', 'K.O.!!', 'バキッ!', 'ズザァッ'].forEach((t, i) => cell(8 + i, () => { g.rotate(-.12); g.transform(1, 0, -.2, 1, 0, 0); let s = 96; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; do { s -= 2; g.font = `900 ${s}px ${F}`; } while (g.measureText(t).width > 200); g.strokeStyle = '#fff'; g.lineWidth = s * .42; g.strokeText(t, 0, 0); g.strokeStyle = '#1c0a30'; g.lineWidth = s * .26; g.strokeText(t, 0, 0); g.fillStyle = '#fff'; g.fillText(t, 0, 0); }));
     });
   }
   // o: cell,size,life,col,mode('pop'|'ring'),flat,vx..
   add(p, cell, size, life, col = [1, 1, 1], o = {}) { if (this.a.length >= this.max) this.a.shift(); this.a.push({ x: p.x, y: p.y, z: p.z, cell, size, life, col, t: 0, rot: o.rot ?? rand(6.28), vr: o.vr || 0, ring: o.ring, flat: o.flat ? 1 : 0, v: o.v, g: o.g || 0 }); }
-  word(p, cell, size, col, life = .75) { if (!G.opt.words) return; const d = Math.hypot(p.x - G.camera.position.x, p.z - G.camera.position.z); this.add({ x: p.x + rand(-.25, .25), y: p.y + rand(.1, .35), z: p.z }, cell, size * Math.max(.7, d * .13), life, col, { rot: rand(-.18, .18), v: new V3(0, .7, 0) }); }
   update(dt) {
-    const P = this.p.array, C = this.c.array, M = this.m.array; let n = 0; this.a.sort((a, b) => (a.cell > 7) - (b.cell > 7)); for (const o of this.a) { o.t += dt; const k = o.t / o.life; if (k >= 1) continue; if (o.v) { o.x += o.v.x * dt; o.y += o.v.y * dt; o.z += o.v.z * dt; o.v.y -= o.g * dt; } o.rot += o.vr * dt; const s = o.ring ? o.size * (1 - Math.pow(1 - k, 3)) : o.size * kf(k, [[0, .35], [.14, 1.22], [.3, 1], [.8, 1], [1, .6]]); P[n * 4] = o.x; P[n * 4 + 1] = o.y; P[n * 4 + 2] = o.z; P[n * 4 + 3] = s; C[n * 4] = o.col[0]; C[n * 4 + 1] = o.col[1]; C[n * 4 + 2] = o.col[2]; C[n * 4 + 3] = o.ring ? (1 - k) : k > .75 ? (1 - k) * 4 : 1; M[n * 3] = o.rot; M[n * 3 + 1] = o.cell; M[n * 3 + 2] = o.flat; this.a[n++] = o; }
+    const P = this.p.array, C = this.c.array, M = this.m.array; let n = 0; for (const o of this.a) { o.t += dt; const k = o.t / o.life; if (k >= 1) continue; if (o.v) { o.x += o.v.x * dt; o.y += o.v.y * dt; o.z += o.v.z * dt; o.v.y -= o.g * dt; } o.rot += o.vr * dt; const s = o.ring ? o.size * (1 - Math.pow(1 - k, 3)) : o.size * kf(k, [[0, .35], [.14, 1.22], [.3, 1], [.8, 1], [1, .6]]); P[n * 4] = o.x; P[n * 4 + 1] = o.y; P[n * 4 + 2] = o.z; P[n * 4 + 3] = s; C[n * 4] = o.col[0]; C[n * 4 + 1] = o.col[1]; C[n * 4 + 2] = o.col[2]; C[n * 4 + 3] = o.ring ? (1 - k) : k > .75 ? (1 - k) * 4 : 1; M[n * 3] = o.rot; M[n * 3 + 1] = o.cell; M[n * 3 + 2] = o.flat; this.a[n++] = o; }
     this.a.length = n; this.g.instanceCount = n; this.mesh.visible = n > 0; this.p.needsUpdate = this.c.needsUpdate = this.m.needsUpdate = true;
   }
 }

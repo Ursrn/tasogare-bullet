@@ -3,12 +3,12 @@ const $ = id => document.getElementById(id);
 const SAVE = 'dustfront.v1';
 const G = {
   time: 0, state: 'home', mission: ENDLESS, mods: null, touch: matchMedia('(pointer:coarse)').matches, enemies: [], moveAmt: 0, trauma: 0, inSun: true,
-  opt: { sens: 1, vol: .9, assist: true, oldAim: false, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, words: true, mark: true, tps: true, bgm: .55, best: 0 },
+  opt: { sens: 1, vol: .9, assist: true, oldAim: false, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, dmg: true, mark: true, tps: true, bgm: .55, best: 0 },
   input: { x: 0, y: 0, fire: false, ads: false, pressed: false, lx: 0, ly: 0, keys: {} },
   player: { p: new V3(0, 0, 30), v: new V3(), eye: new V3(0, 1.65, 30), yaw: 0, pitch: 0, hp: 100, crouch: 0, crT: 0, sprint: 0, walk: 0, air: false, vy: 0, hurtT: 9, h: 1.65 },
 
   init() {
-    Hunter.load(); Skin.init(); try { Object.assign(this.opt, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch (e) {}
+    Hunter.load(); Skin.init(); Dmg.init(); try { Object.assign(this.opt, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch (e) {}
     const R = this.R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: false, powerPreference: 'high-performance' });
     R.toneMapping = THREE.NoToneMapping; Post.init(R); R.shadowMap.enabled = true; R.shadowMap.type = this.touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.autoClear = false;
     this.pr = this.prMax = Math.min(devicePixelRatio || 1, this.touch ? 1.8 : 2); if (!this.touch) this.pr = this.prMax = Math.max(1.4, this.pr);
@@ -81,13 +81,13 @@ const G = {
   // 着地の少し前に押しても、足場を離れた直後に押しても跳べる
   jump() { this.player.jumpT = .2; },
   crouch() { // ダッシュ中はスライディング
-    const P = this.player; if (P.sprint > .5 && !P.air && !P.slide) { P.slide = .75; P.crT = 1; const l = Math.hypot(P.v.x, P.v.z) || 1; P.sx = P.v.x / l; P.sz = P.v.z / l; Sound.play('body', { vol: .45 }); FX.pops.word(new V3(P.p.x + P.sx * 3, .7, P.p.z + P.sz * 3), POP.pshu, 1.3, [.7, 1.5, 1.8], .6); for (let i = 0; i < 4; i++) FX.step(P.p, true); } else P.crT ^= 1; this.crBtn();
+    const P = this.player; if (P.sprint > .5 && !P.air && !P.slide) { P.slide = .75; P.crT = 1; const l = Math.hypot(P.v.x, P.v.z) || 1; P.sx = P.v.x / l; P.sz = P.v.z / l; Sound.play('body', { vol: .45 }); for (let i = 0; i < 4; i++) FX.step(P.p, true); } else P.crT ^= 1; this.crBtn();
   },
   crBtn() { document.querySelector('[data-b=crouch]').classList.toggle('on', !!this.player.crT); },
 
   ui() {
-    const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('oldaim').checked = o.oldAim; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words; $('hl').checked = o.mark; $('tps').checked = o.tps;
-    const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, oldAim: $('oldaim').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'oldaim', 'rotate', 'gore', 'fxs', 'words', 'hl', 'tps']) $(i).addEventListener('input', save);
+    const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('oldaim').checked = o.oldAim; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('dmgn').checked = o.dmg; $('hl').checked = o.mark; $('tps').checked = o.tps;
+    const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, oldAim: $('oldaim').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, dmg: $('dmgn').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'oldaim', 'rotate', 'gore', 'fxs', 'dmgn', 'hl', 'tps']) $(i).addEventListener('input', save);
     const gq = () => { [...$('gfxq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === Gfx.q)); $('gfxt').textContent = Gfx.TEXT[Gfx.q]; }; [...$('gfxq').children].forEach((b, i) => { b.onclick = () => { Gfx.set(i); gq(); }; }); gq();
     $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Link.open() : this.finish(false, true);
     for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { if (this.state === 'settings') return Link.back(); $('opts').hidden = true; };
@@ -108,17 +108,17 @@ const G = {
   newRun() {
     Link.mid = false; const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; Heal.reset(); this.gun.load(M);
     const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, climb: null, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.reset(Math.PI); this.cd = undefined;
-    this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; Aim.ready(false); Arena.clear(); this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) { this.scene.remove(n.m); if (n.foe) this.scene.remove(n.foe); } this.nades = []; World.resetBarrels(); FX.clear(); Arms.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
+    this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; Aim.ready(false); Arena.clear(); this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) { this.scene.remove(n.m); if (n.foe) this.scene.remove(n.foe); } this.nades = []; World.resetBarrels(); FX.clear(); Arms.clear(); Dmg.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
   },
 
   // ---- 射撃 ----
   bullet(spread, w, i) {
     const c = this.camera, a = rand(6.283), r = spread * Math.sqrt(Math.random()), d = new V3(Math.cos(a) * r, Math.sin(a) * r, -1).normalize().applyQuaternion(c.quaternion), o = Aim.bend(d) && this.opt.tps ? this.fromBody(d) : c.position; Foes.thru = !!w.pierce; if (!i) { this.shotsN++; this.counted = false; }
     const h = World.ray(o, d, 150), L = h ? h.t : 150; let best = L, en = null, part; for (const e of this.enemies) { const q = e.hit(o, d, best); if (q) { best = q.t; en = e; part = q.part; } }
-    if (w.pierce && en) for (const e of this.enemies.slice()) if (e !== en && e.alive) { const q = e.hit(o, d, L); if (q) { best = Math.max(best, q.t); this.damage(e, w.dmg * (q.part === 'head' ? w.head * (1 + this.mods.head) : 1), d, q.part, w.name); } } // 狙撃銃は、並んだ相手を貫く
+    if (w.pierce && en) for (const e of this.enemies.slice()) if (e !== en && e.alive) { const q = e.hit(o, d, L); if (q) { best = Math.max(best, q.t); this.damage(e, w.dmg * (q.part === 'head' ? w.head * (1 + this.mods.head) : 1), d, q.part, w.kind); } } // 狙撃銃は、並んだ相手を貫く
     const end = o.clone().addScaledVector(d, best); if (i < 1 || i % 3 === 0) Arms.tracer(w, this.gun.toWorld(w.m.muzzle), end, i);
     if (en && part === 'shield') { FX.impact(end, d.clone().negate(), 'metal', w.pellets ? .6 : 1, i > 1); if (this.time !== this.hitS) { this.hitS = this.time; const m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = 'on guard'; } return Foes.chip(en, w.dmg); }
-    if (en) { if (!this.counted) { this.hits++; this.counted = true; } const fall = w.far ? 1 : w.pellets ? clamp(1.25 - best / 26, .25, 1) : clamp(1.2 - best / 90, .6, 1); this.damage(en, w.dmg * fall * (part === 'head' ? w.head * (1 + this.mods.head) : part === 'leg' ? .7 : 1), d, part, w.name); if (!w.pellets || i % 3 === 0) Arms.strike(w, end, d, part === 'head', !en.alive); if (!w.pellets || i % 3 === 0) FX.bleed(end, d, part === 'head', !en.alive); return; }
+    if (en) { if (!this.counted) { this.hits++; this.counted = true; } const fall = w.far ? 1 : w.pellets ? clamp(1.25 - best / 26, .25, 1) : clamp(1.2 - best / 90, .6, 1); this.damage(en, w.dmg * fall * (part === 'head' ? w.head * (1 + this.mods.head) : part === 'leg' ? .7 : 1), d, part, w.kind); if (!w.pellets || i % 3 === 0) Arms.strike(w, end, d, part === 'head', !en.alive); if (!w.pellets || i % 3 === 0) FX.bleed(end, d, part === 'head', !en.alive); return; }
     if (h) { if (h.b?.ref) this.hitBarrel(h.b.ref, w.dmg); FX.impact(end, h.n, h.s, w.pellets ? .62 : 1, i > 1); Arms.impact(w, end, h.n, i); if (!h.b?.ref) FX.decal(end, h.n, w.pellets ? .09 : .13); }
   },
   // ランチャー：榴弾を放つ。何かに当たるとすぐに爆発する
@@ -134,8 +134,8 @@ const G = {
     const ej = () => { const q = this.gun.toWorld(w.m.port), v = new V3(rand(1.5, 2.6), rand(1.2, 2.2), rand(-.1, .7)).applyQuaternion(this.camera.quaternion).add(this.player.v); FX.shells.add(q, v, w.kind === 'shotgun' ? 1.9 : w.kind === 'pistol' ? .8 : 1, 14, w.shellC, 'shell'); }; if (!w.boom) w.kind === 'shotgun' || w.kind === 'sniper' ? this.later(w.kind === 'sniper' ? .55 : .42, ej) : ej();
   },
   later(t, f) { this.fuse.push({ t, f }); },
-  damage(e, n, dir, part, by) {
-    if (!e.alive) return; if (e.calm) { e.spot = 1.4; Roam.alert(e.p, 30); } if (e.boss && part === 'head') n *= .5; if (e.T?.armor && part === 'head') n *= e.T.armor; e.hp -= n; e.hurt = .28; e.spot = Math.max(e.spot, .45); e.shown = 2; const dead = e.hp <= 0, m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = dead ? 'kill' : 'on'; if (this.time !== this.hitS || dead) { const hd = part === 'head'; Sound.play(dead ? 'mark2' : 'mark', { vol: .55 }); Sound.play(hd ? 'skull' : 'flesh', { vol: hd ? 1.1 : 1, pos: e.p, ref: 14 }); if (dead) Sound.play('down', { vol: .7 }); } this.hitS = this.time;
+  damage(e, n, dir, part, kind) {
+    if (!e.alive) return; if (e.calm) { e.spot = 1.4; Roam.alert(e.p, 30); } if (e.boss && part === 'head') n *= .5; if (e.T?.armor && part === 'head') n *= e.T.armor; e.hp -= n; Dmg.hit(e, n, { head: part === 'head', kill: e.hp <= 0, kind }); e.hurt = .28; e.spot = Math.max(e.spot, .45); e.shown = 2; const dead = e.hp <= 0, m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = dead ? 'kill' : 'on'; if (this.time !== this.hitS || dead) { const hd = part === 'head'; Sound.play(dead ? 'mark2' : 'mark', { vol: .55 }); Sound.play(hd ? 'skull' : 'flesh', { vol: hd ? 1.1 : 1, pos: e.p, ref: 14 }); if (dead) Sound.play('down', { vol: .7 }); } this.hitS = this.time;
     if (dead) { Post.burst(.95); if (part === 'head') { Post.impact(); this.stop = Math.max(this.stop || 0, .055); } e.kill(dir); this.kills++; const hd = part === 'head'; Life.stat('kills'); if (hd) { Life.stat('heads'); Radio.say('head'); } const s = (hd ? 150 : 100) + this.wave * 10; if (hd) this.heads++; this.combo = this.time - this.killAt < 3 ? this.combo + 1 : 1; this.killAt = this.time; this.score += s * this.combo; const g = (hd ? 20 : 10) + Math.min(this.combo - 1, 4) * 5; this.earn += g; if (Roam.on) { Hunter.earn(Math.round(g * (1 + this.mods.gold))); Hunter.save(); } if (this.combo > 1) this.banner(`${this.combo}連続撃破!!`, `賞金 +${g} G`); if (!this.queue && !this.enemies.some(q => q.alive)) { this.slow = .9; Post.impact(); }
       this.feed(`${hd ? 'ヘッドショット' : (e.T?.geo && !e.boss ? e.T.name : '敵') + 'を撃破'}　+${g} G`); if (this.mission.type !== 'endless' && this.kills % 8 === 0) { this.gun.supply(.4); this.nadeN = Math.min(4 + this.mods.nade, this.nadeN + 1); this.feed('弾薬を補給'); } }
   },
@@ -143,7 +143,7 @@ const G = {
   hitBarrel(b, n) { if (b.dead) return; b.hp -= n; if (b.hp <= 0) { b.dead = true; this.later(rand(.05, .16), () => { b.g.visible = false; World.unsolid(b.b); this.explode(new V3(b.x, .3, b.z)); }); } },
   explode(p, w, foe) {
     const dm = w ? w.dmg : 260, R = w ? 5.6 : 7.5; FX.explode(p, !!w); const P = this.player, d = P.eye.distanceTo(p); this.shake(clamp(1.5 - d / 18, 0, 1)); if (d < 9) Sound.deafen(); const S = w ? 4.6 : 6.5; if (d < S && World.los(P.eye, p.clone().setY(Math.max(1, p.y)))) this.hurt((1 - d / S) * (foe ? 46 : w ? 60 : 95), p); if (foe) return;
-    for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < R + 1 && e.shp > 0) Foes.chip(e, 170); if (q < R && World.los(e.chestP, p.clone().setY(Math.max(.9, p.y)))) this.damage(e, (1 - q / R * .8) * dm, e.p.clone().sub(p), 'body'); }
+    for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < R + 1 && e.shp > 0) Foes.chip(e, 170); if (q < R && World.los(e.chestP, p.clone().setY(Math.max(.9, p.y)))) this.damage(e, (1 - q / R * .8) * dm, e.p.clone().sub(p), 'body', w && 'launcher'); }
     for (const b of World.barrels) if (!b.dead && Math.hypot(b.x - p.x, b.z - p.z) < 5) this.hitBarrel(b, 99);
   },
   throwNade() {
@@ -165,7 +165,7 @@ const G = {
     }
     for (const f of this.fuse.slice()) if ((f.t -= dt) <= 0) { this.fuse.splice(this.fuse.indexOf(f), 1); f.f(); }
     this.move(dt); if (S === 'play') { Roam.on ? Roam.tick(dt) : this.missionTick(dt); if (this.state !== 'play') return; this.shoot(dt); }
-    for (const e of this.enemies) e.update(dt, this.wave); if (Roam.on) { Folk.tick(dt); Traffic.tick(dt); Drive.tick(); Rail.tick(dt); Term.tick(dt); } if (Talk.on) { Talk.tick(dt); Radio.tick(dt); } this.nadeTick(dt); FX.update(dt, this.camera); City.update(dt, this.player.eye); Env.tick(dt, this.player.eye); Aim.tick(dt); Arena.tick(dt); this.gun.update(dt, this.look); Arms.tick(dt); Sound.setWind(FX.gust); this.sunFollow(this.player.p); this.hud(dt);
+    for (const e of this.enemies) e.update(dt, this.wave); if (Roam.on) { Folk.tick(dt); Traffic.tick(dt); Drive.tick(); Rail.tick(dt); Term.tick(dt); } if (Talk.on) { Talk.tick(dt); Radio.tick(dt); } this.nadeTick(dt); FX.update(dt, this.camera); City.update(dt, this.player.eye); Env.tick(dt, this.player.eye); Aim.tick(dt); Arena.tick(dt); this.gun.update(dt, this.look); Arms.tick(dt); Sound.setWind(FX.gust); this.sunFollow(this.player.p); this.hud(dt); Dmg.tick(dt);
     if (S === 'dying' && (this.deadT += dt) > 2.4) Roam.on ? Roam.faint() : this.finish(false);
   },
   sunFollow(p) { const L = this.sun, u = this.shR * 2 / L.shadow.mapSize.x * 8, x = Math.round(p.x / u) * u, z = Math.round(p.z / u) * u; L.target.position.set(x, Term.fl && p.y > 3 ? Math.round(p.y) : 0, z); L.position.copy(L.target.position).addScaledVector(this.sunDir, 95); },
