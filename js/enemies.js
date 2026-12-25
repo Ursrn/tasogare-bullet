@@ -126,7 +126,7 @@ class Enemy {
   pose() {
     const B = this.bones, k = BONE, L = this.alive ? 0 : this.limp || 0, w = Math.min(1, this.walk / 1.2) * (1 - L), sp = Math.max(1.2, this.walk), J = Gait.jog(sp) * w, c = this.crouch * (1 - L), ph = this.phase, n = ph / 6.2832, co = Math.cos(ph), F = new V3(0, 0, 1);
     if (this.alive) { this.root.position.set(this.p.x, 0, this.p.z); this.root.rotation.set(0, this.yaw, 0); }
-    const hy = .93 - c * .36 - w * .03 - J * .045 + Gait.bob(n, sp) * w - L * .05, py = -co * lerp(.09, .17, J) * w, roll = Math.sin(ph) * .05 * w; B[0].position.set(0, hy, -.02 * J); B[0].rotation.set(.1 * J, py, roll);
+    const st = this.sit || 0, hy = lerp(.93 - c * .36 - w * .03 - J * .045 + Gait.bob(n, sp) * w - L * .05, this.sitH || .55, st), py = -co * lerp(.09, .17, J) * w, roll = Math.sin(ph) * .05 * w; B[0].position.set(0, hy, -.02 * J); B[0].rotation.set(.1 * J, py, roll);
     const lean = .05 + w * .05 + J * .16 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(0, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim - py * 1.3 * (1 - this.aim)) * (1 - L), -roll * .8 + L * .15);
     B[k.head].rotation.set(-lean * .8 + L * -.45 - this.aimP * this.aim * .4, -.3 * this.aim * (1 - L), L * .5);
     // 銃と両腕
@@ -136,7 +136,7 @@ class Enemy {
     // 足
     // 横や後ろへ動くときは、その向きへ足を運ぶ
     const go = Math.hypot(this.v.x, this.v.z) > .3 ? Math.atan2(this.v.x, this.v.z) - this.yaw : 0, X = Math.sin(go), Z = Math.cos(go), bk = Z < -.3 ? .5 : 1, o = this.lo ||= {};
-    for (const [t, s, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) { Gait.leg(n + off, sp, o); const y = .1 + (o.y - .1) * bk * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03 + sd * Math.sin(roll) * .09, -sd * .09 * Math.sin(py)), new V3(sd * (.12 + L * .13) + o.x * X * w, y, o.x * Z * w + (1 - w) * (sd * .11 + c * sd * .16) + L * .1), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r * w * (bk < 1 ? .3 : 1) + L * .8, sd * .15, 0))); }
+    for (const [t, s, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) { Gait.leg(n + off, sp, o); const y = .1 + (o.y - .1) * bk * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03 + sd * Math.sin(roll) * .09, -sd * .09 * Math.sin(py)), new V3(sd * (.12 + L * .13) + o.x * X * w, y + st * (this.sitY || 0), o.x * Z * w + (1 - w) * (sd * .11 * (1 - st * .6) + c * sd * .16) + L * .1 + st * .42), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r * w * (bk < 1 ? .3 : 1) + L * .8, sd * .15, 0))); }
     this.root.updateMatrixWorld(true); this.headP.set(0, .1, 0).applyMatrix4(B[k.head].matrixWorld); this.eye.copy(this.headP); this.chestP.set(0, .28, 0).applyMatrix4(B[1].matrixWorld); this.hipP.setFromMatrixPosition(B[0].matrixWorld);
   }
   // 弾の判定：頭は球、胴と脚はカプセル

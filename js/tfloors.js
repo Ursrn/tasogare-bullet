@@ -2,6 +2,7 @@
 // 店の区画は tshops.js、階の骨組みは terminal.js
 Object.assign(Term, {
   plan: [], seats: [], posts: [], clerks: {}, shopsAt: {},
+  shopName(k) { return { store: 'LUMI MART', bakery: '麦ノ音', burger: 'COMET BURGER', kissa: '珈琲 地下水脈', goods: 'いろは雑貨', super: 'フレッシュ極光', mode: 'VEIL & LINE', gadget: 'PULSE ELECTRONICS', cafe4: 'CAFÉ HALO', resto4: '洋食 銀の匙', living: '暮らしの器 ツムギ', book: '頁堂書店', game: 'GAME GALAXY', grand: '天蓋 TENGAI', lounge: 'ラウンジ 薄明', sky: '空中喫茶 ソラノマ', event: '極光ホール' }[k]; },
   zone(id, fl, x, z, r, fn, o) { this.plan.push({ id, fl, x, z, r, fn, o }); },
   make(q) { q.done = 1; this.part(q.id, q.fl, { x: q.x, z: q.z, r: q.r, ...q.o }); q.fn.call(this); this.finish(this.cur); },
   // 1フレームに1区画。駅へ直接着いたときは、暗転のあいだに全部作る

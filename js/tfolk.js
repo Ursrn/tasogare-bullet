@@ -1,0 +1,2 @@
+// tfolk
+Term.act = () => null;
