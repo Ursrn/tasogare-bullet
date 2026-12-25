@@ -25,7 +25,7 @@ const G = {
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
   },
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
@@ -57,7 +57,7 @@ const G = {
     });
     const up = e => { if (e.pointerType === 'mouse') { if (e.button === 0) I.fire = false; if (e.button === 2) I.ads = false; this.drag = false; return; } if (stick?.id === e.pointerId) { stick = null; I.x = I.y = 0; I.run = false; $('stick').classList.remove('on', 'run'); $('knob').style.transform = ''; } const l = look.get(e.pointerId); if (l?.b) this.press(l.b.dataset.b, false, l.b); look.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); for (const t of ['touchend', 'click']) document.addEventListener(t, () => Sound.init()); document.addEventListener('click', e => Sound.press(e), true); document.addEventListener('input', e => { if (e.target.type === 'range' && !(this.slT > performance.now())) { this.slT = performance.now() + 80; Sound.ui('uiTap', .8 + .5 * (e.target.value - e.target.min) / (e.target.max - e.target.min)); } });
-    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') Aim.ready(!this.nadeOn); if (c === 'KeyQ') { Aim.ready(false); this.gun.next(); } if (c === 'KeyE') Roam.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Home.home() : this.pause(); });
+    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') Aim.ready(!this.nadeOn); if (c === 'KeyQ') { Aim.ready(false); this.gun.next(); } if (c === 'KeyE') Roam.use(); if (c === 'KeyF') Heal.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Home.home() : this.pause(); });
     addEventListener('keyup', e => { I.keys[e.code] = false; }); addEventListener('wheel', e => { if (this.state === 'play' && Math.abs(e.deltaY) > 4 && !this.gun.swapTo) { const o = this.gun.order; this.gun.change(o[(o.indexOf(this.gun.cur.id) + (e.deltaY > 0 ? 1 : 2)) % 3]); } }, { passive: true });
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.state === 'play' && !this.touch && !this.noLock) this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); }); addEventListener('blur', () => { I.keys = {}; I.fire = false; });
@@ -67,7 +67,7 @@ const G = {
   press(b, on, el) {
     const I = this.input; if (b === 'ads') { if (on) { Aim.ready(false); I.ads = !I.ads; if (I.ads) Aim.snap = .3; el.classList.toggle('on', I.ads); } return; } if (b === 'crouch') { if (on) this.crouch(); return; }
     el.classList.toggle('on', on); if (b === 'fire') { if (this.nadeOn) { if (on) this.throwNade(); return; } I.fire = on; if (on) { I.pressed = true; if (!Aim.target(.06)) Aim.snap = Math.max(Aim.snap, .16); } } if (!on) return;
-    if (b === 'nade') return Aim.ready(!this.nadeOn); if (['reload', 'swap'].includes(b)) Aim.ready(false); if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'swap') this.gun.next(); if (b === 'map') { Sound.ui('uiTap'); el.classList.remove('on'); if (Roam.on) { Home.street = true; Home.map(); } } if (b === 'pause') { Sound.ui('uiBack'); el.classList.remove('on'); Roam.on ? Home.home() : this.pause(); }
+    if (b === 'nade') return Aim.ready(!this.nadeOn); if (['reload', 'swap'].includes(b)) Aim.ready(false); if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'heal') Heal.use(); if (b === 'swap') this.gun.next(); if (b === 'map') { Sound.ui('uiTap'); el.classList.remove('on'); if (Roam.on) { Home.street = true; Home.map(); } } if (b === 'pause') { Sound.ui('uiBack'); el.classList.remove('on'); Roam.on ? Home.home() : this.pause(); }
   },
   // 着地の少し前に押しても、足場を離れた直後に押しても跳べる
   jump() { this.player.jumpT = .2; },
@@ -89,7 +89,7 @@ const G = {
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
   newRun() {
-    const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; this.gun.load(M);
+    const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; Heal.reset(); this.gun.load(M);
     const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, climb: null, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.reset(Math.PI); this.cd = undefined;
     this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; Aim.ready(false); Arena.clear(); this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) { this.scene.remove(n.m); if (n.foe) this.scene.remove(n.foe); } this.nades = []; World.resetBarrels(); FX.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
   },
@@ -135,7 +135,7 @@ const G = {
   },
   shake(n) { this.trauma = Math.min(1, this.trauma + n); },
   hurt(n, from) {
-    const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n * (1 - this.mods.dr); P.hurtT = 0; this.hurtN = (this.hurtN || 0) + 1; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
+    const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play') return; P.hp -= n *= (1 - this.mods.dr) * Heal.guard(); P.hurtT = 0; this.hurtN = (this.hurtN || 0) + 1; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
     if (P.hp <= 0 && Roam.on && Roam.saver) { Roam.saver = 0; P.hp = 50; this.slow = .8; this.feed('予備の血で踏みとどまった'); Sound.play('rare', { vol: .5 }); } const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); }
   },
 
@@ -158,7 +158,7 @@ const G = {
   },
   // 車や電車に乗っているあいだの動き。操作と視点は乗り物が受けもつ
   ride(dt) {
-    const P = this.player, I = this.input, k = I.keys, C = this.camera, live = this.state === 'play'; let x = I.x + (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = I.y + (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (!live) x = y = 0; const lx = I.lx, ly = I.ly; I.lx = I.ly = 0; this.look = { x: 0, y: 0 }; P.jumpT = 0; P.hurtT += dt; if (P.hurtT > (Roam.tonic > 0 ? 2.2 : 4.5) && P.hp > 0) P.hp = Math.min(this.maxHp, P.hp + 16 * dt); this.trauma = Math.max(0, this.trauma - dt * 1.7);
+    const P = this.player, I = this.input, k = I.keys, C = this.camera, live = this.state === 'play'; let x = I.x + (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = I.y + (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (!live) x = y = 0; const lx = I.lx, ly = I.ly; I.lx = I.ly = 0; this.look = { x: 0, y: 0 }; P.jumpT = 0; P.hurtT += dt; if (P.hurtT > (Roam.tonic > 0 ? 2.2 : 4.5) && P.hp > 0) P.hp = Math.min(this.maxHp, P.hp + 16 * dt); Heal.tick(dt); this.trauma = Math.max(0, this.trauma - dt * 1.7);
     this.rider.move(dt, lx, ly, x, y); C.updateProjectionMatrix(); C.updateMatrixWorld(); const e = C.matrixWorld.elements; Object.assign(Sound.listener, { x: C.position.x, y: C.position.y, z: C.position.z, rx: e[0], rz: e[2] }); this.inSun = false;
   },
   // 暗転のあいだに場面を替える
@@ -177,7 +177,7 @@ const G = {
     const ox = P.p.x, oz = P.p.z; if (!cl) World.move(P.p, P.v.x * dt, P.v.z * dt, .3, 1.7); const d = Math.hypot(P.p.x - ox, P.p.z - oz); Arena.hold(P.p); if (Roam.on) Traffic.push(P.p);
     const fl = World.floor(P.p.x, P.p.z, P.p.y + .38); if (cl) P.airT = 0; else if (P.air || P.p.y > fl + .42) { P.air = true; P.airT += dt; P.vy -= 13.5 * dt; P.p.y += P.vy * dt; if (P.p.y <= fl) { if (P.vy < -2.5) { FX.pops.add(P.p, POP.puffring, 2.4, .4, [1.3, 1.1, 1.5], { ring: 1, flat: 1 }); this.gun.land = -.07; Sound.play('step', { vol: 1 }); for (let i = 0; i < 4; i++) FX.step(P.p, true); } P.lift = clamp(fl - P.p.y, 0, .5); P.p.y = fl; P.vy = 0; P.air = false; P.airT = 0; } } else { P.p.y = damp(P.p.y, fl, 18, dt); P.airT = 0; } P.lift = damp(P.lift, 0, 13, dt);
     this.moveAmt = damp(this.moveAmt, P.air ? .2 : clamp(d / dt / 4.1, 0, 1.4), 9, dt); const ow = P.walk; if (!P.air) P.walk += d * lerp(1.75, 1.35, P.sprint); if (Math.floor(ow / Math.PI + .5) !== Math.floor(P.walk / Math.PI + .5) && !this.opt.tps) { Sound.play('step', { vol: lerp(.32, .6, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, P.sprint > .5); }
-    P.hurtT += dt; if (P.hurtT > (Roam.tonic > 0 ? 2.2 : 4.5) && P.hp > 0) P.hp = Math.min(this.maxHp, P.hp + 16 * dt);
+    Heal.tick(dt); P.hurtT += dt; if (P.hurtT > (Roam.tonic > 0 ? 2.2 : 4.5) && P.hp > 0) P.hp = Math.min(this.maxHp, P.hp + 16 * dt);
     // カメラ
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma, T = this.time * 31, C = this.camera, g = this.gun, bob = this.moveAmt * (1 - g.ads * .75), dead = this.state === 'dying' ? smooth(0, .9, this.deadT || 0) : 0;
     P.eye.set(P.p.x, P.p.y - P.lift + lerp(1.65, 1.08, P.crouch) - dead * 1.3 - Math.abs(Math.cos(P.walk)) * .032 * bob + g.land * .9, P.p.z); C.position.copy(P.eye); if (!this.opt.tps) C.position.x += Math.cos(P.yaw) * Math.sin(P.walk) * .02 * bob; C.position.z -= Math.sin(P.yaw) * Math.sin(P.walk) * .02 * bob;
