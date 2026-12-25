@@ -20,7 +20,7 @@ const JOBS = {
 // 組織の縄張り。ここと仕事の現場だけが戦闘区域になる
 const TURF = [{ name: 'コンテナヤード', x: 182, z: -14, r: 26 }, { name: '倉庫裏', x: 172, z: 112, r: 24 }, { name: '旧市街の裏路地', x: -182, z: -36, r: 22 }];
 const Roam = {
-  on: false, job: null, list: [], pin: null, at: { x: -39.4, z: -2.5, yaw: -Math.PI / 2 },
+  on: false, job: null, list: [], pin: null, at: { x: -30, z: 16.8, yaw: Math.PI / 2 },
   get city() { return Hunter.s.city ||= {}; },
   start(quiet) { // 前にいた場所から続ける
     this.on = true; this.job = null; this.evT = 60; this.grT = 2; this.dist = this.area = null; this.dT = 0; this.fight = 0; this.caches = {}; this.tonic = this.full = this.plate = this.fast = this.saver = 0; this.act = null; this.armed = null; this.keepT = 20; for (const t of TURF) { t.live = false; t.clear = 0; } this.board(); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.wleft = 90 + rand(60); Env.gloom = inYami(this.at.x); Env.set(Life.look(), 'clear', true); Folk.shift(true); this.crowd(); Traffic.fill(); Drive.call(true); this.zone(0); if (Hunter.s.job) this.resume(Hunter.s.job); Radio.clear(); if (!quiet) Hunter.s.skinCh && !Hunter.s.skinSaw?.radio ? Skin.radio() : Radio.say('start'); Music.play(Env.gloom ? 'yami' : 'home');
