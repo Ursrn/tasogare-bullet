@@ -1,6 +1,6 @@
 // 主人公。黒いフードに銀の仮面、割れたマント。ホーム画面と街の三人称で同じ部品を使う
 const Hero = {
-  H: 1.12, W: 1.03, // 背の高さと横幅の倍率
+  H: 1.12, W: 1.03, AL: 1.12, // 背の高さと横幅の倍率
   // 毛束：3点の曲線に沿って先細りにする
   lock(a, b, c, w, flat = .45, n = 8, S = 7) {
     const A = new V3(...a), B = new V3(...b), C = new V3(...c), P = [], I = [], up = new V3(), t1 = new V3(), n1 = new V3(), q = new V3();
@@ -82,14 +82,18 @@ const Hero = {
     // 背中へ垂れる、もう一枚の大きなフード。口の内側は明るい灰色
     { const c = (y, x, z, q) => this.mir([[0, y - q, -z - .024], [x * .5, y - q * .5, -z - .012], [x * .9, y - .004, -z + .05], [x * .98, y - .03, -z + .12]]), R = [c(.545, .19, .13, .012), c(.515, .262, .215, .02), c(.43, .285, .262, .035), c(.335, .23, .262, .055), c(.285, .12, .215, .05)]; A(B.chest, this.loft(R, [0, .42, 0]), null, 0x323541); A(B.chest, this.loft([R[0], c(.5, .13, .1, 0)], [0, .3, -.1], true), null, 0x9b9ea7); for (const x of [2, 4]) for (let j = 1; j < 4; j++) A(B.chest, limb(R[j][x], R[j + 1][x], .003, .0031, 4), null, ink); }
     // 腕：ふくらんだ袖、リブの袖口、黒い手袋
+    // 厚い体に負けないよう、腕は太く長めに、手袋はさらにひと回り大きくする
+    const big = (f, k, y0 = 0) => { const M = new THREE.Matrix4().makeScale(1.24 * k, this.AL, 1.24 * k), N = new THREE.Matrix4().makeScale(1.17, 1, 1.17); return (bn, g, m, c) => f(bn, g, (bn === B.fal || bn === B.far ? N.clone().multiply(M) : M.clone()).multiply(new THREE.Matrix4().makeTranslation(0, y0, 0)).multiply(new THREE.Matrix4().makeScale(1, k, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -y0, 0)).multiply(m || new THREE.Matrix4()), c); };
+    ((A, L, H) => {
     for (const [u, f, s] of [[B.ual, B.fal, 1], [B.uar, B.far, -1]]) {
       A(u, new THREE.SphereGeometry(.106, 16, 12), xf(0, -.02, 0), jk); A(u, limb([0, -.01, 0], [0, -.15, 0], .104, .11, 16), null, jk); A(u, limb([0, -.15, 0], [0, -.28, 0], .108, .082, 16), null, jk); A(f, new THREE.SphereGeometry(.083, 14, 10), null, jk); A(f, limb([0, 0, 0], [0, -.09, 0], .083, .09, 16), null, jk); A(f, limb([0, -.09, 0], [0, -.185, 0], .09, .06, 16), null, jk); A(f, limb([0, -.178, 0], [0, -.228, 0], .054, .05, 14), null, blk);
       for (const y of [-.06, -.2]) A(u, new THREE.TorusGeometry(y < -.1 ? .102 : .107, .0045, 5, 18).rotateX(1.5708), xf(0, y, 0, .14), ink); A(f, new THREE.TorusGeometry(.0865, .0045, 5, 18).rotateX(1.5708), xf(0, -.05, 0, -.12), ink);
       A(u, rbox(.02, .13, .11, .006), xf(s * .104, -.13, .002), jk2); A(u, rbox(.008, .008, .092, .002), xf(s * .115, -.092, .002), wht); L(u, rbox(.012, .09, .012, .003), xf(s * .108, -.118, .062), cy); L(f, rbox(.034, .007, .034, .002), xf(s * .036, -.202, .026), cy);
       const zz = (bn, x, y0, y1, n, z) => { for (let i = 0; i < n; i++) A(bn, limb([x, lerp(y0, y1, i / n), z + (i % 2 ? .024 : -.02)], [x, lerp(y0, y1, (i + 1) / n), z + (i % 2 ? -.02 : .024)], .0036, .0037, 4), null, 0x6d707b); }; zz(f, s * .092, -.02, -.15, 5, .01);
       if (s > 0) for (const y of [-.12, -.14, -.172]) A(u, Box(.005, .007, y < -.17 ? .03 : .056), xf(.1165, y, -.012), lt); else { A(u, limb([-.1, -.1, .03], [-.17, -.2, .05], .01, .0101, 4), null, blk); A(u, limb([-.17, -.2, .05], [-.2, -.215, .05], .011, .0111, 4), null, blk); L(u, limb([-.2, -.215, .05], [-.222, -.226, .05], .0105, .0106, 4), null, cy); }
-      if (hands === true || hands === s) { A(f, rbox(.05, .02, .012, .003), xf(0, -.262, .034), gry); for (const x of [-.017, .017]) A(f, limb([x, -.31, .006], [x, -.36, .018], .0145, .0146, 7), null, ink); A(f, limb([0, -.2, 0], [0, -.25, 0], .04, .036, 12), null, blk); A(f, rbox(.068, .092, .05, .014), xf(0, -.288, .006), ink); A(f, rbox(.05, .03, .05, .008), xf(0, -.27, .008), jk2); A(f, limb([0, -.3, .022], [0, -.33, .038], .0165), null, ink); }
+      if (hands === true || hands === s) { H(f, rbox(.05, .02, .012, .003), xf(0, -.262, .034), gry); for (const x of [-.017, .017]) H(f, limb([x, -.31, .006], [x, -.36, .018], .0145, .0146, 7), null, ink); H(f, limb([0, -.2, 0], [0, -.25, 0], .04, .036, 12), null, blk); H(f, rbox(.068, .092, .05, .014), xf(0, -.288, .006), ink); H(f, rbox(.05, .03, .05, .008), xf(0, -.27, .008), jk2); H(f, limb([0, -.3, .022], [0, -.33, .038], .0165), null, ink); }
     }
+    })(big(A, 1), big(L, 1), big(A, 1.22, -.28));
     // 脚：足首でしぼったパンツ、灰色の靴下、厚底のスニーカー
     for (const [t, sh, ft, s] of [[B.thl, B.shl, B.ftl, 1], [B.thr, B.shr, B.ftr, -1]]) {
       A(t, limb([0, .04, 0], [0, -.2, 0], .102, .098, 16), null, pan); A(t, limb([0, -.2, 0], [0, -.43, 0], .1, .084, 16), null, pan); A(sh, new THREE.SphereGeometry(.085, 14, 10), null, pan); A(sh, limb([0, 0, 0], [0, -.14, 0], .084, .09, 16), null, pan); A(sh, limb([0, -.14, 0], [0, -.255, 0], .09, .058, 16), null, pan); A(sh, limb([0, -.25, 0], [0, -.285, 0], .052, .05, 16), null, blk); A(sh, limb([0, -.28, 0], [0, -.4, 0], .043, .042, 14), null, gry);
@@ -125,11 +129,11 @@ const Hero = {
   // 立ち姿。骨の向きを直接決めて、街と同じ部品を置く
   build() {
     const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(), b = new Builder(), k = BONE, ink = 0x1c2029, at = [], frame = (a, c, f = [0, 0, 1]) => { const p = new V3(...a), y = p.clone().sub(new V3(...c)).normalize(), z = new V3(...f); z.addScaledVector(y, -z.dot(y)).normalize(); return new THREE.Matrix4().makeBasis(new V3().crossVectors(y, z), y, z).setPosition(p); }; root.add(body);
-    const sR = [-.235, 1.42, -.01], eR = [-.385, 1.185, -.03], wR = [-.272, 1.165, .2], sL = [.235, 1.42, -.01], eL = [.352, 1.17, -.05], wL = [.368, .948, .05]; at[k.hips] = xf(0, .94, 0); at[k.chest] = xf(0, 1.04, 0); at[k.uar] = frame(sR, eR); at[k.far] = frame(eR, wR, [0, 1, 0]); at[k.ual] = frame(sL, eL); at[k.fal] = frame(eL, wL, [-.5, .3, 1]);
+    const sR = [-.235, 1.42, -.01], eR = [-.404, 1.152, -.045], wR = [-.272, 1.165, .2], sL = [.235, 1.42, -.01], eL = [.374, 1.14, -.058], wL = [.396, .9, .05]; at[k.hips] = xf(0, .94, 0); at[k.chest] = xf(0, 1.04, 0); at[k.uar] = frame(sR, eR); at[k.far] = frame(eR, wR, [0, 1, 0]); at[k.ual] = frame(sL, eL); at[k.fal] = frame(eL, wL, [-.5, .3, 1]);
     for (const [t, s, f, hip, kn, an, toe] of [[k.thr, k.shr, k.ftr, [-.092, .97, 0], [-.112, .53, .035], [-.125, .1, -.02], -.2], [k.thl, k.shl, k.ftl, [.092, .96, 0], [.172, .54, .1], [.235, .1, .035], .5]]) { at[t] = frame(hip, kn); at[s] = frame(kn, an); at[f] = xf(an[0], .1, an[2], 0, toe); }
     const put = m => (bn, g, q, c) => b.add(m, g, q ? at[bn].clone().multiply(q) : at[bn], c), A = (g, q, c) => b.add('m', g, q, c); this.parts(put('m'), put('l'), 1);
     // 手：右は銃をにぎり、左は力を抜いて下げる
-    const G2 = (c, r) => A(limb(c[0], c[1], r), null, ink); A(limb(wR, [-.264, 1.168, .228], .036), null, ink); A(rbox(.05, .078, .062, .018), xf(-.262, 1.17, .235, .1, .2, .1), ink); for (let i = 0; i < 4; i++) { const y = 1.142 + i * .0195; G2([[-.284, y, .262], [-.262, y + .002, .284]], .0102); G2([[-.262, y + .002, .284], [-.236, y + .002, .272]], .0098); } G2([[-.24, 1.198, .21], [-.226, 1.206, .256]], .0112);
+    const HM = xf(...wR).multiply(new THREE.Matrix4().makeScale(1.42, 1.36, 1.42)).multiply(xf(-wR[0], -wR[1], -wR[2])), HA = (g, m) => A(g, m ? HM.clone().multiply(m) : HM, ink), G2 = (c, r) => HA(limb(c[0], c[1], r)); HA(limb(wR, [-.264, 1.168, .228], .036)); HA(rbox(.05, .078, .062, .018), xf(-.262, 1.17, .235, .1, .2, .1)); for (let i = 0; i < 4; i++) { const y = 1.142 + i * .0195; G2([[-.284, y, .262], [-.262, y + .002, .284]], .0102); G2([[-.262, y + .002, .284], [-.236, y + .002, .272]], .0098); } G2([[-.24, 1.198, .21], [-.226, 1.206, .256]], .0112);
     body.add(b.group({ m: Toon.mat({}, { rim: .8, spec: 0, cool: .8, key: 'hero' }), l: this.neon() }, 1));
     // 風に流れるマント
     const T = this.capeTex(); this.cloths = [this.cloth(44, 18, (u, v, t, o) => {

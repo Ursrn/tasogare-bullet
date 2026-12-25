@@ -26,7 +26,7 @@ const Roam = {
     this.on = true; this.job = null; this.evT = 60; this.grT = 2; this.dist = this.area = null; this.dT = 0; this.fight = 0; this.caches = {}; this.tonic = this.full = this.plate = this.fast = this.saver = 0; this.act = null; this.armed = null; this.keepT = 20; for (const t of TURF) { t.live = false; t.clear = 0; } this.board(); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.wleft = 90 + rand(60); Env.gloom = inYami(this.at.x); Env.set(Life.look(), 'clear', true); Folk.shift(true); this.crowd(); Traffic.fill(); Drive.call(true); this.zone(0); Radio.clear(); if (!quiet) Radio.say('start'); Music.play(Env.gloom ? 'yami' : 'home');
   },
   crowd() { for (const p of Folk.crowd) if (!p.busy) { p.off = true; p.root.visible = false; Folk.enter(p, true); } },
-  place(q) { G.rider?.leave?.(true); G.rider = null; const P = G.player; P.p.set(q.x, q.y || 0, q.z); P.yaw = q.yaw; P.pitch = 0; P.eye.set(q.x, (q.y || 0) + 1.65, q.z); G.body.reset(q.yaw + Math.PI); },
+  place(q) { G.player.climb = null; G.rider?.leave?.(true); G.rider = null; const P = G.player; P.p.set(q.x, q.y || 0, q.z); P.yaw = q.yaw; P.pitch = 0; P.eye.set(q.x, (q.y || 0) + 1.65, q.z); G.body.reset(q.yaw + Math.PI); },
   stop() { G.rider?.leave?.(true); Traffic.clear(); this.drop(); Env.gloom = false; this.keep(); this.on = false; Env.auto = false; Folk.hide(); Offer.hide(); Radio.clear(); G.safe = false; document.body.classList.remove('safe'); this.clues([]); $('act').hidden = $('mark').hidden = $('dist').hidden = true; $('prog').hidden = true; World.siteM.visible = false; G.bossE.home = null; },
   keep() { const P = G.player.p; if (!City.here && P.y > -.2 && P.y < .3) this.at = { x: P.x, z: P.z, yaw: G.player.yaw }; Hunter.save(); },
   // 地区を移る、または倒れて運ばれる
@@ -92,7 +92,7 @@ const Roam = {
     if (j.kind === 'chase') { if (!b.alive) return this.done(); j.x = b.p.x; j.z = b.p.z; if (D > 78 && !b.see) { if ((j.t += dt) > 9) return this.fail('逃げられた'); } else j.t = Math.max(0, j.t - dt); return; }
     // 手下の補充。見えないところから来る
     const hot = !mine.length || mine.some(e => !e.calm); if (j.left > 0 && mine.length < J.max && hot && (this.spT = (this.spT || 0) - dt) < 0) { this.spT = rand(1.5, 3.5); const e = this.tag(this.foe(j, 26)); if (e) { j.left--; Radio.say('more'); } }
-    if (j.kind === 'hold') { const inn = D < 7.5 && Math.abs(P.y) < 1.5; if (inn) { this.alert(P, 40); j.gauge += dt; } else j.gauge = Math.max(0, j.gauge - dt * .4); $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${j.gauge / 25})`; World.siteM.material.color.setRGB(...(inn ? [.6, 2.4, 1.8] : [2.2, 1.3, .3])); if (!mine.length && !j.left) j.left = 2; if (j.gauge >= 25) this.done(); return; }
+    if (j.kind === 'hold') { const inn = D < 7.5 && Math.abs(P.y) < 4.5; if (inn) { this.alert(P, 40); j.gauge += dt; } else j.gauge = Math.max(0, j.gauge - dt * .4); $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${j.gauge / 25})`; World.siteM.material.color.setRGB(...(inn ? [.6, 2.4, 1.8] : [2.2, 1.3, .3])); if (!mine.length && !j.left) j.left = 2; if (j.gauge >= 25) this.done(); return; }
     if (j.boss ? !b.alive : !mine.length && j.left <= 0) return this.done(); if (D > 130 && (j.t += dt) > 12) this.fail('現場を離れた');
   },
   // 護衛：合流し、襲撃をしのぎながら歩いて送り届ける
