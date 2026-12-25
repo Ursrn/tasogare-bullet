@@ -8,7 +8,7 @@ const Term = {
   parts: [], queue: [], ramps: [], lanes: [], solidsN: 0,
   FLOORS: [
     { id: 'o', no: '5F', name: '展望・高級施設', en: 'SKY LOUNGE', y: 24.8, col: '#e8c080' }, { id: 's', no: '4F', name: '商業フロア', en: 'GRAND MALL', y: 18.6, col: '#c890ff' }, { id: 'c', no: '3F', name: '中央コンコース', en: 'CENTRAL CONCOURSE', y: 12.4, col: '#48dcf0' },
-    { id: 'p', no: '2F', name: '鉄道ホーム', en: 'PLATFORMS', y: 7.8, col: '#60a8ff' }, { id: 'g', no: '広場', name: 'エントランス広場', en: 'PLAZA', y: 0, col: '#f0f4ff' }, { id: 'b', no: 'B1F', name: '地下商業街', en: 'UNDERGROUND', y: -5, col: '#ffb060' }],
+    { id: 'p', no: '2F', name: '鉄道ホーム', en: 'PLATFORMS', y: 7.8, col: '#60a8ff' }, { id: 'g', no: '広場', name: '駅前広場', en: 'PLAZA', y: 0, col: '#f0f4ff' }, { id: 'b', no: 'B1F', name: '地下商業街', en: 'UNDERGROUND', y: -5, col: '#ffb060' }],
   floor(id) { return this.FLOORS.find(f => f.id === id); },
   // 高さから、いる階を求める
   at(p = G.player.p) { if (p.x < 278 || p.x > 442 || p.z > -103 || p.z < -168) return null; const inn = p.x > this.X0 - 1 && p.x < this.X1 + 1 && p.z < this.Z1 + .5, y = p.y; if (y < -1.2) return p.x > 289 && p.x < 431 && p.z < -120 ? 'b' : null; if (!inn) return p.z < -106 || y > 1 ? 'g' : null; return y < 6.9 ? 'g' : y < 11 && (p.z < -139 || p.z < -137 && y > 7.6) ? 'p' : y < 9.6 ? 'g' : y < 16 ? 'c' : y < 22 ? 's' : 'o'; },

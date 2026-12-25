@@ -44,7 +44,7 @@ Object.assign(Term, {
     const T = City.train; if (!T.leaf) this.leafs(T, 0xe8ebf2, 0xff7a3c); this.dk(1, T, Rail.m === 'stop' && Rail.t > .5, dt); if (live) City.trainT = Math.max(City.trainT, 6);
   },
   TZ: { 1: -148, 2: -152, 3: -164.8 },
-  dk(k, g, open, dt) { const v = open ? 1 : 0; if (g.dk !== v) { g.dk = Math.abs(g.dk - v) < .01 ? v : damp(g.dk, v, 5, dt); this.leafSet(g); } const d = this.pdoor[k], w = k === 1 && Rail.st !== 1 ? 0 : v; if (d && d.k !== w) d.k = Math.abs(d.k - w) < .01 ? w : damp(d.k, w, 5, dt); },
+  dk(k, g, open, dt) { const v = open ? 1 : 0; if (open && !g.op && this.fl && this.navOk && (k !== 1 || Rail.st === 1)) this.alight(k); g.op = open; if (g.dk !== v) { g.dk = Math.abs(g.dk - v) < .01 ? v : damp(g.dk, v, 5, dt); this.leafSet(g); } const d = this.pdoor[k], w = k === 1 && Rail.st !== 1 ? 0 : v; if (d && d.k !== w) d.k = Math.abs(d.k - w) < .01 ? w : damp(d.k, w, 5, dt); },
   svol(k) { const P = G.player.p, d = Math.hypot(P.x - clamp(P.x, 325, 395), (P.y - 7.8) * 3, P.z - this.TZ[k]); return clamp(1 - d / 46, .04, 1); },
   lineOf(k) { return TLines.find(l => l.plat === k); }, plat(k) { return this.lineOf(k).no.split('・')[0] + '番線'; },
   dest(k) { const l = this.lineOf(k), d = this.goal && l.stops.find(s => s.id === this.goal); return d ? d.name : l.id === 'city' ? l.stops[(this.trains[3].n || 0) % l.stops.length].name + '方面' : l.stops[0].name; },
