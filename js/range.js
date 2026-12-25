@@ -82,7 +82,7 @@ const Range = {
   out() { if (!this.on) return; this.quit(); Roam.place({ x: this.DOOR.x + .3, z: this.DOOR.z, yaw: -Math.PI / 2 }); Roam.zone(0); },
   // 射撃場を片づけて、弾と銃を入る前に戻す。別の場所へ移るときや、依頼に出るときにも呼ばれる
   quit() {
-    if (!this.on) return; Coop.leave(true); this.on = false; this.course = null; G.enemies = this.foes; Aim.t = null; Aim.i = 0; this.g.visible = false; this.veil(true); for (const n of G.nades) G.scene.remove(n.m); G.nades = []; G.fuse = []; Aim.ready(false); this.lent = {}; G.input.ads = G.input.fire = false; $('ba').classList.remove('on'); this.arm(); const K = this.kept; for (const k in K.a) if (K.a[k][0] === Hunter.s.equip[k]) { G.gun.w[k].ammo = Math.min(G.gun.w[k].mag, K.a[k][1]); G.gun.w[k].left = Math.min(G.gun.w[k].res, K.a[k][2]); } G.nadeN = K.nade; document.body.classList.remove('ranging'); $('rgh').hidden = true; Roam.armed = null; Roam.show(null); FX.clear(); Dmg.clear();
+    if (!this.on) return; this.on = false; this.course = null; G.enemies = this.foes; Aim.t = null; Aim.i = 0; this.g.visible = false; this.veil(true); for (const n of G.nades) G.scene.remove(n.m); G.nades = []; G.fuse = []; Aim.ready(false); this.lent = {}; G.input.ads = G.input.fire = false; $('ba').classList.remove('on'); this.arm(); const K = this.kept; for (const k in K.a) if (K.a[k][0] === Hunter.s.equip[k]) { G.gun.w[k].ammo = Math.min(G.gun.w[k].mag, K.a[k][1]); G.gun.w[k].left = Math.min(G.gun.w[k].res, K.a[k][2]); } G.nadeN = K.nade; document.body.classList.remove('ranging'); $('rgh').hidden = true; Roam.armed = null; Roam.show(null); FX.clear(); Dmg.clear();
   },
   // 射撃場にいる間は、下の街を描かない
   veil(on) { for (const c of World.chunks) c.g.visible = false; for (const k in World.prefabs) for (const m of World.prefabs[k].meshes) m.visible = false; World.last = null; if (on) World.cull(G.camera, true); },
@@ -102,7 +102,7 @@ const Range = {
   say(t, pr) { if (Folk.open('gunshop')) Radio.push('ritsu', t, pr); },
   spots() { const P = G.player.p, n = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r; if (n(this.X + 6.4, -41.4, 2)) return this.course ? { id: 'rgstop', act: 'rgstop', label: 'この種目をやめる' } : { id: 'rgmenu', act: 'rgmenu', label: '種目と銃を選ぶ' }; if (n(this.X, this.S - .6, 1.7)) return { id: 'rgout', act: 'rgout', label: '店へ戻る' }; return null; },
   tick(dt) {
-    Enter.tick(dt); Radio.tick(dt); Roam.show(this.spots()); Music.play(this.course ? 'battle' : 'shop'); G.wave = 0; for (const k in G.gun.w) { const w = G.gun.w[k]; w.left = w.res; } G.nadeN = this.course ? 0 : 3; if (this.course) this.run(dt); this.hud(); Coop.tick(dt);
+    Enter.tick(dt); Radio.tick(dt); Roam.show(this.spots()); Music.play(this.course ? 'battle' : 'shop'); G.wave = 0; for (const k in G.gun.w) { const w = G.gun.w[k]; w.left = w.res; } G.nadeN = this.course ? 0 : 3; if (this.course) this.run(dt); this.hud();
   },
   run(dt) {
     const c = COURSES[this.course]; this.t += dt; if (this.t < 0) { const n = Math.ceil(-this.t); if (n < this.tick3 && n < 4) { this.tick3 = n; G.banner(String(n), c.name); Sound.play('blip', { vol: .6 }); } return; } if (this.tick3) { this.tick3 = 0; G.banner('始め!!', c.name); Sound.play('chime', { vol: .5 }); this.zero(); }

@@ -84,12 +84,12 @@ const Arena = {
     // 柵などを越えて、行き止まりの側に入りこんだら壁を開ける
     if (this.shut) { const P = G.player.p; if (P.y < .5 && !this.inn(P)) { if ((this.lost += dt) > 2.5) { this.lost = 0; this.shut = false; } } else this.lost = 0; }
     // 戦っているのに相手がずっと見えないときは、近くへ回り込ませる
-    if (this.shut) { const L = G.enemies.filter(e => e.alive && !e.calm && !e.flee); if (!L.length || L.some(e => e.vis || e.see)) this.dry = 0; else if ((this.dry += dt) > 18) { this.dry = 8; this.move(L.sort((a, b) => this.far(b) - this.far(a))[0]); } }
+    if (this.shut && !Duo.guest) { const L = G.enemies.filter(e => e.alive && !e.calm && !e.flee); if (!L.length || L.some(e => e.vis || e.see)) this.dry = 0; else if ((this.dry += dt) > 18) { this.dry = 8; this.move(L.sort((a, b) => this.far(b) - this.far(a))[0]); } }
     // 外や行き止まりに残った敵は、内側の見えない所へ回り込ませる
-    if (this.shut) for (const e of G.enemies) if (e.alive && !e.vis && (this.d(e.p) > c.r - .4 || !this.inn(e.p)) && (e.out = (e.out || 0) + dt) > 3) { e.out = 0; this.move(e); }
+    if (this.shut && !Duo.guest) for (const e of G.enemies) if (e.alive && !e.vis && (this.d(e.p) > c.r - .4 || !this.inn(e.p)) && (e.out = (e.out || 0) + dt) > 3) { e.out = 0; this.move(e); }
   },
   far(e) { return Math.hypot(e.p.x - G.player.p.x, e.p.z - G.player.p.z); },
-  move(e) { if (e.titan) return e.hop(); const c = this.c, P = G.player.p; for (let i = 0; i < 40; i++) { const q = World.pos(World.around(i < 20 ? P.x : c.x, i < 20 ? P.z : c.z, i < 20 ? 32 : c.r - 3)); if (this.has(q) && Math.hypot(q.x - P.x, q.z - P.z) > 14 && (i > 34 || !World.los(new V3(q.x, 1.5, q.z), G.player.eye))) { e.p.set(q.x, 0, q.z); e.path = []; e.repath = 0; e.state = e.calm ? e.state : 'move'; if (e.home) { e.home.x = q.x; e.home.z = q.z; } return true; } } return false; },
+  move(e) { if (e.titan) return e.hop(); const c = this.c, P = G.player.p; for (let i = 0; i < 40; i++) { const q = World.pos(World.around(i < 20 ? P.x : c.x, i < 20 ? P.z : c.z, i < 20 ? 32 : c.r - 3)); if (this.has(q) && Duo.dist(q) > 14 && (i > 34 || !World.los(new V3(q.x, 1.5, q.z), G.player.eye))) { e.p.set(q.x, 0, q.z); e.path = []; e.repath = 0; e.state = e.calm ? e.state : 'move'; if (e.home) { e.home.x = q.x; e.home.z = q.z; } return true; } } return false; },
   // 閉じた壁は越えられない
   hold(P) { if (!this.shut) return; const c = this.c, x = P.x - c.x, z = P.z - c.z, l = Math.hypot(x, z), m = c.r - .45; if (l <= m) return; const k = m / l - 1; World.move(P, x * k, z * k, .3, 1.7); if (!(this.bz > G.time)) { this.bz = G.time + .7; Sound.play('wall', { vol: .5 }); const f = new V3(x / l, 0, z / l); FX.pops.add(new V3(P.x + f.x * .4, P.y + 1.2, P.z + f.z * .4), POP.ring, 1.3, .3, [2.6, .4, .6], { ring: 1 }); } },
   near() { return this.shut && this.c.r - this.d(G.player.p) < 2.6; },
@@ -98,6 +98,7 @@ const Arena = {
     if (!this.near()) return; if (!this.ask) { this.ask = 3.5; Sound.ui('uiTap'); return; } this.ask = 0; const k = this.c.key; Sound.ui('uiBack'); if (!Roam.on) return G.finish(false, true); this.leave(k);
   },
   leave(k) {
+    if (Duo.guest) return Duo.send('ak', ['quit']); // 2人のときは、2人とも中断になる
     this.clear(); for (const e of G.enemies) if (e.alive) { if (e.vis) { e.calm = true; e.state = 'calm'; e.see = false; e.spot = 0; e.path = []; e.idle = 1; e.home ||= { x: e.p.x, z: e.p.z, r: 9 }; } else { e.alive = false; e.root.visible = false; } } Roam.fight = 0;
     if (Roam.job && k !== 'turf') return Roam.fail('依頼を中断した'); for (const t of TURF) if (t.live) { t.live = false; t.clear = G.time + 90; } G.banner('逃げ切った', '縄張りからは早めに離れよう');
   },

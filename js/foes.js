@@ -35,7 +35,7 @@ const Foes = {
     if (!e.sh?.visible) return null; const M = _m.copy(e.sh.matrixWorld).invert(), a = _x.copy(o).applyMatrix4(M), b = _y.copy(o).add(d).applyMatrix4(M).sub(a); if (b.z > -.05 || a.z < 0) return null; const t = -a.z / b.z, x = a.x + b.x * t, y = a.y + b.y * t; return t < max && Math.abs(x) < .33 && Math.abs(y) < .64 ? { t, part: 'shield' } : null;
   },
   chip(e, n) { // 盾を削る。壊れると、しばらくひるむ
-    e.shp -= n; Dmg.hit(e, n, { guard: true }); e.shown = 2; e.kick = .5; if (e.calm) Roam.alert(e.p, 30); if (e.shp > 0) return; this.off(e); e.hurt = .5; e.shotT = 1.6; Sound.play('stone', { vol: 1, pos: e.p, ref: 14 }); Sound.play('mark2', { vol: .4 }); FX.pops.add(e.chestP, POP.star, 2.4, .2, [1.2, 1.9, 2.6]); for (let i = 0; i < 14; i++) FX.streak.spark(e.chestP, new V3(rand(-5, 5), rand(-1, 5), rand(-5, 5)), rand(.15, .4), [1, 2.4, 4.5]); G.feed('盾を壊した');
+    if (Duo.guest) return Duo.strike(e, n, null, 'shield'); e.shp -= n; if (!Duo.by) Dmg.hit(e, n, { guard: true }); e.shown = 2; e.kick = .5; if (e.calm) Roam.alert(e.p, 30); if (e.shp > 0) return; this.off(e); e.hurt = .5; e.shotT = 1.6; Sound.play('stone', { vol: 1, pos: e.p, ref: 14 }); Sound.play('mark2', { vol: .4 }); FX.pops.add(e.chestP, POP.star, 2.4, .2, [1.2, 1.9, 2.6]); for (let i = 0; i < 14; i++) FX.streak.spark(e.chestP, new V3(rand(-5, 5), rand(-1, 5), rand(-5, 5)), rand(.15, .4), [1, 2.4, 4.5]); G.feed('盾を壊した');
   },
   // ---- 種類ごとの動き。update から毎フレーム呼ぶ ----
   // 横へ跳ぶ
@@ -48,15 +48,24 @@ const Foes = {
   // 狙撃。赤い線で予告し、細くなったら撃つ
   snipe(e, dt, dist, wave) {
     const P = G.player, ok = e.see && e.aim > .7 && P.hp > 0; if (e.shotT > 0) e.shotT -= dt; if (!ok || e.shotT > 0 || e.state === 'move') { e.chg = Math.max(0, e.chg - dt * 2); if (e.chg <= 0 && e.beam) { e.beam.visible = false; e.beam = null; } if (!e.beam) return; } else e.chg += dt;
-    const B = e.beam ||= this.beams.find(b => !b.visible) || this.mk(); B.visible = true; const a = new V3(0, .012, .75).applyMatrix4(e.bones[BONE.gun].matrixWorld), to = P.eye.clone(); to.y -= .3; const d = to.clone().sub(a), l = d.length(), h = World.ray(a, d.divideScalar(l), l), L = h ? h.t : l, k = clamp(e.chg / 1.5, 0, 1); B.position.copy(a).addScaledVector(d, L / 2); B.quaternion.setFromUnitVectors(UP2, d); const w = lerp(.05, .008, k); B.scale.set(w, L, w); B.material.opacity = .25 + k * .7;
+    const { a, to, d, h } = this.ray(e, P, clamp(e.chg / 1.5, 0, 1)), B = e.beam;
     if (e.chg > 1.5) { e.chg = 0; e.shotT = rand(2.2, 3.4); B.visible = false; e.beam = null; const hit = Math.random() < (G.moveAmt > .6 ? .3 : .8) * (P.crouch > .5 ? .8 : 1) && !h; e.kick = 2; e.shown = 2.5; FX.streak.tracer(a, to, [6, 1.4, 1]); FX.streak.tracer(a, to, [6, 1.4, 1]); if (hit) G.hurt(27 + wave * 1.2, e.p); else { Sound.play('whiz', { vol: .9 }); G.shake(.12); } e.flash(a, d); }
+  },
+  // 予告の赤い線を引く。k: 0 から 1。1 に近いほど細い
+  ray(e, P, k) {
+    const B = e.beam ||= this.beams.find(b => !b.visible) || this.mk(); B.visible = true; const a = new V3(0, .012, .75).applyMatrix4(e.bones[BONE.gun].matrixWorld), to = P.eye.clone(); to.y -= .3; const d = to.clone().sub(a), l = d.length(), h = World.ray(a, d.divideScalar(l), l), L = h ? h.t : l; B.position.copy(a).addScaledVector(d, L / 2); B.quaternion.setFromUnitVectors(UP2, d); const w = lerp(.05, .008, k); B.scale.set(w, L, w); B.material.opacity = .25 + k * .7;
+    return { a, to, d, h };
   },
   mk() { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .25, .35), transparent: true, depthWrite: false, fog: false })); m.frustumCulled = false; G.scene.add(m); this.beams.push(m); return m; },
   // 投擲。放物線で足元をねらう。高い所にいる相手には早めに投げる
   toss(e, dt, dist) {
     const P = G.player; e.ncd -= dt * (P.p.y > 1 ? 1.8 : 1); if (e.ncd > 0 || dist < 7 || dist > 34 || e.spot <= 0 || P.hp <= 0) return; e.ncd = rand(5, 8); if (G.nades.filter(n => n.foe).length > 1) return;
-    const a = new V3(e.p.x, 1.7, e.p.z), t = clamp(dist / 12, .8, 1.9), g = 9.8, q = P.p, m = new THREE.Mesh(G.nadeG, G.nadeM), v = new V3((q.x + rand(-1.2, 1.2) - a.x) / t, (q.y + .2 - a.y) / t + g * t / 2, (q.z + rand(-1.2, 1.2) - a.z) / t), r = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .3, .35), transparent: true, opacity: .85, depthWrite: false, fog: false, side: THREE.DoubleSide }));
-    m.scale.setScalar(1.25); G.scene.add(m, r); r.position.set(q.x, World.floor(q.x, q.z, q.y + .3) + .07, q.z); G.nades.push({ m, p: a, v, t: t + 1.1, foe: r }); e.shown = 2.5; e.kick = 2; Sound.play('pin', { vol: .8, pos: e.p, ref: 12 }); if (!(this.warn > G.time)) { this.warn = G.time + 6; G.feed('グレネードが来る。離れろ'); }
+    const a = new V3(e.p.x, 1.7, e.p.z), t = clamp(dist / 12, .8, 1.9), g = 9.8, q = P.p, v = new V3((q.x + rand(-1.2, 1.2) - a.x) / t, (q.y + .2 - a.y) / t + g * t / 2, (q.z + rand(-1.2, 1.2) - a.z) / t); this.lob(a, v, t + 1.1, q); Duo.fx('nade', a.x, a.y, a.z, v.x, v.y, v.z, t + 1.1, q.x, q.y, q.z); e.shown = 2.5; e.kick = 2; Sound.play('pin', { vol: .8, pos: e.p, ref: 12 });
+  },
+  // 敵のグレネード。q: 落ちる所。赤い輪を出す
+  lob(a, v, t, q) {
+    const m = new THREE.Mesh(G.nadeG, G.nadeM), r = new THREE.Mesh(new THREE.RingGeometry(3.2, 3.5, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .3, .35), transparent: true, opacity: .85, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    m.scale.setScalar(1.25); G.scene.add(m, r); r.position.set(q.x, World.floor(q.x, q.z, q.y + .3) + .07, q.z); G.nades.push({ m, p: a.clone(), v: v.clone(), t, foe: r }); if (!(this.warn > G.time)) { this.warn = G.time + 6; G.feed('グレネードが来る。離れろ'); }
   },
   // 初めて見た種類は、ミナトが特徴と弱点を教える
   meet(e) { const T = e.T; if (!T.tip || e.boss) return; const S = Hunter.s.foes ||= {}; if (S[T.id]) return; S[T.id] = 1; Radio.push('minato', 'surprise|' + T.tip, 3); Hunter.save(); },

@@ -45,7 +45,7 @@ const Buddy = {
   hide() { if (!this.out) return; this.out = this.live = false; this.p.root.visible = false; },
   body() { const k = this.cur; if (!this.all[k]) { this.all[k] = new Mate(k); this.sg = ''; } return this.all[k]; },
   // 連れて歩けない場面：店の中、乗り物、駅、地下、メニュー
-  can() { const P = G.player; return this.cur && !G.menu() && !City.here && !G.rider && !(Roam.on && Term.fl) && P.p.y > -1 && P.p.y < 4 && G.state !== 'dying' && !(Talk.on && Talk.p.id === this.cur && Talk.p !== this.p); },
+  can() { const P = G.player; return this.cur && !Coop.on && !G.menu() && !City.here && !G.rider && !(Roam.on && Term.fl) && P.p.y > -1 && P.p.y < 4 && G.state !== 'dying' && !(Talk.on && Talk.p.id === this.cur && Talk.p !== this.p); },
   // 主人公のそばへ置く。なるべく見えない後ろ側に
   come() { const P = G.player, y = P.yaw; for (const [a, r] of [[1.25, 2.1], [1.7, 2.2], [2.6, 2.4], [3.6, 2.4], [2, 2.4], [1.4, 2], [4.6, 2], [0, 1.8], [3.1, 1]]) { const x = P.p.x - Math.sin(y + a) * r, z = P.p.z - Math.cos(y + a) * r; if (World.grid[World.cell(x, z)] || !Arena.has({ x, z }, .6)) continue; return this.p.put(x, z, y + Math.PI, World.floor(x, z, P.p.y + .4)); } this.p.put(P.p.x, P.p.z, y + Math.PI, P.p.y); },
   reset() { this.cool = this.on = 0; this.tgt = null; if (this.p) { this.p.fell = 0; this.hp = this.max; this.hide(); } },

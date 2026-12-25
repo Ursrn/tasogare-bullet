@@ -67,7 +67,7 @@ class Enemy {
     m.bind(new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())), new THREE.Matrix4()); this.alive = false; this.root.visible = false; this.p = new V3(); this.v = new V3(); this.eye = new V3(); this.headP = new V3(); this.chestP = new V3(); this.hipP = new V3();
   }
   spawn(x, z, wave) {
-    Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0, home: null, calm: false, flee: null, job: false, acc: 0, saidH: 0 }); this.mesh.visible = true; if (this.boss) { this.hp = this.maxHp = this.boss.hp; } Foes.dress(this, wave); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
+    this.gen = (this.gen || 0) + 1; Object.assign(this, { hp: 90 + Math.min(wave, 10) * 7, alive: true, t: 0, phase: rand(6), yaw: Math.atan2(G.player.p.x - x, G.player.p.z - z), crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'move', path: [], pi: 0, repath: rand(.3), see: false, seeT: rand(.15), spot: 0, burst: 0, shotT: 0, relT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, last: 0, home: null, calm: false, flee: null, job: false, acc: 0, saidH: 0 }); this.mesh.visible = true; if (this.boss) { this.hp = this.maxHp = this.boss.hp * Duo.more(1.5); } Foes.dress(this, wave); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.root.visible = true; this.root.rotation.set(0, 0, 0); this.root.position.y = 0; this.pose(0); this.goto();
   }
   goto() { // 射線が通り、近くに遮蔽のある位置を選ぶ
     if (this.flee) return this.run(); const P = G.player.p, H = this.home; let best = -1e9, at = null; for (let i = 0; i < 14; i++) { const T = this.T, c = H ? (T.push ? World.around(P.x, P.z, 9) : World.around(H.x, H.z, H.r + 6 + (T.far || 0))) : World.around(P.x, P.z, 26 + (T.far || 0)), q = World.pos(c), d = Math.hypot(q.x - P.x, q.z - P.z), me = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (d < (T.push ? 2.5 : 5) || (T.far && d < 15) || (!H && d > 26 + (T.far || 0)) || !Arena.has(q)) continue; const n = World.N; let cov = 0; for (const e of [1, -1, n, -n]) if (World.grid[c + e]) cov++; const s = (World.los(new V3(q.x, 1.4, q.z), G.player.eye) ? 9 : 0) + cov * 2 - me * .35 - Math.abs(d - T.range) * .3 + rand(3); if (s > best) { best = s; at = q; } }
@@ -117,7 +117,7 @@ class Enemy {
     this.flash(mz, dir);
   }
   flash(mz, dir) {
-    FX.glow.emit({ x: mz.x, y: mz.y, z: mz.z, vx: 0, vy: 0, vz: 0, r: 7, gC: 4.5, b: 1.8, a: 1, s0: .75, s1: .35, life: .055, fin: 999 }); FX.smoke(mz, dir, .7); Sound.play('ak', { vol: 1.1, pos: mz, ref: 9, rev: .5, block: !this.see });
+    Duo.shot(this, dir); FX.glow.emit({ x: mz.x, y: mz.y, z: mz.z, vx: 0, vy: 0, vz: 0, r: 7, gC: 4.5, b: 1.8, a: 1, s0: .75, s1: .35, life: .055, fin: 999 }); FX.smoke(mz, dir, .7); Sound.play('ak', { vol: 1.1, pos: mz, ref: 9, rev: .5, block: !this.see });
   }
   dying(dt) {
     this.dieT += dt; const t = this.dieT, f = kf(t, [[0, 0], [.18, .12], [.62, 1], [.72, .95], [.82, 1]]); this.root.position.set(this.p.x, f * .1, this.p.z); this.root.rotation.set(0, 0, 0); this.root.rotateOnWorldAxis(this.fallAx, f * 1.5); this.root.rotateY(this.yaw); this.limp = smooth(0, .5, t); this.p.x += this.fall.x * dt * (t < .6 ? .9 : 0); this.p.z += this.fall.z * dt * (t < .6 ? .9 : 0);

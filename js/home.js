@@ -75,7 +75,7 @@ const Home = {
   back() { const lk = Link.is(G.state); if (lk && Link.pop()) return; if (Shop.back()) return; if (G.state === 'deco') Deco.close(); if (Roam.on && this.street) { if (lk) return Link.close(); this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { if (slot === 'skin') return Object.keys(Hunter.s.skins || {}).filter(i => !Hunter.s.seen[i]); return Object.keys(Hunter.s.owned).filter(i => ITEM[i]?.star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
   how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
-  start(m) { if (Link.deny()) return; const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
+  start(m) { if (Link.deny()) return; if (Coop.on) { Sound.play('dry', { vol: .5 }); return Link.say('この依頼は1人用です。友達とは「物語」やほかの依頼で遊べます。'); } const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
 
   // ---- ガチャ ----
   gacha() {
