@@ -53,7 +53,7 @@ const G = {
     const setT = () => { if (!this.touch) { this.touch = true; this.resize(); } };
     app.addEventListener('pointerdown', e => {
       Sound.init(); if (this.state !== 'play' || e.target.closest('.panel')) return; if (e.pointerType === 'touch') setT();
-      const btn = e.target.closest('[data-b]'); if (btn && e.pointerType !== 'mouse') { this.press(btn.dataset.b, true, btn); look.set(e.pointerId, { ...this.pt(e), b: btn }); try { app.setPointerCapture(e.pointerId); } catch (x) {} return; }
+      const btn = e.target.closest('[data-b]'); if (btn && e.pointerType !== 'mouse') { this.press(btn.dataset.b, true, btn); look.set(e.pointerId, { ...this.pt(e), b: btn, still: !btn.matches('#bf,#ba') }); /* still: 指がずれても視点を動かさないボタン */ try { app.setPointerCapture(e.pointerId); } catch (x) {} return; }
       if (e.pointerType === 'mouse') { if (!document.pointerLockElement && !this.noLock) { this.lock(); } if (e.button === 0) { if (this.nadeOn) this.throwNade(); else I.fire = I.pressed = true; } if (e.button === 2) { if (this.nadeOn) Aim.ready(false); else I.ads = true; } this.drag = this.noLock; return; }
       const p = this.pt(e); try { app.setPointerCapture(e.pointerId); } catch (x) {}
       if (p.x < this.W * .42 && !stick) { stick = { id: e.pointerId, x: p.x, y: p.y }; const s = $('stick'); s.style.left = p.x + 'px'; s.style.top = p.y + 'px'; s.classList.add('on'); } else look.set(e.pointerId, p);
@@ -62,7 +62,7 @@ const G = {
       if (e.pointerType === 'mouse') { if (this.state === 'play' && (document.pointerLockElement || this.drag)) { const k = .0021 * this.opt.sens * (this.camera.fov / 74); I.lx += e.movementX * k; I.ly += e.movementY * k; } return; }
       const p = this.pt(e);
       if (stick?.id === e.pointerId) { const R = 52; let x = (p.x - stick.x) / R, y = (p.y - stick.y) / R; const l = Math.hypot(x, y); I.run = l > 1.25 && y < -.7 * l; if (l > 1) { x /= l; y /= l; } I.x = x; I.y = y; $('knob').style.transform = `translate(${x * 40}px,${y * 40}px)`; $('stick').classList.toggle('run', I.run); return; }
-      const l = look.get(e.pointerId); if (l) { const k = .0062 * this.opt.sens * (this.camera.fov / 74), dx = p.x - l.x, dy = p.y - l.y, a = 1 + Math.min(1, Math.hypot(dx, dy) / 28) * .7; I.lx += dx * k * a; I.ly += dy * k * a; l.x = p.x; l.y = p.y; }
+      const l = look.get(e.pointerId); if (l && !l.still) { const k = .0062 * this.opt.sens * (this.camera.fov / 74), dx = p.x - l.x, dy = p.y - l.y, a = 1 + Math.min(1, Math.hypot(dx, dy) / 28) * .7; I.lx += dx * k * a; I.ly += dy * k * a; l.x = p.x; l.y = p.y; }
     });
     const up = e => { if (e.pointerType === 'mouse') { if (e.button === 0) I.fire = false; if (e.button === 2) I.ads = false; this.drag = false; return; } if (stick?.id === e.pointerId) { stick = null; I.x = I.y = 0; I.run = false; $('stick').classList.remove('on', 'run'); $('knob').style.transform = ''; } const l = look.get(e.pointerId); if (l?.b) this.press(l.b.dataset.b, false, l.b); look.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); for (const t of ['touchend', 'click']) document.addEventListener(t, () => Sound.init()); document.addEventListener('click', e => Sound.press(e), true); document.addEventListener('input', e => { if (e.target.type === 'range' && !(this.slT > performance.now())) { this.slT = performance.now() + 80; Sound.ui('uiTap', .8 + .5 * (e.target.value - e.target.min) / (e.target.max - e.target.min)); } });
@@ -75,7 +75,7 @@ const G = {
   lock() { try { const p = $('gl').requestPointerLock(); p?.catch?.(() => { this.noLock = true; }); } catch (e) { this.noLock = true; } },
   press(b, on, el) {
     const I = this.input; if (b === 'ads') { if (on) { Aim.ready(false); I.ads = !I.ads; if (I.ads) Aim.snap = .3; el.classList.toggle('on', I.ads); } return; } if (b === 'crouch') { if (on) this.crouch(); return; }
-    el.classList.toggle('on', on); if (b === 'fire') { if (this.nadeOn) { if (on) this.throwNade(); return; } I.fire = on; if (on) { I.pressed = true; if (!Aim.target(.06)) Aim.snap = Math.max(Aim.snap, .16); } } if (!on) return;
+    el.classList.toggle('on', on); if (b === 'fire') { if (this.nadeOn) { if (on) this.throwNade(); return; } I.fire = !!document.querySelector('[data-b=fire].on'); if (on) { I.pressed = true; if (!Aim.target(.06)) Aim.snap = Math.max(Aim.snap, .16); } } if (!on) return;
     if (b === 'nade') return Aim.ready(!this.nadeOn); if (['reload', 'swap'].includes(b)) Aim.ready(false); if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'heal') Heal.use(); if (b === 'dodge') Dodge.use(); if (b === 'mate') Buddy.use(); if (b === 'swap') this.gun.next(); if (b === 'map') { Sound.ui('uiTap'); el.classList.remove('on'); if (Roam.on) { Home.street = true; Home.map(); } } if (b === 'pause') { Sound.ui('uiBack'); el.classList.remove('on'); Roam.on ? Link.open() : this.pause(); }
   },
   // 着地の少し前に押しても、足場を離れた直後に押しても跳べる

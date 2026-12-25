@@ -20,7 +20,7 @@
 .touch:not(.safe) #act{right:108px;bottom:236px}.touch:not(.safe) #act b{width:56px;height:56px}
 /* 安全区域と戦闘区域 */
 #zone{position:absolute;left:18px;top:104px;width:88px;text-align:center;font-size:12px;font-weight:900;line-height:1;padding:6px 0;background:rgba(20,120,104,.86);color:#eafffa;translate:var(--sl) var(--st);transform:skewX(-9deg);text-shadow:none}#zone.hot{background:var(--hot);color:#1c0410}body:not(.roam) #zone{display:none}
-.safe #cross,.safe #arm,.safe.touch[data-s=play] #bf,.safe.touch[data-s=play] #ba,.safe.touch[data-s=play] #br,.safe.touch[data-s=play] #bn,.safe.touch[data-s=play] #bs{display:none}.safe #hp{opacity:.75}
+.safe #cross,.safe #arm,.safe.touch[data-s=play] #bf,.safe.touch[data-s=play] #bl,.safe.touch[data-s=play] #ba,.safe.touch[data-s=play] #br,.safe.touch[data-s=play] #bn,.safe.touch[data-s=play] #bs{display:none}.safe #hp{opacity:.75}
 #prog{top:50px!important}
 .tall.touch #hp{top:138px}.tall #radio{width:calc(100cqw - 150px)}.tall #offer{top:210px;width:calc(100cqw - 24px)}
 /* 名乗り */
