@@ -259,7 +259,7 @@ class Arsenal {
   // 出撃時に、選んだ武器と装備の効果を反映する
   load(mods) {
     if (this.cur) this.cur.m.g.visible = false; this.cur = null; this.swapTo = null;
-    for (const k of this.order) { const it = ITEM[Hunter.s.equip[k]], w = this.w[k] = { ...Hunter.weapon(it), id: k, kind: it.slot, m: this.model(it) }; w.res = Math.round(w.res * (1 + mods.ammo)); w.reload *= 1 - mods.reload; if (w.reloadE) w.reloadE *= 1 - mods.reload; }
+    for (const k of this.order) { const it = Range.gun(k), w = this.w[k] = { ...Hunter.weapon(it), id: k, kind: it.slot, m: this.model(it) }; w.res = Math.round(w.res * (1 + mods.ammo)); w.reload *= 1 - mods.reload; if (w.reloadE) w.reloadE *= 1 - mods.reload; }
   }
   supply(k) { for (const id in this.w) { const w = this.w[id]; w.left = Math.min(w.res, w.left + Math.ceil(w.res * k)); } }
   reset() {
