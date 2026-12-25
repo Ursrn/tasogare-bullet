@@ -11,8 +11,8 @@ const Dmg = {
     o.n += n; o.head ||= !!head; o.kill ||= !!kill; o.life = o.kill ? 1.15 : o.head ? .95 : .7;
     if (!add) { const s = e.dn % 2 ? 1 : -1, k = e.dn % 3; o.p.copy(head ? e.headP : e.chestP); o.x = s * (30 + k * 13 + rand(8)); o.y = -14 - k * 17 - rand(8); o.vx = s * rand(16, 30); o.r = rand(-5, 3); }
     const t = String(Math.max(1, Math.round(o.n))); o.b.textContent = o.b.dataset.n = t; o.tag.textContent = o.kill ? 'FINISH' : o.head ? 'CRITICAL' : o.guard ? 'GUARD' : '';
-    o.el.className = o.guard ? 'gd' : (o.head ? 'hd ' : '') + (o.kill ? 'ko' : ''); o.el.style.setProperty('--k', KLOOK[kind]?.[0] || '#ff9a2e');
-    o.size = (o.kill ? 1.5 : o.head ? 1.28 : 1) * clamp(.86 + o.n / 420, .86, 1.2);
+    o.el.className = o.guard ? 'gd' : (o.head ? 'hd ' : '') + (o.kill ? 'ko' : ''); o.el.style.setProperty('--k', kind === 'ally' ? '#8ff4e0' : KLOOK[kind]?.[0] || '#ff9a2e');
+    o.size = (kind === 'ally' && !o.kill ? .74 : 1) * (o.kill ? 1.5 : o.head ? 1.28 : 1) * clamp(.86 + o.n / 420, .86, 1.2);
   },
   tick(dt) {
     const c = G.camera; for (const o of this.a) {

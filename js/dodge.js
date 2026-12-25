@@ -18,7 +18,7 @@ const Dodge = {
   // 跳んでいる間に攻撃が来たら、当たらない。ぎりぎりでかわすと、一瞬だけまわりが遅くなる
   guard() {
     if (this.safe <= 0) return false; if (this.hit) return true; this.hit = true; const P = G.player; this.hot = .5; G.slow = Math.max(G.slow, .4); this.n = Math.min(this.MAX, this.n + 1);
-    const p = new V3(P.p.x, P.p.y + 1, P.p.z); FX.pops.add(p, POP.ring, 4.2, .4, [.6, 2, 2.6], { ring: 1 }); FX.pops.add(p, POP.flare, 3, .2, [1.2, 2.2, 2.6], { rot: 0 }); Post.shock(p, 3, .9, .35); Sound.play('mark2', { vol: .6, rate: 1.4 }); G.feed('見切った'); return true;
+    const p = new V3(P.p.x, P.p.y + 1, P.p.z); FX.pops.add(p, POP.ring, 4.2, .4, [.6, 2, 2.6], { ring: 1 }); FX.pops.add(p, POP.flare, 3, .2, [1.2, 2.2, 2.6], { rot: 0 }); Post.shock(p, 3, .9, .35); Sound.play('mark2', { vol: .6, rate: 1.4 }); G.feed('見切った'); Titan.parry(); return true;
   },
   draw() { const k = this.n < this.MAX ? Math.round((1 - this.cd / this.CD) * 36) : 36, s = this.n * 100 + k; if (s === this.sg) return; this.sg = s; const b = $('bd'); b.style.setProperty('--p', k * 10 + 'deg'); b.classList.toggle('wait', !this.n); $('bdn').textContent = '●'.repeat(this.n) + '○'.repeat(this.MAX - this.n); },
 };
