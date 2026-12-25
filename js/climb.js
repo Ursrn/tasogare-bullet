@@ -8,7 +8,7 @@ const Climb = {
   max(p) { if (p.y > .3 || p.y < -.2) return this.MAX; const c = World.cell(p.x, p.z), n = World.N; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (!World.grid[c + j * n + i]) return this.MAX; return 12; },
   // 登れる縁を探す。lo: これより低い段差は対象にしない
   find(d, lo, hi, reach = 1.05) {
-    const p = G.player.p; if (City.here && G.safe) return null; const top = p.y + hi;
+    const p = G.player.p; if ((City.here || Term.fl) && G.safe) return null; const top = p.y + hi;
     for (let t = .38; t <= reach; t += .11) {
       const x = p.x + d.x * t, z = p.z + d.z * t, L = []; World.near4(x, z, x, z, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 >= p.y + lo && b.y0 < p.y + 1.7) L.push(b.y1); }); if (!L.length) continue;
       if (z > CITY.z1 - 1.5 || z < CITY.z0 + 1.5 || x < CITY.x0 + 1.5 || x > CITY.x1 - 1.5) return null; // 街の外へは出ない

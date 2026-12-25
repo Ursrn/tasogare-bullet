@@ -54,7 +54,7 @@ const Skin = {
   lazy(k) { if (Thumb.img['sk_' + k.id]) return `<img src="${this.img(k)}" alt="">`; clearTimeout(this.lt); this.lt = setTimeout(() => this.fill(), 60); return `<img data-skin="${k.id}" alt="">`; },
   fill() { const e = document.querySelector('[data-skin]'); if (!e) return; const id = e.dataset.skin, u = this.img(ITEM[id]); for (const q of document.querySelectorAll(`[data-skin="${id}"]`)) { q.src = u; q.removeAttribute('data-skin'); } this.lt = setTimeout(() => this.fill(), 30); },
   // ---- 専用ガチャ。持っているものは出ないので、回すたびに必ず新しい1着になる ----
-  left() { return SKINS.filter(k => k.star && !this.has(k.id)); },
+  left() { return SKINS.filter(k => k.star && !k.shop && !this.has(k.id)); },
   odds() { const L = this.left(), a = L.filter(k => k.star === 5), b = L.filter(k => k.star === 4), p = !a.length ? 0 : !b.length ? 1 : SKINPULL.rate5; return { 5: p, 4: 1 - p, a, b }; },
   pull(rnd = Math.random) { const s = Hunter.s, o = this.odds(); if (!(o.a.length + o.b.length) || s.money < SKINPULL.cost) return null; s.money -= SKINPULL.cost; const L = rnd() < o[5] ? o.a : o.b, it = L[Math.min(L.length - 1, rnd() * L.length | 0)]; s.skins[it.id] = 1; Hunter.save(); return [{ it, isNew: true, lv: 1, back: 0 }]; },
   // ---- 装備画面の「見た目」 ----

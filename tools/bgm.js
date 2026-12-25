@@ -70,6 +70,18 @@ const Compose = {
       for (const p of [0, 128, 192]) for (const [s, n, l] of line) { k.pluck(p + s, n, l, p === 192 ? .11 : .13); if (p) k.pluck(p + s + .5, n, l * .5, .05); if (p === 192) k.sax(p + s, n - 12, l, .09); }
       for (const [s, n, l] of [[0, 64, 7], [8, 65, 7], [16, 69, 6], [24, 64, 7], [32, 65, 7], [40, 72, 6], [48, 71, 7], [56, 64, 7]]) k.sax(64 + s, n, l, .12);
     } },
+    // 極光市中央駅：高い天井に響く、落ち着いた近未来の曲。鐘の分散和音と、ゆっくり動く和音
+    term: { bpm: 96, bars: 16, swing: .06, make(k) {
+      const C = [[38, [61, 64, 66, 69]], [35, [57, 61, 62, 66]], [43, [59, 62, 66, 69]], [45, [59, 62, 64, 67]], [42, [57, 61, 64, 68]], [35, [57, 62, 64, 66]], [40, [59, 62, 66, 67]], [45, [59, 61, 64, 66]]], arp = [0, 2, 1, 3, 2, 1, 3, 2];
+      const line = [[0, 78, 3], [3, 76, 1], [4, 73, 4], [10, 74, 1], [11, 76, 1], [12, 78, 4], [16, 81, 3], [19, 78, 1], [20, 76, 6], [32, 74, 3], [35, 76, 1], [36, 78, 3], [39, 81, 1], [40, 83, 4], [46, 81, 2], [48, 78, 3], [51, 76, 1], [52, 73, 3], [56, 76, 2], [58, 74, 6]];
+      for (let b = 0; b < 16; b++) {
+        const [r, c] = C[b % 8], o = b * 16, mid = b >= 4, late = b >= 8 && b < 14; k.pad(o, c.map(n => n - 12), 16, .026); k.pad(o, [r + 12, c[3]], 16, .018);
+        for (let i = 0; i < 16; i += 2) k.bell(o + i, c[arp[i / 2]] + (i % 8 === 6 ? 24 : 12), 2, i % 4 ? .014 : .024); if (mid) for (const i of [3, 7, 11, 13]) k.pluck(o + i, c[(i + b) % 4] + 12, 1, .02);
+        for (const [s, l, v] of [[0, 6, .1], [6, 2, .06], [10, 5, .08]]) c.forEach((n, i) => k.keys(o + s + i * .08, n, l, v * .8)); for (const [s, d, l] of [[0, 0, 5], [6, 12, 1.2], [8, 0, 3], [12, 7, 2], [15, 12, .8]]) k.bass(o + s, r + d, l, .14);
+        if (mid) { k.kick(o, .5); k.kick(o + 8, .4); k.kick(o + 14, .22); k.snare(o + 4, .1); k.snare(o + 12, .13); } for (let i = 0; i < 16; i += late ? 1 : 2) k.hat(o + i, i % 4 === 2 ? .045 : .02, i === 14 && mid); if (b % 8 === 0) k.crash(o, .05);
+      }
+      for (const [s, n, l] of line) { k.keys(64 + s, n, l, .15); k.leadS(128 + s, n, l, .035); k.keys(128 + s, n - 12, l, .08); } for (const [s, n, l] of [[0, 69, 14], [16, 66, 14], [32, 71, 14], [48, 69, 12]]) { k.sax(s, n, l, .045); k.sax(192 + s, n + (s === 32 ? 3 : 0), l, .06); }
+    } },
   },
   async render(name) {
     const S = this.songs[name], sr = 32000, st = 60 / S.bpm / 4, len = S.bars * 16 * st, OA = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OA(2, Math.ceil((len + 2) * sr), sr), hz = this.hz, at = s => (s + (s % 2 >= 1 ? S.swing * 2 : 0)) * st + .005;

@@ -40,7 +40,7 @@ class Walker extends Enemy {
     this.root.position.copy(P.p); this.root.position.y -= P.lift; this.root.rotation.set(0, this.byaw, 0); if (D) { this.root.rotateX(-1.5 * D); this.root.position.y += .13 * D; }
     // 腰
     const breath = Math.sin(T * 1.9), idle = 1 - w, sway = Math.sin(T * .55) * idle * (1 - ar) * (1 - sl) * (1 - a * .7) * (1 - D), py = -lerp(.1, .2, Q) * co * w, roll = Math.sin(p * 6.2832) * lerp(.05, .075, J) * w + sway * .05;
-    let hy = .945 - .035 * w - .045 * J - .015 * Q + Gait.bob(p, gs) * w * (1 - c * .5) + breath * .004 * idle - c * lerp(.4, .23, w) - sl * .55 + land * (1 - sl) - buck * .3 * (1 - D * .6) + ar * .02; const hz = -.02 * J - sl * .16 - c * .03 - buck * .08, hyaw = this.hip + py + sway * .1, sx = sway * .035;
+    let hy = .945 - .035 * w - .045 * J - .015 * Q + Gait.bob(p, gs) * w * (1 - c * .5) + breath * .004 * idle - c * lerp(.4, .23, w) - sl * .55 + land * (1 - sl) - buck * .3 * (1 - D * .6) + ar * .02; const st = this.st || 0, ek = this.ek || 0; hy = lerp(hy, this.sitH || .55, st); const hz = -.02 * J - sl * .16 - c * .03 - buck * .08, hyaw = this.hip + py + sway * .1, sx = sway * .035;
     B[0].position.set(sx, hy, hz); B[0].rotation.set(.1 * J + .16 * Q - sl * .55 + c * .12, hyaw, roll);
     // 上体。腰と逆にひねり、走るほど前に倒す
     const thr = W.throwT > 0 ? 1 - W.throwT / .55 : 0, tw = thr ? kf(thr, [[0, 0], [.28, -.5], [.46, .35], [.7, .4], [1, 0]]) : 0, side = clamp(this.lx.x, -.3, .3), push = clamp(this.lz.x, -.3, .34);
@@ -56,10 +56,12 @@ class Walker extends Enemy {
     const q = E(.5 + hv * .05 * (.4 + J), .85 - co * lerp(.06, .2, J) * w, co * .08 * J).slerp(E(-lean - pit * .55 - this.kick * 1.3, -cy + this.fz.x * .3, 0), a).slerp(E(-.55, .55, .55), R).slerp(E(.55 - co * .45, .12, -.1), slack); if (ar && !this.aim) q.slerp(E(.1, .3, -.2), ar * .6); if (D) { q.slerp(E(.2, -1.3, 1.2), D); at.lerp(new V3(-.52, .3, .02), D); }
     // よじ登り：両手を縁にかけ、体を引き上げる
     const cm = this.cm || 0, top = clamp((this.ch || 0) - 1.02, -.42, .82); if (cm) { at.lerp(new V3(-.24, top + .03, .36), cm); q.slerp(E(-.2, 0, 0), cm); }
+    // 座る、食べる：右手を卓と口のあいだで動かす
+    if (ek) { const u = this.bite || 0; at.lerp(new V3(lerp(-.19, -.055, u), lerp(.03, .43, u) + Math.sin(u * Math.PI) * .03, lerp(.35, .25, u)), ek); q.slerp(E(-.3, 0, 0), ek); } else if (st) at.lerp(new V3(-.17, -.02, .3), st);
     g.quaternion.copy(q); g.position.set(0, .085, .055).applyQuaternion(q).add(at); g.updateMatrix(); const F = new V3(0, 0, 1), rh = at;
     const AL = .28 * Hero.AL;
     // 左手。銃を支える、弾倉を替える、腕を振る、手榴弾を投げる
-    const h = this.w.hand.position, lh = new V3(-h.x * 1.06, h.y * 1.06 - .025, -h.z * 1.06).applyMatrix4(g.matrix); lh.lerp(swing(1, -co * amp - rest), slack); if (ar && !this.aim) lh.lerp(new V3(.44, .32 - this.vyq * .24, .08), ar * .75 * (1 - this.aim)); if (sl) lh.lerp(new V3(.44, -.06, -.3), sl * (1 - this.aim * .7)); if (thr) lh.lerp(new V3(kf(thr, [[0, .2], [.28, .36], [.46, .2], [.7, -.02], [1, .1]]), kf(thr, [[0, .2], [.28, .62], [.46, .74], [.7, .2], [1, .15]]), kf(thr, [[0, .1], [.28, -.26], [.46, .34], [.7, .42], [1, .2]])), kf(thr, [[0, 0], [.14, 1], [.75, 1], [1, 0]])); if (cm) lh.lerp(new V3(.24, top, .36), cm); if (D) lh.lerp(new V3(.5, .46, .04), D);
+    const h = this.w.hand.position, lh = new V3(-h.x * 1.06, h.y * 1.06 - .025, -h.z * 1.06).applyMatrix4(g.matrix); lh.lerp(swing(1, -co * amp - rest), slack); if (ar && !this.aim) lh.lerp(new V3(.44, .32 - this.vyq * .24, .08), ar * .75 * (1 - this.aim)); if (sl) lh.lerp(new V3(.44, -.06, -.3), sl * (1 - this.aim * .7)); if (thr) lh.lerp(new V3(kf(thr, [[0, .2], [.28, .36], [.46, .2], [.7, -.02], [1, .1]]), kf(thr, [[0, .2], [.28, .62], [.46, .74], [.7, .2], [1, .15]]), kf(thr, [[0, .1], [.28, -.26], [.46, .34], [.7, .42], [1, .2]])), kf(thr, [[0, 0], [.14, 1], [.75, 1], [1, 0]])); if (cm) lh.lerp(new V3(.24, top, .36), cm); if (D) lh.lerp(new V3(.5, .46, .04), D); if (st || ek) lh.lerp(new V3(.17, this.dish ? .1 : -.02, .32), Math.max(st, this.dish ? ek : 0));
     ik(B[k.uar], B[k.far], new V3(-.228, .392, 0), rh, AL, AL, new V3(lerp(-.7, -.25, slack), -1, lerp(-.3, -1.2, slack)), F); ik(B[k.ual], B[k.fal], new V3(.228, .392, 0), lh, AL, AL, new V3(lerp(.7, .25, slack), -1, lerp(.1, -1.2, slack)), F);
     // 脚
     const X = Math.sin(this.dir), Z = Math.cos(this.dir), hs = Math.sin(hyaw), hc = Math.cos(hyaw), ys = Math.sin(this.hip), yc = Math.cos(this.hip), o = this.lo ||= {}, bk = Z < -.3;
@@ -70,6 +72,7 @@ class Walker extends Enemy {
         const rise = L ? [.5, .34] : [.17, lerp(-.1, -.42, m)], apex = L ? [.52, .22] : [.5, lerp(-.1, -.24, m)], fall = L ? [.11, .24] : [.19, lerp(-.02, -.14, m)]; jp.y = apex[0] + (rise[0] - apex[0]) * u + (fall[0] - apex[0]) * dn; jp.z = apex[1] + (rise[1] - apex[1]) * u + (fall[1] - apex[1]) * dn; A.lerp(jp, ar); r = lerp(r, lerp(jr, L ? -.1 : .5, dn), ar); }
       if (sl) { A.lerp(sd > 0 ? new V3(.13, .11, .72) : new V3(-.17, .15, .3), sl); r = lerp(r, sd > 0 ? -.5 : .1, sl); } if (D) { A.lerp(new V3(sd * .17, .1, sd * .05), D); r = lerp(r, -.1, D); }
       if (cm) { const u = clamp(1.1 - (this.ch || 0) * .8, 0, 1); A.lerp(sd > 0 ? new V3(.14, lerp(.34, .3, u), lerp(.2, .34, u)) : new V3(-.12, lerp(.16, .06, u), lerp(.1, -.18, u)), cm); r = lerp(r, sd > 0 ? -.2 : .7, cm); }
+      if (st) { A.lerp(new V3(sd * .13, .1 + (this.sitY || 0), .47), st); r = lerp(r, 0, st); }
       const hp = new V3(sx + sd * .092 * hc, hy - .025 + sd * Math.sin(roll) * .09, hz - sd * .092 * hs), pole = new V3(ys + sd * .14 * (1 - Q), 0, yc), WQ = ik(B[t], B[sh], hp, A, .44, .42, pole, new V3(ys, 0, yc)); B[f].position.set(0, -.42, 0); B[f].quaternion.copy(WQ).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(r, this.hip + sd * .1 * (1 - Q), 0, 'YXZ')));
     }
     this.root.updateMatrixWorld(true);
