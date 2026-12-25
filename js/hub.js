@@ -7,7 +7,7 @@ const DINFO = {
   works: { t: '工場と貨物線。コンテナの奥は、組織の縄張りになっている。', at: [147, -60, 1.57] },
   bay: { t: '倉庫と海沿いの道。観覧車の明かりの下で、荷が人知れず動く。', at: [6, 130, Math.PI] },
 };
-const TABS = [['main', 'メイン'], ['wanted', '賞金首'], ['normal', '通常依頼'], ['special', '特殊任務']];
+const TABS = [['main', 'メイン'], ['wanted', '賞金首'], ['normal', '通常依頼'], ['special', '特殊任務'], ['dire', '高難度']];
 Object.assign(Home, {
   tab: 'main', dsel: null, dbt: 'folk', prow: null,
   hub() {
@@ -39,13 +39,13 @@ Object.assign(Home, {
   missions(tab) {
     this.purse(); if (tab) this.tab = tab; const s = Hunter.s, best = G.opt.best, next = Hunter.next(), j0 = Roam.job, stuck = Roam.on && Arena.shut, full = Hunter.packed(), due = Hunter.s.due; Roam.board(); $('mtabs').innerHTML = TABS.map(([k, t]) => { const n = k === 'main' ? 0 : Roam.list.filter(j => j.J.tab === k).length; return `<button data-tab="${k}" aria-pressed="${k === this.tab}">${t}${n ? `<i class="num">${n}</i>` : ''}</button>`; }).join('');
     $('mjob').hidden = !j0 && !due.length; if (!j0 && due.length) $('mjob').innerHTML = `<span><b>報告待ち ${due.length}/${Hunter.DUE}件</b>${due.map(d => d.t).join('、')}　${yen(due.reduce((a, d) => a + d.n, 0))}</span><button data-a="rep">事務所へ</button>`; if (j0) $('mjob').innerHTML = `<span><b>受注中</b>${j0.title}　${yen(j0.reward)}　${j0.J.goal}</span><button data-a="map">地図</button>${stuck ? '<small>中断は赤い壁で</small>' : '<button data-a="drop">やめる</button>'}`;
-    const dots = lv => `<span aria-label="難しさ 5段階の${lv}">${'●'.repeat(lv)}${'○'.repeat(5 - lv)}</span>`;
+    const dots = dangerDots;
     $('posters').innerHTML = this.tab === 'main' ? [...MISSIONS, ENDLESS].map(m => {
       const end = m.type === 'endless', open = end || Hunter.unlocked(m), done = s.cleared[m.id], lv = end ? 0 : Math.min(5, Math.ceil(m.lv / 2));
       return `<article class="poster ${m.type} ${open ? '' : 'lock'} ${m === next ? 'next' : ''}"><div class="pic">${open ? `<img src="${Thumb.face(m.face)}" alt="">` : '<b>？</b>'}${done ? '<i class="done">達成</i>' : ''}</div>
         <h3>${open ? m.name : '未公開の依頼'}</h3><p>${open ? m.text : 'ひとつ前の依頼を達成すると受けられます。'}</p><p class="goal">${open ? goalText(m) : ''}${lv && open ? dots(lv) : ''}</p>
         <div class="pay num">${end ? (best ? `最高 ${best.toLocaleString()}点` : '制圧ごとに増額') : yen(m.reward)}${!end && open && !done ? `<small>初回 +${yen(m.reward / 2)}</small>` : ''}</div><button data-m="${m.id}" class="go" ${open && !stuck && (end || !full) ? '' : 'disabled'}>${stuck ? '戦闘エリアの中' : open ? !end && full ? '先に報告を' : '出撃する' : '未公開'}</button></article>`;
-    }).join('') : Roam.list.map((j, i) => j.J.tab !== this.tab ? '' : `<article class="poster ${j.J.cls}"><div class="pic"><img src="${j.who ? Folk.portrait(j.who) : Thumb.face(j.face)}" alt=""><em>${j.d.name}</em></div><h3>${j.title}</h3><p>${j.text || j.J.text(j.d.name)}</p><p class="goal">${j.J.goal.replace("光の輪の中で", "")}${dots(j.hard)}</p><div class="pay num">${yen(j.reward)}</div><button data-j="${i}" class="go" ${stuck || full ? 'disabled' : ''}>${stuck ? '戦闘エリアの中' : full ? '先に報告を' : '引き受ける'}</button></article>`).join('') || `<p class="none0">${this.tab === 'special' ? 'いまは特殊任務がありません。街で人と話すと、舞いこむことがあります。' : 'いまは出ていません。時間がたつと新しい依頼が届きます。'}</p>`;
+    }).join('') : Roam.list.map((j, i) => j.J.tab !== this.tab ? '' : `<article class="poster ${j.J.cls} ${Quest.open2(j) ? '' : 'shutq'}"><div class="pic"><img src="${j.who ? Folk.portrait(j.who) : Thumb.face(j.face)}" alt=""><em>${j.d.name}</em>${Quest.open2(j) ? '' : `<i class="need">評判 Lv.${j.req}<small>いま Lv.${Life.level()}</small></i>`}</div><h3>${j.title}</h3><p>${j.text || j.J.text(j.d.name)}</p><p class="goal">${j.J.goal.replace("光の輪の中で", "")}${dots(j.hard)}</p><div class="pay num">${yen(j.reward)}</div><button data-j="${i}" class="go" ${stuck || full || !Quest.open2(j) ? 'disabled' : ''}>${stuck ? '戦闘エリアの中' : !Quest.open2(j) ? `Lv.${j.req} から受注可` : full ? '先に報告を' : '引き受ける'}</button></article>`).join('') || `<p class="none0">${this.tab === 'special' ? 'いまは特殊任務がありません。街で人と話すと、舞いこむことがあります。' : 'いまは出ていません。時間がたつと新しい依頼が届きます。'}</p>`;
     G.go('missions'); this.told = null; const P = $('posters'), t = P.querySelector('.next') || P.firstElementChild; P.scrollLeft = this.tab === 'main' ? t.offsetLeft - (P.clientWidth - t.offsetWidth) / 2 : 0; this.tell(t);
   },
 

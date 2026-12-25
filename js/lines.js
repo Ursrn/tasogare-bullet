@@ -68,7 +68,7 @@ const Minato = {
   won(j) { this.run = Math.max(0, this.run) + 1; const h = G.player.hp / G.maxHp; if (h < .3 || (h > .99 && !G.hurtN && Math.random() < .4)) Radio.push('minato', pick(h < .3 ? MINATO.hurt : MINATO.clean), 2); else this.say('win', j); },
   lost(j) { this.run = -1; if (j) this.say('lose', j); else Radio.say('lose'); },
   // 報告のしめくくり
-  bye(L) { const lv = Math.max(0, ...L.map(d => d.h || 0)); return this.split(lv ? this.pick('e' + lv, MINATO.end[lv - 1]) : pick(Report.say.end)); },
+  bye(L) { const lv = Math.max(0, ...L.map(d => d.h || 0)); return this.split(lv ? this.pick('e' + lv, MINATO.end[Math.min(lv, MINATO.end.length) - 1]) : pick(Report.say.end)); },
 };
 // 無線の追加
 for (const [k, L] of Object.entries({

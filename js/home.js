@@ -15,7 +15,7 @@ const Thumb = {
     A.holder.add(g); g.visible = was; g.rotation.copy(q); hid.forEach((o, i) => { o.visible = vis[i]; }); if (!had) { A.holder.remove(g); g.traverse(o => o.geometry?.dispose()); delete A.models[it.id]; } return url; // 絵だけ残して、使わない銃は片づける
   },
   face(n) {
-    const k = 'face' + n; if (this.img[k]) return this.img[k]; const S = this.stage(), e = this.model ||= new Enemy(0, G.bossE.mesh.material); e.mesh.geometry = Enemy.geo[n];
+    const k = 'face' + n; if (this.img[k]) return this.img[k]; const S = this.stage(), e = this.model ||= new Enemy(0, G.bossE.mesh.material); e.mesh.geometry = Foes.geo(n);
     Object.assign(e, { alive: true, phase: 0, walk: 0, crouch: 0, aim: 0, aimP: 0, hurt: 0, kick: 0, yaw: n % 2 ? .45 : -.4 }); e.p.set(0, 0, 0); e.root.visible = true; e.pose(); S.add(e.root);
     return this.img[k] = this.shoot(320, 300, a => { const c = new THREE.PerspectiveCamera(27, a, .05, 600); c.position.set(0, 1.5, 1.95); c.lookAt(0, 1.41, 0); Post.render(G.R, S, c); });
   },

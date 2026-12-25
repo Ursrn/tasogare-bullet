@@ -18,7 +18,7 @@ const G = {
     const L = this.sun = new THREE.DirectionalLight(0xffc090, 4.4); S.add(this.hemi = new THREE.HemisphereLight(0xb0c0ff, 0xd8a090, 1.9)); L.castShadow = true; const q = this.shR = 27, n = this.touch ? 1536 : 2560; L.shadow.mapSize.set(n, n); Object.assign(L.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 110 }); L.shadow.bias = -.0006; L.shadow.normalBias = .035; S.add(L, L.target);
     FX.init(S, sun); World.build(S, this.touch); Env.init();
     S.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 1.35; }); FX.blood.material.envMapIntensity = .35;
-    Enemy.geo = [0, 1, 2, 3, 4, 5].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); this.enemies.push(e); S.add(e.root); }
+    Enemy.geo = [0, 1, 2, 3, 4, 5].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); e.base = i % 3; this.enemies.push(e); S.add(e.root); }
     const bs = this.bossE = new Enemy(3, em); bs.isBoss = true; this.enemies.push(bs); S.add(bs.root); Aim.init(S);
     // ホーム画面に立つ主人公
     const hu = this.hunter = Hero.build(); hu.root.position.set(5.2, 0, -3); hu.root.rotation.y = .3; S.add(hu.root);
@@ -91,15 +91,16 @@ const G = {
   newRun() {
     const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; this.gun.load(M);
     const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, climb: null, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.reset(Math.PI); this.cd = undefined;
-    this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; Aim.ready(false); Arena.clear(); this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) this.scene.remove(n.m); this.nades = []; World.resetBarrels(); FX.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
+    this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; Aim.ready(false); Arena.clear(); this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) { this.scene.remove(n.m); if (n.foe) this.scene.remove(n.foe); } this.nades = []; World.resetBarrels(); FX.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
   },
 
   // ---- 射撃 ----
   bullet(spread, w, i) {
-    const c = this.camera, a = rand(6.283), r = spread * Math.sqrt(Math.random()), d = new V3(Math.cos(a) * r, Math.sin(a) * r, -1).normalize().applyQuaternion(c.quaternion), o = Aim.bend(d) && this.opt.tps ? this.fromBody(d) : c.position; if (!i) { this.shotsN++; this.counted = false; }
+    const c = this.camera, a = rand(6.283), r = spread * Math.sqrt(Math.random()), d = new V3(Math.cos(a) * r, Math.sin(a) * r, -1).normalize().applyQuaternion(c.quaternion), o = Aim.bend(d) && this.opt.tps ? this.fromBody(d) : c.position; Foes.thru = !!w.pierce; if (!i) { this.shotsN++; this.counted = false; }
     const h = World.ray(o, d, 150), L = h ? h.t : 150; let best = L, en = null, part; for (const e of this.enemies) { const q = e.hit(o, d, best); if (q) { best = q.t; en = e; part = q.part; } }
     if (w.pierce && en) for (const e of this.enemies.slice()) if (e !== en && e.alive) { const q = e.hit(o, d, L); if (q) { best = Math.max(best, q.t); this.damage(e, w.dmg * (q.part === 'head' ? w.head * (1 + this.mods.head) : 1), d, q.part, w.name); } } // 狙撃銃は、並んだ相手を貫く
     const end = o.clone().addScaledVector(d, best); if (i < 1 || i % 3 === 0) FX.streak.tracer(this.gun.toWorld(w.m.muzzle), end, i ? [.8, 1.6, 2.6] : [1, 2.8, 5]);
+    if (en && part === 'shield') { FX.impact(end, d.clone().negate(), 'metal', w.pellets ? .6 : 1, i > 1); if (this.time !== this.hitS) { this.hitS = this.time; const m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = 'on guard'; } return Foes.chip(en, w.dmg); }
     if (en) { if (!this.counted) { this.hits++; this.counted = true; } const fall = w.far ? 1 : w.pellets ? clamp(1.25 - best / 26, .25, 1) : clamp(1.2 - best / 90, .6, 1); this.damage(en, w.dmg * fall * (part === 'head' ? w.head * (1 + this.mods.head) : part === 'leg' ? .7 : 1), d, part, w.name); if (!w.pellets || i % 3 === 0) FX.strike(end, d, part === 'head', !en.alive); if (!w.pellets || i % 3 === 0) FX.bleed(end, d, part === 'head', !en.alive); return; }
     if (h) { if (h.b?.ref) this.hitBarrel(h.b.ref, w.dmg); FX.impact(end, h.n, h.s, w.pellets ? .62 : 1, i > 1); if (!h.b?.ref) FX.decal(end, h.n, w.pellets ? .09 : .13); }
   },
@@ -117,15 +118,15 @@ const G = {
   },
   later(t, f) { this.fuse.push({ t, f }); },
   damage(e, n, dir, part, by) {
-    if (!e.alive) return; if (e.calm) { e.spot = 1.4; Roam.alert(e.p, 30); } if (e.boss && part === 'head') n *= .5; e.hp -= n; e.hurt = .28; e.spot = Math.max(e.spot, .45); e.shown = 2; const dead = e.hp <= 0, m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = dead ? 'kill' : 'on'; if (this.time !== this.hitS || dead) { const hd = part === 'head'; Sound.play(dead ? 'mark2' : 'mark', { vol: .55 }); Sound.play(hd ? 'skull' : 'flesh', { vol: hd ? 1.1 : 1, pos: e.p, ref: 14 }); if (dead) Sound.play('down', { vol: .7 }); } this.hitS = this.time;
+    if (!e.alive) return; if (e.calm) { e.spot = 1.4; Roam.alert(e.p, 30); } if (e.boss && part === 'head') n *= .5; if (e.T?.armor && part === 'head') n *= e.T.armor; e.hp -= n; e.hurt = .28; e.spot = Math.max(e.spot, .45); e.shown = 2; const dead = e.hp <= 0, m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = dead ? 'kill' : 'on'; if (this.time !== this.hitS || dead) { const hd = part === 'head'; Sound.play(dead ? 'mark2' : 'mark', { vol: .55 }); Sound.play(hd ? 'skull' : 'flesh', { vol: hd ? 1.1 : 1, pos: e.p, ref: 14 }); if (dead) Sound.play('down', { vol: .7 }); } this.hitS = this.time;
     if (dead) { Post.burst(.95); if (part === 'head') { Post.impact(); this.stop = .055; } e.kill(dir); this.kills++; const hd = part === 'head'; Life.stat('kills'); if (hd) { Life.stat('heads'); Radio.say('head'); } const s = (hd ? 150 : 100) + this.wave * 10; if (hd) this.heads++; this.combo = this.time - this.killAt < 3 ? this.combo + 1 : 1; this.killAt = this.time; this.score += s * this.combo; const g = (hd ? 20 : 10) + Math.min(this.combo - 1, 4) * 5; this.earn += g; if (Roam.on) { Hunter.earn(Math.round(g * (1 + this.mods.gold))); Hunter.save(); } if (this.combo > 1) this.banner(`${this.combo}連続撃破!!`, `賞金 +${g} G`); if (!this.queue && !this.enemies.some(q => q.alive)) { this.slow = .9; Post.impact(); }
-      this.feed(`${hd ? 'ヘッドショット' : '敵を撃破'}　+${g} G`); if (this.mission.type !== 'endless' && this.kills % 8 === 0) { this.gun.supply(.4); this.nadeN = Math.min(4 + this.mods.nade, this.nadeN + 1); this.feed('弾薬を補給'); } }
+      this.feed(`${hd ? 'ヘッドショット' : (e.T?.geo && !e.boss ? e.T.name : '敵') + 'を撃破'}　+${g} G`); if (this.mission.type !== 'endless' && this.kills % 8 === 0) { this.gun.supply(.4); this.nadeN = Math.min(4 + this.mods.nade, this.nadeN + 1); this.feed('弾薬を補給'); } }
   },
   feed(t) { const li = document.createElement('li'); li.textContent = t; $('feed').prepend(li); while ($('feed').children.length > 4) $('feed').lastChild.remove(); setTimeout(() => li.remove(), 3200); },
   hitBarrel(b, n) { if (b.dead) return; b.hp -= n; if (b.hp <= 0) { b.dead = true; this.later(rand(.05, .16), () => { b.g.visible = false; World.unsolid(b.b); this.explode(new V3(b.x, .3, b.z)); }); } },
-  explode(p, w) {
-    const dm = w ? w.dmg : 260, R = w ? 5.6 : 7.5; FX.explode(p); const P = this.player, d = P.eye.distanceTo(p); this.shake(clamp(1.5 - d / 18, 0, 1)); if (d < 9) Sound.deafen(); const S = w ? 4.6 : 6.5; if (d < S && World.los(P.eye, p.clone().setY(Math.max(1, p.y)))) this.hurt((1 - d / S) * (w ? 60 : 95), p);
-    for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < R && World.los(e.chestP, p.clone().setY(Math.max(.9, p.y)))) this.damage(e, (1 - q / R * .8) * dm, e.p.clone().sub(p), 'body'); }
+  explode(p, w, foe) {
+    const dm = w ? w.dmg : 260, R = w ? 5.6 : 7.5; FX.explode(p); const P = this.player, d = P.eye.distanceTo(p); this.shake(clamp(1.5 - d / 18, 0, 1)); if (d < 9) Sound.deafen(); const S = w ? 4.6 : 6.5; if (d < S && World.los(P.eye, p.clone().setY(Math.max(1, p.y)))) this.hurt((1 - d / S) * (foe ? 46 : w ? 60 : 95), p); if (foe) return;
+    for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < R + 1 && e.shp > 0) Foes.chip(e, 170); if (q < R && World.los(e.chestP, p.clone().setY(Math.max(.9, p.y)))) this.damage(e, (1 - q / R * .8) * dm, e.p.clone().sub(p), 'body'); }
     for (const b of World.barrels) if (!b.dead && Math.hypot(b.x - p.x, b.z - p.z) < 5) this.hitBarrel(b, 99);
   },
   throwNade() {
@@ -140,7 +141,7 @@ const G = {
 
   // ---- 1フレーム ----
   tick(dt) {
-    if (this.slow > 0) { this.slow -= dt; dt *= .28; } if (this.stop > 0) { this.stop -= dt; dt *= .06; } this.time += dt; Post.update(dt); const S = this.state;
+    if (this.slow > 0) { this.slow -= dt; dt *= .28; } if (this.stop > 0) { this.stop -= dt; dt *= .06; } this.time += dt; this.dt = dt; Post.update(dt); const S = this.state;
     if (this.menu()) { // 夕日を背にした主人公を映す
       const c = this.camera, h = this.hunter, p = h.root.position, a = c.aspect, tall = a < 1, t = this.time; h.hold(Hunter.hero()); h.update(t);
       const d = tall ? 4.4 : 2.72, sx = Math.sin(t * .22) * .12; c.position.set(p.x + .35 + sx, tall ? 1 : 1.1, p.z + d); c.lookAt(p.x + (tall ? 0 : -.74 * Math.min(1.25, a / 1.8)) + sx * .4, tall ? .72 : 1.3, p.z); c.fov = tall ? 48 : 41; c.updateProjectionMatrix(); c.updateMatrixWorld(); FX.update(dt, c); City.update(dt, c.position); Env.tick(dt, c.position); Sound.setWind(FX.gust); this.sunFollow(p); return;
@@ -191,7 +192,7 @@ const G = {
     const far = lerp(3.2 + P.sprint * .35, 2.05, a) + dead * 1.4, h = World.ray(at, B, far + .25), d = h ? Math.max(.12, h.t - .25) : far; this.cd ??= far; this.cd = d < this.cd ? d : damp(this.cd, d, 7, dt); C.position.copy(at).addScaledVector(B, this.cd); C.position.y = Math.max(C.position.y, World.base(C.position.x, C.position.z) + .18);
   },
   nadeTick(dt) {
-    for (const n of this.nades.slice()) { n.t -= dt; n.v.y -= (n.hot ? 7 : 9.8) * dt; if (n.hot) { FX.smoke(n.p, n.v.clone().normalize().negate(), 1); const D = n.v.clone().normalize(); if (this.enemies.some(e => e.alive && e.hit(n.p, D, n.v.length() * dt + .2))) n.t = 0; } const L = n.v.length() * dt, d = n.v.clone().normalize(), h = L > 1e-5 && World.ray(n.p, d, L + .05); if (h && n.hot) { n.p.addScaledVector(d, Math.max(0, h.t - .1)); n.t = 0; } else if (h) { n.p.addScaledVector(d, Math.max(0, h.t - .05)); const k = n.v.dot(h.n); if (k < -1) { Sound.play(h.s === 'sand' ? 'sand' : 'stone', { vol: .5, pos: n.p }); FX.impact(n.p, h.n, h.s, .4, true); } n.v.addScaledVector(h.n, -1.42 * k).multiplyScalar(h.n.y > .5 ? .72 : .8); } else n.p.addScaledVector(n.v, dt); if (n.p.y < .04) n.p.y = .04; n.m.position.copy(n.p); n.m.rotation.x += n.v.length() * dt * 2.2; n.m.rotation.z += n.v.length() * dt; if (n.t <= 0) { this.scene.remove(n.m); this.nades.splice(this.nades.indexOf(n), 1); this.explode(n.p.clone().setY(Math.max(.15, n.p.y)), n.hot); } }
+    for (const n of this.nades.slice()) { n.t -= dt; n.v.y -= (n.hot ? 7 : 9.8) * dt; if (n.hot) { FX.smoke(n.p, n.v.clone().normalize().negate(), 1); const D = n.v.clone().normalize(); if (this.enemies.some(e => e.alive && e.hit(n.p, D, n.v.length() * dt + .2))) n.t = 0; } const L = n.v.length() * dt, d = n.v.clone().normalize(), h = L > 1e-5 && World.ray(n.p, d, L + .05); if (h && n.hot) { n.p.addScaledVector(d, Math.max(0, h.t - .1)); n.t = 0; } else if (h) { n.p.addScaledVector(d, Math.max(0, h.t - .05)); const k = n.v.dot(h.n); if (k < -1) { Sound.play(h.s === 'sand' ? 'sand' : 'stone', { vol: .5, pos: n.p }); FX.impact(n.p, h.n, h.s, .4, true); } n.v.addScaledVector(h.n, -1.42 * k).multiplyScalar(h.n.y > .5 ? .72 : .8); } else n.p.addScaledVector(n.v, dt); if (n.p.y < .04) n.p.y = .04; if (n.foe) { n.foe.position.set(n.p.x, World.floor(n.p.x, n.p.z, n.p.y + .1) + .07, n.p.z); n.foe.material.opacity = .5 + .45 * Math.sin(this.time * 22); } n.m.position.copy(n.p); n.m.rotation.x += n.v.length() * dt * 2.2; n.m.rotation.z += n.v.length() * dt; if (n.t <= 0) { this.scene.remove(n.m); this.nades.splice(this.nades.indexOf(n), 1); if (n.foe) this.scene.remove(n.foe); this.explode(n.p.clone().setY(Math.max(.15, n.p.y)), n.hot, n.foe); } }
   },
   // ---- 依頼の進行 ----
   missionTick(dt) {
@@ -240,7 +241,7 @@ const G = {
   // それでも重いときは、小物を描く距離、雨の映り込み、影の更新を減らす
   ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = (this.touch ? .8 : 1) * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (Env.cur) Env.apply(); World.last = null; },
   loop(t) {
-    requestAnimationFrame(q => this.loop(q)); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; if (this.state === 'home' && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm(); this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
+    requestAnimationFrame(q => this.loop(q)); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; if (this.state === 'home' && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
     if (ms < 200) this.avg = lerp(this.avg || 16, ms, .04); if ((this.adT = (this.adT || 0) + 1) > 70) { this.adT = 0; const o = this.pr; if (this.avg > 23) this.pr = Math.max(.8, this.pr * .86); else if (this.avg < 17.4 && this.pr < this.prMax && !this.dropped) this.pr = Math.min(this.prMax, this.pr * 1.08); if (this.pr < o) this.drops = (this.drops || 0) + 1; if (this.drops > 2) this.dropped = true; if (this.pr < o) this.ease(); if (this.pr !== o) this.resize(); }
   },
