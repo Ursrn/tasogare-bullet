@@ -20,7 +20,7 @@ button{white-space:nowrap}.sub .back,#reveal .row button:not(.go),#over .row but
 .pay.num{font-size:26px;line-height:1.1;margin:3px 0 7px}.pay small{font-size:15px;margin-left:8px;color:#a01434}.poster .go{min-height:46px;font-size:18px;padding:0 10px}
 .poster.lock{background:#4b3f58;color:#e6dcee}.lock .pic{background:#352a42}
 /* ガチャ */
-#market{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#pullbox{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 #show{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 14px;background:repeating-conic-gradient(from 4deg at 50% 45%,#ff3f68 0 7deg,#f02c5c 7deg 15deg)}
 .hero{flex:0 1 210px;min-height:0;display:flex;justify-content:center}.hero img{height:100%;max-width:100%;object-fit:contain;transform:rotate(-7deg) scale(1.08);filter:drop-shadow(5px 6px 0 rgba(26,10,30,.5))}
 .prize{display:flex;gap:10px;justify-content:center;width:100%}.prize figure{margin:0;width:78px;text-align:center}.prize img,.prize svg{width:100%;height:46px;object-fit:contain}.prize figcaption{font-size:13px;font-weight:700;line-height:1.3;color:#fff}
@@ -66,7 +66,7 @@ button{white-space:nowrap}.sub .back,#reveal .row button:not(.go),#over .row but
 @container (max-height:460px){.sub header{padding:5px 14px}.sub header .back{min-height:44px}.purse{line-height:40px;font-size:23px}
 .ten #cards{grid-template-columns:repeat(5,minmax(0,126px))}.ten .card{aspect-ratio:1/.98}#reveal{gap:9px;padding:6px}.ten .card .st{font-size:11px;padding:0 8px}.ten .card b{font-size:14px}.ten .card .fr{padding:3px;gap:0}.one #cards{grid-template-columns:270px}
 .poster{width:250px}.poster h3{margin-top:4px;font-size:18px}.poster .go{min-height:44px}.pay.num{font-size:23px;margin:1px 0 4px}#over{gap:7px;padding:8px}#over h2{font-size:36px}#pay div{line-height:1.25}#pay .sum b{font-size:26px}#over dd{font-size:22px}#over dt{font-size:13px}.big{height:84px}.hero{flex-basis:150px}}
-@container (max-aspect-ratio:1/1){#market{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#deal{max-height:46cqh}.hero{flex-basis:230px}
+@container (max-aspect-ratio:1/1){#pullbox{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}#deal{max-height:46cqh}.hero{flex-basis:230px}
 #locker{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(120px,1fr) auto}#slots{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:10px;overflow:visible}#slots button{min-height:46px;text-align:center;padding:0 4px}#items{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#detail{max-height:48cqh;background:#291a3a;padding-top:8px}.big{height:96px}
 .ten #cards{grid-template-columns:repeat(2,minmax(0,170px))}.ten .card{aspect-ratio:1/.62}#reveal.ten{justify-content:flex-start}.ten .card .st{font-size:11px;padding:0 8px}.ten .card .fr{padding:3px;gap:0}.sub header{gap:8px;padding:8px 10px}.sub header h2{font-size:22px}.back{padding:0 14px}.purse{font-size:21px;padding:0 10px}.poster{width:min(270px,76cqw)}}
 @media(prefers-reduced-motion:reduce){#case svg,.card,#burst{animation:none!important}.card .bk,.card .fr{transition:none}}

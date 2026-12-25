@@ -30,7 +30,7 @@ const WARE = {
   gyoza: { name: '焼きたて餃子', text: '小腹に入る一皿。体力を満タンにする。', price: 30, ic: 'gyoza', can: well, buy: heal },
   dusk: { name: '特製「黄昏」', text: '体が温まる一杯。体力の上限が4分間 +25。', price: 50, ic: 'glass', can: () => Roam.full > 0 && 'もう温まっている', buy: () => Roam.eat(0) },
   rumor: { name: '賞金首の噂', text: '別の地区にいる賞金首の居場所。報酬はふだんの1.5倍。買うとすぐ仕事が始まる。', price: 100, ic: 'want', can: onJob, buy: () => { Roam.rumor(1); }, shut: 1 },
-  info: { name: '街の情報', text: 'まだ見つけていない街の秘密をひとつ、データベースに記録する。', price: 100, ic: 'info', can: () => !LORE.some(l => !Life.s.info[l.id]) && 'もう全部知っている', buy: () => { Roam.buyInfo(1); return `「${INFO[Life.last].name}」${INFO[Life.last].text}`; } },
+  info: { mail: 1, name: '街の情報', text: 'まだ見つけていない街の秘密をひとつ、データベースに記録する。', price: 100, ic: 'info', can: () => !LORE.some(l => !Life.s.info[l.id]) && 'もう全部知っている', buy: () => { Roam.buyInfo(1); return `「${INFO[Life.last].name}」${INFO[Life.last].text}`; } },
   plate: { name: '防弾プレート', text: '服の下に入れる板。体力の上限が5分間 +40。', price: 200, ic: 'plate', can: () => Roam.plate > 0 && 'もう入れている', buy: () => { Roam.guard(); } },
   coffee: { name: '夕凪ブレンド', text: '目が覚める深煎り。3分間、足が8%速くなる。', price: 40, ic: 'coffee', can: () => Roam.fast > 0 && 'もう目は覚めている', buy: () => { Roam.fast = 180; Roam.fastK = .08; } },
   cake: { name: '夕焼けショート', text: 'いちごの赤が夕日に似ている。体力を満タンにする。', price: 35, ic: 'cake', can: well, buy: heal },
@@ -40,8 +40,9 @@ const WARE = {
   tonic: { name: '気つけ薬', text: '5分間、撃たれてから体力が戻りはじめるまでの時間が半分になる。', price: 60, ic: 'pill', can: () => Roam.tonic > 0 && 'もう飲んでいる', buy: () => { Roam.tonic = 300; } },
   parts: { name: '拾った弾薬箱', text: '車の荷台から出てきた弾。全部の銃の弾を満タンにする。', price: 45, ic: 'ammo', can: () => { for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) return ''; } return 'もう満タン'; }, buy: () => { G.gun.supply(1); } },
 };
-const furnWare = id => ({ name: FURN[id].name, text: FURN[id].text, tag: Hunter.s.room.own[id] ? `持っている ${Hunter.s.room.own[id]}` : '家具', price: FURN[id].price, art: () => `<img src="${Deco.icon(id)}" alt="" class="f">`, can: () => Hunter.s.room.own[id] > 8 && 'もう十分ある', buy: () => Deco.buy(id) });
-const gunWare = i => ({ name: i.name, text: i.note, tag: KINDS[i.slot], price: 1200, art: () => Thumb.lazy(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
+// mail: LINK≡ のショップから届けてもらえる品
+const furnWare = id => ({ mail: 1, name: FURN[id].name, text: FURN[id].text, tag: Hunter.s.room.own[id] ? `持っている ${Hunter.s.room.own[id]}` : '家具', price: FURN[id].price, art: () => `<img src="${Deco.icon(id)}" alt="" class="f">`, can: () => Hunter.s.room.own[id] > 8 && 'もう十分ある', buy: () => Deco.buy(id) });
+const gunWare = i => ({ mail: 1, name: i.name, text: i.note, tag: KINDS[i.slot], price: 1200, art: () => Thumb.lazy(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
 // hi: 迎える言葉、ty: 買ったとき、no: お金が足りないとき、links: ほかの画面への入口
 const SHOPS = {
   gunshop: { name: '武器店 鉄火', en: 'GUNSMITH', who: 'ritsu', hi: ['何にする？', '油の匂いがいい。いい日だよ。', 'どれも私が試し撃ちした。値切りはなし。'], ty: 'まいど。装備で持ち替えられるよ。', no: 'お金が足りない。うちは現金だけ。', list: () => [...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).map(gunWare), WARE.nade1], links: [['改造を頼む', () => { Home.slot = G.gun.cur.id; Home.sel = null; Home.gear(); }], ['調達（ガチャ）', () => Home.gacha()]] },
@@ -68,9 +69,11 @@ const Shop = {
     const s = SHOPS[this.id]; this.list = s.list(); Home.purse(); $('shopname').innerHTML = `<i>${s.en}</i>${s.name}`; $('keeper').innerHTML = `${s.who ? `<img src="${Folk.portrait(s.who, this.mood)}" alt=""><b>${CAST[s.who].name}</b>` : `<div class="vend">${Ico.svg(Ico.drink)}</div><b>${s.name}</b>`}<p role="status">${this.line}</p>${(s.links || []).map(([t], i) => `<button data-l="${i}">${t}</button>`).join('')}`; $('shop').style.setProperty('--c', s.who ? CAST[s.who].col : s.col);
     $('wares').innerHTML = this.list.map((w, i) => { const no = w.can?.() || '', poor = !no && Hunter.s.money < w.price; return `<article class="ware ${no ? 'out' : ''} ${this.last === w.name ? 'got' : ''}"><div class="wic">${w.art ? w.art() : Ico.svg(Ico[w.ic])}</div><div class="wtx"><h3>${w.name}${w.tag ? `<small>${w.tag}</small>` : ''}</h3><p>${w.text}</p></div><button data-w="${i}" class="go ${poor ? 'poor' : ''}" ${no ? 'disabled' : ''}>${no ? `<small>${no}</small>` : w.view ? '<small>くわしく見る</small>' : `<span class="num">${yen(w.price)}</span><small>${poor ? 'お金が足りない' : '買う'}</small>`}</button></article>`; }).join('');
   },
+  // 支払って受け取る。LINK≡ のショップからも使う
+  pay(w) { Hunter.s.money -= w.price; const t = w.buy(); Hunter.save(); Sound.play('coin', { vol: .7 }); return t; },
   buy(i) {
     const s = SHOPS[this.id], w = this.list[i], y = $('wares').scrollTop; if (!w || w.can?.()) return; if (w.view) return this.spec(w); if (Hunter.s.money < w.price) { Sound.play('dry', { vol: .6 }); this.line = s.no; this.mood = 'sad'; this.last = null; this.draw(); $('wares').scrollTop = y; return; }
-    Hunter.s.money -= w.price; const t = w.buy(); Hunter.save(); Sound.play('coin', { vol: .7 }); if (w.shut || w.eat) { this.id = null; Home.street = false; Roam.back(); return w.eat ? Term.eat(w, s) : w.then?.(); } this.line = typeof t === 'string' ? t : s.ty; this.mood = 'smile'; this.last = w.name; this.draw(); $('wares').scrollTop = y;
+    const t = this.pay(w); if (w.shut || w.eat) { this.id = null; Home.street = false; Roam.back(); return w.eat ? Term.eat(w, s) : w.then?.(); } this.line = typeof t === 'string' ? t : s.ty; this.mood = 'smile'; this.last = w.name; this.draw(); $('wares').scrollTop = y;
   },
   // 展示品の詳しい説明
   spec(w) { const e = $('wspec'); e.innerHTML = `<div><div class="wic">${Ico.svg(Ico[w.ic])}</div><h3>${w.name}</h3><p>${w.text}</p><ul>${w.view.map(t => { const [a, ...b] = t.split('　'); return `<li><b>${a}</b>${b.join('　')}</li>`; }).join('')}</ul><button class="go">閉じる</button></div>`; e.hidden = false; e.onclick = v => { if (v.target === e || v.target.closest('button')) { e.hidden = true; Sound.ui('uiBack'); } }; Sound.ui('uiGo'); Life.stat('look'); },

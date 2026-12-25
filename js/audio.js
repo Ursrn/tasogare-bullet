@@ -87,6 +87,10 @@ const Sound = {
     this.gen('uiTap', .09, () => t => tick(t, 700) * .5 + osc(t, 1480) * fade(t, 70) * .32 + Math.sin(t * 1500) * Math.exp(-t * 90) * .3);
     this.gen('uiTab', .12, () => t => tick(t, 900) * .35 + osc(t, 1760) * fade(t, 85) * .22 + osc(t - .035, 2350) * fade(t - .035, 65) * .24);
     this.gen('uiGo', .42, sr => { let p = 0; return t => { p += 6.283 * (70 + 190 * Math.exp(-t * 42)) / sr; return Math.sin(p) * Math.exp(-t * 20) * .75 + tick(t, 320) * .45 + tick(t - .045, 420) * .28 + osc(t - .02, 880) * fade(t - .02, 24) * .2 + osc(t - .075, 1319) * fade(t - .075, 13) * .24; }; });
+    // LINK≡ の起動、終了、通知
+    this.gen('lkOn', .62, () => t => [[0, 659], [.09, 988], [.18, 1319], [.27, 1976]].reduce((a, [d, f]) => a + Math.sin((t - d) * f * 6.283) * fade(t - d, 9) * .2, 0) + tick(t, 60) * .06 + Math.sin(t * 6.283 * (90 + 260 * t)) * fade(t, 6) * .22);
+    this.gen('lkOff', .34, () => t => [[0, 1319], [.07, 880], [.14, 523]].reduce((a, [d, f]) => a + Math.sin((t - d) * f * 6.283) * fade(t - d, 15) * .24, 0));
+    this.gen('lkNote', .5, () => t => [[0, 1568], [.1, 2093]].reduce((a, [d, f]) => a + (Math.sin((t - d) * f * 6.283) + Math.sin((t - d) * f * 2.01 * 6.283) * .3) * fade(t - d, 11) * .24, 0));
     this.gen('uiBack', .2, () => t => tick(t, 600) * .35 + osc(t, 1175) * fade(t, 55) * .24 + osc(t - .045, 784) * fade(t - .045, 34) * .28);
   },
   // どのボタンでも鳴らす。固有の音を持つボタン（装備、移動、ガチャなど）では、その音だけにする

@@ -55,10 +55,10 @@ const TW = {
   // 食事。fx: heal 体力回復、full 上限アップ、fast 足が速くなる、tonic 傷の治りが早い
   FX: { heal: ['体力を満タンにする。', () => {}, 'well'], full: ['体力の上限が4分間 +25。', () => Roam.eat(0), 'full'], fast: ['3分間、足が8%速くなる。', () => { Roam.fast = 180; Roam.fastK = .08; }, 'quick'], tonic: ['3分間、傷の治りが早い。', () => { Roam.tonic = Math.max(Roam.tonic, 180); }, 'calm'] },
   food(name, price, ic, fx, prop, text) { const f = this.FX[fx]; return { name, price, ic, text: `${text}${f[0]}`, tag: '食事', can: this[f[2]], buy: () => { f[1](); G.player.hp = G.maxHp; Life.stat('ate'); }, eat: prop || 'plate' }; },
-  gift(k) { const g = GIFTS[k]; return { name: g.name, text: `${g.text}会話で人に渡せる。`, tag: Gift.bag[k] ? `持っている ${Gift.bag[k]}` : '持ち物', price: g.price, art: () => Ico.svg(g.art), can: () => Gift.bag[k] > 8 && 'もう十分ある', buy: () => { Gift.add(k); } }; },
+  gift(k) { const g = GIFTS[k]; return { mail: 1, name: g.name, text: `${g.text}会話で人に渡せる。`, tag: Gift.bag[k] ? `持っている ${Gift.bag[k]}` : '持ち物', price: g.price, art: () => Ico.svg(g.art), can: () => Gift.bag[k] > 8 && 'もう十分ある', buy: () => { Gift.add(k); } }; },
   furn: id => furnWare(id), sup: (k, o) => ({ ...WARE[k], ...o }),
-  book(k) { const [n, p] = TBOOKS[k]; return { name: n, text: INFO[k].text, tag: '本', price: p, ic: 'book', can: () => Life.s.info[k] && 'もう読んだ', buy: () => { Life.learn(k); return `「${n}」ですね。データベースの本棚に入れておきます。`; } }; },
-  skin(id) { const s = ITEM[id]; return { name: s.name, text: s.note + '見た目だけが変わる。', tag: 'スキン', price: s.shop, art: () => Skin.lazy(s), can: () => Skin.has(id) && '持っている', buy: () => { (Hunter.s.skins ||= {})[id] = 1; Skin.wear?.(id); return 'とてもお似合いです。そのままお召しになりますか？'; } }; },
+  book(k) { const [n, p] = TBOOKS[k]; return { mail: 1, name: n, text: INFO[k].text, tag: '本', price: p, ic: 'book', can: () => Life.s.info[k] && 'もう読んだ', buy: () => { Life.learn(k); return `「${n}」ですね。データベースの本棚に入れておきます。`; } }; },
+  skin(id) { const s = ITEM[id]; return { mail: 1, name: s.name, text: s.note + '見た目だけが変わる。', tag: 'スキン', price: s.shop, art: () => Skin.lazy(s), can: () => Skin.has(id) && '持っている', buy: () => { (Hunter.s.skins ||= {})[id] = 1; Skin.wear?.(id); return 'とてもお似合いです。そのままお召しになりますか？'; } }; },
   show(name, ic, text, spec) { return { name, ic, text, tag: '展示品', price: 0, view: spec }; },
 };
 const TF = (...a) => TW.food(...a), SH = {

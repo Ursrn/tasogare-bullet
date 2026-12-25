@@ -6,6 +6,7 @@ const Report = {
   at() { if (!Hunter.s.due.length) return null; const p = this.p ||= PLACES.find(q => q.id === 'office'); return (this.o ||= { x: p.x, z: p.z, name: '事務所へ報告' }); },
   // 依頼の結果や掲示板から向かう。街の中にいるときは目印だけを出す
   go() {
+    if (Link.deny()) return;
     if (Roam.on) { Home.street = false; Roam.pin = null; Roam.back(); return G.feed('事務所に目印をつけた'); } const f = () => { Home.street = false; Roam.start(true); const d = DOORS.find(q => q.name === '賞金稼ぎ事務所'), c = World.pos(World.near(World.cell(d.x + d.fx * 3, d.z + d.fz * 3))); Life.pass(20, true); Roam.arrive({ x: c.x, z: c.z, yaw: Math.atan2(d.fx, d.fz) }); Roam.back(); Sound.play('train', { vol: .4 }); }; Hunter.s.how ? f() : Home.how(f);
   },
   who(t, m) { $('rpwho').innerHTML = `<img src="${Folk.portrait('minato', m)}" alt=""><b>ミナト</b><p role="status">${t}</p>`; },
@@ -16,7 +17,7 @@ const Report = {
   foot(n, s) { $('rpsum').innerHTML = `<span>受け取る報酬</span><b class="num">${yen(n)}</b>${s === 'go' ? '<button class="go" data-a="go">報告する</button>' : s === 'end' ? '<button data-a="board" class="go">次の依頼を見る</button>' : ''}`; },
   // お金は先に受け取っておき、はんこの演出は見た目だけにする
   stamp() {
-    if (this.busy || !Hunter.s.due.length) return; this.busy = true; const rk = Hunter.rank(), { L, n } = Hunter.report(), S = [...$('rpslips').children], w = G.opt.fxs ? 520 : 0; let sum = 0; Life.stat('report', L.length); this.foot(0);
+    if (this.busy || !Hunter.s.due.length) return; this.busy = true; const rk = Hunter.rank(), { L, n } = Hunter.report(), S = [...$('rpslips').children], w = G.opt.fxs ? 520 : 0; let sum = 0; Life.stat('report', L.length); Link.on('report', L, n); this.foot(0);
     const one = i => { if (G.state !== 'report') return Home.purse(); if (i < S.length) { sum += L[i].n; S[i].classList.add('ok'); S[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); Sound.play('stamp', { vol: .9 }); Sound.play('coin', { vol: .45, delay: .12 }); this.foot(sum); return setTimeout(() => one(i + 1), w); } const up = Hunter.rank() !== rk, bye = Minato.bye(L); this.who(up ? `おめでとうございます。今日から「${Hunter.rank()}」の賞金稼ぎです！` : bye[1], up ? 'smile' : bye[0]); if (up) Sound.play('rare', { vol: .7 }); Home.purse(); this.foot(n, 'end'); }; setTimeout(() => one(0), w / 2);
   },
   init() { $('rpsum').onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (a === 'go') this.stamp(); if (a === 'board') Home.missions('normal'); }; },
