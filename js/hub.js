@@ -66,9 +66,9 @@ Object.assign(Home, {
 
   // ---- プロフィール ----
   profile() {
-    this.purse(); const s = Hunter.s, L = Life.s, lv = Life.level(), a = Life.need(lv), b = Life.need(lv + 1), n = k => Life.n(k).toLocaleString(); $('pmain').innerHTML = `<div class="pl0"><i>BOUNTY HUNTER</i><h3>${Hunter.rank()}</h3><p>黄昏市　${L.day}日目</p></div><div class="lv"><b class="num">Lv.${lv}</b><div><span style="width:${(L.xp - a) / (b - a) * 100}%"></span></div><small>評判　次まであと ${b - L.xp}</small></div>
+    this.purse(); const s = Hunter.s, L = Life.s, lv = Life.level(), a = Life.need(lv), b = Life.need(lv + 1), n = k => Life.n(k).toLocaleString(); $('pmain').innerHTML = `${Card.head()}<div class="lv"><b class="num">Lv.${lv}</b><div><span style="width:${(L.xp - a) / (b - a) * 100}%"></span></div><small>評判　次まであと ${b - L.xp}</small></div>
       <dl>${[['通算の賞金', yen(s.total)], ['達成した依頼', Object.keys(s.cleared).length + '/10'], ['街の仕事', n('jobs') + '件'], ['倒した敵', n('kills') + '人'], ['ヘッドショット', n('heads')], ['話した回数', n('talk')]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>`;
-    $('feats').innerHTML = FEATS.map(f => { const v = Math.min(f.n, Life.val(f)), ok = Life.flag('f_' + f.id) || v >= f.n; return `<div class="ft ${ok ? 'ok' : ''}"><b>${f.name}</b><p>${f.text}</p><span class="num">${ok ? '達成' : `${v}/${f.n}`}</span></div>`; }).join(''); G.go('profile');
+    $('feats').innerHTML = Card.edit ? Card.form() : FEATS.map(f => { const v = Math.min(f.n, Life.val(f)), ok = Life.flag('f_' + f.id) || v >= f.n; return `<div class="ft ${ok ? 'ok' : ''}"><b>${f.name}</b><p>${f.text}</p><span class="num">${ok ? '達成' : `${v}/${f.n}`}</span></div>`; }).join(''); G.go('profile');
   },
 
   // ---- データベース ----

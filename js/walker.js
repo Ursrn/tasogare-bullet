@@ -28,7 +28,7 @@ class Walker extends Enemy {
     // 加速、停止、旋回に合わせた体の傾き
     const ax = (P.v.x - this.vx) / Math.max(dt, .004), az = (P.v.z - this.vz) / Math.max(dt, .004); this.vx = P.v.x; this.vz = P.v.z; this.lx.v += clamp(ax * c - az * n + (run ? rate * 5 : rate * 1.5), -40, 40) * dt * .62; this.lz.v += clamp(ax * n + az * c, -40, 40) * dt * .62; for (const q of [this.lx, this.lz, this.ld, this.fx, this.fz]) q.step(dt);
     const was = this.ph; if (!P.air) this.ph += (s / Hero.W * dt * (P.slide || P.dodge ? 0 : 1)) / Gait.cycle(s / Hero.W) + this.tw * dt * 1.5; this.fwd = P.sprint; this.kick = clamp(g.sz.x, -.05, .12);
-    if (!P.air && !P.slide && !P.dodge && s > .5 && Math.floor(was * 2) !== Math.floor(this.ph * 2)) { Sound.play('step', { vol: lerp(.32, .62, P.sprint) * (1 - P.crouch * .6) }); FX.step(P.p, run); }
+    if (!P.air && !P.slide && !P.dodge && s > .5 && Math.floor(was * 2) !== Math.floor(this.ph * 2)) { Sound.play('step', { vol: lerp(.32, .62, P.sprint) * (1 - P.crouch * .6), ...(this.far ? { pos: P.p, ref: 5 } : {}) }); FX.step(P.p, run); }
     if (P.air && !this.was) { this.lead = Math.sin(this.ph * 6.283) > 0 ? 1 : -1; this.jt = 0; } if (!P.air && this.was) this.ld.v = Math.max(-5, Math.min(-1.4, this.fall * .42)); this.was = P.air; this.fall = P.vy; this.jt = (this.jt || 0) + dt;
     // 立ち止まっていると、しばらくしてから体重を移し、あたりを見回す
     this.idT = s < .3 && !aim && !P.air && !dead && !g.reloading && Math.abs(rate) < .4 ? (this.idT || 0) + dt : 0; const q = smooth(2.2, 4, this.idT), t = G.time; this.ws = damp(this.ws || 0, Math.tanh(Math.sin(t * .31) * 3.5) * q, 2.4, dt); this.lkx = damp(this.lkx || 0, Math.tanh(Math.sin(t * .47 + 1) * Math.sin(t * .19) * 3) * .62 * q, 2.6, dt); this.lky = damp(this.lky || 0, Math.sin(t * .37) * .09 * q, 2, dt);

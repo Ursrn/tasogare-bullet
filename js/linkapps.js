@@ -9,13 +9,13 @@ const Face = {
 
 // ---- メッセージ ----
 const Mail = {
-  cur: null, typing: null,
+  cur: null, typing: null, tab: 'city',
   get m() { return Link.s.msg; },
   last(k) { const L = this.m[k]; return L?.[L.length - 1]; },
   // 届ける。会ったことのない人からは届かない。quiet: 画面の上に出さない、mute: 通知も残さない
   send(k, lines, o = {}) {
     const s = Link.s; if (!CAST[k] || !s.met[k]) return false; const L = s.msg[k] ||= [], a = Link.now(); if (L.length && L[L.length - 1].t === lines[lines.length - 1] && !o.re) return false;
-    lines.forEach((t, i) => L.push({ a, t, me: 0, g: i === lines.length - 1 ? o.g : undefined })); if (L.length > 40) L.splice(0, L.length - 40); if (o.re) s.ask[k] = o.re; const seen = G.state === 'messages' && this.cur === k;
+    lines.forEach((t, i) => L.push({ a, t, me: 0, g: i === lines.length - 1 ? o.g : undefined })); if (L.length > 40) L.splice(0, L.length - 40); if (o.re) s.ask[k] = o.re; const seen = G.state === 'messages' && this.tab !== 'pal' && this.cur === k;
     if (!o.mute) { const q = Link.note('messages', CAST[k].name, lkPlain(lines[0]), { k, go: k, one: 1, quiet: o.quiet || seen, tag: o.tag }); if (seen) Link.read(p => p.id === q.id); } if (G.state === 'messages') this.draw(); return true;
   },
   // 自分から選んだ返事。相手の答えは先に保存しておき、画面では少しずつ見せる
@@ -25,14 +25,14 @@ const Mail = {
   },
   step() { clearTimeout(this.tt); this.tt = setTimeout(() => { const y = this.typing; if (!y) return; if (--y.n > 0) this.step(); else this.typing = null; if (G.state === 'messages') { Sound.play('lkNote', { vol: .2 }); this.draw(); } }, 900); },
   open(k) {
-    const n = Link.s.nt.filter(q => !q.r && q.app === 'messages').pop(); if (k && Link.s.met[k]) this.cur = k; else if (n?.k && !this.cur) this.cur = n.k; if (!this.cur) this.cur = this.order()[0] || 'minato'; this.draw(); if (G.state !== 'messages') G.go('messages'); this.end();
+    const n = Link.s.nt.filter(q => !q.r && q.app === 'messages').pop(), to = String(k || n?.k || ''); if (to.startsWith('fr_')) return Pals.show(to); if (to) this.tab = 'city'; if (k && Link.s.met[k]) this.cur = k; else if (n?.k && !this.cur) this.cur = n.k; if (!this.cur) this.cur = this.order()[0] || 'minato'; this.draw(); if (G.state !== 'messages') G.go('messages'); this.end();
   },
   order() { return Object.keys(this.m).filter(k => CAST[k] && this.m[k].length).sort((a, b) => this.last(b).a - this.last(a).a); },
   draw() {
-    const k = this.cur, L = this.order(); Link.read(q => q.app === 'messages' && q.k === k); if (!L.includes(k) && CAST[k]) L.unshift(k); $('mlist').innerHTML = L.map(q => { const m = this.last(q), n = Link.unread('messages', q); return `<button data-k="${q}" aria-pressed="${q === k}">${Face.of(q)}<span><b>${CAST[q].name}</b><small>${m ? (m.me ? 'あなた：' : '') + lkPlain(m.t) : 'まだやりとりはありません'}</small></span>${m ? `<time class="num">${Link.stamp(m.a)}</time>` : ''}${n ? `<em class="num">${n}</em>` : ''}</button>`; }).join('');
+    if (this.tab === 'pal') return Pals.draw(); $('mre').className = ''; Pals.fk = null; if (!this.cur) this.cur = this.order()[0] || 'minato'; const k = this.cur, L = this.order(); Link.read(q => q.app === 'messages' && q.k === k); if (!L.includes(k) && CAST[k]) L.unshift(k); $('mlist').innerHTML = L.map(q => { const m = this.last(q), n = Link.unread('messages', q); return `<button data-k="${q}" aria-pressed="${q === k}">${Face.of(q)}<span><b>${CAST[q].name}</b><small>${m ? (m.me ? 'あなた：' : '') + lkPlain(m.t) : 'まだやりとりはありません'}</small></span>${m ? `<time class="num">${Link.stamp(m.a)}</time>` : ''}${n ? `<em class="num">${n}</em>` : ''}</button>`; }).join('');
     const c = CAST[k], all = this.m[k] || [], hide = this.typing?.k === k ? this.typing.n : 0, M = all.slice(0, all.length - hide); let d = -1; $('mhead').innerHTML = `${Face.of(k)}<span><b>${c.name}</b><small>${c.org}</small></span><button data-c="${k}">連絡先</button>`; $('mhead').style.setProperty('--c', c.col);
     $('mlog').innerHTML = M.map((m, i) => { const dd = m.a / 1440 | 0, h = dd !== d ? `<p class="dy">${dd === Life.s.day ? '今日' : dd === Life.s.day - 1 ? '昨日' : `${dd}日目`}</p>` : ''; d = dd; const g = m.g; return `${h}<div class="ms1 ${m.me ? 'me' : ''}">${lkPlain(m.t)}${g ? `<button data-g="${i}">${g[2] || APPS[g[0]].jp}</button>` : ''}<time class="num">${String((m.a % 1440) / 60 | 0).padStart(2, '0')}:${String(m.a % 60).padStart(2, '0')}</time></div>`; }).join('') + (hide ? '<div class="ms1 ty" aria-label="入力中"><i></i><i></i><i></i></div>' : '') || '<p class="none0">まだメッセージはありません。</p>';
-    const R = !hide && REPLY[Link.s.ask[k]]; $('mre').innerHTML = R ? R.map((r, i) => `<button data-r="${i}">${r[0]}</button>`).join('') : '<p>返事のいるメッセージが届くと、ここで答えを選べます。</p>'; $('mre').classList.toggle('on', !!R); $('mlog').scrollTop = 1e6;
+    const R = !hide && REPLY[Link.s.ask[k]]; $('mre').innerHTML = R ? R.map((r, i) => `<button data-r="${i}">${r[0]}</button>`).join('') : '<p>返事のいるメッセージが届くと、ここで答えを選べます。</p>'; $('mre').classList.toggle('on', !!R); $('mlog').scrollTop = 1e6; Pals.tabs();
   },
   end() { $('mlog').scrollTop = 1e6; },
   init() {
