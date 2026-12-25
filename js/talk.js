@@ -9,7 +9,7 @@ const Talk = {
   // p: 話す相手、tree: 会話のデータ、o.end: 終わったあとの処理
   open(p, tree, o = {}) {
     if (this.on) return; G.rider?.leave?.(); tree ||= TALK[p.id] || this.passer(p); this.on = true; this.p = p; this.tree = tree; this.o = o; this.k = 0; p.say = false; p.act = 'stop'; p.wait = 6; const P = G.player; P.v.set(0, 0, 0); P.crT = 0; G.gun.ads = 0; const c = CAST[p.id]; $('tname').innerHTML = `<b>${c ? c.name : p.name || p.role}</b><i>${c ? c.org : p.org || Roam.dist?.name || ''}</i>`; $('talk').style.setProperty('--c', c?.col || '#cfc6da'); $('tnote').hidden = true;
-    G.go('talk'); Sound.play('swap', { vol: .3 }); Life.stat('talk'); const a = o.node || tree.start.find(q => !q[0] || q[0]())[1]; if (p.id) { Life.s.heard['met_' + p.id] = (Life.s.heard['met_' + p.id] || 0) + 1; Life.check(); } this.hi = Skin.greet(p); this.go(a);
+    G.go('talk'); Sound.play('swap', { vol: .3 }); Life.stat('talk'); const a = o.node || tree.start.find(q => !q[0] || q[0]())[1]; if (p.id) { Life.s.heard['met_' + p.id] = (Life.s.heard['met_' + p.id] || 0) + 1; Life.check(); Link.on('meet', p.id); } this.hi = Skin.greet(p); this.go(a);
   },
   go(id) {
     const n = this.node = this.tree.nodes[id]; this.id = id; if (!n) return this.end(); if (n.f) Life.set(n.f); let L = n.t; if (n.r) { const k = (this.p.id || '') + id, i = this.rot[k] = ((this.rot[k] ?? (Math.random() * n.r.length | 0)) + 1) % n.r.length; L = n.r[i]; }

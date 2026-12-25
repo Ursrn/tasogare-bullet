@@ -25,17 +25,17 @@ const G = {
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); Link.init(); this.go('title'); this.tick(.016); this.render();
   },
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
   resize() {
     const W = innerWidth, H = innerHeight, rot = this.rot = this.touch && this.opt.rotate && H > W, w = this.W = rot ? H : W, h = this.H = rot ? W : H, s = $('app').style;
     s.width = w + 'px'; s.height = h + 'px'; s.transform = rot ? `translateX(${W}px) rotate(90deg)` : 'none'; document.body.classList.toggle('tall', h > w); document.body.classList.toggle('rot', rot); document.body.classList.toggle('touch', this.touch);
-    this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still()) this.render();
+    this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still() && !Link.solid) this.render();
   },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term'].includes(this.state); }, // 背景を動かさない画面
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
@@ -57,7 +57,7 @@ const G = {
     });
     const up = e => { if (e.pointerType === 'mouse') { if (e.button === 0) I.fire = false; if (e.button === 2) I.ads = false; this.drag = false; return; } if (stick?.id === e.pointerId) { stick = null; I.x = I.y = 0; I.run = false; $('stick').classList.remove('on', 'run'); $('knob').style.transform = ''; } const l = look.get(e.pointerId); if (l?.b) this.press(l.b.dataset.b, false, l.b); look.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); for (const t of ['touchend', 'click']) document.addEventListener(t, () => Sound.init()); document.addEventListener('click', e => Sound.press(e), true); document.addEventListener('input', e => { if (e.target.type === 'range' && !(this.slT > performance.now())) { this.slT = performance.now() + 80; Sound.ui('uiTap', .8 + .5 * (e.target.value - e.target.min) / (e.target.max - e.target.min)); } });
-    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') Aim.ready(!this.nadeOn); if (c === 'KeyQ') { Aim.ready(false); this.gun.next(); } if (c === 'KeyE') Roam.use(); if (c === 'KeyF') Heal.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Home.home() : this.pause(); });
+    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') Aim.ready(!this.nadeOn); if (c === 'KeyQ') { Aim.ready(false); this.gun.next(); } if (c === 'KeyE') Roam.use(); if (c === 'KeyF') Heal.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Link.open() : this.pause(); if (c === 'KeyL') Link.open(); });
     addEventListener('keyup', e => { I.keys[e.code] = false; }); addEventListener('wheel', e => { if (this.state === 'play' && Math.abs(e.deltaY) > 4 && !this.gun.swapTo) { const o = this.gun.order; this.gun.change(o[(o.indexOf(this.gun.cur.id) + (e.deltaY > 0 ? 1 : 2)) % 3]); } }, { passive: true });
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.state === 'play' && !this.touch && !this.noLock) this.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); }); addEventListener('blur', () => { I.keys = {}; I.fire = false; });
@@ -67,7 +67,7 @@ const G = {
   press(b, on, el) {
     const I = this.input; if (b === 'ads') { if (on) { Aim.ready(false); I.ads = !I.ads; if (I.ads) Aim.snap = .3; el.classList.toggle('on', I.ads); } return; } if (b === 'crouch') { if (on) this.crouch(); return; }
     el.classList.toggle('on', on); if (b === 'fire') { if (this.nadeOn) { if (on) this.throwNade(); return; } I.fire = on; if (on) { I.pressed = true; if (!Aim.target(.06)) Aim.snap = Math.max(Aim.snap, .16); } } if (!on) return;
-    if (b === 'nade') return Aim.ready(!this.nadeOn); if (['reload', 'swap'].includes(b)) Aim.ready(false); if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'heal') Heal.use(); if (b === 'swap') this.gun.next(); if (b === 'map') { Sound.ui('uiTap'); el.classList.remove('on'); if (Roam.on) { Home.street = true; Home.map(); } } if (b === 'pause') { Sound.ui('uiBack'); el.classList.remove('on'); Roam.on ? Home.home() : this.pause(); }
+    if (b === 'nade') return Aim.ready(!this.nadeOn); if (['reload', 'swap'].includes(b)) Aim.ready(false); if (b === 'reload') this.gun.startReload(); if (b === 'jump') this.jump(); if (b === 'heal') Heal.use(); if (b === 'swap') this.gun.next(); if (b === 'map') { Sound.ui('uiTap'); el.classList.remove('on'); if (Roam.on) { Home.street = true; Home.map(); } } if (b === 'pause') { Sound.ui('uiBack'); el.classList.remove('on'); Roam.on ? Link.open() : this.pause(); }
   },
   // 着地の少し前に押しても、足場を離れた直後に押しても跳べる
   jump() { this.player.jumpT = .2; },
@@ -79,17 +79,23 @@ const G = {
   ui() {
     const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('oldaim').checked = o.oldAim; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words; $('hl').checked = o.mark; $('tps').checked = o.tps;
     const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, oldAim: $('oldaim').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'oldaim', 'rotate', 'gore', 'fxs', 'words', 'hl', 'tps']) $(i).addEventListener('input', save);
-    $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Home.home() : this.finish(false, true);
-    for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { $('opts').hidden = true; };
+    $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Link.open() : this.finish(false, true);
+    for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { if (this.state === 'settings') return Link.back(); $('opts').hidden = true; };
     this.radar = $('radar').getContext('2d');
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
-  go(s) { const was = this.state; this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play(s === 'shop' ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
-  sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) Music.play('battle'); this.play(); },
+  go(s) {
+    const was = this.state, lk = Link.is(s), hold = lk && Link.host !== 'title'; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
+    if (was !== s && !lk && !Link.closing && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
+    $('quit').textContent = Roam.on ? 'LINK≡を開く' : '依頼をやめる'; $('plink').hidden = Roam.on; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu() && !hold; if (this.menu() && !hold) { Folk.hide(); this.body.root.visible = false; }
+    document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home');
+    this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); Link.went(was, s);
+  },
+  sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) { Music.play('battle'); Link.on('mission', m); } this.play(); },
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
   newRun() {
-    const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; Heal.reset(); this.gun.load(M);
+    Link.mid = false; const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; Heal.reset(); this.gun.load(M);
     const P = this.player; Object.assign(P, { yaw: 0, pitch: 0, hp: this.maxHp, crouch: 0, crT: 0, sprint: 0, vy: 0, air: false, airT: 0, jumpT: 0, slide: 0, lift: 0, climb: null, hurtT: 9 }); this.slow = 0; this.killAt = -9; P.p.set(0, 0, 30); P.v.set(0, 0, 0); P.eye.set(0, 1.65, 30); this.body.reset(Math.PI); this.cd = undefined;
     this.wave = 0; this.score = 0; this.kills = 0; this.heads = 0; this.shotsN = 0; this.hits = 0; this.nadeN = 3 + M.nade; this.earn = 0; this.cleared = 0; this.mt = 0; this.done = false; this.bossUp = false; $('bossbar').hidden = true; $('banner').classList.remove('on'); this.queue = 0; Aim.ready(false); Arena.clear(); this.waveT = 2.2; this.trauma = 0; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } for (const n of this.nades) { this.scene.remove(n.m); if (n.foe) this.scene.remove(n.foe); } this.nades = []; World.resetBarrels(); FX.clear(); this.gun.reset(); $('feed').replaceChildren(); this.fuse = [];
   },
@@ -205,7 +211,7 @@ const G = {
     this.leftN = live + this.queue; if (T === 'rush' && M.limit - this.mt < 30) Radio.say('time'); if ((T === 'survive' && this.mt > M.n / 2) || ((T === 'kill' || T === 'rush') && this.leftN <= M.n / 2)) { if (!this.half) { this.half = 1; Radio.say('half'); } } else this.half = 0;
     if (T === 'rush' && this.mt >= M.limit && this.leftN) return this.finish(false);
     const ok = T === 'head' ? this.heads >= M.n : T === 'survive' ? this.mt >= M.n : T === 'boss' ? this.bossUp && !boss.alive : !this.leftN;
-    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Minato.won(this.mission); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Life.pass(90); Sound.play('rare', { vol: .6 }); }
+    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Minato.won(this.mission); Link.on('cleared', M); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Life.pass(90); Sound.play('rare', { vol: .6 }); }
   },
   progress() {
     const M = this.mission; if (this.waveT > 0 || this.done) return ''; return { kill: () => `残り ${this.leftN}人`, rush: () => `残り ${this.leftN}人　${mmss(M.limit - this.mt)}`, head: () => `ヘッドショット ${this.heads}/${M.n}`, survive: () => `あと ${mmss(M.n - this.mt)}`, boss: () => this.bossUp ? '賞金首を倒せ' : '手下を倒しておびき出せ', endless: () => `残り ${this.leftN || 0}人` }[M.type]();
@@ -225,7 +231,7 @@ const G = {
   },
   banner(a, b) { const e = $('banner'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   finish(win, quit) {
-    Arena.clear(); Aim.ready(false); Roam.show(null); const M = this.mission, end = M.type === 'endless', nb = end && this.score > this.opt.best; if (nb) { this.opt.best = this.score; this.save(); }
+    Link.mid = false; Arena.clear(); Aim.ready(false); Roam.show(null); const M = this.mission, end = M.type === 'endless', nb = end && this.score > this.opt.best; if (nb) { this.opt.best = this.score; this.save(); }
     const pay = Hunter.settle({ mission: M, win, earn: this.earn, waves: this.cleared }); this.done = false; for (const e of this.enemies) { e.alive = false; e.root.visible = false; } Radio.clear(); Env.set(Life.look(), 'clear', true);
     this.go('over'); Home.result({ win, quit, pay, best: nb, late: M.type === 'rush' && !win && !quit && this.player.hp > 0 });
   },
@@ -241,7 +247,7 @@ const G = {
   // それでも重いときは、小物を描く距離、雨の映り込み、影の更新を減らす
   ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = (this.touch ? .8 : 1) * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (Env.cur) Env.apply(); World.last = null; },
   loop(t) {
-    requestAnimationFrame(q => this.loop(q)); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; if (this.state === 'home' && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
+    requestAnimationFrame(q => this.loop(q)); if (['title', 'home'].includes(this.state) && !Link.busy && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
     if (ms < 200) this.avg = lerp(this.avg || 16, ms, .04); if ((this.adT = (this.adT || 0) + 1) > 70) { this.adT = 0; const o = this.pr; if (this.avg > 23) this.pr = Math.max(.8, this.pr * .86); else if (this.avg < 17.4 && this.pr < this.prMax && !this.dropped) this.pr = Math.min(this.prMax, this.pr * 1.08); if (this.pr < o) this.drops = (this.drops || 0) + 1; if (this.drops > 2) this.dropped = true; if (this.pr < o) this.ease(); if (this.pr !== o) this.resize(); }
   },

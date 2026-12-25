@@ -140,7 +140,7 @@ const Hunter = {
   },
   // 達成した仕事。事務所で報告すると報酬を受け取れる。たまるのは3件まで
   DUE: 3, packed() { return this.s.due.length >= this.DUE; },
-  owe(t, n, w = '', h = 0) { this.s.due.push({ t, n, w, h }); this.save(); },
+  owe(t, n, w = '', h = 0) { this.s.due.push({ t, n, w, h }); Link.on('due'); this.save(); },
   report() { const L = this.s.due, n = L.reduce((a, d) => a + d.n, 0); this.s.due = []; this.earn(n); this.save(); return { L, n }; },
   // 依頼の精算
   settle(run) {

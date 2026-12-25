@@ -44,8 +44,8 @@ const Home = {
   slot: 'w1', sel: null, last: 1,
   init() {
     for (const b of document.querySelectorAll('.back')) b.onclick = () => this.back();
-    $('toMis').onclick = () => this.missions(); $('rnext').onclick = () => this.goDue ? Report.go() : this.missions('main'); $('toGacha').onclick = $('rgacha').onclick = () => this.gacha(); $('toGear').onclick = () => this.gear();
-    $('toHow').onclick = () => this.how(); $('pull1').onclick = () => this.pull(1); $('pull10').onclick = () => this.pull(10);
+    $('rnext').onclick = () => this.goDue ? Report.go() : this.missions('main'); $('rgacha').onclick = () => this.gacha();
+    $('pull1').onclick = () => this.pull(1); $('pull10').onclick = () => this.pull(10);
     $('case').onclick = () => this.open(); $('rvall').onclick = () => { this.run++; for (const c of $('cards').children) this.flip(c); }; $('rvclose').onclick = () => { this.run++; $('reveal').hidden = true; this.gacha(); }; $('rvagain').onclick = () => this.pull(this.last);
     
     $('slots').onclick = e => { const b = e.target.closest('[data-slot]'); if (b) { this.slot = b.dataset.slot; this.sel = null; this.gear(); } };
@@ -54,7 +54,7 @@ const Home = {
     $('detail').onclick = e => { const t = e.target.closest('[data-tn]'); if (t) return this.tune(t.dataset.tn); const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq, this.slot); Sound.play('bolt', { vol: .5 }); this.gear(); };
     $('show').onclick = e => { const f = e.target.closest('[data-p]'); if (f) { this.star5 = f.dataset.p; Sound.ui('uiTap'); this.gacha(); } }; Show.init();
     $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); ITEM[c.dataset.i].slot === 'skin' ? Skin.wear(c.dataset.i, 1) : Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
-    addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if ($('opts').hidden && $('reveal').hidden && G.state !== 'home') this.back(); else if (G.state === 'home' && Roam.on) Roam.back(); });
+    addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if (!$('reveal').hidden || G.state === 'title') return; if (Link.is(G.state)) return Link.back(); if ($('opts').hidden) this.back(); });
     this.drag(); this.hub(); Report.init(); this.home(false);
   },
   // 表示を回しているあいだは指の向きと画面の向きが食い違うので、スクロールを自前で動かす
@@ -72,10 +72,10 @@ const Home = {
   },
   purse() { for (const p of document.querySelectorAll('.purse')) p.textContent = yen(Hunter.s.money); },
   // 街の中から開いた画面は街へ、それ以外はホームへ戻る
-  back() { if (Shop.back()) return; if (G.state === 'deco') Deco.close(); if (Roam.on && this.street) { this.street = false; return Roam.back(); } this.home(); },
+  back() { const lk = Link.is(G.state); if (lk && Link.pop()) return; if (Shop.back()) return; if (G.state === 'deco') Deco.close(); if (Roam.on && this.street) { if (lk) return Link.close(); this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { if (slot === 'skin') return Object.keys(Hunter.s.skins || {}).filter(i => !Hunter.s.seen[i]); return Object.keys(Hunter.s.owned).filter(i => ITEM[i]?.star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
   how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
-  start(m) { const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
+  start(m) { if (Link.deny()) return; const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
 
   // ---- ガチャ ----
   gacha() {
