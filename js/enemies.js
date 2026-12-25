@@ -112,6 +112,7 @@ class Enemy {
     if (!hit) { const s = .035 + rand(.05), a = rand(6.28), u = new V3(-dir.z, 0, dir.x); dir.addScaledVector(u, Math.cos(a) * s * 1.2).normalize(); dir.y += Math.sin(a) * s * .8; dir.normalize(); }
     const h = World.ray(mz, dir, 90), end = mz.clone().addScaledVector(dir, hit && (!h || h.t > L - .4) ? L : h ? h.t : 90); FX.streak.tracer(mz, end, [4.6, 2.9, 1.1]);
     const V = Roam.vip; if (V && this.job && Math.hypot(V.p.x - this.p.x, V.p.z - this.p.z) < 30 && Math.random() < .3 && World.los(mz, V.chestP)) { Roam.hitVip(2.5); FX.streak.tracer(mz, V.chestP, [4.6, 2.9, 1.1]); return this.flash(mz, dir); }
+    const M = Buddy.drawn(this); if (M) { const s = Math.random() < .62; FX.streak.tracer(mz, s ? M.chestP : M.chestP.clone().add(new V3(rand(-.8, .8), rand(-.3, .8), rand(-.8, .8))), [4.6, 2.9, 1.1]); if (s) Buddy.hurt((5 + rand(4)) * this.T.dmg); return this.flash(mz, dir); }
     if (hit && (!h || h.t > L - .4)) { this.lastHit = G.time; G.hurt((6 + rand(5) + Math.min(wave, 10) * .3) * (this.boss?.dmg || 1) * this.T.dmg, this.p); } else { if (h) { FX.impact(end, h.n, h.s, .9); FX.decal(end, h.n, .11); if (h.b?.ref) G.hitBarrel(h.b.ref, 6); } if (Math.random() < .8) Sound.play('whiz', { vol: .5, delay: L / 900 }); G.shake(.05); }
     this.flash(mz, dir);
   }
