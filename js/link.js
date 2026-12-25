@@ -43,8 +43,8 @@ const Link = {
   is(s) { return s === 'home' || !!LAPP[s]; },
   get app() { return LAPP[G.state] || null; },
   get s() { return Life.s.link ||= this.fresh(); },
-  // どこから開いたか。roam: 街、mid: 出撃中の依頼、title: 街へ出る前
-  get host() { return Roam.on ? 'roam' : this.mid ? 'mid' : 'title'; },
+  // どこから開いたか。roam: 街、mid: 出撃中の依頼
+  get host() { return this.mid ? 'mid' : 'roam'; },
   // ---- 保存。Life の記録の中に link として入る。古い保存データには無いので、その場で作る ----
   fresh() { return { nt: [], msg: {}, got: {}, ask: {}, met: {}, news: [], pub: {}, ev: {}, id: 1, next: 0, chg: 0, on: 0 }; },
   load(o) {
@@ -80,15 +80,15 @@ const Link = {
   tapPop() { const q = this.cur; if (!q || this.busy) return; this.hidePop(); if (this.is(G.state)) return this.follow(q); this.read(p => p.id === q.id); const a = APPS[q.app]; if (!a) return; Sound.ui('uiGo'); Home.street = false; a.open(q.go); },
 
   // ---- 端末を開く、閉じる ----
-  open() { if (this.busy || G.fading || !['play', 'pause', 'title'].includes(G.state)) return; if (!Roam.on && G.state !== 'title') this.mid = true; Home.home(); },
+  open() { if (this.busy || G.fading || !['play', 'pause'].includes(G.state) || !$('how').hidden) return; if (!Roam.on) this.mid = true; Home.home(); },
   close() {
-    if (this.busy || !this.is(G.state)) return; const h = this.host; this.busy = true; this.panel(null); this.hidePop(); this.solid = false; if (h !== 'title') G.render(); Sound.play('lkOff', { vol: .5 }); const B = document.body.classList; B.remove('lk-boot', 'lk-quick'); B.add('lk-shut', 'lkbusy');
-    setTimeout(() => { this.busy = false; this.closing = true; Home.street = false; Shop.via = null; if (h === 'roam') Roam.back(); else if (h === 'mid') { this.mid = false; G.play(); } else G.go('title'); this.closing = false; B.remove('lk-shut', 'lkbusy'); }, G.opt.fxs ? 250 : 30);
+    if (this.busy || !this.is(G.state)) return; const h = this.host; this.busy = true; this.panel(null); this.hidePop(); this.solid = false; G.render(); Sound.play('lkOff', { vol: .5 }); const B = document.body.classList; B.remove('lk-boot', 'lk-quick'); B.add('lk-shut', 'lkbusy');
+    setTimeout(() => { this.busy = false; this.closing = true; Home.street = false; Shop.via = null; if (h === 'roam') Roam.back(); else { this.mid = false; G.play(); } this.closing = false; B.remove('lk-shut', 'lkbusy'); }, G.opt.fxs ? 250 : 30);
   },
   // 画面が替わるたびに G.go から呼ばれる。leave は替わる前、went は替わったあと
   leave(was, s) { if (was !== s && LAPP[was]) { const id = was === 'settings' ? 'opts' : was; this.mem[was] = [...$(id).querySelectorAll('[id]')].filter(e => e.scrollTop || e.scrollLeft).map(e => [e.id, e.scrollTop, e.scrollLeft]); } },
   went(was, s) {
-    const on = this.is(s), B = document.body.classList; B.toggle('link', on); B.toggle('lkmid', this.mid); if (s === 'play' || s === 'title' || s === 'over') this.hidePop(); if (!on) { this.solid = false; this.stack = []; if (s === 'title') { $('hnews').textContent = Home.headline(); $('trank').textContent = `${Hunter.rank()}　評判 Lv.${Life.level()}`; } this.draw(); return; } if (was === s) return;
+    const on = this.is(s), B = document.body.classList; B.toggle('link', on); B.toggle('lkmid', this.mid); if (s === 'play' || s === 'over') this.hidePop(); if (!on) { this.solid = false; this.stack = []; this.draw(); return; } if (was === s) return;
     this.panel(null); const a = LAPP[s], p = LAPP[was]; if (s === 'home') this.stack = []; else { if (!this.is(was)) this.stack = []; else if (p && !this.popping) this.stack = [...this.stack, p].slice(-8); this.recent = [a, ...this.recent.filter(q => q !== a)].slice(0, 8); this.seen(a); }
     if (!this.is(was)) this.boot(s === 'home'); this.draw();
   },
@@ -130,15 +130,15 @@ const Link = {
   draw() {
     const n = this.unread(), c = Life.clock(), [nm, sg] = this.net(), b = this.bat(), all = n + Home.fresh().length, dot = $('bpn'); dot.hidden = !n || !Roam.on; dot.textContent = n > 9 ? '9+' : n; if (!this.is(G.state)) return;
     $('rtime').textContent = c; $('rnet').innerHTML = this.bars(sg) + this.cell(b); const B = $('rbell').querySelector('em'); B.hidden = !n; B.textContent = n > 9 ? '9+' : n; if (G.state !== 'home') return;
-    const L = Life.s, look = Life.look(), j = Roam.job, m = this.mid && G.mission, nx = Hunter.next(), due = Hunter.s.due, W = WEATHERS[Env.weather].name, hot = Roam.on && Roam.locked();
+    const L = Life.s, j = Roam.job, m = this.mid && G.mission, nx = Hunter.next(), due = Hunter.s.due, W = WEATHERS[Env.weather].name, hot = Roam.on && Roam.locked();
     $('lkbar').innerHTML = `<b class="lkn">LINK<i>≡</i></b><span class="car">${this.bars(sg)}${nm}</span><span class="mid"><b class="num">${c}</b>${L.day}日目</span><button id="lkbell" aria-label="通知 ${n}件">${n ? `<em>${n > 9 ? '9+' : n}</em>通知` : '通知なし'}</button><span class="bt num">${this.cell(b)}${b}%</span>`;
     $('lkclock').innerHTML = `<b class="num">${c}</b><span>${L.day}日目　${TIMES[Life.phase()].name}・${W}</span><small>${Hunter.rank()}　評判 Lv.${Life.level()}</small>`;
     const card = m ? ['依頼中', m.name, G.progress() || goalText(m), 'request'] : j ? ['受注中', j.title, Roam.goal(), 'map'] : due.length ? ['報告待ち', `${due.length}件　${yen(due.reduce((a, d) => a + d.n, 0))}`, '事務所で報酬を受け取る', 'request'] : nx ? ['次の依頼', nx.name, yen(nx.reward), 'request'] : ['依頼', `街の仕事 ${Roam.list.length}件`, '掲示板を見る', 'request'];
     $('lkjob').innerHTML = `<i>${card[0]}</i><b>${card[1]}</b><span>${card[2]}</span>`; $('lkjob').dataset.app = card[3]; $('lkjob').classList.toggle('on', !!(m || j || due.length));
     const nw = Press.top(); $('lknews').innerHTML = `<i>NEWS</i><span>${nw.t}</span>`; $('lkwarn').hidden = !hot && !m; $('lkwarn').textContent = m ? '依頼中：装備、調達、ショップは使えません' : '交戦中：移動と受注はできません';
-    $('toCity').innerHTML = `<i>${{ roam: 'BACK TO STREET', mid: 'RESUME', title: 'GO OUT' }[this.host]}</i><b>${{ roam: '街へ戻る', mid: '依頼に戻る', title: '街へ出る' }[this.host]}</b>`;
+    $('toCity').innerHTML = `<i>${{ roam: 'BACK TO STREET', mid: 'RESUME' }[this.host]}</i><b>${{ roam: '街へ戻る', mid: '依頼に戻る' }[this.host]}</b>`;
     const ic = k => { const q = this.badge(k), a = APPS[k], off = this.mid && a.mid; return `<button data-app="${k}" class="app ${off ? 'off' : ''}" aria-label="${a.name} ${a.jp}${q ? ` 新着${q}件` : ''}">${lkIcon(k)}<b>${a.name}</b><small>${a.jp}</small>${q ? `<em class="num">${q > 9 ? '9+' : q}</em>` : ''}${off ? '<s></s>' : ''}</button>`; };
-    $('lkapps').innerHTML = Object.keys(APPS).filter(k => !DOCK.includes(k)).map(ic).join(''); $('lkdock').innerHTML = DOCK.map(ic).join(''); Wall.put($('lkwall'), look);
+    $('lkapps').innerHTML = Object.keys(APPS).filter(k => !DOCK.includes(k)).map(ic).join(''); $('lkdock').innerHTML = DOCK.map(ic).join(''); Wall.run();
   },
 
   // ---- 通知の一覧と、使ったアプリの一覧 ----
@@ -156,8 +156,8 @@ const Link = {
     $('lknotes').onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a, b = e.target.closest('[data-n]'); if (a === 'x' || e.target === $('lknotes')) return this.panel(null); if (a === 'all') { this.read(() => true); return this.panel('notes'); } if (b) { const q = this.s.nt.find(q => q.id === +b.dataset.n); if (q) this.follow(q); } };
     $('lktasks').onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a, t = e.target.closest('[data-t]'), q = e.target.closest('[data-q]'); if (a === 'x' || e.target === $('lktasks')) return this.panel(null); if (a === 'clr') { const h = this.app; this.recent = []; this.stack = []; this.mem = {}; this.panel(null); return h ? this.home() : undefined; } if (t) this.launch(t.dataset.t, undefined, t); if (q) this.quit(q.dataset.q); };
     $('lkpop').addEventListener('pointerdown', e => { e.stopPropagation(); if (G.state === 'play') { e.preventDefault(); this.tapPop(); } }); $('lkpop').onclick = () => { if (this.is(G.state)) this.tapPop(); };
-    $('toLink').onclick = $('plink').onclick = () => this.open(); $('toOut').onclick = () => Home.toStreet();
-    addEventListener('keydown', e => { if (e.repeat || e.target.matches?.('input')) return; const c = e.code; if (G.state === 'title') { if (c === 'KeyP' || c === 'KeyL') this.open(); return; } if (!this.is(G.state) || !$('reveal').hidden || Show.on || !$('gcut').hidden) return; if (c === 'KeyP' || c === 'KeyL') this.close(); if (c === 'KeyH') this.home(); });
+    $('plink').onclick = () => this.open();
+    addEventListener('keydown', e => { if (e.repeat || e.target.matches?.('input')) return; const c = e.code; if (!this.is(G.state) || !$('reveal').hidden || Show.on || !$('gcut').hidden) return; if (c === 'KeyP' || c === 'KeyL') this.close(); if (c === 'KeyH') this.home(); });
     setInterval(() => this.tickPop(), 200); Crew.init(); Bazaar.init(); Mail.init(); Press.init(); Contacts.init(); Cal.init(); this.wake();
   },
   // はじめて端末を使うとき。いまの保存データから、会った人とニュースを引きつぐ
@@ -174,33 +174,4 @@ const Link = {
     if (k === 'phase') { Press.daily(); Mail.shops(); } if (k === 'meet') this.meet(a); if (k === 'turf') Press.turf(a); if (k === 'level') { this.note('profile', `評判が Lv.${a} に上がりました`, 'プロフィールで確認できます'); Cal.level(a); } if (k === 'feat') this.note('profile', `実績「${a.name}」を達成`, a.text); if (k === 'sleep') this.s.chg = this.now(); if (k === 'mission') Mail.sortie(a); if (k === 'cleared') { Press.mission(a); }
   },
   meet(k) { const s = this.s; if (!CAST[k] || s.met[k]) return; s.met[k] = { d: Life.s.day, w: City.here?.name || areaAt(G.player.p.x, G.player.p.z).name }; this.note('contacts', `${CAST[k].name}を連絡先に登録しました`, CAST[k].org, { go: k }); },
-};
-
-// 壁紙。極光市の夜景をもとに、時間帯で空と灯りを描き分ける
-const Wall = {
-  set: {
-    dawn: { sky: ['#1d3c78', '#6c8fd0', '#ffd2b4'], far: '#7f94c8', mid: '#465c94', near: '#1c2c56', win: '#ffe9c0', lit: .16, glow: '#ffc89a', sea: ['#8fa8dc', '#2c4478'], orb: [.24, .6, 34, '#fff2d8'], aur: 0, star: 0 },
-    noon: { sky: ['#0f58b4', '#4a9ce4', '#cdeaff'], far: '#90b8e0', mid: '#4c7cb4', near: '#1c4070', win: '#e8f6ff', lit: .1, glow: '#ffffff', sea: ['#8cc8f0', '#1c5088'], orb: [.68, .16, 30, '#ffffff'], aur: 0, star: 0 },
-    dusk: { sky: ['#1c1450', '#7a2c84', '#ff8a5c'], far: '#8a4a90', mid: '#4a2870', near: '#1e123e', win: '#ffd070', lit: .4, glow: '#ff9a6a', sea: ['#c85c80', '#2a1650'], orb: [.3, .66, 42, '#ffd29a'], aur: .22, star: .25 },
-    night: { sky: ['#04071c', '#0c1a4a', '#2c2c80'], far: '#1c2c68', mid: '#101c4a', near: '#060c26', win: '#8fe8ff', lit: .55, glow: '#48c8f0', sea: ['#1c2c70', '#050a20'], orb: [.76, .16, 20, '#e4ecff'], aur: .8, star: 1 },
-  }, img: {},
-  put(e, look) { const k = look === 'late' ? 'night' : look; if (e.dataset.k === k) return; e.dataset.k = k; const c = this.img[k] ||= this.paint(k); e.width = c.width; e.height = c.height; e.getContext('2d').drawImage(c, 0, 0); document.body.dataset.wall = k; },
-  paint(k) {
-    const S = this.set[k], W = 1280, H = 620, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = seeded(77), sea = H * .8, lin = (y0, y1, a) => { const q = g.createLinearGradient(0, y0, 0, y1); a.forEach((v, i) => q.addColorStop(i / (a.length - 1), v)); return q; };
-    g.fillStyle = lin(0, sea, S.sky); g.fillRect(0, 0, W, sea); g.fillStyle = '#fff'; for (let i = 0; i < 170 * S.star; i++) { g.globalAlpha = .25 + r() * .7; const s = r() < .1 ? 2.4 : 1.2; g.fillRect(r() * W, r() * sea * .7, s, s); } g.globalAlpha = 1;
-    { const [x, y, R, col] = S.orb, a = g.createRadialGradient(x * W, y * H, 0, x * W, y * H, R * 6); a.addColorStop(0, col); a.addColorStop(.16, col + '88'); a.addColorStop(1, col + '00'); g.fillStyle = a; g.fillRect(0, 0, W, sea); g.fillStyle = col; g.beginPath(); g.arc(x * W, y * H, R, 0, 7); g.fill(); }
-    // 市の名前になった極光
-    if (S.aur) { g.globalCompositeOperation = 'lighter'; for (const [y, col, p] of [[.2, '72,240,200', 0], [.3, '70,150,255', 2], [.14, '170,90,255', 4]]) for (let x = 0; x < W; x += 4) { const t = x / W, yy = (y + Math.sin(t * 7 + p) * .06 + Math.sin(t * 17 + p) * .015) * H, h = 90 + 60 * Math.sin(t * 23 + p * 2) + 30 * Math.sin(t * 61), a = .17 * S.aur * (.45 + .55 * Math.sin(t * 11 + p)); if (a <= 0) continue; const q = g.createLinearGradient(0, yy - h, 0, yy + 24); q.addColorStop(0, `rgba(${col},0)`); q.addColorStop(.85, `rgba(${col},${a})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x, yy - h, 4, h + 24); } g.globalCompositeOperation = 'source-over'; }
-    const row = (col, lo, hi, w0, w1, lit, base) => { let x = -10; while (x < W) { const w = w0 + r() * (w1 - w0), h = lo + r() * (hi - lo), y = base - h, t = r(); g.fillStyle = col; g.beginPath(); if (t < .3) { g.moveTo(x, base); g.lineTo(x, y + 16); g.lineTo(x + w, y); g.lineTo(x + w, base); } else if (t < .5) { g.moveTo(x, base); g.lineTo(x, y + 14); g.lineTo(x + w * .2, y); g.lineTo(x + w * .8, y); g.lineTo(x + w, y + 14); g.lineTo(x + w, base); } else g.rect(x, y, w, h); g.fill(); if (t > .8) g.fillRect(x + w / 2 - 1, y - 24, 2, 24); if (lit) { g.fillStyle = S.win; for (let b = y + 22; b < base - 6; b += 9) for (let a = x + 5; a < x + w - 6; a += 8) if (r() < lit) { g.globalAlpha = .25 + r() * .6; g.fillRect(a, b, 4, 5); } g.globalAlpha = 1; } x += w + r() * 8; } };
-    row(S.far, 60, 190, 26, 64, S.lit * .35, sea); { const a = lin(sea - 200, sea, ['rgba(0,0,0,0)', S.glow + '55']); g.fillStyle = a; g.fillRect(0, sea - 200, W, 200); }
-    // 極光庁の塔。冠の灯りが時間帯の色で光る
-    { const x = W * .6, y = H * .1; g.fillStyle = S.mid; g.beginPath(); g.moveTo(x - 46, sea); g.lineTo(x - 26, y + 90); g.lineTo(x - 11, y + 26); g.lineTo(x, y - 34); g.lineTo(x + 11, y + 26); g.lineTo(x + 26, y + 90); g.lineTo(x + 46, sea); g.fill(); g.strokeStyle = S.win; g.lineWidth = 2; for (const s of [-1, 1]) { g.globalAlpha = .75; g.beginPath(); g.moveTo(x + s * 7, y + 26); g.lineTo(x + s * 19, y + 92); g.lineTo(x + s * 32, sea); g.stroke(); } g.globalAlpha = .5; for (let i = 0; i < 15; i++) { const b = y + 104 + i * 21, w = 21 + i * .8; g.fillStyle = S.win; g.fillRect(x - w * .6, b, w * 1.2, 2); } g.globalAlpha = 1; for (const [b, w] of [[y + 88, 44], [y + 46, 28]]) { g.strokeStyle = S.win; g.lineWidth = 3; g.beginPath(); g.ellipse(x, b, w, w * .2, 0, 0, 7); g.stroke(); } const q = g.createRadialGradient(x, y + 20, 0, x, y + 20, 130); q.addColorStop(0, S.glow + 'bb'); q.addColorStop(1, S.glow + '00'); g.fillStyle = q; g.fillRect(x - 130, y - 110, 260, 260); }
-    row(S.mid, 70, 220, 40, 92, S.lit * .8, sea);
-    // 高架の線路と、走る列車
-    { const y = sea - 62; g.fillStyle = S.near; g.fillRect(0, y, W, 9); for (let x = 20; x < W; x += 116) g.fillRect(x, y, 13, 70); g.fillStyle = '#e8f0fa'; g.globalAlpha = .9; g.beginPath(); g.roundRect(W * .16, y - 20, 330, 19, [16, 5, 3, 3]); g.fill(); g.globalAlpha = 1; g.fillStyle = S.near; for (let i = 0; i < 17; i++) g.fillRect(W * .16 + 26 + i * 17.500, y - 16, 12, 7); g.fillStyle = '#35d0dc'; g.fillRect(W * .16 + 5, y - 6, 322, 2.500); }
-    row(S.near, 16, 92, 54, 130, S.lit * .7, sea + 4);
-    // 水ぎわ。街をさかさに映して、横にゆらす
-    g.fillStyle = lin(sea, H, S.sea); g.fillRect(0, sea, W, H - sea); g.save(); g.beginPath(); g.rect(0, sea, W, H - sea); g.clip(); g.globalAlpha = .34; for (let y = 0; y < H - sea; y += 3) g.drawImage(c, 0, sea - y * 2.300 - 3, W, 3, Math.sin(y * .55) * (2 + y * .07), sea + y, W, 3); g.restore(); g.globalAlpha = .4; g.fillStyle = S.win; for (let i = 0; i < 60; i++) { const y = sea + 5 + r() * (H - sea); g.globalAlpha = .08 + r() * .22; g.fillRect(r() * W, y, 16 + r() * 60, 1.600); } g.globalAlpha = 1;
-    return c;
-  },
 };
