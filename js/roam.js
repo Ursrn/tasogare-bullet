@@ -23,7 +23,7 @@ const Roam = {
   on: false, job: null, list: [], pin: null, at: { x: -39.4, z: -2.5, yaw: -Math.PI / 2 },
   get city() { return Hunter.s.city ||= {}; },
   start(quiet) { // 前にいた場所から続ける
-    this.on = true; this.job = null; this.evT = 60; this.grT = 2; this.dist = this.area = null; this.dT = 0; this.fight = 0; this.caches = {}; this.tonic = this.full = this.plate = this.fast = this.saver = 0; this.act = null; this.armed = null; this.keepT = 20; for (const t of TURF) { t.live = false; t.clear = 0; } this.board(); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.wleft = 90 + rand(60); Env.gloom = inYami(this.at.x); Env.set(Life.look(), 'clear', true); Folk.shift(true); this.crowd(); Traffic.fill(); Drive.call(true); this.zone(0); Radio.clear(); if (!quiet) Radio.say('start'); Music.play(Env.gloom ? 'yami' : 'home');
+    this.on = true; this.job = null; this.evT = 60; this.grT = 2; this.dist = this.area = null; this.dT = 0; this.fight = 0; this.caches = {}; this.tonic = this.full = this.plate = this.fast = this.saver = 0; this.act = null; this.armed = null; this.keepT = 20; for (const t of TURF) { t.live = false; t.clear = 0; } this.board(); G.sortie(ROAM); this.place(this.at); Env.auto = true; Env.wleft = 90 + rand(60); Env.gloom = inYami(this.at.x); Env.set(Life.look(), 'clear', true); Folk.shift(true); this.crowd(); Traffic.fill(); Drive.call(true); this.zone(0); Radio.clear(); if (!quiet) Hunter.s.skinCh && !Hunter.s.skinSaw?.radio ? Skin.radio() : Radio.say('start'); Music.play(Env.gloom ? 'yami' : 'home');
   },
   crowd() { for (const p of Folk.crowd) if (!p.busy) { p.off = true; p.root.visible = false; Folk.enter(p, true); } },
   place(q) { G.player.climb = null; G.rider?.leave?.(true); G.rider = null; const P = G.player; P.p.set(q.x, q.y || 0, q.z); P.yaw = q.yaw; P.pitch = 0; P.eye.set(q.x, (q.y || 0) + 1.65, q.z); G.body.reset(q.yaw + Math.PI); },
@@ -158,7 +158,7 @@ const Roam = {
       cache: () => { if (this.caches[s.id] > G.time) return G.feed('いまは空だ'); this.caches[s.id] = G.time + 150; G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); Sound.play('magin', { vol: .8 }); G.feed('弾薬を補給'); } })[s.act]?.(); this.DO[s.act]?.(s);
   },
   back() { // メニューから街へ戻る。装備を替えていたら持ちなおす
-    const e = JSON.stringify([Hunter.s.equip, Life.s.tune]); if (G.loaded !== e) { const k = G.player.hp / G.maxHp; G.mods = Hunter.mods(); G.maxHp = 100 + G.mods.hp + (this.full > 0 ? 25 : 0) + (this.plate > 0 ? 40 : 0); G.player.hp = G.maxHp * k; G.gun.load(G.mods); G.gun.reset(); } G.play();
+    const e = JSON.stringify([Hunter.s.equip, Life.s.tune]); if (G.loaded !== e) { const k = G.player.hp / G.maxHp; G.mods = Hunter.mods(); G.maxHp = 100 + G.mods.hp + (this.full > 0 ? 25 : 0) + (this.plate > 0 ? 40 : 0); G.player.hp = G.maxHp * k; G.gun.load(G.mods); G.gun.reset(); } G.play(); Skin.radio();
   },
   sleep(t) { Life.until(t); Env.set(Life.look(), 'clear', true); Env.wleft = 100; G.player.hp = G.maxHp; G.gun.supply(1); G.nadeN = Math.max(G.nadeN, 3 + G.mods.nade); this.board(); Folk.shift(true); this.keep(); Home.street = false; this.back(); G.banner(TIMES[t].name, 'よく休んだ。体力と弾薬は満タン'); },
   // ---- 地図 ----

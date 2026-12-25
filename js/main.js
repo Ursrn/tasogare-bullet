@@ -8,7 +8,7 @@ const G = {
   player: { p: new V3(0, 0, 30), v: new V3(), eye: new V3(0, 1.65, 30), yaw: 0, pitch: 0, hp: 100, crouch: 0, crT: 0, sprint: 0, walk: 0, air: false, vy: 0, hurtT: 9, h: 1.65 },
 
   init() {
-    Hunter.load(); try { Object.assign(this.opt, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch (e) {}
+    Hunter.load(); Skin.init(); try { Object.assign(this.opt, JSON.parse(localStorage.getItem(SAVE) || '{}')); } catch (e) {}
     const R = this.R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: false, powerPreference: 'high-performance' });
     R.toneMapping = THREE.NoToneMapping; Post.init(R); R.shadowMap.enabled = true; R.shadowMap.type = this.touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; R.autoClear = false;
     this.pr = this.prMax = Math.min(devicePixelRatio || 1, this.touch ? 1.8 : 2); if (!this.touch) this.pr = this.prMax = Math.max(1.4, this.pr);
@@ -25,7 +25,7 @@ const G = {
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
     this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); this.go('home'); this.tick(.016); this.render();
   },
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
@@ -84,7 +84,7 @@ const G = {
     this.radar = $('radar').getContext('2d');
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
-  go(s) { const was = this.state; this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play(s === 'shop' ? 'shop' : Roam.on && Env.gloom ? 'yami' : 'home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
+  go(s) { const was = this.state; this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play(s === 'shop' ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Env.gloom ? 'yami' : 'home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
   sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) Music.play('battle'); this.play(); },
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
