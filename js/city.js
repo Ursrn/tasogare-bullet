@@ -107,7 +107,7 @@ const City = {
   ground(W) {
     const st = Tex.asphalt(); for (const k in st) st[k].repeat.set(1 / 7.1, 1 / 7.1); const s = new THREE.Shape([[-480, -260], [640, -260], [640, 146.2], [-480, 146.2]].map(p => new THREE.Vector2(p[0], p[1])));
     for (const [a, b, c, d] of this.holes || []) s.holes.push(new THREE.Path([[a, b], [a, d], [c, d], [c, b]].map(p => new THREE.Vector2(p[0], p[1])))); const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals();
-    this.groundM = W.mk2(st, { ground: true, flat: .12, color: 0x9a92ac }); const m = new THREE.Mesh(g, this.groundM); m.receiveShadow = true; m.matrixAutoUpdate = false; W.scene.add(m);
+    this.groundM = W.mk2(st, { ground: true, flat: 0, color: 0x9694a2 }); const m = new THREE.Mesh(g, this.groundM); m.receiveShadow = true; m.matrixAutoUpdate = false; W.scene.add(m);
   },
   pave(W, x0, z0, x1, z1, col = 0xd8d4d8, curb = true) {
     this.cut(x0, z0, x1, z1, (a, b, c, d) => { for (let x = a; x < c; x += 48) for (let z = b; z < d; z += 48) { const e = Math.min(c, x + 48), f = Math.min(d, z + 48); W.b.add('pave', Box(e - x, .04, f - z), xf((x + e) / 2, 0, (z + f) / 2), col); } });
@@ -135,11 +135,19 @@ const City = {
   },
 
   // ---- 建物 ----
+  // 外壁の凹凸：階ごとの張り出し、角の柱、屋上の立ち上がりとアンテナ。位置から決めるので、街の形を決める乱数は使わない
+  trim(W, x, z, w, d, y0, h, mat, col) {
+    const k = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1, c = new THREE.Color(col), dk = c.clone().multiplyScalar(.62).getHex(), lt = c.clone().multiplyScalar(1.12).getHex(), B = (m, X, Y, Z, a, b, e, q) => W.b.add(m, Box(a, b, e), xf(X, Y, Z), q); if (w < 3.4 || d < 3.4) return;
+    if (mat === 'zak' || (mat === 'apart' && k < .5)) for (let y = 6.4; y < h - 1.4; y += k < .4 ? 3.2 : 6.4) B('concrete', x, y + .02, z, w + .2, .15, d + .2, lt); else if (mat === 'tower') for (let y = 9.6; y < h - 2; y += 9.6) B('concrete', x, y + .02, z, w + .26, .34, d + .26, dk);
+    if (h > 8 && !y0) for (const a of [-1, 1]) for (const b of [-1, 1]) B('concrete', x + a * (w / 2 - .12), (h + 4) / 2, z + b * (d / 2 - .12), .42, h - 4, .42, k < .5 ? dk : lt);
+    for (const s of [-1, 1]) { B('concrete', x, h + .5, z + s * (d / 2 - .02), w + .2, .5, .16, dk); B('concrete', x + s * (w / 2 - .02), h + .5, z, .16, .5, d + .2, dk); }
+    if (h > 11 && w > 5) { const X = x - w * (.12 + k * .2), Z = z + d * (.3 - k * .5), H = 2.4 + k * 3.6; B('metal', X, h + H / 2, Z, .09, H, .09, 0x3a3a44); for (let i = 0; i < 3; i++) B('metal', X, h + H - .4 - i * .42, Z, .05, .04, 1.3 - i * .24, 0x3a3a44); if (k > .55) B('lit', X, h + H + .08, Z, .16, .16, .16, 0xff2838); }
+  },
   // f: 面ごとの役割 { n,s,w,e: 'road' | 'alley' | undefined }
   bld(W, r, x0, z0, x1, z1, h, f, o = {}) {
     if (!o.y0 && this.swap(W, r, x0, z0, x1, z1, h, () => this.bld(W, r, x0, z0, x1, z1, h, f, o))) return;
     const w = x1 - x0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2, far = W.b.far, mat = o.mat || (h > 24 ? 'tower' : 'zak'), col = o.col ?? pick2(r, o.cols || [0xb8bcc8, 0x8d93a4, 0xc8bcb4, 0x6f7484, 0xa89ca4, 0x93a0a8, 0xb49a90, 0x7c7a90]);
-    W.b.far = true; const y0 = o.y0 || 0; W.b.add(mat, Box(w, h - y0, d), xf(x, (h + y0) / 2, z), col); W.solid(x0, y0, z0, x1, h, z1, 'concrete').far = 1; W.b.add('metal', Box(w + .3, .4, d + .3), xf(x, h + .1, z), 0x2a2832);
+    W.b.far = true; const y0 = o.y0 || 0; W.b.add(mat, Box(w, h - y0, d), xf(x, (h + y0) / 2, z), col); W.solid(x0, y0, z0, x1, h, z1, 'concrete').far = 1; this.trim(W, x, z, w, d, y0, h, mat, col); W.b.add('metal', Box(w + .3, .4, d + .3), xf(x, h + .1, z), 0x2a2832);
     if (w > 5 && d > 5) { if (h > 12 && r() < .6) W.b.add(mat, Box(w * .45, 2.8, d * .45), xf(x + w * .1, h + 1.4, z - d * .1), col); else if (r() < .55) W.stamp('tank', x + w * .22, h + .3, z + d * .2); W.stamp('unit', x - w * .24, h + .3, z + d * .22, r() < .5 ? 0 : 1.57); }
     for (const k in f) if (f[k]) { const [fx, fz, ry] = FACE[k], L = fx ? d : w, X = fx > 0 ? x1 : fx < 0 ? x0 : x, Z = fz > 0 ? z1 : fz < 0 ? z0 : z; if (f[k] === 'road') this.front(W, r, X, Z, fx, fz, ry, L, h, o); else this.back(W, r, X, Z, fx, fz, ry, L, h, o); }
     W.b.far = far;

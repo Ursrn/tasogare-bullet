@@ -83,3 +83,5 @@ button{white-space:nowrap}.sub .back,#reveal .row button:not(.go),#over .row but
 .t-dawn{background:linear-gradient(#3a7ad8,#a8c4f0 60%,#ffd8b0)}.t-dusk{background:linear-gradient(#4a3ab0,#e0567a 60%,#ffb060)}.t-night{background:linear-gradient(#0e0c30,#3a1c68 65%,#8a2c78)}.t-noon{background:linear-gradient(#1f7ae0,#8cc8f8 70%,#e0f0ff)}
 @container (max-aspect-ratio:1/1){#beds{grid-template-columns:1fr 1fr}}
 #slots i{position:absolute;right:6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--hot)}
+/* 画質の選択 */
+#opts .gfx{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}#opts .gfx small{display:block;min-height:2.6em}#gfxq{display:flex;flex:none;gap:4px}#gfxq button{min-height:44px;padding:0 13px;font-size:14px;border-radius:10px;background:rgba(150,160,220,.16);color:inherit}#gfxq [aria-pressed=true]{background:var(--hot);color:#0a0610;font-weight:900}

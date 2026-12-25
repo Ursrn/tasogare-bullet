@@ -15,8 +15,8 @@ const G = {
     const S = this.scene = new THREE.Scene(), sun = this.sunDir = new V3(-.6, .42, -.5).normalize(); S.fog = new THREE.FogExp2(new THREE.Color(.62, .36, .52), .0095);
     this.camera = new THREE.PerspectiveCamera(74, 1, .05, 600); this.camera.rotation.order = 'YXZ'; S.add(this.camera);
     const sky = World.sky(S, sun, S.fog.color); for (const k in TIMES.dusk) if (World.skyM.uniforms[k]?.value?.isColor) World.skyM.uniforms[k].value.copy(TIMES.dusk[k]); const pm = new THREE.PMREMGenerator(R), es = new THREE.Scene(); es.add(sky); const env = pm.fromScene(es, .03).texture; S.environment = env; S.add(sky);
-    const L = this.sun = new THREE.DirectionalLight(0xffc090, 4.4); S.add(this.hemi = new THREE.HemisphereLight(0xb0c0ff, 0xd8a090, 1.9)); L.castShadow = true; const q = this.shR = 27, n = this.touch ? 1536 : 2560; L.shadow.mapSize.set(n, n); Object.assign(L.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 110 }); L.shadow.bias = -.0006; L.shadow.normalBias = .035; S.add(L, L.target);
-    FX.init(S, sun); World.build(S, this.touch); Term.init(); TUI.init(); Env.init();
+    const L = this.sun = new THREE.DirectionalLight(0xffc090, 4.4); S.add(this.hemi = new THREE.HemisphereLight(0xb0c0ff, 0xd8a090, 1.9)); L.castShadow = true; const q = this.shR = 27, n = this.touch ? 1536 : 2560; L.shadow.mapSize.set(n, n); Object.assign(L.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 170 }); L.shadow.bias = -.0006; L.shadow.normalBias = .035; S.add(L, L.target);
+    Gfx.init(); FX.init(S, sun); World.build(S, this.touch); Term.init(); TUI.init(); Env.init();
     S.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 1.35; }); FX.blood.material.envMapIntensity = .35;
     Enemy.geo = [0, 1, 2, 3, 4, 5].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); e.base = i % 3; this.enemies.push(e); S.add(e.root); }
     const bs = this.bossE = new Enemy(3, em); bs.isBoss = true; this.enemies.push(bs); S.add(bs.root); Aim.init(S);
@@ -24,7 +24,7 @@ const G = {
     const hu = this.hunter = Hero.build(); hu.root.position.set(5.2, 0, -3); hu.root.rotation.y = .3; S.add(hu.root);
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
-    this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
+    Gfx.apply(); this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
     { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); Link.init(); this.go('title'); this.tick(.016); this.render();
   },
 
@@ -79,6 +79,7 @@ const G = {
   ui() {
     const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('oldaim').checked = o.oldAim; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('words').checked = o.words; $('hl').checked = o.mark; $('tps').checked = o.tps;
     const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, oldAim: $('oldaim').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, words: $('words').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'oldaim', 'rotate', 'gore', 'fxs', 'words', 'hl', 'tps']) $(i).addEventListener('input', save);
+    const gq = () => { [...$('gfxq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === Gfx.q)); $('gfxt').textContent = Gfx.TEXT[Gfx.q]; }; [...$('gfxq').children].forEach((b, i) => { b.onclick = () => { Gfx.set(i); gq(); }; }); gq();
     $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Link.open() : this.finish(false, true);
     for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { if (this.state === 'settings') return Link.back(); $('opts').hidden = true; };
     this.radar = $('radar').getContext('2d');
@@ -147,7 +148,7 @@ const G = {
 
   // ---- 1フレーム ----
   tick(dt) {
-    if (this.slow > 0) { this.slow -= dt; dt *= .28; } if (this.stop > 0) { this.stop -= dt; dt *= .06; } this.time += dt; this.dt = dt; Post.update(dt); const S = this.state;
+    if (this.slow > 0) { this.slow -= dt; dt *= .28; } if (this.stop > 0) { this.stop -= dt; dt *= .06; } this.time += dt; this.dt = dt; Post.update(dt); Gfx.tick(dt, this.menu() ? this.hunter.root.position : this.player.p); const S = this.state;
     if (this.menu()) { // 夕日を背にした主人公を映す
       const c = this.camera, h = this.hunter, p = h.root.position, a = c.aspect, tall = a < 1, t = this.time; h.hold(Hunter.hero()); h.update(t);
       const d = tall ? 4.4 : 2.72, sx = Math.sin(t * .22) * .12; c.position.set(p.x + .35 + sx, tall ? 1 : 1.1, p.z + d); c.lookAt(p.x + (tall ? 0 : -.74 * Math.min(1.25, a / 1.8)) + sx * .4, tall ? .72 : 1.3, p.z); c.fov = tall ? 48 : 41; c.updateProjectionMatrix(); c.updateMatrixWorld(); FX.update(dt, c); City.update(dt, c.position); Env.tick(dt, c.position); Sound.setWind(FX.gust); this.sunFollow(p); return;
@@ -157,7 +158,7 @@ const G = {
     for (const e of this.enemies) e.update(dt, this.wave); if (Roam.on) { Folk.tick(dt); Traffic.tick(dt); Drive.tick(); Rail.tick(dt); Term.tick(dt); } if (Talk.on) { Talk.tick(dt); Radio.tick(dt); } this.nadeTick(dt); FX.update(dt, this.camera); City.update(dt, this.player.eye); Env.tick(dt, this.player.eye); Aim.tick(dt); Arena.tick(dt); this.gun.update(dt, this.look); Sound.setWind(FX.gust); this.sunFollow(this.player.p); this.hud(dt);
     if (S === 'dying' && (this.deadT += dt) > 2.4) Roam.on ? Roam.faint() : this.finish(false);
   },
-  sunFollow(p) { const L = this.sun, u = this.shR * 2 / L.shadow.mapSize.x * 8, x = Math.round(p.x / u) * u, z = Math.round(p.z / u) * u; L.target.position.set(x, Term.fl && p.y > 3 ? Math.round(p.y) : 0, z); L.position.copy(L.target.position).addScaledVector(this.sunDir, 55); },
+  sunFollow(p) { const L = this.sun, u = this.shR * 2 / L.shadow.mapSize.x * 8, x = Math.round(p.x / u) * u, z = Math.round(p.z / u) * u; L.target.position.set(x, Term.fl && p.y > 3 ? Math.round(p.y) : 0, z); L.position.copy(L.target.position).addScaledVector(this.sunDir, 95); },
   shoot() {
     const I = this.input; if (this.player.climb) { I.pressed = false; return; } if (this.safe) { if (I.pressed && !this.touch && !(this.safeT > this.time)) { this.safeT = this.time + 5; this.feed('市民の区域では撃てない'); } I.fire = I.pressed = I.ads = false; if (this.nadeOn) Aim.ready(false); return; } let f = I.fire, pr = I.pressed; if (this.opt.auto && this.touch && !f) { const c = this.camera, d = new V3(0, 0, -1).applyQuaternion(c.quaternion), o = this.aimFrom(), h = World.ray(o, d, 60), L = h ? h.t : 60; if ((!this.opt.oldAim && Aim.t && Aim.t.a < .035) || this.enemies.some(e => e.hit(o, d, L))) { f = true; pr = this.gun.cool <= 0; } }
     if (f || pr) this.gun.tryFire(pr); I.pressed = false; if (!this.gun.cur.ammo && this.gun.since > .3 && this.gun.cur.left) this.gun.startReload();
@@ -170,7 +171,7 @@ const G = {
   // 暗転のあいだに場面を替える
   // 主人公のひとりごと。眺めたときに出る
   muse(t) { const e = $('muse'); e.textContent = t; e.classList.remove('on'); void e.offsetWidth; e.style.animationDuration = `${Math.max(4, 2 + t.length * .1)}s`; e.classList.add('on'); },
-  fade(f) { if (this.fading) return; this.fading = true; const e = $('fade'); e.classList.add('on'); setTimeout(() => { this.fading = false; f(); e.classList.remove('on'); }, 300); },
+  fade(f) { if (this.fading) return; this.fading = true; const e = $('fade'); e.classList.add('on'); setTimeout(() => { this.fading = false; f(); Gfx.arrive(); e.classList.remove('on'); }, 300); },
   move(dt) {
     if (this.rider) return this.ride(dt);
     const P = this.player, I = this.input, k = I.keys, live = this.state === 'play'; let x = I.x + (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = I.y + (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0); if (!live) x = y = 0; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
@@ -186,16 +187,16 @@ const G = {
     Heal.tick(dt); P.hurtT += dt; if (P.hurtT > (Roam.tonic > 0 ? 2.2 : 4.5) && P.hp > 0) P.hp = Math.min(this.maxHp, P.hp + 16 * dt);
     // カメラ
     this.trauma = Math.max(0, this.trauma - dt * 1.7); const q = this.trauma * this.trauma, T = this.time * 31, C = this.camera, g = this.gun, bob = this.moveAmt * (1 - g.ads * .75), dead = this.state === 'dying' ? smooth(0, .9, this.deadT || 0) : 0;
-    P.eye.set(P.p.x, P.p.y - P.lift + lerp(1.65, 1.08, P.crouch) - dead * 1.3 - Math.abs(Math.cos(P.walk)) * .032 * bob + g.land * .9, P.p.z); C.position.copy(P.eye); if (!this.opt.tps) C.position.x += Math.cos(P.yaw) * Math.sin(P.walk) * .02 * bob; C.position.z -= Math.sin(P.yaw) * Math.sin(P.walk) * .02 * bob;
-    C.rotation.set(clamp(P.pitch + g.curP + Math.sin(T * 1.1) * q * .045, -1.54, 1.54), P.yaw + g.curY + Math.sin(T * .93 + 2) * q * .045, Math.sin(T * 1.23 + 4) * q * .05 + dead * 1.1 - x * .006 * (1 - g.ads) + smooth(0, .3, P.slide) * .05);
+    P.eye.set(P.p.x, P.p.y - P.lift + lerp(1.65, 1.08, P.crouch) - dead * 1.3 - Math.abs(Math.cos(P.walk)) * .032 * bob + g.land * .9, P.p.z); C.position.copy(this.opt.tps ? Gfx.eye(dt, P.eye) : P.eye); if (!this.opt.tps) C.position.x += Math.cos(P.yaw) * Math.sin(P.walk) * .02 * bob; C.position.z -= Math.sin(P.yaw) * Math.sin(P.walk) * .02 * bob;
+    C.rotation.set(clamp(P.pitch + g.curP + Math.sin(T * 1.1) * q * .045, -1.54, 1.54), P.yaw + g.curY + Math.sin(T * .93 + 2) * q * .045, Math.sin(T * 1.23 + 4) * q * .05 + dead * 1.1 - x * .006 * (1 - g.ads) + smooth(0, .3, P.slide) * .05); Gfx.sway(C, dt);
     const sc = !!g.cur.scope && g.ads > .7 && live; if (sc !== this.scoped) { this.scoped = sc; document.body.classList.toggle('scoped', sc); this.cd = undefined; } if (this.opt.tps && !sc) this.follow(dt, dead); this.body.root.visible = this.opt.tps && !sc && this.cd > .75; if (this.opt.tps) this.body.tick(dt);
-    const tall = C.aspect < 1 ? 1.12 : 1; C.fov = damp(C.fov, lerp(this.W / this.H > 1.9 ? 62 : 68, g.cur.scope ? g.cur.fov : Math.max(30, g.cur.fov * .9), g.ads * g.ads) * tall + P.sprint * 5, 24, dt); if (Talk.on) Talk.cam(dt); C.updateProjectionMatrix(); C.updateMatrixWorld(); const e = C.matrixWorld.elements; Object.assign(Sound.listener, { x: C.position.x, y: C.position.y, z: C.position.z, rx: e[0], rz: e[2] });
+    const tall = C.aspect < 1 ? 1.12 : 1; C.fov = damp(C.fov - (this.pf || 0), lerp(this.W / this.H > 1.9 ? 62 : 68, g.cur.scope ? g.cur.fov : Math.max(30, g.cur.fov * .9), g.ads * g.ads) * tall + P.sprint * 5, 24, dt) + (this.pf = Gfx.punch); if (Talk.on) Talk.cam(dt); C.updateProjectionMatrix(); C.updateMatrixWorld(); const e = C.matrixWorld.elements; Object.assign(Sound.listener, { x: C.position.x, y: C.position.y, z: C.position.z, rx: e[0], rz: e[2] });
     if ((this.sunT = (this.sunT || 0) - dt) < 0) { this.sunT = .12; this.inSun = !World.ray(C.position, this.sunDir, 60, true); }
   },
   // 肩ごしのカメラ。壁や天井に当たるところまで寄せる
   follow(dt, dead) {
-    const P = this.player, C = this.camera, a = this.gun.ads * this.gun.ads * (3 - 2 * this.gun.ads), q = C.quaternion, R = new V3(1, 0, 0).applyQuaternion(q), B = new V3(0, 0, 1).applyQuaternion(q), at = P.eye.clone(); at.y += lerp(.1, .04, a) + dead * .9; const side = lerp(.62, .7, a), s = World.ray(at, R, side + .2); at.addScaledVector(R, s ? Math.max(0, s.t - .2) : side);
-    const far = lerp(3.2 + P.sprint * .35, 2.05, a) + dead * 1.4, h = World.ray(at, B, far + .25), d = h ? Math.max(.12, h.t - .25) : far; this.cd ??= far; this.cd = d < this.cd ? d : damp(this.cd, d, 7, dt); C.position.copy(at).addScaledVector(B, this.cd); C.position.y = Math.max(C.position.y, World.base(C.position.x, C.position.z) + .18);
+    const P = this.player, C = this.camera, a = this.gun.ads * this.gun.ads * (3 - 2 * this.gun.ads), q = C.quaternion, R = new V3(1, 0, 0).applyQuaternion(q), B = new V3(0, 0, 1).applyQuaternion(q), at = Gfx.es.clone(); at.y += lerp(.1, .04, a) + dead * .9; const side = lerp(.62, .7, a), s = World.ray(at, R, side + .2); at.addScaledVector(R, s ? Math.max(0, s.t - .2) : side);
+    const far = lerp(3.2 + P.sprint * .35 + Gfx.back(dt), 2.05, a) + dead * 1.4, h = World.ray(at, B, far + .25), d = h ? Math.max(.12, h.t - .25) : far; this.cd ??= far; this.cd = d < this.cd ? d : damp(this.cd, d, 7, dt); C.position.copy(at).addScaledVector(B, this.cd); C.position.y = Math.max(C.position.y, World.base(C.position.x, C.position.z) + .18);
   },
   nadeTick(dt) {
     for (const n of this.nades.slice()) { n.t -= dt; n.v.y -= (n.hot ? 7 : 9.8) * dt; if (n.hot) { FX.smoke(n.p, n.v.clone().normalize().negate(), 1); const D = n.v.clone().normalize(); if (this.enemies.some(e => e.alive && e.hit(n.p, D, n.v.length() * dt + .2))) n.t = 0; } const L = n.v.length() * dt, d = n.v.clone().normalize(), h = L > 1e-5 && World.ray(n.p, d, L + .05); if (h && n.hot) { n.p.addScaledVector(d, Math.max(0, h.t - .1)); n.t = 0; } else if (h) { n.p.addScaledVector(d, Math.max(0, h.t - .05)); const k = n.v.dot(h.n); if (k < -1) { Sound.play(h.s === 'sand' ? 'sand' : 'stone', { vol: .5, pos: n.p }); FX.impact(n.p, h.n, h.s, .4, true); } n.v.addScaledVector(h.n, -1.42 * k).multiplyScalar(h.n.y > .5 ? .72 : .8); } else n.p.addScaledVector(n.v, dt); if (n.p.y < .04) n.p.y = .04; if (n.foe) { n.foe.position.set(n.p.x, World.floor(n.p.x, n.p.z, n.p.y + .1) + .07, n.p.z); n.foe.material.opacity = .5 + .45 * Math.sin(this.time * 22); } n.m.position.copy(n.p); n.m.rotation.x += n.v.length() * dt * 2.2; n.m.rotation.z += n.v.length() * dt; if (n.t <= 0) { this.scene.remove(n.m); this.nades.splice(this.nades.indexOf(n), 1); if (n.foe) this.scene.remove(n.foe); this.explode(n.p.clone().setY(Math.max(.15, n.p.y)), n.hot, n.foe); } }
@@ -245,7 +246,7 @@ const G = {
   },
   render() { if (this.state === 'deco') return Deco.view(); const R = this.R; World.cull(this.camera); Term.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % (this.lean ? 3 : 2) === 0; } const g = (this.state === 'play' || this.state === 'pause' || this.state === 'dying') && !this.safe; Post.render(R, this.scene, this.camera, g && !this.opt.tps && !this.scoped && this.gun.scene, this.gun.cam); },
   // それでも重いときは、小物を描く距離、雨の映り込み、影の更新を減らす
-  ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = (this.touch ? .8 : 1) * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (Env.cur) Env.apply(); World.last = null; },
+  ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = Gfx.reach() * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (n === 2 && Gfx.q) Post.level(Gfx.q - 1); if (Env.cur) Env.apply(); World.last = null; },
   loop(t) {
     requestAnimationFrame(q => this.loop(q)); if (['title', 'home'].includes(this.state) && !Link.busy && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
