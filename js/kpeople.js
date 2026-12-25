@@ -12,7 +12,7 @@ Object.assign(CAST, {
 });
 { const D3 = ['dawn', 'noon', 'dusk'], add = { depart: { who: 'suzune', on: DAY4 }, aurora: { who: 'ruu', on: DAY4 }, motors: { who: 'hayato', on: DAY4 } }; Object.assign(HOURS, add); for (const k in add) HOURS_BY[add[k].who] = k; }
 Object.assign(Enter.BELL, { depart: 'chime', dept2: 'chime', dept3: 'chime', deptR: 'chime', aurora: 'bell', palace: 'chime', mirai: 'chime', motors: 'chime', museum: 'door', aqua: 'chime', stT: 'chime', stK: 'chime' });
-Object.assign(Enter.HI, { stT: ['改札の奥の階段から、極光市行きのホームへ。', '発車の案内が、天井でこだましている。'], stK: ['高い天井に、足音がいくつも重なる。', '黄昏市行きは、改札の奥の階段から。'], palace: ['「いらっしゃい。空いてる台、どれでもどうぞ」', '電子音の海に、足を踏み入れた。'], mirai: ['「触れて大丈夫です。たぶん」'], museum: ['館内ではお静かに。'], aqua: ['青い光が、床でゆらゆら揺れている。'], dept2: ['新しい布の匂いがする。'], dept3: ['子どもの笑い声が、棚の向こうから聞こえる。'], deptR: ['風が抜けた。街が、足元に広がっている。'] });
+Object.assign(Enter.HI, { stT: ['改札の奥の階段から、極光市行きのホームへ。', '発車の案内が、天井でこだましている。'], stK: ['高い天井に、足音がいくつも重なる。', '黄昏市行きは、3階の西改札から2階のホームへ。'], palace: ['「いらっしゃい。空いてる台、どれでもどうぞ」', '電子音の海に、足を踏み入れた。'], mirai: ['「触れて大丈夫です。たぶん」'], museum: ['館内ではお静かに。'], aqua: ['青い光が、床でゆらゆら揺れている。'], dept2: ['新しい布の匂いがする。'], dept3: ['子どもの笑い声が、棚の向こうから聞こえる。'], deptR: ['風が抜けた。街が、足元に広がっている。'] });
 
 // ---- 贈り物。買って渡すと、相手ごとの言葉が返ってくる ----
 const GIFTS = {

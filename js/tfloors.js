@@ -45,7 +45,7 @@ Object.assign(Term, {
   },
   // 店を1軒予約する。o: wall, floor, floorM, ceil, h（天井）, door（幅）, da（入口の位置）, sign, sw, lit（縁の光）, k（灯りの色）, open（前面を全部開ける）
   shop(id, fl, x0, z0, x1, z1, side, o, fn) {
-    const y = this.Y[fl], T = this, P = { id: 't_' + id, shop: id, name: o.name, fl, x: (x0 + x1) / 2, z: (z0 + z1) / 2, x0, z0, x1, z1, y0: y - .3, y1: y + 4.4, light: o.light || 0xfff0dc, hide: true, term: true }; PLACES.push(P); const L0 = this.frame(y, x0, z0, x1, z1, side, id); P.door = L0.at(o.da || 0, -1.3); P.inn = L0.at(o.da || 0, 1.4); P.face = L0.ry; this.shopsAt[id] = P; P.sg = o.sign || id; P.ic = o.ic;
+    const y = this.Y[fl], T = this, P = { id: 't_' + id, shop: id, name: o.name, fl, x: (x0 + x1) / 2, z: (z0 + z1) / 2, x0, z0, x1, z1, y0: y - .3, y1: y + 4.4, light: o.light || 0xfff0dc, hide: true, term: true }; PLACES.push(P); const L0 = this.frame(y, x0, z0, x1, z1, side, id); P.door = L0.at(o.da || 0, -1.3); P.inn = L0.at(o.da || 0, 1.4); P.face = L0.ry; P.dw = o.open ? 0 : o.door || 3; P.front = L0.at(o.da || 0, .1); this.shopsAt[id] = P; P.sg = o.sign || id; P.ic = o.ic;
     this.zone('sh_' + id, fl, P.x, P.z, 34, () => {
       const L = T.frame(y, x0, z0, x1, z1, side, id), h = L.h = o.h || 3.9, w = L.w, d = L.d, H = fl === 'b' ? 4.6 : fl === 's' ? 5.8 : h, dw = o.door || 3, da = o.da || 0, W = o.wall ?? 0xf0f2f6, out = o.out ?? W;
       L.B(o.floorM || 'marble', 0, .005, d / 2, w - .1, .03, d - .1, o.floor ?? 0xf0f0f4); if (o.ceil !== 0) { L.B('metal', 0, h, d / 2, w - .1, .08, d, o.ceil ?? 0xe8eaf0); if (H > h + .1) L.B('metal', 0, h, .1, w, H - h, .2, out); }

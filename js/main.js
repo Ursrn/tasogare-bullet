@@ -16,7 +16,7 @@ const G = {
     this.camera = new THREE.PerspectiveCamera(74, 1, .05, 600); this.camera.rotation.order = 'YXZ'; S.add(this.camera);
     const sky = World.sky(S, sun, S.fog.color); for (const k in TIMES.dusk) if (World.skyM.uniforms[k]?.value?.isColor) World.skyM.uniforms[k].value.copy(TIMES.dusk[k]); const pm = new THREE.PMREMGenerator(R), es = new THREE.Scene(); es.add(sky); const env = pm.fromScene(es, .03).texture; S.environment = env; S.add(sky);
     const L = this.sun = new THREE.DirectionalLight(0xffc090, 4.4); S.add(this.hemi = new THREE.HemisphereLight(0xb0c0ff, 0xd8a090, 1.9)); L.castShadow = true; const q = this.shR = 27, n = this.touch ? 1536 : 2560; L.shadow.mapSize.set(n, n); Object.assign(L.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 110 }); L.shadow.bias = -.0006; L.shadow.normalBias = .035; S.add(L, L.target);
-    FX.init(S, sun); World.build(S, this.touch); Term.init(); Env.init();
+    FX.init(S, sun); World.build(S, this.touch); Term.init(); TUI.init(); Env.init();
     S.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 1.35; }); FX.blood.material.envMapIntensity = .35;
     Enemy.geo = [0, 1, 2, 3, 4, 5].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); e.base = i % 3; this.enemies.push(e); S.add(e.root); }
     const bs = this.bossE = new Enemy(3, em); bs.isBoss = true; this.enemies.push(bs); S.add(bs.root); Aim.init(S);
@@ -35,7 +35,7 @@ const G = {
     this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still()) this.render();
   },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade'].includes(this.state); }, // 背景を動かさない画面
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term'].includes(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
@@ -84,7 +84,7 @@ const G = {
     this.radar = $('radar').getContext('2d');
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
-  go(s) { const was = this.state; this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play(s === 'shop' ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Env.gloom ? 'yami' : 'home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
+  go(s) { const was = this.state; this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); if (was !== s && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); } $('quit').textContent = Roam.on ? 'ホームを開く' : '依頼をやめる'; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu(); if (this.menu()) Folk.hide(); if (this.menu()) this.body.root.visible = false; document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk'); if (this.menu()) Music.play(s === 'shop' ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home'); this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); },
   sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) Music.play('battle'); this.play(); },
   play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
