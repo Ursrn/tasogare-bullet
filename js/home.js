@@ -15,7 +15,7 @@ const Thumb = {
     A.holder.add(g); g.visible = was; g.rotation.copy(q); hid.forEach((o, i) => { o.visible = vis[i]; }); if (!had) { A.holder.remove(g); g.traverse(o => o.geometry?.dispose()); delete A.models[it.id]; } return url; // 絵だけ残して、使わない銃は片づける
   },
   face(n) {
-    const k = 'face' + n; if (this.img[k]) return this.img[k]; const S = this.stage(), e = this.model ||= new Enemy(0, G.bossE.mesh.material); e.mesh.geometry = Enemy.geo[n];
+    const k = 'face' + n; if (this.img[k]) return this.img[k]; const S = this.stage(), e = this.model ||= new Enemy(0, G.bossE.mesh.material); e.mesh.geometry = Foes.geo(n);
     Object.assign(e, { alive: true, phase: 0, walk: 0, crouch: 0, aim: 0, aimP: 0, hurt: 0, kick: 0, yaw: n % 2 ? .45 : -.4 }); e.p.set(0, 0, 0); e.root.visible = true; e.pose(); S.add(e.root);
     return this.img[k] = this.shoot(320, 300, a => { const c = new THREE.PerspectiveCamera(27, a, .05, 600); c.position.set(0, 1.5, 1.95); c.lookAt(0, 1.41, 0); Post.render(G.R, S, c); });
   },
@@ -32,13 +32,13 @@ const Thumb = {
       eye: `<path d="M8 50q42-46 84 0-42 46-84 0z" fill="${w}"/><circle cx="50" cy="50" r="19" fill="${c}"/><circle cx="50" cy="50" r="8" fill="${K}"/><path d="M50 22v12M50 66v12M22 50h12M66 50h12"/>` }[it.art || it.slot];
     return `<svg viewBox="0 0 100 104" stroke="${K}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${art}</svg>`;
   },
-  of(it) { return WDEF[it.slot] ? `<img src="${this.gun(it)}" alt="">` : this.gear(it); },
+  of(it) { if (it.slot === 'skin') return `<img src="${Skin.img(it)}" alt="">`; return WDEF[it.slot] ? `<img src="${this.gun(it)}" alt="">` : this.gear(it); },
   // 銃がたくさん並ぶ画面では、絵を少しずつ作って差しこむ
   lazy(it) { if (!WDEF[it.slot] || this.img[it.id]) return this.of(it); clearTimeout(this.lt); this.lt = setTimeout(() => this.fill(), 30); return `<img data-gun="${it.id}" alt="">`; },
   fill() { if (!G.menu()) return; const q = document.querySelector('img[data-gun]'); if (!q) return; const id = q.dataset.gun, u = this.gun(ITEM[id]); for (const i of document.querySelectorAll(`img[data-gun="${id}"]`)) { i.src = u; i.removeAttribute('data-gun'); } this.lt = setTimeout(() => this.fill(), 16); },
 };
 
-const slotTag = it => KINDS[it.slot] || slotName(it.slot);
+const slotTag = it => it.slot === 'skin' ? 'スキン' : KINDS[it.slot] || slotName(it.slot);
 const yen = n => `${n.toLocaleString()} G`, stars = n => n ? '★'.repeat(n) : '初期装備', slotName = id => SLOTS.find(s => s.id === id).name;
 const Home = {
   slot: 'w1', sel: null, last: 1,
@@ -52,7 +52,7 @@ const Home = {
     $('items').onclick = e => { const b = e.target.closest('[data-i]'), k = e.target.closest('[data-k]'); if (k) { this.kind = k.dataset.k; this.sel = null; $('items').scrollTop = 0; return this.gear(); } if (b) { this.sel = b.dataset.i; this.gear(); } };
     $('detail').onclick = e => { const t = e.target.closest('[data-tn]'); if (t) return this.tune(t.dataset.tn); const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq, this.slot); Sound.play('bolt', { vol: .5 }); this.gear(); };
     $('show').onclick = e => { const f = e.target.closest('[data-p]'); if (f) { this.star5 = f.dataset.p; Sound.ui('uiTap'); this.gacha(); } }; Show.init();
-    $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
+    $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); ITEM[c.dataset.i].slot === 'skin' ? Skin.wear(c.dataset.i, 1) : Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
     addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if ($('opts').hidden && $('reveal').hidden && G.state !== 'home') this.back(); else if (G.state === 'home' && Roam.on) Roam.back(); });
     this.drag(); this.hub(); Report.init(); this.home(false);
   },
@@ -72,22 +72,18 @@ const Home = {
   purse() { for (const p of document.querySelectorAll('.purse')) p.textContent = yen(Hunter.s.money); },
   // 街の中から開いた画面は街へ、それ以外はホームへ戻る
   back() { if (Shop.back()) return; if (G.state === 'deco') Deco.close(); if (Roam.on && this.street) { this.street = false; return Roam.back(); } this.home(); },
-  fresh(slot) { return Object.keys(Hunter.s.owned).filter(i => ITEM[i].star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
+  fresh(slot) { if (slot === 'skin') return Object.keys(Hunter.s.skins || {}).filter(i => !Hunter.s.seen[i]); return Object.keys(Hunter.s.owned).filter(i => ITEM[i]?.star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
   how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
   start(m) { const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
 
   // ---- ガチャ ----
   gacha() {
-    this.purse(); const s = Hunter.s, top = ITEMS.filter(i => i.star === 5), pt = ITEM[this.star5] || ITEM.n3, left = PULL.pity - s.since5;
-    $('show').innerHTML = `<div class="hero">${Thumb.of(pt)}</div><div class="prize">${top.filter(i => i !== pt).map(i => `<figure data-p="${i.id}">${Thumb.lazy(i)}<figcaption>${i.name}</figcaption></figure>`).join('')}</div><h3>★5「${pt.name}」ほか${top.length - 1}種</h3>`;
-    const b = (id, n, c) => { $(id).innerHTML = `<b>${n}回</b><span class="num">${yen(c)}</span>`; $(id).classList.toggle('poor', s.money < c); }; b('pull1', 1, PULL.one); b('pull10', 10, PULL.ten); $('pullmsg').textContent = '';
-    $('pity').innerHTML = `<span class="gauge ${left <= 10 ? 'hot' : ''}" style="display:block;--p:${s.since5 / (PULL.pity - 1) * 100}%"><u></u></span>あと${left}回以内に★5が必ず出ます。10回まとめて回すと★4以上が1つ確定。`;
-    $('odds').innerHTML = [5, 4, 3].map(n => { const l = ITEMS.filter(i => i.star === n); return `<p><b class="s${n}">★${n}　${Math.round(PULL.rate[n] * 100)}%</b>（1種あたり${(PULL.rate[n] * 100 / l.length).toFixed(2)}%）<br>${l.map(i => i.name).join('、')}</p>`; }).join('') + `<p>同じ物が出ると強化されます（最大Lv.${PULL.maxLv}）。最大まで強化した物は G に換わります（★3 ${PULL.back[3]}、★4 ${PULL.back[4]}、★5 ${PULL.back[5]}）。</p>`;
+    this.purse(); Market.draw();
     G.go('gacha');
   },
   pull(n) {
-    const out = Hunter.pull(n); if (!out) { const need = (n === 10 ? PULL.ten : PULL.one) - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
-    this.last = n; this.purse(); const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = `もう${n}回　${yen(n === 10 ? PULL.ten : PULL.one)}`;
+    const sk = Market.tab === 'skin', cost = sk ? SKINPULL.cost : n === 10 ? PULL.ten : PULL.one, out = sk ? Skin.pull() : Hunter.pull(n); if (!out) { if (sk && !Skin.left().length) { $('rvagain').textContent = '全部そろいました'; return; } const need = cost - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
+    this.last = n; this.purse(); const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = sk && !Skin.left().length ? '全部そろいました' : `もう${n}${sk ? '着' : '回'}　${yen(cost)}`;
     $('cards').innerHTML = out.map(({ it, isNew, lv, back }) => `<button class="card s${it.star}" data-i="${it.id}" data-star="${it.star}" aria-label="伏せたカード"><span class="bk"></span><span class="fr"><i class="st">${stars(it.star)}</i><span class="art">${Thumb.of(it)}</span><b>${it.name}</b><small>${isNew ? `${slotTag(it)}・新` : back ? `+${yen(back)}` : `Lv.${lv}に強化`}</small><em></em></span></button>`).join('');
     this.out = out; if (G.opt.fxs) { R.classList.remove('shut'); R.classList.add('wait'); return Show.play(out, () => { R.classList.remove('wait'); R.classList.add('opened'); this.auto(0); }); }
     Sound.play('swap', { vol: .7 }); $('case').focus({ preventScroll: true });
@@ -103,14 +99,14 @@ const Home = {
   },
   auto2(i, run) { if (this.run === run) this.auto(i); },
   flip(c, quiet) { if (c.classList.contains('up')) return; c.classList.add('up'); const it = ITEM[c.dataset.i]; c.setAttribute('aria-label', `${stars(it.star)} ${it.name}`); c.classList.remove('near'); Sound.play('flip', { vol: .8 }); if (quiet); else if (it.star === 5) Sound.play('rare', { vol: .7 }); else if (it.star === 4) Sound.play('coin', { vol: .5 }); this.marks(); if (![...$('cards').children].some(q => !q.classList.contains('up'))) $('reveal').classList.add('all'); },
-  marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const on = Object.values(e).includes(c.dataset.i); c.classList.toggle('on', on); c.querySelector('em').textContent = on ? '装備中' : 'タップで装備'; } },
+  marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const i = c.dataset.i, sk = ITEM[i].slot === 'skin', on = sk ? Skin.id === i : Object.values(e).includes(i); c.classList.toggle('on', on); c.querySelector('em').textContent = sk ? on ? '着用中' : 'タップで着替える' : on ? '装備中' : 'タップで装備'; } },
 
   // ---- 装備 ----
   gear() {
     const s = Hunter.s, G0 = GUNS.includes(this.slot), order = Object.keys(KINDS), list = ITEMS.filter(i => G0 ? isGun(i) && (!this.kind || i.slot === this.kind) : i.slot === this.slot); if (G0) list.sort((a, b) => !!s.owned[b.id] - !!s.owned[a.id] || order.indexOf(a.slot) - order.indexOf(b.slot) || a.star - b.star); this.purse(); const top = $('items').scrollTop, same = G.state === 'gear';
-    $('slots').innerHTML = SLOTS.map(q => `<button data-slot="${q.id}" aria-pressed="${q.id === this.slot}">${q.name}${GUNS.includes(q.id) ? `<small>${KINDS[ITEM[s.equip[q.id]].slot]}</small>` : ''}${this.fresh(q.id).length ? '<i></i>' : ''}</button>`).join('');
+    $('slots').innerHTML = SLOTS.map(q => `<button data-slot="${q.id}" aria-pressed="${q.id === this.slot}">${q.name}${GUNS.includes(q.id) ? kindTag(ITEM[s.equip[q.id]].slot) : ''}${this.fresh(q.id).length ? '<i></i>' : ''}</button>`).join('') + `<button data-slot="skin" aria-pressed="${this.slot === 'skin'}">見た目<small>${Skin.now.name}</small>${this.fresh('skin').length ? '<i></i>' : ''}</button>`; if (this.slot === 'skin') { Skin.gear(); if (!same) G.go('gear'); $('items').scrollTop = same ? top : 0; return; }
     const sel = ITEM[this.sel] || ITEM[s.equip[this.slot]] || list.find(i => s.owned[i.id]) || list[0]; if (this.sel && s.owned[sel.id] && !s.seen[sel.id]) { s.seen[sel.id] = 1; Hunter.save(); }
-    $('items').innerHTML = (G0 ? `<div class="kinds">${[['', 'すべて'], ...Object.entries(KINDS)].map(([k, t]) => `<button data-k="${k}" aria-pressed="${(this.kind || '') === k}">${t}</button>`).join('')}</div>` : '') + list.map(i => { const o = s.owned[i.id]; return `<button class="it s${i.star} ${o ? '' : 'none'}" data-i="${i.id}" aria-pressed="${i === sel}"><span class="art">${Thumb.lazy(i)}</span><b>${o ? i.name : '未入手'}</b><small>${G0 ? KINDS[i.slot] + '　' : ''}${stars(i.star)}${o > 1 ? `　Lv.${o}` : ''}</small>${G0 && GUNS.some(k => s.equip[k] === i.id) ? `<em>${slotName(GUNS.find(k => s.equip[k] === i.id))}</em>` : s.equip[i.slot] === i.id ? '<em>装備中</em>' : o && i.star && !s.seen[i.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
+    $('items').innerHTML = (G0 ? `<div class="kinds">${[['', 'すべて'], ...Object.entries(KINDS)].map(([k, t]) => `<button data-k="${k}" aria-pressed="${(this.kind || '') === k}" ${k ? `style="--k:${KLOOK[k][0]}"` : ''}>${t}</button>`).join('')}</div>` : '') + list.map(i => { const o = s.owned[i.id]; return `<button class="it s${i.star} ${o ? '' : 'none'}" data-i="${i.id}" aria-pressed="${i === sel}"><span class="art">${Thumb.lazy(i)}</span><b>${o ? i.name : '未入手'}</b>${G0 ? kindTag(i.slot) : ''}<small>${stars(i.star)}${o > 1 ? `　Lv.${o}` : ''}</small>${G0 && GUNS.some(k => s.equip[k] === i.id) ? `<em>${slotName(GUNS.find(k => s.equip[k] === i.id))}</em>` : s.equip[i.slot] === i.id ? '<em>装備中</em>' : o && i.star && !s.seen[i.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
     const o = s.owned[sel.id], on = s.equip[this.slot] === sel.id, gun = WDEF[sel.slot]; let body;
     if (gun) {
       const w = Hunter.weapon(sel, o || 1), c = Hunter.weapon(ITEM[s.equip[this.slot]]), row = (n, f, max, t) => { const a = f(w), b = f(c), p = v => clamp(v / max * 100, 3, 100).toFixed(0); return `<div class="bar"><span>${n}</span><i><u style="width:${p(a)}%"></u>${on ? '' : `<s style="left:${p(b)}%"></s>`}</i><b class="num">${t(w)}</b></div>`; };

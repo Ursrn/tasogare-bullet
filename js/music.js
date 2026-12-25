@@ -1,7 +1,7 @@
 // BGMの再生。曲は tools/bgm.js で作り、audio/ にMP3で置いてある
 const Music = {
   vol: .55, low: false, buf: {}, want: null, cur: null,
-  songs: { home: 60 / 90 * 64, battle: 60 / 142 * 64, boss: 60 / 156 * 64, shop: 60 / 112 * 64, yami: 60 / 84 * 64 }, // 1周の秒数（16小節）
+  songs: { home: 60 / 90 * 64, battle: 60 / 142 * 64, boss: 60 / 156 * 64, shop: 60 / 112 * 64, yami: 60 / 84 * 64, gacha: 60 / 122 * 64 }, // 1周の秒数（16小節）
   load(name) {
     return this.buf[name] ||= fetch(`audio/${name}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(d => new Promise((ok, ng) => Sound.ctx.decodeAudioData(d, ok, ng)))
       .catch(e => { console.warn('BGMを読み込めませんでした', name, e); setTimeout(() => { delete this.buf[name]; }, 5000); return null; });

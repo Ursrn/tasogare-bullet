@@ -33,10 +33,10 @@ function rightHand(b, gy, gz, grow = 1) {
   chain(b, 'cloth', [[.012, gy - .012, gz + .058], [-.016, gy - .006, gz + .044], [-.024, gy - .006, gz + .012]], .0108, K.glove); // 親指
   b.add('cloth', rbox(.034, .085, .06, .014), xf(.02, gy - .045, gz + .05, .2, -.25, .1), K.glove);
   b.add('poly', rbox(.012, .05, .04, .005), xf(.036, gy - .038, gz + .044, .2, -.2, .1), K.pad);
-  b.add('cloth', limb([.022, gy - .06, gz + .075], [.045, gy - .1, gz + .15], .03, .031, 12), null, K.glove);
+  b.add('cloth', limb([.022, gy - .06, gz + .075], [.045, gy - .1, gz + .15], .034, .036, 12), null, K.glove);
   b.add('poly', limb([.034, gy - .082, gz + .115], [.041, gy - .094, gz + .137], .0335, .034, 12), null, K.pad);
-  b.add('cloth', limb([.043, gy - .097, gz + .143], [.13, gy - .25, gz + .46], .036, .056, 14), null, K.sleeve); b.add('cloth', limb([.042, gy - .095, gz + .138], [.046, gy - .102, gz + .152], .0365, .037, 14), null, 0xf0eef2);
-  for (let i = 0; i < 4; i++) { const t = .06 + i * .17; b.add('cloth', new THREE.TorusGeometry(.038 + t * .019, .005, 6, 14), new THREE.Matrix4().compose(new V3(.043 + .087 * t, gy - .097 - .153 * t, gz + .143 + .317 * t), new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), new V3(.087, -.153 + i % 2 * .05, .317).normalize()), new V3(1, 1, 1)), K.sleeve); }
+  b.add('cloth', limb([.043, gy - .097, gz + .143], [.13, gy - .25, gz + .46], .044, .07, 14), null, K.sleeve); b.add('cloth', limb([.042, gy - .095, gz + .138], [.046, gy - .102, gz + .152], .0445, .045, 14), null, 0xf0eef2);
+  for (let i = 0; i < 4; i++) { const t = .06 + i * .17; b.add('cloth', new THREE.TorusGeometry(.046 + t * .025, .005, 6, 14), new THREE.Matrix4().compose(new V3(.043 + .087 * t, gy - .097 - .153 * t, gz + .143 + .317 * t), new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), new V3(.087, -.153 + i % 2 * .05, .317).normalize()), new V3(1, 1, 1)), K.sleeve); }
 }
 // 左手：ハンドガードを下から支える（原点＝銃身中心）
 function leftHand(r = .026, cup = false) {
@@ -45,9 +45,9 @@ function leftHand(r = .026, cup = false) {
   chain(b, 'cloth', [[-.02, -r - .004, .032], [-r - .012, -.012, .008], [-r - .008, .01, -.018]], .0112, K.glove);
   b.add('cloth', rbox(.055, .03, .088, .012), xf(-.014, -r - .017, .004, 0, 0, -.35), K.glove);
   b.add('poly', rbox(.04, .012, .05, .005), xf(-.024, -r - .032, 0, 0, 0, -.4), K.pad);
-  b.add('cloth', limb([-.018, -r - .022, .035], [-.045, -r - .058, .1], .029, .031, 12), null, K.glove);
+  b.add('cloth', limb([-.018, -r - .022, .035], [-.045, -r - .058, .1], .033, .036, 12), null, K.glove);
   b.add('poly', limb([-.033, -r - .042, .072], [-.041, -r - .053, .092], .0325, .033, 12), null, K.pad);
-  b.add('cloth', limb([-.043, -r - .055, .094], [-.17, -r - .22, .4], .036, .055, 14), null, K.sleeve); b.add('cloth', limb([-.041, -r - .053, .09], [-.047, -r - .06, .103], .0365, .037, 14), null, 0xf0eef2);
+  b.add('cloth', limb([-.043, -r - .055, .094], [-.17, -r - .22, .4], .044, .069, 14), null, K.sleeve); b.add('cloth', limb([-.041, -r - .053, .09], [-.047, -r - .06, .103], .0445, .045, 14), null, 0xf0eef2);
   return b.group(GunMats, 6);
 }
 function flashMesh(tex) {
