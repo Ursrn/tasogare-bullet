@@ -103,6 +103,9 @@ python3 -m http.server 8000
 | `js/rail.js` | 駅と電車 |
 | `js/play.js`、`css/play.css` | ゲームセンターの3つのゲーム |
 | `js/lines.js` | ミナトの依頼コメントなど、追加の会話 |
+| `js/foes.js`、`js/quests.js` | 敵の種類、追加の依頼、高難度、仲裁と臨時任務 |
+| `js/climb.js`、`js/kinds.js` | よじ登り、武器の種類ごとの色と印 |
+| `js/market.js`、`js/skin.js`、`css/war.css` | ガチャのバナーと週替わりピックアップ、主人公のスキン |
 | `js/env.js` | 時間帯と天候 |
 | `js/fx.js` | エフェクト |
 | `js/post.js` | 輪郭線などの後処理 |
