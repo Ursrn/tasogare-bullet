@@ -25,14 +25,23 @@ const G = {
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); this.body = new Walker(em); S.add(this.body.root);
     Gfx.apply(); this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); Link.init(); this.go('title'); this.tick(.016); this.render();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Env.set(Life.look(), 'clear', true); this.newRun(); Link.init(); this.enter();
   },
+
+  // 起動したら、そのまま街から始める。保存データがあれば前にいた場所へ、なければ中央繁華街へ
+  enter() {
+    this.boot = true; Roam.spawn(Hunter.s.at); try { Roam.start(); } finally { this.boot = false; } this.tick(.016); this.render();
+    if (Hunter.bad) this.later(2.2, () => this.banner('新しく始めます', 'セーブデータを読めなかったため、控えを残しました')); else if (Roam.job) this.later(2.2, () => Roam.job && this.banner(Roam.job.title, '受けていた仕事を続ける'));
+    if (!Hunter.s.how) Home.how(() => this.release()); else if (!this.touch) this.feed('画面をクリックすると視点を動かせます');
+  },
+  // 街や依頼の途中で、世界を止めておくとき
+  held() { return this.state === 'pause' || this.still() || (this.state === 'play' && !$('how').hidden); },
 
   // ---- 画面。縦持ちでは表示を90度回し、端末を横にして遊べる ----
   resize() {
     const W = innerWidth, H = innerHeight, rot = this.rot = this.touch && this.opt.rotate && H > W, w = this.W = rot ? H : W, h = this.H = rot ? W : H, s = $('app').style;
     s.width = w + 'px'; s.height = h + 'px'; s.transform = rot ? `translateX(${W}px) rotate(90deg)` : 'none'; document.body.classList.toggle('tall', h > w); document.body.classList.toggle('rot', rot); document.body.classList.toggle('touch', this.touch);
-    this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.still() && !Link.solid) this.render();
+    this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.held() && !Link.solid) this.render();
   },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
   still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
@@ -57,10 +66,10 @@ const G = {
     });
     const up = e => { if (e.pointerType === 'mouse') { if (e.button === 0) I.fire = false; if (e.button === 2) I.ads = false; this.drag = false; return; } if (stick?.id === e.pointerId) { stick = null; I.x = I.y = 0; I.run = false; $('stick').classList.remove('on', 'run'); $('knob').style.transform = ''; } const l = look.get(e.pointerId); if (l?.b) this.press(l.b.dataset.b, false, l.b); look.delete(e.pointerId); };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); for (const t of ['touchend', 'click']) document.addEventListener(t, () => Sound.init()); document.addEventListener('click', e => Sound.press(e), true); document.addEventListener('input', e => { if (e.target.type === 'range' && !(this.slT > performance.now())) { this.slT = performance.now() + 80; Sound.ui('uiTap', .8 + .5 * (e.target.value - e.target.min) / (e.target.max - e.target.min)); } });
-    addEventListener('keydown', e => { if (this.state !== 'play') return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') Aim.ready(!this.nadeOn); if (c === 'KeyQ') { Aim.ready(false); this.gun.next(); } if (c === 'KeyE') Roam.use(); if (c === 'KeyF') Heal.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Link.open() : this.pause(); if (c === 'KeyL') Link.open(); });
+    addEventListener('keydown', e => { if (this.state !== 'play' || !$('how').hidden) return; const c = e.code; if (/^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); if (e.repeat) return; I.keys[c] = true; if (c === 'KeyR') this.gun.startReload(); if (c === 'Space') this.jump(); if (c === 'KeyC' || c === 'ControlLeft') this.crouch(); if (c === 'KeyG') Aim.ready(!this.nadeOn); if (c === 'KeyQ') { Aim.ready(false); this.gun.next(); } if (c === 'KeyE') Roam.use(); if (c === 'KeyF') Heal.use(); if (c === 'KeyM' && Roam.on) { Home.street = true; Home.map(); } if (c === 'KeyV') { this.opt.tps = $('tps').checked = !this.opt.tps; this.save(); } const n = { Digit1: 0, Digit2: 1, Digit3: 2 }[c]; if (n !== undefined) this.gun.change(this.gun.order[n]); if (c === 'KeyP' || (c === 'Escape' && !document.pointerLockElement)) Roam.on ? Link.open() : this.pause(); if (c === 'KeyL') Link.open(); });
     addEventListener('keyup', e => { I.keys[e.code] = false; }); addEventListener('wheel', e => { if (this.state === 'play' && Math.abs(e.deltaY) > 4 && !this.gun.swapTo) { const o = this.gun.order; this.gun.change(o[(o.indexOf(this.gun.cur.id) + (e.deltaY > 0 ? 1 : 2)) % 3]); } }, { passive: true });
     document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && this.state === 'play' && !this.touch && !this.noLock) this.pause(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); }); addEventListener('blur', () => { I.keys = {}; I.fire = false; });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Roam.on) Roam.keep(); if (this.state === 'play' && $('how').hidden) this.pause(); } }); addEventListener('pagehide', () => { if (Roam.on) Roam.keep(); }); addEventListener('blur', () => { I.keys = {}; I.fire = false; });
     this.release = () => { stick = null; look.clear(); Object.assign(I, { x: 0, y: 0, fire: false, ads: false, run: false, keys: {} }); $('stick').classList.remove('on', 'run'); document.querySelectorAll('[data-b]').forEach(b => b.classList.remove('on')); };
   },
   lock() { try { const p = $('gl').requestPointerLock(); p?.catch?.(() => { this.noLock = true; }); } catch (e) { this.noLock = true; } },
@@ -86,14 +95,15 @@ const G = {
   },
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
   go(s) {
-    const was = this.state, lk = Link.is(s), hold = lk && Link.host !== 'title'; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
+    if (Link.is(s) && !Roam.on && !Link.mid) { this.boot = true; Roam.start(true); this.boot = false; this.tick(.016); } // 依頼の結果から端末を開くときは、先に街へ戻る
+    const was = this.state, lk = Link.is(s), hold = lk; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
     if (was !== s && !lk && !Link.closing && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
     $('quit').textContent = Roam.on ? 'LINK≡を開く' : '依頼をやめる'; $('plink').hidden = Roam.on; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu() && !hold; if (this.menu() && !hold) { Folk.hide(); this.body.root.visible = false; }
     document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home');
     this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); Link.went(was, s);
   },
   sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) { Music.play('battle'); Link.on('mission', m); } this.play(); },
-  play() { Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
+  play() { if (this.boot) { this.go('play'); this.lastT = 0; return; } Sound.init(); this.go('play'); if (!this.touch) this.lock(); this.lastT = 0; },
   pause() { if (this.state === 'play') this.go('pause'); },
   newRun() {
     Link.mid = false; const M = this.mods = Hunter.mods(); this.loaded = JSON.stringify([Hunter.s.equip, Life.s.tune]); this.maxHp = 100 + M.hp; Heal.reset(); this.gun.load(M);
@@ -247,14 +257,16 @@ const G = {
   render() { if (this.state === 'deco') return Deco.view(); const R = this.R; World.cull(this.camera); Term.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % (this.lean ? 3 : 2) === 0; } const g = (this.state === 'play' || this.state === 'pause' || this.state === 'dying') && !this.safe; Post.render(R, this.scene, this.camera, g && !this.opt.tps && !this.scoped && this.gun.scene, this.gun.cam); },
   // それでも重いときは、小物を描く距離、雨の映り込み、影の更新を減らす
   ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = Gfx.reach() * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (n === 2 && Gfx.q) Post.level(Gfx.q - 1); if (Env.cur) Env.apply(); World.last = null; },
+  // 街で立ち止まっているとき。人や敵の絵の下ごしらえは、動いていないあいだに少しずつ進める
+  idle() { const P = this.player; return this.state === 'play' && this.safe && !Talk.on && this.time > 4 && Math.hypot(P.v.x, P.v.z) < .1; },
   loop(t) {
-    requestAnimationFrame(q => this.loop(q)); if (['title', 'home'].includes(this.state) && !Link.busy && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.state === 'pause' || this.still()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
+    requestAnimationFrame(q => this.loop(q)); if ((this.state === 'home' && !Link.busy || this.idle()) && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.held()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
     if (ms < 200) this.avg = lerp(this.avg || 16, ms, .04); if ((this.adT = (this.adT || 0) + 1) > 70) { this.adT = 0; const o = this.pr; if (this.avg > 23) this.pr = Math.max(.8, this.pr * .86); else if (this.avg < 17.4 && this.pr < this.prMax && !this.dropped) this.pr = Math.min(this.prMax, this.pr * 1.08); if (this.pr < o) this.drops = (this.drops || 0) + 1; if (this.drops > 2) this.dropped = true; if (this.pr < o) this.ease(); if (this.pr !== o) this.resize(); }
   },
 };
 // 起動（読み込み表示を先に描いてから組み立てる）
 requestAnimationFrame(() => setTimeout(() => {
-  try { if (!window.THREE) throw new Error('3D表示の部品を読み込めませんでした。通信環境を確認して開き直してください。'); G.init(); if (!/notloop/.test(location.hash)) requestAnimationFrame(t => G.loop(t)); }
-  catch (e) { console.error(e); $('load').textContent = window.THREE ? 'この端末では3D表示を開始できませんでした。別のブラウザでお試しください。' : e.message; }
+  try { G.init(); if (!/notloop/.test(location.hash)) requestAnimationFrame(t => G.loop(t)); }
+  catch (e) { console.error(e); bootFail(); }
 }, 30));

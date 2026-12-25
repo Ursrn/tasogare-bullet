@@ -96,15 +96,21 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, miss5: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, life: Life.fresh(), room: Deco.start() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, miss5: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, life: Life.fresh(), room: Deco.start() }; },
   load() {
-    const s = this.s = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) {}
-    if (!o || typeof o !== 'object') return;
+    this.s = this.fresh(); let t = null, o; try { t = localStorage.getItem(this.KEY); } catch (e) { return; } if (t === null) return;
+    // 読めないときは上書きで消えないように控えを残し、新しく始める
+    try { o = JSON.parse(t); if (!o || typeof o !== 'object') throw new Error('保存データの形が違います'); this.read(o); } catch (e) { console.warn('セーブデータを読み込めませんでした', e); this.bad = true; this.s = this.fresh(); try { localStorage.setItem(this.KEY + '.bak', t); } catch (e) {} }
+  },
+  read(o) {
+    const s = this.s;
     const num = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
     s.money = num(o.money); s.total = num(o.total); s.since5 = num(o.since5); s.pulls = num(o.pulls); s.how = !!o.how;
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
     for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
+    // 前にいた場所と、受けていた仕事
+    if (o.at && typeof o.at === 'object') s.at = { x: +o.at.x, z: +o.at.z, yaw: +o.at.yaw || 0 }; if (o.job && typeof o.job === 'object') { const j = s.job = { ...o.job }; for (const k in j) if (typeof j[k] === 'string') j[k] = j[k].replace(/[<>&]/g, '').slice(0, 200); }
     // スキン、ピックアップの確定、初めて会った敵、着替えたあとに会った人
     s.miss5 = o.miss5 ? 1 : 0; s.skinCh = num(o.skinCh); s.brawl = num(o.brawl); s.healed = o.healed ? 1 : 0; for (const k in o.heals || {}) if (ITEM[k]?.slot === 'heal') s.heals[k] = 1; if (s.heals[o.heal]) s.heal = o.heal; s.climbed = o.climbed ? 1 : 0; for (const k in o.skins || {}) if (ITEM[k]?.slot === 'skin') s.skins[k] = 1; if (s.skins[o.skin]) s.skin = o.skin; for (const f of ['skinSaw', 'foes']) for (const k in o[f] || {}) s[f][k] = 1;
     // 前の保存データでは、武器の枠が種類ごとに分かれていた

@@ -54,7 +54,7 @@ const Home = {
     $('detail').onclick = e => { const t = e.target.closest('[data-tn]'); if (t) return this.tune(t.dataset.tn); const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq, this.slot); Sound.play('bolt', { vol: .5 }); this.gear(); };
     $('show').onclick = e => { const f = e.target.closest('[data-p]'); if (f) { this.star5 = f.dataset.p; Sound.ui('uiTap'); this.gacha(); } }; Show.init();
     $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); ITEM[c.dataset.i].slot === 'skin' ? Skin.wear(c.dataset.i, 1) : Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
-    addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if (!$('reveal').hidden || G.state === 'title') return; if (Link.is(G.state)) return Link.back(); if ($('opts').hidden) this.back(); });
+    addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if (!$('reveal').hidden) return; if (Link.is(G.state)) return Link.back(); if ($('opts').hidden) this.back(); });
     this.drag(); this.hub(); Report.init(); this.home(false);
   },
   // 表示を回しているあいだは指の向きと画面の向きが食い違うので、スクロールを自前で動かす
