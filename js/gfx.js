@@ -48,6 +48,8 @@ const Gfx = {
   },
   // 空の色を材質へ渡す。Env.apply から呼ぶ
   sky(c) { const U = this.U; U.gT.value.copy(c.T); U.gA0.value.copy(c.A0); U.gA1.value.copy(c.A1); U.gH0.value.copy(c.H0); U.gH1.value.copy(c.H1); U.gSC.value.copy(c.SC); U.gSun.value.copy(c.dir); U.gRim.value.copy(c.sunC).multiplyScalar(.1 + c.sun * .055).lerp(c.A1, .35); U.gNeon.value.copy(c.neon); U.gWin.value = c.win; },
+  // 絵を撮るときは、街の時刻に関係なく、金属に映る空を白っぽい撮影用の色にする。返した値を渡すと元に戻る
+  studio(k) { const U = this.U, P = Post.mat.uniforms; if (k) { [P.lift.value, P.gain.value, P.sat.value, P.expo.value] = k.p; } const N = ['gT', 'gA0', 'gA1', 'gH0', 'gH1', 'gSC', 'gRim', 'gNeon']; if (k) return void N.forEach((n, i) => U[n].value.copy(k[i])); const o = N.map(n => U[n].value.clone()); o.p = [P.lift.value, P.gain.value, P.sat.value, P.expo.value]; P.lift.value = new THREE.Color(0, 0, 0); P.gain.value = new THREE.Color(1, 1, 1); P.sat.value = 1.12; P.expo.value = 1.25; N.forEach((n, i) => U[n].value.setRGB(...[[.5, .54, .66], [.8, .82, .9], [.9, .88, .9], [1.1, 1.1, 1.15], [1.25, 1.2, 1.15], [1, 1, 1], [.5, .48, .5], [0, 0, 0]][i])); return o; },
   // ---- カメラ ----
   // 体の動きに少し遅れてついていく視点の土台
   eye(dt, e) {

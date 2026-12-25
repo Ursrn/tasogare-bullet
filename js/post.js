@@ -24,17 +24,17 @@ const Toon = {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, Gfx.U, uniforms); const lo = Gfx.q < 1;
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${v ? 'attribute float kd;varying float vKd;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${v ? 'vKd=kd;' : ''}\nvWp=position;vWn=normal;`).replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${v ? 'varying float vKd;' : ''}${vary}\n${Gfx.glsl()}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define LO ${lo ? 1 : 0}\nvarying vec3 vWp;varying vec3 vWn;${v ? 'varying float vKd;' : ''}${vary}\n${Gfx.glsl()}`)
         .replace('#include <map_fragment>', map ? (win && !lo ? this.WIN(win) : `vec4 tx=mix(texture2D(map,vMapUv),textureLod(map,vMapUv,7.),${flat.toFixed(2)});${win ? 'tx.a=1.;' : ''}diffuseColor*=tx;`) : '')
         .replace('#include <color_fragment>', `#include <color_fragment>\n${extra}`)
         .replace('#include <emissivemap_fragment>', win && !lo ? 'totalEmissiveRadiance*=texture2D(emissiveMap,wu).rgb*room*gl;' : '#include <emissivemap_fragment>')
         .replace('#include <opaque_fragment>', `{${cool ? `vec3 dc=diffuseColor.rgb;float st=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.5,.2))*vec3(.92,.98,1.16),${cool.toFixed(2)}*(1.-smoothstep(.1,.3,st)));` : ''}
           vec3 vd=normalize(vViewPosition),wN=normalize((vec4(normal,0.)*viewMatrix).xyz),wV=normalize(cameraPosition-vWp);float rm=1.-max(dot(normal,vd),0.);
           ${lo ? '' : `vec3 lp=gLamp(vWp,wN)*${lamp.toFixed(2)};outgoingLight+=diffuseColor.rgb*lp;`}
-          ${chr ? `float kd=${v ? 'vKd' : kd.toFixed(1)},sh=clamp(dot(reflectedLight.directDiffuse,vec3(.4))/max(dot(diffuseColor.rgb,vec3(.4)),.01)*.9,0.,1.),sp0=dot(wN,normalize(wV+gSun));${this.KIND}` : ''}
+          ${chr ? `float kd=${v ? 'vKd' : kd.toFixed(1)},sh=clamp(dot(reflectedLight.directDiffuse,vec3(.4))/max(dot(diffuseColor.rgb,vec3(.4)),.01)*.9,0.,1.),sp0=dot(wN,normalize(wV+gSun));${lo ? '' : this.KIND}` : ''}
           ${rim ? `outgoingLight+=smoothstep(.66,.7,rm)*(diffuseColor.rgb*.8+${chr ? `gRim*(.12+.5*smoothstep(-.1,.7,dot(wN,gSun)))${lo ? '' : '+lp*.35'}` : 'vec3(.22,.12,.3)'})*${rim.toFixed(2)};` : ''}
           ${spec ? `outgoingLight+=smoothstep(.955,.965,dot(wN,normalize(wV+gSun)))*(gRim+.3)*${spec.toFixed(2)};` : ''}
-          ${refl ? `{float F=${refl.toFixed(2)}*(.1+.9*pow(rm,3.));outgoingLight=mix(outgoingLight,gSky(reflect(-wV,wN)),F);}` : ''}
+          ${refl && !lo ? `{float F=${refl.toFixed(2)}*(.1+.9*pow(rm,3.));outgoingLight=mix(outgoingLight,gSky(reflect(-wV,wN)),F);}` : ''}
           ${win && !lo ? `if(gl>.5){float F=.16+.84*pow(1.-wn,3.);outgoingLight+=gSky(reflect(wd,vWn))*F*(1.-.6*min(1.,dot(totalEmissiveRadiance,vec3(.4))));}` : ''}${last}}\n#include <opaque_fragment>`);
     };
     m.customProgramCacheKey = () => ['toon', key, flat, rim, spec, cool, kd, refl, win, lamp, !!map, Gfx.q].join(); return m;
