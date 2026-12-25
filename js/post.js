@@ -126,7 +126,7 @@ const Post = {
   // 空気のゆがみ。p: 中心、r: 広がる大きさ（m）、k: 強さ
   shock(p, r, k = 1, life = .4) { if (!G.opt.fxs || this.q < 1) return; if (this.shocks.length > 1) this.shocks.shift(); this.shocks.push({ p: p.clone(), r, k, t: 0, life }); },
   update(dt) {
-    this.hit = this.hit > .55 ? this.hit - dt * 7 : damp(this.hit, 0, 22, dt); this.speed = damp(this.speed, G.opt.fxs && G.state === 'play' ? (G.player.slide ? .75 : G.player.sprint * .3) : 0, 6, dt); const u = this.mat.uniforms; u.time.value = G.time; u.speed.value = this.speed; u.hit.value = this.hit;
+    this.hit = this.hit > .55 ? this.hit - dt * 7 : damp(this.hit, 0, 22, dt); this.speed = damp(this.speed, G.opt.fxs && G.state === 'play' ? (G.player.dodge ? 1 : G.player.slide ? .75 : G.player.sprint * .3) : 0, 6, dt); const u = this.mat.uniforms; u.time.value = G.time; u.speed.value = this.speed; u.hit.value = this.hit;
     this.shocks = this.shocks.filter(s => (s.t += dt) < s.life); const inn = City.here?.light ? 1 : 0, K = this.q > 0; this.inn = damp(this.inn || 0, inn, 5, dt); u.pol.value = K ? this.inn * .16 : 0; u.flo.value = Term.fl && G.player.p.y > 2 ? G.player.p.y - (G.player.air ? 9 : 0) : 0; if (u.flo.value > 2) u.pol.value = .2; u.pw.value = this.dry ? 0 : 1 - this.inn; u.aer.value = (Env.cur?.aer ?? 1) * (1 - this.inn); u.expo.value = Gfx.expo; u.dof.value.set(Gfx.focus, Gfx.far);
   },
   pass(R, m, rt, W, H) { if (rt.width !== W || rt.height !== H) rt.setSize(W, H); this.quad.material = m; R.setRenderTarget(rt); R.render(this.scene, this.cam); },

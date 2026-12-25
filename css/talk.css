@@ -17,7 +17,7 @@
 /* 話す・調べる・中断のボタン。ほかの操作ボタンと同じ丸い形で、右の親指が届く所に出す */
 #act.me b{border-color:var(--cy)}#act.quit b{border-color:var(--hot);background:rgba(70,8,26,.6)}#act.sure b{background:var(--hot)}#act.off{opacity:.7}
 .touch #act{left:auto;transform:none;right:114px;bottom:76px;max-width:46cqw;translate:calc(-1*var(--sr)) calc(-1*var(--sb))}.touch #act b{width:64px;height:64px}.touch #act span{text-align:right;line-height:1.25;white-space:normal}.touch #act::after{content:"";position:absolute;right:-9px;top:-9px;width:82px;height:82px;border-radius:50%}.touch #act:active b{scale:.93}
-.touch:not(.safe) #act{right:108px;bottom:166px}.touch:not(.safe) #act b{width:56px;height:56px}
+.touch:not(.safe) #act{right:108px;bottom:236px}.touch:not(.safe) #act b{width:56px;height:56px}
 /* 安全区域と戦闘区域 */
 #zone{position:absolute;left:18px;top:104px;width:88px;text-align:center;font-size:12px;font-weight:900;line-height:1;padding:6px 0;background:rgba(20,120,104,.86);color:#eafffa;translate:var(--sl) var(--st);transform:skewX(-9deg);text-shadow:none}#zone.hot{background:var(--hot);color:#1c0410}body:not(.roam) #zone{display:none}
 .safe #cross,.safe #arm,.safe.touch[data-s=play] #bf,.safe.touch[data-s=play] #ba,.safe.touch[data-s=play] #br,.safe.touch[data-s=play] #bn,.safe.touch[data-s=play] #bs{display:none}.safe #hp{opacity:.75}

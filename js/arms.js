@@ -89,7 +89,7 @@ const Arms = {
     // 撃ったあとの熱い銃口から、細い煙が上がる
     if (this.heat > .3 && g.since > .12 && !G.safe && (this.hT = (this.hT || 0) - dt) < 0) { this.hT = .07; const p = g.toWorld(g.cur.m.muzzle); this.wisp(p, new V3(rand(-.1, .1), rand(.5, .9), rand(-.1, .1)), .14 + this.heat * .2); }
     const id = g.swapTo || g.cur.id; if (id !== this.id) { this.id = id; this.sw = .32; } if (this.sw > 0 && !G.safe) { this.sw -= dt; if ((this.sT2 = (this.sT2 || 0) - dt) < 0) { this.sT2 = .055; this.gun(this.tint()); } } else this.sw = 0;
-    if ((P.slide > .25 || (P.air && P.vy > 3.6 && Math.hypot(P.v.x, P.v.z) > 4.6)) && (this.bT = (this.bT || 0) - dt) < 0) { this.bT = .075; this.body([.18, .85, 1.1], .42); }
+    if ((P.dodge || P.slide > .25 || (P.air && P.vy > 3.6 && Math.hypot(P.v.x, P.v.z) > 4.6)) && (this.bT = (this.bT || 0) - dt) < 0) { this.bT = P.dodge ? .05 : .075; this.body(Dodge.hot > 0 ? [.5, 1.3, 1.6] : [.18, .85, 1.1], P.dodge ? .48 - Math.max(0, -P.dx * Math.sin(P.yaw) - P.dz * Math.cos(P.yaw)) * .3 : .42); }
   },
   clear() { for (const o of this.ghosts) { o.m.visible = false; if (o.once) { G.scene.remove(o.m); o.m.material.dispose(); } } this.ghosts = []; this.heat = 0; },
 };
