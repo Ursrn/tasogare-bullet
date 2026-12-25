@@ -8,6 +8,7 @@ const KLOOK = {
   launcher: ['#b48cff', 'M2 8h8V5h28v-1h7v9h-7v-1H26l-1 0v1h2l-1 5h-9l-1-5h-3l-1 5H8l1-6H2z'],
   pistol: ['#f4f1ea', 'M12 4h25v6H25l-2 3h-4l-2 6h-7l3-9h-1z'],
 };
+const KSAY = { rifle: '中距離の万能型', smg: '近くで連射', shotgun: '近くで一撃', sniper: '遠くを一発', lmg: '弾が多い', launcher: 'まとめて爆破', pistol: '軽くて速い' };
 const kindIcon = k => `<svg viewBox="0 0 48 20" aria-hidden="true"><path d="${KLOOK[k][1]}"/></svg>`;
 const kindTag = k => `<i class="kd" style="--k:${KLOOK[k][0]}">${kindIcon(k)}${KINDS[k]}</i>`;
 // 画面下の3つの武器。いま持っているものだけ、色と種類の名前を大きく出す

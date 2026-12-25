@@ -96,7 +96,7 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, miss5: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, life: Life.fresh(), room: Deco.start() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, miss5: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, life: Life.fresh(), room: Deco.start() }; },
   load() {
     const s = this.s = this.fresh(); let o; try { o = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) {}
     if (!o || typeof o !== 'object') return;
@@ -106,7 +106,7 @@ const Hunter = {
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
     for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
     // スキン、ピックアップの確定、初めて会った敵、着替えたあとに会った人
-    s.miss5 = o.miss5 ? 1 : 0; s.skinCh = num(o.skinCh); s.brawl = num(o.brawl); s.climbed = o.climbed ? 1 : 0; for (const k in o.skins || {}) if (ITEM[k]?.slot === 'skin') s.skins[k] = 1; if (s.skins[o.skin]) s.skin = o.skin; for (const f of ['skinSaw', 'foes']) for (const k in o[f] || {}) s[f][k] = 1;
+    s.miss5 = o.miss5 ? 1 : 0; s.skinCh = num(o.skinCh); s.brawl = num(o.brawl); s.healed = o.healed ? 1 : 0; for (const k in o.heals || {}) if (ITEM[k]?.slot === 'heal') s.heals[k] = 1; if (s.heals[o.heal]) s.heal = o.heal; s.climbed = o.climbed ? 1 : 0; for (const k in o.skins || {}) if (ITEM[k]?.slot === 'skin') s.skins[k] = 1; if (s.skins[o.skin]) s.skin = o.skin; for (const f of ['skinSaw', 'foes']) for (const k in o[f] || {}) s[f][k] = 1;
     // 前の保存データでは、武器の枠が種類ごとに分かれていた
     const q = { ...o.equip }; ['rifle', 'shotgun', 'pistol'].forEach((k, i) => { if (!q[GUNS[i]] && q[k]) q[GUNS[i]] = q[k]; });
     for (const { id } of SLOTS) { const e = q[id], it = ITEM[e]; if (!s.owned[e]) continue; if (!GUNS.includes(id)) { if (it.slot === id) s.equip[id] = e; } else if (isGun(it)) { const w = GUNS.find(k => k !== id && s.equip[k] === e); if (w) s.equip[w] = s.equip[id]; s.equip[id] = e; } }
