@@ -45,7 +45,7 @@ Object.assign(City, {
     W.b.far = false; W.sign(x - .4, 3.2, z1 + .16, 0, 4.6, 1.15, 40); W.sign(x + .4, 3.2, z0 - .16, Math.PI, 4.6, 1.15, 40);
     f.B('wood', x0 + 2.4, 0, z, .9, 1.02, 7, 0x5a3026, 1); f.B('glass', x0 + 2.4, 1.02, z, .8, .05, 6.8, 0x5a7890); f.B('lit', x0 + 2.87, .5, z, .02, .05, 6.4, 0xff8a3a); f.B('metal', x0 + 2.4, 1.07, z - 2.6, .5, .36, .42, 0x33323a); f.B('lit', x0 + 2.66, 1.2, z - 2.6, .02, .16, .3, 0x50e0c0);
     for (const y of [1.25, 1.95, 2.65]) f.B('wood', x0 + .42, y, z, .08, .06, 8, 0x3a1e18); this.wallGuns = { x: x0 + .52, z, ry: Math.PI / 2 }; for (const s of [-1, 1]) f.shelf(x1 - .62, z + s * 3.1, 'z', 3.6, 2.1, 0x4a2a24, r); f.table(x + 1.2, z, 1.2, 3, 0x5a3026, .9); for (let i = 0; i < 4; i++) f.B('metal', x + 1.2, .9, z - 1.1 + i * .7, .5, .2, .34, [0x4a5a3a, 0x3a4a5a, 0x5a4a3a, 0x4a5a3a][i]);
-    f.poster(x1 - .37, 2.7, z - 5.3, -Math.PI / 2, .7, 1, 0xf0e6d0, 0x9c2438); f.poster(x + 3.6, 2, z0 + .37, 0, .8, 1.1, 0x2a5a78, 0xf0e6d0); f.lampS(x0 + 2.4, 2.5, z - 1.8); f.lampS(x0 + 2.4, 2.5, z + 1.8); this.put.crate(x1 - .9, z1 - 1.1, .9); this.spot('gunshop', x0 + 3.2, z, '武器店 鉄火', 'shop');
+    f.poster(x1 - .37, 2.7, z - 5.3, -Math.PI / 2, .7, 1, 0xf0e6d0, 0x9c2438); f.poster(x + 3.6, 2, z0 + .37, 0, .8, 1.1, 0x2a5a78, 0xf0e6d0); f.lampS(x0 + 2.4, 2.5, z - 1.8); f.lampS(x0 + 2.4, 2.5, z + 1.8); this.put.crate(x1 - .9, z1 - 1.1, .9); this.spot('gunshop', x0 + 3.2, z, '武器店 鉄火', 'shop'); Range.door(W);
   },
   // 賞金稼ぎ事務所：依頼の掲示板
   office(W, r, x0, z0, x1, z1) {
@@ -104,5 +104,5 @@ Object.assign(City, {
   dress(scene, mat) {
     const g = this.wallGuns, box = this.gunWall = new THREE.Group(); const list = ['r4', 'r3', 'r2', 'r1', 's3', 's1', 's2', 'p3', 'p2']; list.forEach((id, i) => { const m = G.gun.model(ITEM[id]), q = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) q.add(c.clone()); q.rotation.y = 0; q.position.set(g.x + .05, [2.42, 1.72, 1.55][i / 3 | 0] - (i > 5 ? .0 : 0), g.z - 2.6 + (i % 3) * 2.6 + .1); q.scale.setScalar(1.5); if (i > 5) q.position.y = 1.02 + .32; box.add(q); }); scene.add(box);
   },
-  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1 && p.y > (q.y0 ?? -9)) || null; },
+  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = Range.here(p) || PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1 && p.y > (q.y0 ?? -9)) || null; },
 });
