@@ -4,7 +4,7 @@ const Talk = {
   init() { for (const k in ONCE) $(k).addEventListener('animationend', v => { if (v.animationName === ONCE[k]) $(k).classList.remove('on'); });
     $('talk').onclick = e => { const b = e.target.closest('[data-c]'); if (b) this.pick(+b.dataset.c); else if (e.target.closest('#tskip')) this.skip(); else this.tap(); };
     addEventListener('keydown', e => { if (G.state !== 'talk' || e.repeat) return; const n = /^Digit([1-6])$/.exec(e.code); if (n && this.ready) this.pick(n[1] - 1); else if (['Space', 'Enter', 'KeyE'].includes(e.code)) { if (document.activeElement?.dataset?.c && e.code !== 'KeyE') return; e.preventDefault(); this.tap(); } else if (e.code === 'Escape') this.skip(); });
-    $('offer').onpointerdown = e => { e.stopPropagation(); const b = e.target.closest('[data-o]'); if (b) Offer.answer(b.dataset.o === '1'); }; addEventListener('keydown', e => { if (G.state !== 'play' || !Offer.cur) return; if (e.code === 'KeyY') Offer.answer(true); if (e.code === 'KeyN') Offer.answer(false); });
+    $('offer').onpointerdown = e => { if (e.pointerType !== 'mouse') return; e.stopPropagation(); /* 指のときは G.tap */ const b = e.target.closest('[data-o]'); if (b) Offer.answer(b.dataset.o === '1'); }; addEventListener('keydown', e => { if (G.state !== 'play' || !Offer.cur) return; if (e.code === 'KeyY') Offer.answer(true); if (e.code === 'KeyN') Offer.answer(false); });
   },
   // p: 話す相手、tree: 会話のデータ、o.end: 終わったあとの処理
   open(p, tree, o = {}) {
