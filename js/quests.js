@@ -44,10 +44,10 @@ const Quest = {
   // 仕事が始まっている場所での、増援の補充
   fill(R, j, mine, max, r = 28) { if (j.left > 0 && mine.length < max && (R.spT = (R.spT || 0) - G.dt) < 0) { R.spT = rand(1.5, 3.2); const e = R.tag(R.foe({ x: j.x, z: j.z }, r)); if (e) { e.home.r = 16; j.left--; Radio.say('more'); } } },
   defuse(j, dt, D, mine) {
-    const R = Roam, P = G.player.p; if (j.stage === 'go') { if (D > 60) return; Quest.open(R, j); j.got = 0; j.time = 125 + (j.sudden ? -10 : 0); const L = []; for (let i = 0; i < 60 && L.length < 3; i++) { const q = World.pos(World.around(j.x, j.z, 26)); if (L.every(p => Math.hypot(p.x - q.x, p.z - q.z) > 11) && World.path(j.x, j.z, q.x, q.z).length) L.push(q); } j.pts = L; j.need = L.length; L.forEach((q, i) => { const b = q.m = Quest.bomb(i); b.position.set(q.x, 0, q.z); b.visible = true; q.k = 0; }); for (let i = 0; i < 4; i++) { const q = L[i % L.length]; const e = R.tag(R.foe(q, 5, !j.sudden)); if (e && j.sudden) e.home.r = 14; } G.banner('爆弾処理', `${mmss(j.time)} 以内に${L.length}つ止めろ`); return; }
+    const R = Roam, P = Duo.who(j); if (j.stage === 'go') { if (D > 60) return; Quest.open(R, j); j.got = 0; j.time = 125 + (j.sudden ? -10 : 0); const L = []; for (let i = 0; i < 60 && L.length < 3; i++) { const q = World.pos(World.around(j.x, j.z, 26)); if (L.every(p => Math.hypot(p.x - q.x, p.z - q.z) > 11) && World.path(j.x, j.z, q.x, q.z).length) L.push(q); } j.pts = L; j.need = L.length; L.forEach((q, i) => { const b = q.m = Quest.bomb(i); b.position.set(q.x, 0, q.z); b.visible = true; q.k = 0; }); for (let i = 0; i < 4; i++) { const q = L[i % L.length]; const e = R.tag(R.foe(q, 5, !j.sudden)); if (e && j.sudden) e.home.r = 14; } G.banner('爆弾処理', `${mmss(j.time)} 以内に${L.length}つ止めろ`); return; }
     j.time -= dt; if (j.time < 30) Radio.say('bombT'); for (const q of j.pts) if (!q.ok) { const f = (G.time * (j.time < 30 ? 4 : 1.6)) % 1; q.m.lamp.scale.setScalar(f < .3 ? 1.6 : .7); q.m.ring.scale.setScalar(1 + f * .3); if (f < q.f && Math.hypot(q.x - P.x, q.z - P.z) < 16) Sound.play('blip', { vol: .4, rate: 1.6, pos: new V3(q.x, .4, q.z), ref: 5 }); q.f = f; }
-    if (j.time <= 0) { for (const q of j.pts) if (!q.ok) G.explode(new V3(q.x, .5, q.z)); return R.fail('爆発を止められなかった'); }
-    const q = j.pts.find(q => q.k > 0 && !q.ok); if (q) { if (Math.hypot(q.x - P.x, q.z - P.z) > 2.4) { q.k = 0; $('prog').hidden = true; G.feed('離れたので止まった'); } else { q.k += dt; $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${clamp(q.k / 2.2, 0, 1)})`; if (q.k > 2.2) { q.ok = 1; q.m.visible = false; $('prog').hidden = true; j.got++; j.left = Math.min(4, (j.left || 0) + 2); Sound.play('coin', { vol: .6 }); G.banner(`爆弾を停止 ${j.got}/${j.need}`, `残り ${mmss(j.time)}`); if (j.got >= j.need) return R.done(); Radio.say('bomb'); R.alert(P, 30); } } }
+    if (j.time <= 0) { for (const q of j.pts) if (!q.ok) { G.explode(new V3(q.x, .5, q.z)); Duo.fx('boom', q.x, .5, q.z); } return R.fail('爆発を止められなかった'); }
+    const q = j.pts.find(q => q.k > 0 && !q.ok); if (q) { if (Duo.dist(q) > 2.4) { q.k = 0; $('prog').hidden = true; G.feed('離れたので止まった'); } else { q.k += dt; $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${clamp(q.k / 2.2, 0, 1)})`; if (q.k > 2.2) { q.ok = 1; q.m.visible = false; $('prog').hidden = true; j.got++; j.left = Math.min(4, (j.left || 0) + 2); Sound.play('coin', { vol: .6 }); G.banner(`爆弾を停止 ${j.got}/${j.need}`, `残り ${mmss(j.time)}`); if (j.got >= j.need) return R.done(); Radio.say('bomb'); R.alert(P, 30); } } }
     if (j.got) Quest.fill(R, j, mine, 4);
   },
   hunt(j, dt, D, mine) {
@@ -62,7 +62,7 @@ const Quest = {
   },
   courier(j, dt, D, mine) {
     const R = Roam, P = G.player.p; if (j.stage === 'go') { if (D > 4.5) { const c = Quest.crate(); if (D < 60 && !c.visible) { c.position.set(j.x, 0, j.z); c.visible = true; } return; } j.stage = 'on'; j.to = R.spot(j.x, j.z, 110, 170) || R.spot(j.x, j.z, 60, 190); if (!j.to) return R.fail('届け先と連絡がつかない'); const L = World.path(j.x, j.z, j.to.x, j.to.z); j.way = L; j.len = L.length || 120; j.limit = Math.round(j.len / 4.1 + 16); Quest.crate().visible = false; Sound.play('swap', { vol: .7 }); G.banner('荷物を受け取った', `${mmss(j.limit)} 以内に届けろ`); return; }
-    const l = Math.hypot(P.x - j.to.x, P.z - j.to.z); if (!j.amb && l < j.len * .55) { j.amb = 1; const w = j.way[clamp(j.way.length * .7 | 0, 0, j.way.length - 1)] || j.to; for (let i = 0; i < Math.min(3, 1 + j.d.danger); i++) { const e = R.tag(R.foe(w, 10)); if (e) e.home = { x: w.x, z: w.z, r: 16 }; } Radio.say('more'); } if (l < 4.5) return R.done();
+    const l = Duo.dist(j.to); if (!j.amb && l < j.len * .55) { j.amb = 1; const w = j.way[clamp(j.way.length * .7 | 0, 0, j.way.length - 1)] || j.to; for (let i = 0; i < Math.min(3, 1 + j.d.danger); i++) { const e = R.tag(R.foe(w, 10)); if (e) e.home = { x: w.x, z: w.z, r: 16 }; } Radio.say('more'); } if (l < 4.5) return R.done();
   },
   goal(j) {
     const n = G.enemies.filter(e => e.alive && e.job).length; return j.kind === 'defuse' ? `爆弾 ${j.got}/${j.need}　${mmss(Math.max(0, j.time))}` : j.kind === 'hunt' || j.kind === 'trio' ? `標的 ${j.got || 0}/${j.need}` : j.kind === 'guard' ? j.live ? `荷物を守る　あと${Math.ceil(70 - j.gauge)}秒` : '荷物のそばへ' : j.kind === 'courier' ? `届け先まで ${Roam.far(j.to)}m　${mmss(j.limit)}` : '';
@@ -80,7 +80,7 @@ const Quest = {
   open2(j) { return !j.req || Life.level() >= j.req; },
 };
 for (const k of ['defuse', 'hunt', 'guard', 'courier']) Quest[k].own = 1; Quest.trio = Quest.hunt;
-Roam.DO.bomb = s => { s.q.k = .01; Sound.play('pin', { vol: .7 }); };
+Roam.DO.bomb = s => { if (Duo.guest) Duo.send('ak', ['bomb', Roam.job.pts.indexOf(s.q)]); s.q.k = .01; Sound.play('pin', { vol: .7 }); };
 Roam.ACT.bomb = 'M8 8l8 8M16 8l-8 8M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18';
 
 // ---- 街角の揉め事。仲裁すると丸く収まることも、そのまま臨時任務になることもある ----
@@ -94,7 +94,7 @@ const QUARRELS = [
 ];
 const Quarrel = {
   cur: null, t: 40, n: 0,
-  ok() { const P = G.player.p, w = areaAt(P.x, P.z); return Roam.on && !Roam.job && !Roam.fight && G.safe && !City.here && !G.rider && Math.abs(P.y) < .5 && !Offer.cur && !(w?.hot); },
+  ok() { const P = G.player.p, w = areaAt(P.x, P.z); return Roam.on && !Coop.on && !Roam.job && !Roam.fight && G.safe && !City.here && !G.rider && Math.abs(P.y) < .5 && !Offer.cur && !(w?.hot); },
   tick(dt) {
     const c = this.cur, P = G.player.p; if (!c) { if ((this.t -= dt) > 0) return; this.t = 6; if (!this.ok()) return; const w = Folk.walkway(P.x, P.z, 15, 34); if (w) this.begin(w); return; }
     if (!c.p.busy || !c.q.busy) { this.cur = null; this.t = rand(90, 160); return; } const d = Math.hypot(c.p.p.x - P.x, c.p.p.z - P.z); if (c.done || Roam.job) return; if (d < 16 && !c.told) { c.told = 1; G.feed('言い争う声が聞こえる'); } if ((c.life -= dt) < 0 && d > 20 || d > 75) this.stop();
