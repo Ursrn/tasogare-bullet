@@ -20,19 +20,19 @@ function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = s
 // 部品を材質ごとにまとめて描画回数を減らす
 class Builder {
   constructor() { this.parts = {}; }
-  add(mat, geo, m, color = 0xffffff, bone = 0) {
+  add(mat, geo, m, color = 0xffffff, bone = 0, kd = 0) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     if (m) g.applyMatrix4(m);
-    (this.parts[mat] ||= []).push({ g, c: new THREE.Color(color), bone });
+    (this.parts[mat] ||= []).push({ g, c: new THREE.Color(color), bone, kd });
     return this;
   }
   geometry(mat, uvScale = 1, skinned = false) {
     const list = this.parts[mat]; let n = 0;
     for (const p of list) n += p.g.attributes.position.count;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2);
-    const SI = skinned && new Uint16Array(n * 4), SW = skinned && new Float32Array(n * 4);
+    const KN = list.some(p => p.kd) && new Float32Array(n), SI = skinned && new Uint16Array(n * 4), SW = skinned && new Float32Array(n * 4);
     let o = 0;
-    for (const { g, c, bone } of list) {
+    for (const { g, c, bone, kd } of list) {
       const p = g.attributes.position.array, k = g.attributes.normal.array, cnt = p.length / 3;
       P.set(p, o * 3); N.set(k, o * 3);
       for (let i = 0; i < cnt; i += 3) {
@@ -50,11 +50,12 @@ class Builder {
         C[(o + i) * 3] = c.r; C[(o + i) * 3 + 1] = c.g; C[(o + i) * 3 + 2] = c.b;
         if (skinned) { SI[(o + i) * 4] = bone; SW[(o + i) * 4] = 1; }
       }
-      o += cnt;
+      if (KN) KN.fill(kd, o, o + cnt); o += cnt;
     }
     const r = new THREE.BufferGeometry();
     r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     r.setAttribute('color', new THREE.BufferAttribute(C, 3)); r.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+    if (KN) r.setAttribute('kd', new THREE.BufferAttribute(KN, 1));
     if (skinned) { r.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); r.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4)); }
     return r;
   }
@@ -106,7 +107,7 @@ function makeTex(n, str, f) {
   const H = new Float32Array(n * n), M = new Uint8Array(n * n * 4), R = new Uint8Array(n * n * 4), N = new Uint8Array(n * n * 4), o = [0, 0, 0, 0, 1];
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
     f(x / n, y / n, o); H[i] = o[0]; const j = i * 4;
-    M[j] = clamp(o[1], 0, 1) * 255; M[j + 1] = clamp(o[2], 0, 1) * 255; M[j + 2] = clamp(o[3], 0, 1) * 255; M[j + 3] = 255;
+    M[j] = clamp(o[1], 0, 1) * 255; M[j + 1] = clamp(o[2], 0, 1) * 255; M[j + 2] = clamp(o[3], 0, 1) * 255; M[j + 3] = o[5] === undefined ? 255 : o[5] * 255;
     R[j] = 255; R[j + 1] = clamp(o[4], 0, 1) * 255; R[j + 2] = 255; R[j + 3] = 255;
   }
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -117,10 +118,10 @@ function makeTex(n, str, f) {
   return { map: dataTex(M, n, true), normalMap: dataTex(N, n), roughnessMap: dataTex(R, n) };
 }
 const Tex = {
-  // 雨上がりのアスファルト（水たまりは粗さを下げて空を映す）
+  // アスファルト。骨材の粒、細いひび、補修の跡（水たまりは world.js の材質で描く）
   asphalt: () => makeTex(512, 3, (u, v, o) => {
-    const w = fbm(u, v, 4, 5, 3), g = vnoise(u * 256, v * 256, 256, 9), g2 = vnoise(u * 128, v * 128, 128, 5), p = smooth(.5, .6, fbm(u, v, 3, 4, 44)), rd = Math.abs(fbm(u, v, 4, 4, 20) - .5), k = (1 - smooth(0, .006, rd)) * (1 - p);
-    o[0] = (g * .3 + g2 * .3) * (1 - p * .97) - k * .4; const c = lerp(.5 + (w - .5) * .14 + (g - .5) * .06 - k * .16, .1, 0), P = smooth(.585, .592, fbm(u, v, 3, 4, 44)), P2 = smooth(.61, .616, fbm(u, v, 3, 4, 44)); o[1] = lerp(c, lerp(.52, .72, P2), P); o[2] = lerp(c * .97, lerp(.46, .60, P2), P); o[3] = lerp(c * 1.12, lerp(.74, .84, P2), P); o[4] = lerp(.62, .05, p);
+    const w = fbm(u, v, 4, 5, 3), g = vnoise(u * 256, v * 256, 256, 9), g2 = vnoise(u * 128, v * 128, 128, 5), rd = Math.abs(fbm(u, v, 4, 4, 20) - .5), k = 1 - smooth(0, .0055, rd), pt = smooth(.6, .612, fbm(u, v, 3, 3, 44)), st = smooth(.86, .95, g) * .11;
+    o[0] = g * .3 + g2 * .3 - k * .4; const c = lerp(.5 + (w - .5) * .2 + (g - .5) * .12 + (g2 - .5) * .06 + st - k * .15, .4 + (g - .5) * .08, pt); o[1] = c; o[2] = c * .985; o[3] = c * 1.03; o[4] = .62;
   }),
   pave: () => makeTex(512, 4, (u, v, o) => {
     const x = u * 6, y = v * 6, e = Math.min(smooth(0, .025, x % 1), smooth(0, .025, 1 - x % 1), smooth(0, .025, y % 1), smooth(0, .025, 1 - y % 1)), t = vnoise(x | 0, y | 0, 6, 8), g = vnoise(u * 256, v * 256, 256, 9), w = fbm(u, v, 5, 4, 12), p = smooth(.54, .64, fbm(u, v, 3, 4, 61));
@@ -140,7 +141,7 @@ const Tex = {
       if (kind === 0) { k = fx > .1 && fx < .9 && fy > .2 && fy < .88 && Math.abs(fx - .5) >= .025; c = k ? .1 : .5 + (w - .5) * .16; on = k && r > .64; }
       else if (kind === 1) { const wide = vnoise(j, 3, 40, 21) > .45, m = wide ? (fx * 2) % 1 : fx; k = fy > .34 && fy < .82 && (wide ? m > .06 && m < .94 : m > .22 && m < .78 && Math.abs(m - .5) > .02); const tile = Math.min(smooth(0, .12, (fy * 16) % 1), smooth(0, .08, (fx * 14 + (fy * 16 & 1) * .5) % 1)); c = k ? .1 : .5 + tile * .08 + (w - .5) * .2 - (fy < .05 ? .18 : 0); on = k && r > .5; }
       else { const rail = fy > .06 && fy < .42, slab = fy <= .06, wall = fx < .035 || fx > .965; k = !rail && !slab && !wall && fx > .16 && fx < .86 && fy < .9 && Math.abs(fx - .5) > .015; c = slab ? .62 : wall ? .56 : rail ? .66 + (Math.sin(fx * 150) > .2 ? -.1 : 0) + (w - .5) * .08 : k ? .1 : .3; on = k && r > .58; dim = .8; }
-      o[0] = k ? 0 : 1; o[1] = c; o[2] = c * 1.02; o[3] = c * 1.08; o[4] = k ? .08 : .7;
+      o[0] = k ? 0 : 1; o[1] = c; o[2] = c * 1.02; o[3] = c * 1.08; o[4] = k ? .08 : .7; o[5] = k ? 0 : 1; // o[5]: 窓は0
       const q = ((v * n | 0) * n + (u * n | 0)) * 4, b = on ? dim * (.45 + .55 * vnoise(i, j, 40, 9 + S)) * (.65 + .35 * smooth(.2, .9, fy)) * (.8 + .4 * vnoise(u * 60, v * 14, 60, 2)) : 0;
       E[q] = 255 * b * (cool ? .62 : 1); E[q + 1] = 255 * b * (cool ? .8 : .72); E[q + 2] = 255 * b * (cool ? 1 : .42); E[q + 3] = 255;
     }); t.emissiveMap = dataTex(E, n, true); return t;
