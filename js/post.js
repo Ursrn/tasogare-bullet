@@ -1,5 +1,7 @@
 // アニメ調の描画：段階的な影の材質、輪郭線、光のにじみ、集中線
 const KD = { cloth: 0, leather: 1, metal: 2, skin: 3, hair: 4, gloss: 5 }; // 材質の種類。Builder.add の最後に渡すと頂点に入る
+// 色と材質の対応表を作る。[色, 種類] の並び。同じ色は先に書いたほうを使う
+const kindOf = L => { const m = new Map(); for (const [c, k] of L) if (c !== undefined && !m.has(c)) m.set(c, k); return c => m.get(c) || 0; };
 const Toon = {
   all: new Set(),
   ramp() { if (this.r) return this.r; const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0, 0, 150, 255, 255, 255, 255]), 10, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return this.r = t; },
@@ -14,7 +16,7 @@ const Toon = {
   // 窓：壁の厚みぶん奥まったガラス、部屋の奥行き、映りこむ空。cw は窓ひとつの幅
   WIN: cw => `bool wf=abs(vWn.y)<.5;vec3 wd=normalize(vWp-cameraPosition);float wn=max(-dot(wd,vWn),.08),gl=0.,room=1.;vec2 wt=vec2(abs(vWn.x)>.5?wd.z:wd.x,wd.y),wu=vMapUv+(wf?wt/wn*.011:vec2(0.));vec4 tx=texture2D(map,vMapUv),t2=texture2D(map,wu);
     if(wf&&tx.a<.5){if(t2.a>.5)tx.rgb=t2.rgb*.42;else{gl=1.;tx=t2;float wz=length(vWp-cameraPosition);vec2 cs=vec2(${cw.toFixed(2)},3.2),wp=vMapUv*16./cs,id=floor(wp);float h1=fract(sin(dot(id+floor(vWn.xz*3.),vec2(12.99,78.23)))*43758.5);room=step(.2,fract(h1*7.+floor(gTime/(50.+h1*70.)+h1*9.)*.37));
-      if(wz<75.){vec2 f=fract(wp)*cs;vec3 q=vec3((step(0.,wt.x)*cs.x-f.x)/(abs(wt.x)<1e-3?1e-3:wt.x),(step(0.,wt.y)*cs.y-f.y)/(abs(wt.y)<1e-3?1e-3:wt.y),3.6/wn);float m=min(q.x,min(q.y,q.z));vec3 e=vec3(f+wt*m,wn*m);float s=m==q.y?(wt.y>0.?1.25+.9*step(abs(fract(e.z*.8)-.5),.14):.45):m==q.z?(.82-.4*step(e.y,.7+fract(h1*13.)*1.3)*step(fract(h1*5.),abs(fract(e.x*.7+h1)-.5)*2.)):.62;s*=mix(1.2,.7,e.z/3.6);if(h1>.72)s=.72+.08*sin(f.x*26.);room*=mix(s,1.,smoothstep(45.,75.,wz));}}}diffuseColor*=vec4(tx.rgb,1.);`,
+      if(wz<75.){vec2 f=fract(wp)*cs;vec3 q=vec3((step(0.,wt.x)*cs.x-f.x)/(abs(wt.x)<1e-3?(wt.x<0.?-1e-3:1e-3):wt.x),(step(0.,wt.y)*cs.y-f.y)/(abs(wt.y)<1e-3?(wt.y<0.?-1e-3:1e-3):wt.y),3.6/wn);float m=min(q.x,min(q.y,q.z));vec3 e=vec3(f+wt*m,wn*m);float s=m==q.y?(wt.y>0.?1.25+.9*step(abs(fract(e.z*.8)-.5),.14):.45):m==q.z?(.82-.4*step(e.y,.7+fract(h1*13.)*1.3)*step(fract(h1*5.),abs(fract(e.x*.7+h1)-.5)*2.)):.62;s*=mix(1.2,.7,e.z/3.6);if(h1>.72)s=.72+.08*sin(f.x*26.);room*=mix(s,1.,smoothstep(45.,75.,wz));}}}diffuseColor*=vec4(tx.rgb,1.);`,
   // o.flat: 模様をどれだけ平らに塗るか(0-1)、o.rim: 縁の光、o.extra: 色への追加処理、o.cool: 黒や灰色が夕日で茶色くならない強さ
   // o.kd: 材質の種類（'v' なら頂点ごと）、o.refl: 空の映り込み、o.win: 窓の幅、o.lamp: 近くの灯りを受ける強さ
   mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, cool = 0, extra = '', vary = '', uniforms = {}, key = '', kd = -1, refl = 0, win = 0, lamp = 1, last = '', ...o } = {}) {
@@ -68,17 +70,17 @@ const Post = {
       // ぬれた路面、水たまり、磨かれた床：視線を折り返し、画面の中で当たった色を映す
       vec3 mirror(vec2 u,vec3 c,vec3 e,vec3 o){
         float gr=step(o.y,.017),pud=gPud(nz,o.xz,wet)*gr*(1.-pol*4.),k=max(max(mix(.34,.72,pud)*wet,pud*.62*pw),pol);if(k<.02)return c;
-        vec2 r=texture2D(nz,o.xz*.9+time*vec2(.05,.08)).rg-.5;float ro=mix(.11,.02,max(pud,step(.01,pol)))*(.25+.75*wet);vec3 N=normalize((V*vec4(r.x*ro,1.,r.y*ro,0.)).xyz),v=normalize(e),R=reflect(v,N);if(R.z>-.02)R.z=min(R.z,.3);float s=.35,hit2=0.;vec2 q=u;vec3 g=e;
-        for(int i=0;i<SN;i++){g=e+R*s;vec4 k=P*vec4(g,1.);if(k.w<.05)break;q=k.xy/k.w*.5+.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)break;float z2=texture2D(z,q).r;if(z2>.02&&z2<1.){float d2=vp(q,z2).z-g.z;if(d2>0.&&d2<s*SR+.5){hit2=1.;break;}}else if(z2>=1.)hit2=.75;s*=SG;}
+        vec2 r=texture2D(nz,o.xz*.9+time*vec2(.05,.08)).rg-.5;float ro=mix(.11,.02,max(pud,step(.01,pol)))*(.25+.75*wet);vec3 N=normalize((V*vec4(r.x*ro,1.,r.y*ro,0.)).xyz),v=normalize(e),R=reflect(v,N);if(R.z>-.02)R.z=min(R.z,.3);float s=.35,hit2=0.;vec2 q=u,p;vec3 g=e;
+        for(int i=0;i<SN;i++){g=e+R*s;vec4 k=P*vec4(g,1.);if(k.w<.05)break;p=k.xy/k.w*.5+.5;if(p.x<0.||p.x>1.||p.y<0.||p.y>1.)break;q=p;float z2=texture2D(z,q).r;if(z2>.02&&z2<1.){float d2=vp(q,z2).z-g.z;if(d2>0.&&d2<s*SR+.5){hit2=1.;break;}hit2=0.;}else if(z2>=1.)hit2=.75;s*=SG;}
         vec2 b=min(q,1.-q);float ed=smoothstep(0.,.08,min(b.x,b.y));vec3 m=textureLod(t,q,mix(3.2,1.,pud)).rgb;float f=k*(.3+.7*pow(1.-max(dot(-v,N),0.),2.2));
-        return mix(c,m*1.05+c*.18,clamp(f*ed*hit2,0.,.88));}
+        vec3 w3=normalize(mat3(C)*R),sk=mix(H0,H1,dot(normalize(w3.xz+1e-4),normalize(sun.xz))*.5+.5)*(.34+.4*smoothstep(.1,.5,w3.y));return mix(c,mix(sk,m*1.05,ed*hit2)+c*.18,clamp(f,0.,.88));}
       // ギザギザをならす
       vec3 aa(vec2 u){vec3 m=textureLod(t,u,0.).rgb;vec3 a=textureLod(t,u+vec2(-px.x,-px.y),0.).rgb,b=textureLod(t,u+vec2(px.x,-px.y),0.).rgb,c=textureLod(t,u+vec2(-px.x,px.y),0.).rgb,d=textureLod(t,u+px,0.).rgb;
         #define L1(x) (lum(x)/(1.+lum(x)))
         float M=L1(m),A=L1(a),B=L1(b),X=L1(c),D=L1(d),lo=min(M,min(min(A,B),min(X,D))),hi=max(M,max(max(A,B),max(X,D)));if(hi-lo<max(.02,hi*.09))return m;vec2 r=vec2(-((A+B)-(X+D)),(A+X)-(B+D));float rd=max((A+B+X+D)*.03,.008);r=clamp(r/(min(abs(r.x),abs(r.y))+rd),-6.,6.)*px;
         vec3 p=.5*(textureLod(t,u-r*.166,0.).rgb+textureLod(t,u+r*.166,0.).rgb),q=p*.5+.25*(textureLod(t,u-r*.5,0.).rgb+textureLod(t,u+r*.5,0.).rgb);float l=L1(q);return l<lo||l>hi?p:q;}
       #endif
-      vec3 tone(vec3 c){c*=1.42*expo;c=1.-exp(-c*1.18);float l=lum(c);c=clamp(mix(vec3(l),c,sat),0.,1.);return clamp(c*gain+lift*(1.-c)*(1.-c),0.,1.);}
+      vec3 tone(vec3 c){c*=1.42*expo;c/=1.+.22*max(0.,lum(c)-1.1);c=1.-exp(-c*1.18);float l=lum(c);c=clamp(mix(vec3(l),c,sat),0.,1.);return clamp(c*gain+lift*(1.-c)*(1.-c),0.,1.);}
       void main(){vec2 u=u;float fringe=0.;
         #if Q>0
         // 衝撃波で空気がゆがむ
@@ -101,7 +103,7 @@ const Post = {
         vec3 b=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);b+=textureLod(t,u+o*px*7.,3.5).rgb+textureLod(t,u+o*px*22.,5.2).rgb;}b*=.125;c+=max(b-.5,0.)*.6*blm;
         #endif
         #if Q>1
-        if(sp.z>.01&&cut<.5){vec2 k=(sp.xy-u)*.07;float a=0.,j=h(dot(gl_FragCoord.xy,vec2(.0671,.0583)));for(int i=0;i<12;i++)a+=texture2D(bl,u+k*(float(i)+j)).a*(1.-float(i)/13.);c+=(SC*.6+H1*.4)*a/12.*sp.z*exp(-length((sp.xy-u)*vec2(asp,1.))*1.5);}
+        if(sp.z>.01&&cut<.5){vec2 k=(sp.xy-u)*.07;float a=0.,j=h(dot(gl_FragCoord.xy,vec2(.0671,.0583)));for(int i=0;i<12;i++)a+=texture2D(bl,u+k*(float(i)+j)).a*(1.-float(i)/13.);c+=(SC*.6+H1*.4)*a/12.*sp.z*.6*(sky?.7:smoothstep(1.,16.,D)*.85+.15)*exp(-length((sp.xy-u)*vec2(asp,1.))*1.5);}
         #endif
         float q=dz(u,g),ed=max(edge(u,vec2(px.x*w,0.),q,g),edge(u,vec2(0.,px.y*w),q,g)),far=g?1.:clamp((1.-d)*420.,0.,1.);float ln=smoothstep(g?.02:.035,g?.05:.09,ed)*mix(.12,1.,far)*s.a;
         c=tone(c);c=mix(c,c*c*(3.-2.*c),.42);c=mix(c,mix(vec3(.055,.02,.11),c*.3,.5),ln*.92);
@@ -147,7 +149,7 @@ const Post = {
   },
 };
 // 漫画的な記号：星形の閃光、衝撃波の輪、擬音の文字
-const POP = { star: 0, star2: 1, ring: 2, flare: 3, shard: 4, puffring: 5, zudon: 8, bang: 9, zaku: 10, dokan: 11, gan: 12, ko: 13, baki: 14, pshu: 15 };
+const POP = { star: 0, star2: 1, ring: 2, flare: 3, shard: 4, puffring: 5, spear: 6, zudon: 8, bang: 9, zaku: 10, dokan: 11, gan: 12, ko: 13, baki: 14, pshu: 15 };
 class Pops {
   constructor(max) {
     this.max = max; this.a = []; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -167,6 +169,7 @@ class Pops {
       cell(3, () => { g.fillStyle = '#fff'; for (const [a, w, l] of [[0, 9, 124], [Math.PI / 2, 9, 124], [.785, 5, 70], [2.356, 5, 70]]) { g.save(); g.rotate(a); g.beginPath(); g.moveTo(-l, 0); g.lineTo(0, -w); g.lineTo(l, 0); g.lineTo(0, w); g.fill(); g.restore(); } });
       cell(4, () => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-20, 110); g.lineTo(34, -112); g.lineTo(26, 30); g.fill(); });
       cell(5, () => { g.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const t = i / 16 * 6.2832; g.beginPath(); g.arc(Math.cos(t) * 98, Math.sin(t) * 98, 16 + r() * 10, 0, 7); g.fill(); } });
+      cell(6, () => { g.fillStyle = 'rgba(255,255,255,.95)'; for (const [l, w] of [[125, 10], [60, 20]]) { g.beginPath(); g.moveTo(-l, 0); g.lineTo(0, -w); g.lineTo(l, 0); g.lineTo(0, w); g.fill(); } });
       const F = '"Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif';
       ['ズドン!!', 'バンッ!', 'ザシュッ', 'ドカーン!!', 'ガンッ', 'K.O.!!', 'バキッ!', 'ズザァッ'].forEach((t, i) => cell(8 + i, () => { g.rotate(-.12); g.transform(1, 0, -.2, 1, 0, 0); let s = 96; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; do { s -= 2; g.font = `900 ${s}px ${F}`; } while (g.measureText(t).width > 200); g.strokeStyle = '#fff'; g.lineWidth = s * .42; g.strokeText(t, 0, 0); g.strokeStyle = '#1c0a30'; g.lineWidth = s * .26; g.strokeText(t, 0, 0); g.fillStyle = '#fff'; g.fillText(t, 0, 0); }));
     });

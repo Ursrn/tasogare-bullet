@@ -79,7 +79,7 @@ const SURF = { sand: [.50, .42, .58], plaster: [.74, .66, .80], concrete: [.66, 
 const FX = {
   init(scene, sunDir) {
     this.sunDir = sunDir; this.wind = new V3(1.1, 0, .5); this.gust = 0;
-    this.dust = new Puffs(420, Tex.puff(), false); this.glow = new Puffs(40, Tex.glow(), true); this.streak = new Streaks(220); this.pops = new Pops(110); scene.add(this.pops.mesh); this.initPetals(scene);
+    this.dust = new Puffs(420, Tex.puff(), false); this.glow = new Puffs(40, Tex.glow(), true); this.streak = new Streaks(360); this.pops = new Pops(150); scene.add(this.pops.mesh); this.initPetals(scene);
     this.shells = new Bits(Cyl(.0048, .0048, .03, 8), new THREE.MeshStandardMaterial({ metalness: .7, roughness: .35 }), 48, .0048);
     const rk = new THREE.IcosahedronGeometry(1, 0); { const p = rk.attributes.position; for (let i = 0; i < p.count; i++) { const k = .7 + .45 * Math.abs(Math.sin(p.getX(i) * 9 + p.getY(i) * 5 + p.getZ(i) * 7)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .7, p.getZ(i) * k); } rk.computeVertexNormals(); }
     this.rock = rk; this.drops = new Bits(new THREE.SphereGeometry(1, 6, 5), new THREE.MeshStandardMaterial({ roughness: .12 }), 90, 1); this.chips = new Bits(rk, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), 110, .5);
@@ -91,7 +91,7 @@ const FX = {
   // 舞い続ける花びら
   initPetals(scene) { const n = this.petN = 80, g = new THREE.PlaneGeometry(.075, .05); this.pet = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffb0d0, side: THREE.DoubleSide }), n); this.pet.frustumCulled = false; this.petA = Array.from({ length: n }, () => ({ p: new V3(rand(-13, 13), rand(7), rand(-13, 13)), a: rand(6), b: rand(6), s: rand(.6, 1.3) })); scene.add(this.pet); },
   petals(dt, c) { this.pet.visible = !City.here?.light && !Env.rainM.visible && c.y > -.5; if (!this.pet.visible) return; const w = (v, m, r) => m + ((v - m + r) % (2 * r) + 2 * r) % (2 * r) - r, e = this._e ||= new THREE.Euler(), q = this._q ||= new THREE.Quaternion(), M = this._m ||= new THREE.Matrix4(), S = this._s ||= new V3(); this.petA.forEach((o, i) => { o.a += dt * 2.1; o.b += dt * 1.3; o.p.x = w(o.p.x + (this.wind.x * .7 + Math.sin(o.a) * .5) * dt, c.x, 13); o.p.z = w(o.p.z + (this.wind.z * .7 + Math.cos(o.b) * .5) * dt, c.z, 13); o.p.y -= dt * (.55 + Math.sin(o.a * 1.7) * .3); if (o.p.y < .03) o.p.y = rand(5, 7.5); this.pet.setMatrixAt(i, M.compose(o.p, q.setFromEuler(e.set(o.a, o.b, o.a * .7)), S.setScalar(o.s))); }); this.pet.instanceMatrix.needsUpdate = true; },
-  flashLight(p, i, t) { this.light.color.set(0xffa850); this.light.position.copy(p); this.light.intensity = this.li = i; this.lightT = this.lightM = t; },
+  flashLight(p, i, t, c) { if (c) { const m = Math.max(...c); this.light.color.setRGB(c[0] / m, c[1] / m, c[2] / m).lerp(this._w ||= new THREE.Color(1, .75, .5), .35); } else this.light.color.set(0xffa850); this.light.position.copy(p); this.light.intensity = this.li = i; this.lightT = this.lightM = t; },
   puff(x, y, z, c, o) { const k = c[0] > 1 ? 1.08 : 1.08 * (G.envL ?? 1); this.dust.emit({ x, y, z, vx: 0, vy: 0, vz: 0, r: c[0] * k, gC: c[1] * k, b: c[2] * k, ...o }); },
   decal(p, n, s) { const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), rand(6.28))); const i = this.decI = (this.decI + 1) % this.decN; this.dec.setMatrixAt(i, new THREE.Matrix4().compose(p.clone().addScaledVector(n, .006), q, new V3(s, s, s))); this.dec.instanceMatrix.needsUpdate = true; },
   impact(p, n, surf, big = 1, quiet) {
@@ -112,8 +112,8 @@ const FX = {
   },
   setStain(o, k) { const s = o.s * k; this.blood.setMatrixAt(o.i, new THREE.Matrix4().compose(o.at, o.q, new V3(s, s, s))); this.blood.instanceMatrix.needsUpdate = true; },
   // 命中と撃破の決めエフェクト
-  strike(p, d, head, kill) {
-    const c = head ? [1.7, 1.45, .6] : [1.6, 1.25, 1.45], K = this.pops; K.add(p, head ? POP.star : POP.star2, (head ? 1.15 : .8) * (kill ? 1.5 : 1), .15, c); K.add(p, POP.flare, kill ? 3 : 1.7, .16, [2, 1.9, 2.2], { rot: rand(-.5, .5) }); K.add(p, POP.ring, kill ? 2.3 : 1.2, .28, head ? [2, 1.5, .4] : [2, .5, 1], { ring: 1 });
+  strike(p, d, head, kill, m = 1) {
+    const c = head ? [1.7, 1.45, .6] : [1.6, 1.25, 1.45], K = this.pops; K.add(p, head ? POP.star : POP.star2, (head ? 1.15 : .8) * (kill ? 1.5 : 1) * m, .15, c); K.add(p, POP.flare, (kill ? 3 : 1.7) * m, .16, [2, 1.9, 2.2], { rot: rand(-.5, .5) }); K.add(p, POP.ring, (kill ? 2.3 : 1.2) * m, .28, head ? [2, 1.5, .4] : [2, .5, 1], { ring: 1 });
     for (let i = 0; i < (kill ? 16 : 6); i++) this.streak.spark(p, new V3(d.x * 4 + rand(-6, 6), rand(-2, 7), d.z * 4 + rand(-6, 6)), rand(.18, .45), i % 2 ? [5, 1.1, 2.4] : [1.4, 3.4, 5]);
     if (kill) { K.word(p, POP.ko, 1.5, head ? [1.8, 1.4, .25] : [1.8, .5, .9], .95); for (let i = 0; i < 9; i++) K.add(p, POP.shard, rand(.2, .5), rand(.4, .8), i % 2 ? [1.8, .5, 1.1] : [.5, 1.5, 1.9], { v: new V3(rand(-4, 4), rand(1, 6), rand(-4, 4)), g: 10, vr: rand(-14, 14) }); this.flashLight(p, 22, .2); } else if (head || Math.random() < .3) K.word(p, head ? POP.baki : POP.zaku, 1, head ? [1.8, 1.4, .25] : [1.7, .45, .7], .55);
   },
@@ -130,7 +130,10 @@ const FX = {
   // 発砲の衝撃波で地面の砂が舞う
   blast(p, dir, power) { const t = World.ray(p, new V3(dir.x * .5, -1, dir.z * .5).normalize(), 2.4); if (!t) return; const h = p.clone().add(new V3(dir.x * .5, -1, dir.z * .5).normalize().multiplyScalar(t.t)), k = power * (1 - t.t / 2.8); for (let i = 0; i < 2 + power * 2; i++) { const a = rand(6.28); this.puff(h.x + Math.cos(a) * .25, h.y + .06, h.z + Math.sin(a) * .25, SURF.sand, { vx: Math.cos(a) * 1.7 + dir.x * 1.5, vy: rand(.2, .7), vz: Math.sin(a) * 1.7 + dir.z * 1.5, s0: .25, s1: rand(1, 2), a: .3 * k, life: rand(.9, 1.9), drag: 3 }); } },
   smoke(p, d, k = 1) { if (k < 1) return; for (let i = 0; i < 2 * k; i++) this.puff(p.x + d.x * i * .1, p.y, p.z + d.z * i * .1, [.8, .74, .86], { vx: d.x * rand(1, 3.5) + rand(-.2, .2), vy: d.y * 2 + rand(.1, .4), vz: d.z * rand(1, 3.5) + rand(-.2, .2), s0: .05, s1: rand(.3, .6) * k, a: .16, life: rand(.5, 1.1), drag: 4 }); },
-  explode(p) {
+  explode(p, hot) {
+    Post.shock(p.clone().setY(p.y + .8), hot ? 7 : 9, 1.5, .5); Gfx.kick(-3 * clamp(1.4 - G.camera.position.distanceTo(p) / 22, 0, 1));
+    // 榴弾は紫の火の粉が弧を描き、手榴弾は放射状に破片が走る
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + rand(.2), v = hot ? rand(3, 8) : rand(12, 22); this.streak.spark(p.clone().setY(p.y + .4), new V3(Math.cos(a) * v, hot ? rand(6, 13) : rand(.5, 4), Math.sin(a) * v), hot ? rand(.8, 1.5) : rand(.2, .45), hot ? (i % 2 ? [3.4, 1.8, 6] : [6, 2.4, 1.4]) : [6, 4.4, 2]); }
     const Q = this.pops, up = p.clone().setY(p.y + .9); Q.add(up, POP.star, 7, .2, [2.2, 1.9, 1.5]); Q.add(up, POP.star2, 9, .14, [2, 1.2, 1]); Q.add(up, POP.flare, 15, .28, [2.2, 1.8, 1.8], { rot: 0 }); Q.add(up, POP.ring, 11, .45, [2.2, 1.3, .6], { ring: 1 }); Q.add(p.clone().setY(.08), POP.ring, 17, .6, [2, 1.6, 2], { ring: 1, flat: 1 }); Q.add(p.clone().setY(.08), POP.puffring, 12, .7, [1.2, .9, 1.4], { ring: 1, flat: 1 }); Q.word(up, POP.dokan, 3, [1.9, 1.2, .2], 1.1); Post.burst(1);
     for (let i = 0; i < 18; i++) Q.add(up, POP.shard, rand(.3, .9), rand(.5, 1.1), i % 2 ? [2, 1, .3] : [2, .4, .8], { v: new V3(rand(-9, 9), rand(2, 11), rand(-9, 9)), g: 14, vr: rand(-14, 14) });
     const s = SURF.sand; this.flashLight(p.clone().setY(p.y + 1), 160, .28);

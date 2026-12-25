@@ -11,10 +11,10 @@ const WDEF = {
 const GunMats = {};
 function initGunMats(env) {
   const t = Tex.gun(), c = Tex.wool();
-  GunMats.metal = Toon.mat({ map: t.map }, { flat: .8, rim: .5, spec: .9, key: 'gun' });
-  GunMats.poly = Toon.mat({ map: t.map }, { flat: 1, rim: .35, spec: .25, key: 'gun' });
+  GunMats.metal = Toon.mat({ map: t.map }, { flat: .8, rim: .5, kd: KD.metal, key: 'gun' });
+  GunMats.poly = Toon.mat({ map: t.map }, { flat: 1, rim: .35, kd: KD.leather, key: 'gun' });
   GunMats.glow = new THREE.MeshBasicMaterial({ vertexColors: true }); GunMats.glow.color.setScalar(1.7);
-  GunMats.cloth = Toon.mat({ map: c.map }, { flat: .8, rim: .35, key: 'gun' });
+  GunMats.cloth = Toon.mat({ map: c.map }, { flat: .8, rim: .35, kd: KD.cloth, key: 'gun' });
 }
 const K = { gm: 0x4a4860, dk: 0x17131f, st: 0xc9cbe0, blk: 0x2f2c40, tan: 0xff4a78, od: 0x4b4b35, brass: 0xc79a45, glove: 0x37304a, pad: 0x4c4466, sleeve: 0x2c2c4c, wd: 0x1d1b20, slide: 0xc4c7ce, shell: 0xc02848 };
 // 色を差し替えて銃を組み立てる
@@ -285,7 +285,7 @@ class Arsenal {
     this.recP += w.kick * a * (n < 1 ? 1.25 : n < 8 ? 1 : .72); this.recY += w.side * a * (Math.sin(n * .55 + .6) * 1.1 + rand(-.7, .7));
     const q = lerp(1, .55, this.ads);
     this.sz.v += w.back * 1.05 * lerp(1, .75, this.ads); this.sx.v += w.up * 1.6 * q; this.sy.v += rand(-.6, .6) * w.up * q; this.sr.v += rand(-1, 1) * w.up * 1.7 * q;
-    this.bloom = Math.min(this.bloom + w.bloom, .03); this.boltT = 0; this.flashT = .055; G.shake(w.back * .02);
+    this.bloom = Math.min(this.bloom + w.bloom, .03); this.boltT = 0; this.flashT = .055;
     const f = w.m.flash; f.visible = true; f.rotation.z = rand(6.28); f.scale.setScalar(w.flash * rand(.75, 1.2)); this.light.position.copy(w.m.muzzle).applyMatrix4(w.m.g.matrixWorld);
     Sound.play(w.snd, { vol: .95, rev: .5 }); G.muzzle(w);
     if (w.kind === 'shotgun') Sound.play('pump', { delay: Math.min(.32, 24 / w.rpm), vol: .75 }); if (w.kind === 'sniper') Sound.play('bolt', { delay: .42, vol: .9 }); if (w.boom) Sound.play('swap', { delay: .3, vol: .5 });

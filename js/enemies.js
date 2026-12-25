@@ -16,7 +16,8 @@ function suitGeo(v) {
     // 13-15: 黒幕の刺客
     { c: 0xf4f0f8, p: 0x1a1018, s: 0x1a1018, t: 0xff2048, h: 0x1a1018, k: 0xffdcc8, coat: 1, mask: 0xffffff, scarf: 0xc01030 },
     { c: 0x201a30, p: 0x120e1c, s: 0x120e1c, t: 0x9a62ff, h: 0x120e1c, k: 0xd8c0d0, coat: 1, hat: 0x201a30, band: 0x9a62ff, scarf: 0x7a42e8, veil: 0x120e1c },
-    { c: 0x6a1a28, p: 0x241418, s: 0x1c1014, t: 0xffc048, h: 0x1c1014, k: 0xb07c60, big: 1, helm: 0xd0a040, vest: 0x2c161c, visor: 0xffc048, gun: 'lmg' }][v], b = new Builder(), B = BONE, A = (bn, g, m, c) => b.add('m', g, m, c, bn), dk = 0x121116, lap = new THREE.Color(C.c).multiplyScalar(.7).getHex();
+    { c: 0x6a1a28, p: 0x241418, s: 0x1c1014, t: 0xffc048, h: 0x1c1014, k: 0xb07c60, big: 1, helm: 0xd0a040, vest: 0x2c161c, visor: 0xffc048, gun: 'lmg' }][v], b = new Builder(), B = BONE, dk = 0x121116, lap = new THREE.Color(C.c).multiplyScalar(.7).getHex();
+  const kd = kindOf([[C.p, KD.cloth], [C.c, C.coat ? KD.leather : KD.cloth], [C.s, KD.cloth], [C.k, C.big && C.mask ? KD.metal : KD.skin], [C.h, KD.hair], [C.helm, KD.metal], [C.mask, KD.gloss], [C.visor, KD.gloss], [C.vest, KD.leather], [C.t, KD.gloss], [dk, KD.leather], [0x2c1c16, KD.leather]]), A = (bn, g, m, c, k = kd(c)) => b.add('m', g, m, c, bn, k);
   // 腰と上着のすそ
   A(B.hips, new THREE.SphereGeometry(.165, 14, 10), xf(0, -.01, 0, 0, 0, 0, 1, .85, .78), C.p); A(B.hips, Cyl(.172, .198, .2, 18), xf(0, .02, 0, 0, 0, 0, 1, 1, .74), C.c);
   // 上着：肩から腰へ絞ったシルエット
@@ -45,7 +46,7 @@ function suitGeo(v) {
   for (const [u, f] of [[B.ual, B.fal], [B.uar, B.far]]) { A(u, limb([0, 0, 0], [0, -.28, 0], .066, .053, 12), null, C.c); A(f, new THREE.SphereGeometry(.053, 10, 8), null, C.c); A(f, limb([0, 0, 0], [0, -.225, 0], .053, .042, 12), null, C.c); A(f, Cyl(.036, .036, .03, 12), xf(0, -.235, 0), C.s); A(f, rbox(.062, .09, .042, .016), xf(0, -.285, .008), C.k); A(f, limb([.0, -.3, .024], [0, -.33, .04], .017), null, C.k); }
   for (const [t, s, ft] of [[B.thl, B.shl, B.ftl], [B.thr, B.shr, B.ftr]]) { A(t, limb([0, .03, 0], [0, -.43, 0], .096, .066, 14), null, C.p); A(s, new THREE.SphereGeometry(.066, 12, 8), null, C.p); A(s, limb([0, 0, 0], [0, -.385, 0], .066, .06, 14), null, C.p); A(ft, rbox(.085, .075, .15, .03), xf(0, -.045, -.005), dk); A(ft, new THREE.SphereGeometry(.05, 12, 8), xf(0, -.055, .1, 0, 0, 0, .86, .62, 1.9), dk); A(ft, rbox(.088, .02, .26, .008), xf(0, -.084, .05), 0x2c1c16); }
   // 短機関銃（前方 +Z）
-  const g = (geo, m, c) => A(B.gun, geo, new THREE.Matrix4().makeRotationY(Math.PI).multiply(m || new THREE.Matrix4()), c), mt = 0x1b1b20;
+  const g = (geo, m, c) => A(B.gun, geo, new THREE.Matrix4().makeRotationY(Math.PI).multiply(m || new THREE.Matrix4()), c, KD.metal), mt = 0x1b1b20;
   if (C.gun === 'pistol') { g(rbox(.03, .045, .19, .006), xf(0, .01, -.1), 0x9aa0b0); g(rbox(.028, .11, .045, .006), xf(0, -.05, -.02, .2), mt); return b.geometry('m', 1.6, true); }
   if (C.gun) { const W = { shot: [.34, .02, .3], long: [.62, .012, .42], lmg: [.46, .02, .34] }[C.gun]; g(CylZ(W[1], W[1], W[0], 12), xf(0, .012, -.2 - W[0] / 2), 0x4a4a54); g(rbox(.05, .075, W[2], .008), xf(0, -.004, -.06), C.gun === 'shot' ? 0x8a4a28 : mt); g(prof([[-.05, -.03], [-.015, -.03], [-.045, -.125], [-.085, -.115]], .028, .005), null, mt); g(prof([[-.12, .02], [-.34, .01], [-.35, -.085], [-.31, -.085], [-.12, -.03]], .035, .004), null, C.gun === 'shot' ? 0x8a4a28 : mt);
     if (C.gun === 'long') { g(CylZ(.022, .022, .2, 12), xf(0, .07, -.06), mt); g(CylZ(.026, .026, .02, 12), xf(0, .07, -.17), C.t); } if (C.gun === 'lmg') g(rbox(.12, .13, .1, .02), xf(-.03, -.09, -.08), C.t); if (C.gun === 'shot') g(CylZ(.028, .028, .14, 12), xf(0, -.012, -.33), 0x8a4a28); return b.geometry('m', 1.6, true); }
@@ -126,8 +127,8 @@ class Enemy {
   pose() {
     const B = this.bones, k = BONE, L = this.alive ? 0 : this.limp || 0, w = Math.min(1, this.walk / 1.2) * (1 - L), sp = Math.max(1.2, this.walk), J = Gait.jog(sp) * w, c = this.crouch * (1 - L), ph = this.phase, n = ph / 6.2832, co = Math.cos(ph), F = new V3(0, 0, 1);
     if (this.alive) { this.root.position.set(this.p.x, 0, this.p.z); this.root.rotation.set(0, this.yaw, 0); }
-    const st = this.sit || 0, hy = lerp(.93 - c * .36 - w * .03 - J * .045 + Gait.bob(n, sp) * w - L * .05, this.sitH || .55, st), py = -co * lerp(.09, .17, J) * w, roll = Math.sin(ph) * .05 * w; B[0].position.set(0, hy, -.02 * J); B[0].rotation.set(.1 * J, py, roll);
-    const lean = .05 + w * .05 + J * .16 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(0, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim - py * 1.3 * (1 - this.aim)) * (1 - L), -roll * .8 + L * .15);
+    const st = this.sit || 0, hy = lerp(.93 - c * .36 - w * .03 - J * .045 + Gait.bob(n, sp) * w - L * .05, this.sitH || .55, st), py = -co * lerp(.09, .17, J) * w, ws = (this.ws || 0) * (1 - w) * (1 - st) * (1 - c) * (1 - L), roll = Math.sin(ph) * .05 * w + ws * .045, sx = ws * .03; B[0].position.set(sx, hy, -.02 * J); B[0].rotation.set(.1 * J, py, roll);
+    const lean = .05 + w * .05 + J * .16 + c * .12 - this.hurt * (this.boss ? .2 : .7); B[1].position.set(sx * 1.2, hy + .09, 0); B[1].rotation.set(lean + L * -.25 - this.aimP * this.aim * .5, (.35 * this.aim - py * 1.3 * (1 - this.aim)) * (1 - L), -roll * .8 + L * .15);
     B[k.head].rotation.set(-lean * .8 + L * -.45 - this.aimP * this.aim * .4, -.3 * this.aim * (1 - L), L * .5);
     // 銃と両腕
     const a = this.aim, g = B[k.gun]; g.position.set(lerp(-.02, -.09, a) - L * .25, lerp(.27, .43, a) + Math.sin(ph * 2) * .012 * w - L * .1, lerp(.26, .31, a) - this.kick * .035); g.rotation.set(lerp(.5, -lean - this.aimP * .5, a) - this.kick * .04 + L * .4, lerp(.75, -.35, a) - L * 1.2, L * 1.4); g.updateMatrix();
@@ -136,7 +137,7 @@ class Enemy {
     // 足
     // 横や後ろへ動くときは、その向きへ足を運ぶ
     const go = Math.hypot(this.v.x, this.v.z) > .3 ? Math.atan2(this.v.x, this.v.z) - this.yaw : 0, X = Math.sin(go), Z = Math.cos(go), bk = Z < -.3 ? .5 : 1, o = this.lo ||= {};
-    for (const [t, s, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) { Gait.leg(n + off, sp, o); const y = .1 + (o.y - .1) * bk * w + L * .05, W = ik(B[t], B[s], new V3(sd * .095, hy - .03 + sd * Math.sin(roll) * .09, -sd * .09 * Math.sin(py)), new V3(sd * (.12 + L * .13) + o.x * X * w, y + st * (this.sitY || 0), o.x * Z * w + (1 - w) * (sd * .11 * (1 - st * .6) + c * sd * .16) + L * .1 + st * .42), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r * w * (bk < 1 ? .3 : 1) + L * .8, sd * .15, 0))); }
+    for (const [t, s, f, sd, off] of [[k.thl, k.shl, k.ftl, 1, 0], [k.thr, k.shr, k.ftr, -1, .5]]) { Gait.leg(n + off, sp, o); const y = .1 + (o.y - .1) * bk * Math.max(w, this.tr || 0) + L * .05, W = ik(B[t], B[s], new V3(sx + sd * .095, hy - .03 + sd * Math.sin(roll) * .09, -sd * .09 * Math.sin(py)), new V3(sd * (.12 + L * .13) + o.x * X * w, y + st * (this.sitY || 0), o.x * Z * w + (1 - w) * (sd * .11 * (1 - st * .6) + c * sd * .16) + L * .1 + st * .42), .43, .41, new V3(sd * .22, 0, 1), F); B[f].position.set(0, -.41, 0); B[f].quaternion.copy(W).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(o.r * w * (bk < 1 ? .3 : 1) + L * .8, sd * .15, 0))); }
     this.root.updateMatrixWorld(true); this.headP.set(0, .1, 0).applyMatrix4(B[k.head].matrixWorld); this.eye.copy(this.headP); this.chestP.set(0, .28, 0).applyMatrix4(B[1].matrixWorld); this.hipP.setFromMatrixPosition(B[0].matrixWorld);
   }
   // 弾の判定：頭は球、胴と脚はカプセル

@@ -4,14 +4,15 @@ const Gfx = {
   q: 1, NL: [0, 2, 4], NAMES: ['低負荷', '標準', '高品質'], TEXT: ['光の映り込みや陰影を減らして、動きの軽さを優先します', 'スマートフォン向けの、きれいさと軽さの釣り合い', '反射、光の筋、背景のぼけまで描きます。重いことがあります'],
   U: { gT: { value: new THREE.Color() }, gA0: { value: new THREE.Color() }, gA1: { value: new THREE.Color() }, gH0: { value: new THREE.Color() }, gH1: { value: new THREE.Color() }, gSC: { value: new THREE.Color() }, gSun: { value: new V3(0, 1, 0) }, gRim: { value: new THREE.Color() }, gNeon: { value: new THREE.Color() }, gTime: { value: 0 }, gWin: { value: 1 }, gLP: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 1)) }, gLC: { value: Array.from({ length: 4 }, () => new THREE.Color(0, 0, 0)) } },
   lamps: [], cell: new Map(), slot: [], punch: 0, expo: 1, focus: 0, far: 0,
-  // 材質の計算で使う関数。gSky: 映り込む空と街並み、gLamp: 近くの灯り、gPud: 水たまりの形
+  // 材質の計算で使う関数。gAir: 映り込む空、gSky: 空と街並み、gLamp: 近くの灯り、gPud: 水たまりの形
   glsl(n = this.NL[this.q]) {
     return `uniform vec3 gT,gA0,gA1,gH0,gH1,gSC,gSun,gRim,gNeon;uniform float gTime,gWin;
-    vec3 gSky(vec3 r){float h=max(r.y,0.),w=dot(normalize(r.xz+1e-4),normalize(gSun.xz))*.5+.5;vec3 c=mix(mix(gA0,gA1,w),gT,smoothstep(0.,.75,h));c=mix(c,mix(gH0,gH1,w),exp(-h*5.5));c+=gSC*smoothstep(.95,.985,dot(r,gSun))*.9;
-      float a=atan(r.x,r.z)*7.,i=floor(a),b=fract(sin(i*91.7)*43758.5)*.34+.05;return mix(c,c*.38+vec3(.02,.02,.05),step(r.y,b));}
+    vec3 gAir(vec3 r){float h=max(r.y,0.),w=dot(normalize(r.xz+1e-4),normalize(gSun.xz))*.5+.5;vec3 c=mix(mix(gA0,gA1,w),gT,smoothstep(0.,.75,h));c=mix(c,mix(gH0,gH1,w),exp(-h*5.5));c+=gSC*smoothstep(.95,.985,dot(r,gSun))*.9;
+      return c;}
+    vec3 gSky(vec3 r){vec3 c=gAir(r);float a=atan(r.x,r.z)*7.,i=floor(a),b=fract(sin(i*91.7)*43758.5)*.34+.05;return mix(c,c*.38+vec3(.02,.02,.05),step(r.y,b));}
     ${n ? `uniform vec4 gLP[4];uniform vec3 gLC[4];vec3 gLamp(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=0;i<${n};i++){vec3 d=gLP[i].xyz-p;float l=length(d),a=max(0.,1.-l/gLP[i].w);s+=gLC[i]*a*a*smoothstep(-.12,.3,dot(n,d/max(l,.01)));}return s;}` : 'vec3 gLamp(vec3 p,vec3 n){return vec3(0.);}'}`;
   },
-  PUD: 'float gPud(sampler2D t,vec2 x,float w){float n=texture2D(t,x*.027).r*.72+texture2D(t,x*.13).g*.28;return smoothstep(mix(.605,.47,w),mix(.63,.56,w),n);}',
+  PUD: 'float gPud(sampler2D t,vec2 x,float w){float n=texture2D(t,x*.027).r*.72+texture2D(t,x*.13).g*.28;return smoothstep(mix(.622,.47,w),mix(.646,.56,w),n);}',
   // ---- 設定 ----
   init() { const o = G.opt; if (![0, 1, 2].includes(o.gfx)) o.gfx = G.touch ? 1 : 2; this.q = o.gfx; },
   set(q) { G.opt.gfx = this.q = q; G.lean = 0; G.drops = 0; G.dropped = false; G.avg = 16; this.apply(); G.save(); },
