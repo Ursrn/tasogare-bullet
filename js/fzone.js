@@ -15,13 +15,13 @@ const FCAGE = [
 ];
 // 空の色。いまの時間帯の色を、区域ごとの色へ寄せる
 const FSKY = {
-  f_slum: { mul: .72, sat: .92, tint: [1.12, .9, 1.02], sun: .62, hemi: .92, dens: .0085, win: [1.1, 1.7], sign: [1.25, 1.7], lit: 2.5, glow: [1, 1.7], neon: C3(.56, .19, .2), gun: .9, aer: 1.05, fog: C3(.34, .13, .2), fk: .34, blm: 1, gsat: 1.22, lift: C3(.012, .004, .014), gain: C3(1.03, .985, .97) },
+  f_slum: { mul: .72, sat: .92, tint: [1.12, .9, 1.02], sun: .62, hemi: .92, dens: .0085, win: [1.1, 1.7], sign: [1.25, 1.7], lit: 2.5, glow: [1, 1.7], neon: C3(.56, .19, .2), gun: .9, aer: 1.05, fog: C3(.34, .13, .2), fk: .34, blm: 1, gsat: 1.13, lift: C3(.012, .004, .014), gain: C3(1.03, .985, .97) },
   f_ruin: { mul: .66, sat: .3, tint: [.9, 1, .98], sun: .6, hemi: .92, dens: .0092, win: [0, .05], sign: [.35, .5], lit: 1.2, glow: [.25, .6], neon: C3(.03, .045, .045), gun: .85, aer: 1.35, fog: C3(.13, .17, .18), fk: .3, blm: .6, gsat: .84, lift: C3(.002, .008, .01), gain: C3(.97, 1, 1) },
   f_seal: { mul: .37, sat: .14, tint: [.88, .98, 1.12], sun: .42, hemi: .74, dens: .0108, win: [0, 0], sign: [.55, .75], lit: 1.9, glow: [.5, .9], neon: C3(.03, .04, .055), gun: .7, aer: 1.5, fog: C3(.07, .09, .115), fk: .4, blm: .8, gsat: .62, lift: C3(0, .004, .011), gain: C3(.95, 1, 1.05) },
-  f_under: { mul: .1, sat: .3, tint: [.9, 1, 1.05], sun: .1, hemi: 1.05, dens: .0185, win: [0, 0], sign: [.8, .8], lit: 1.9, glow: [1, 1], neon: C3(.02, .03, .035), gun: .4, aer: .6, fog: C3(.026, .04, .046), fk: .85, blm: .9, gsat: .84, lift: C3(0, .004, .008), gain: C3(.96, 1, 1.02) },
+  f_under: { mul: .1, sat: .3, tint: [.9, 1, 1.05], sun: 0, hemi: 1.05, dens: .0185, win: [0, 0], sign: [.8, .8], lit: 1.9, glow: [1, 1], neon: C3(.02, .03, .035), gun: .4, aer: .6, fog: C3(.026, .04, .046), fk: .85, blm: .9, gsat: .84, lift: C3(0, .004, .008), gain: C3(.96, 1, 1.02) },
 };
 const fSky = (key, time) => (FSKY[key].made ||= {})[time] ||= (() => {
-  const t = TIMES[time], q = FSKY[key], dk = time === 'night' || time === 'late' ? 1 : time === 'dusk' ? .7 : 0, o = { ...t }, g = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, q.sat) * q.tint[0], lerp(l, c.g, q.sat) * q.tint[1], lerp(l, c.b, q.sat) * q.tint[2]).multiplyScalar(lerp(q.mul, 1, dk * .45)); };
+  const t = TIMES[time], q = FSKY[key], dk = key === 'f_under' ? 0 : time === 'night' || time === 'late' ? 1 : time === 'dusk' ? .7 : 0, o = { ...t }, g = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, q.sat) * q.tint[0], lerp(l, c.g, q.sat) * q.tint[1], lerp(l, c.b, q.sat) * q.tint[2]).multiplyScalar(lerp(q.mul, 1, dk * .45)); };
   for (const k of ['fog', 'T', 'A0', 'A1', 'H0', 'H1', 'C0', 'C1', 'L0', 'L1', 'SC']) o[k] = g(t[k]); o.fog.lerp(q.fog, q.fk); const s = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, Math.max(.4, q.sat)) * q.tint[0], lerp(l, c.g, Math.max(.4, q.sat)) * q.tint[1], lerp(l, c.b, Math.max(.4, q.sat)) * q.tint[2]); }; for (const k of ['sunC', 'hs', 'hg']) o[k] = s(t[k]);
   return Object.assign(o, { sun: t.sun * q.sun, hemi: t.hemi * q.hemi, dens: q.dens, win: lerp(...q.win, dk), sign: lerp(...q.sign, dk), lit: q.lit, glow: lerp(...q.glow, dk), neon: q.neon.clone().multiplyScalar(lerp(.35, 1, dk)), gun: t.gun * q.gun, dust: t.dust * q.mul, aer: q.aer, blm: q.blm, sat: q.gsat, lift: q.lift.clone(), gain: q.gain.clone(), stars: key === 'f_under' ? 0 : t.stars * .6, shaft: t.shaft * (key === 'f_seal' ? .3 : .7) });
 })();
@@ -36,6 +36,8 @@ Object.assign(Term.Amb.loops, {
   // 地面の下から来る、とても低い音
   fdeep: { dur: 8, sr: 8000, n: 1, vol: .8, voice(d, sr) { let l = 0, m = 0; for (let i = 0; i < d.length; i++) { const t = i / sr; l += .02 * (fNz() - l); m += .05 * (l - m); d[i] = m * 5 * (.6 + .4 * Math.sin(t * .785)) + Math.sin(t * 41 * 6.2832) * .1 * (.5 + .5 * Math.sin(t * 1.571)) + Math.sin(t * 61.5 * 6.2832) * .04; } fSeam(d, sr); } },
 });
+// 風の強さは、街では風のそよぎに、この都市では区域に合わせる
+{ const f = Sound.setWind; Sound.setWind = function (g) { Fz.key ? Fz.setWind(g) : f.call(this, g); }; }
 const FSFX = {
   fmetal: [3.4, sr => { let p = 0, q = 0, l = 0; const f = rand(70, 130); return t => { const e = Math.sin(Math.min(1, t / 3.4) * Math.PI) ** 1.5; p += 6.283 * f * (1 + .25 * Math.sin(t * 1.7) + .04 * Math.sin(t * 23)) / sr; q += 6.283 * f * 2.76 * (1 + .1 * Math.sin(t * 2.3)) / sr; l += .12 * (fNz() - l); return (Math.tanh(Math.sin(p) * 2.4) * .16 + Math.sin(q) * .08 * (.5 + .5 * Math.sin(t * 31)) + l * .16) * e; }; }, 3],
   fclank: [1.4, () => { const f = rand(260, 520); return t => [[0, 1], [.16, .45], [.27, .25], [.35, .12]].reduce((a, [w, g]) => { const q = t - w; return q < 0 ? a : a + g * Math.exp(-q * 7) * (Math.sin(q * f * 6.283) + Math.sin(q * f * 2.41 * 6.283) * .6 + Math.sin(q * f * 4.1 * 6.283) * .3) + g * fNz() * Math.exp(-q * 160) * .6; }, 0) * .2; }, 3],
@@ -92,8 +94,8 @@ const Fz = {
   // 区域が替わった
   turn(k, now) {
     const was = this.key; this.key = k; Env.shade(k || (inYami(G.player.p.x) ? 'yami' : false), now, k === 'f_under' || was === 'f_under' ? 2.4 : 6); Music.hush(k === 'f_seal'); document.body.classList.toggle('fout', !!k);
-    if (!k) { for (const q of ['fcrowd', 'fmach', 'fgap', 'fdeep']) Term.Amb.set(q, 0); if (Sound.ctx) { Sound.windG.gain.setTargetAtTime(.5, Sound.ctx.currentTime, .6); Sound.windF.frequency.setTargetAtTime(420, Sound.ctx.currentTime, .6); } for (const e of this.eyes) e.m.visible = false; $('fsig').hidden = true; this.wk = 0; if (was && Roam.on) { Radio.cd = {}; if (!now || G.state === 'play') { Radio.say('fback'); Link.note('messages', '通信が復旧しました', 'LINK≡がふつうに使えます', { k: 'net', one: 1 }); } } Link.draw(); return; }
-    this.odd = {}; this.chip = 0; this.sigN = 0; this.sig(); this.setWind(); if (!was) Radio.say(Buddy.cur === 'minato' ? 'fugyo2' : 'fugyo');
+    if (!k) { for (const q of ['fcrowd', 'fmach', 'fgap', 'fdeep']) Term.Amb.set(q, 0); for (const e of this.eyes) e.m.visible = false; $('fsig').hidden = true; this.wk = 0; if (was && Roam.on) { Radio.cd = {}; if (!now || G.state === 'play') { Radio.say('fback'); Link.note('messages', '通信が復旧しました', 'LINK≡がふつうに使えます', { k: 'net', one: 1 }); } } Link.draw(); return; }
+    this.odd = {}; this.chip = 0; this.sigN = 0; this.sig(); if (!was) Radio.say(Buddy.cur === 'minato' ? 'fugyo2' : 'fugyo');
     if (was === 'f_ruin' && k === 'f_slum' || was === 'f_under' && k === 'f_slum' && this.deep) { if (this.deep) { this.deep = 0; Life.stat('fesc2'); G.banner('廃墟地帯から脱出', 'スラムの灯りが見える'); Life.check?.(); } } if (k === 'f_ruin') this.deep = 1; Link.draw();
   },
   // LINK≡ の異常を、画面の端に順に出す。はじめの3つのあとは、小さな印だけを残す
@@ -117,13 +119,12 @@ const Fz = {
     }
   },
   // ---- 音 ----
-  setWind() { const c = Sound.ctx, A = FAMB[this.key]; if (!c || !A) return; const g = A.wind * (City.here ? .25 : 1) * (AT('night') ? 1.25 : 1) * (.8 + .4 * Math.sin(G.time * .13) ** 2); Sound.windG.gain.setTargetAtTime(g, c.currentTime, 1.2); Sound.windF.frequency.setTargetAtTime(this.key === 'f_seal' ? 260 : 360, c.currentTime, 1); },
+  setWind(gust = 0) { const c = Sound.ctx, A = FAMB[this.key]; if (!c || !A) return; const g = (A.wind + gust * A.wind * .7) * (City.here ? .25 : 1) * (AT('night') ? 1.25 : 1) * (.8 + .4 * Math.sin(G.time * .13) ** 2); Sound.windG.gain.setTargetAtTime(g, c.currentTime, 1.2); Sound.windF.frequency.setTargetAtTime(this.key === 'f_seal' ? 260 : 360, c.currentTime, 1); },
   amb(P) {
     const c = Sound.ctx; if (!c || c.state !== 'running') return; const A = FAMB[this.key], h = City.here, q = Life.phase(), day = { dawn: .7, noon: .9, dusk: 1, night: .85 }[q]; if ((this.gen = (this.gen || 0) + 1) % 2) { const n = Object.keys(FSFX).find(k => !Sound.buf[k]); if (n) Sound.gen(n, ...FSFX[n]); }
     let near = 0; if (this.key === 'f_slum') near = clamp(1 - Math.min(...(this.busy ||= [[752, -34], [752, -119], [700, 60], [735, 60], [712, 25], [790, 25], [790, 86]]).map(b => Math.hypot(b[0] - P.x, b[1] - P.z))) / 55, .28, 1);
-    for (const k of ['fcrowd', 'fmach', 'fgap', 'fdeep']) { let v = A.loops[k] || 0; if (k === 'fcrowd') v *= day * near * (h ? .7 : 1); if (h && k !== 'fcrowd') v *= .45; if (k === 'fgap') v *= .55 + .45 * Math.sin(G.time * .21 + P.x * .05); Term.Amb.set(k, v); } Term.Amb.set('cook', h?.id === 'f_diner' ? .8 : this.key === 'f_slum' && !h ? .1 * near : 0); if ((this.wT = (this.wT || 0) - 1) < 0) { this.wT = 12; this.setWind(); }
+    for (const k of ['fcrowd', 'fmach', 'fgap', 'fdeep']) { let v = A.loops[k] || 0; if (k === 'fcrowd') v *= day * near * (h ? .7 : 1); if (h && k !== 'fcrowd') v *= .45; if (k === 'fgap') v *= .55 + .45 * Math.sin(G.time * .21 + P.x * .05); Term.Amb.set(k, v); } Term.Amb.set('cook', h?.id === 'f_diner' ? .8 : this.key === 'f_slum' && !h ? .1 * near : 0);
     for (const [n, gap, vol, far] of A.odd) { const o = this.odd; o[n] ??= rand(gap * .2, gap); if ((o[n] -= .2) > 0) continue; o[n] = gap * rand(.55, 1.6); if (h && this.key !== 'f_slum') continue; const a = rand(6.283), d = far * rand(.6, 1.3); Sound.play(n, { vol: vol * (h ? .5 : 1), rate: rand(.8, 1.15), rev: A.rev * .5, pos: { x: P.x + Math.cos(a) * d, y: P.y + 3, z: P.z + Math.sin(a) * d }, ref: far * .7 }); }
-    const w = Term.Amb.set; void w;
   },
   // 足音。廃墟と禁止区域では、瓦礫を踏む音と響きが足される
   step(vol) { const k = this.key; if (!k || k === 'f_slum') return; if (!City.here && Math.random() < (k === 'f_under' ? .2 : .42)) Sound.play('fgrit', { vol: vol * .9, rate: rand(.8, 1.2), rev: FAMB[k].rev * .3 }); if (k !== 'f_ruin') Sound.play('step', { vol: vol * .28, rate: .8, delay: .13, rev: 1 }); },
@@ -153,7 +154,7 @@ const Fz = {
     if (G.fading || G.state !== 'play') return; if (Roam.locked()) { G.feed('戦いが終わるまで、ここは離れられない'); return Sound.play('dry', { vol: .5 }); } if (Pal0()) return G.feed('乗せてもらっている間は、自分では動けない'); const c = G.rider === Drive ? Drive.car : null; if (c) c.v = 0; Sound.play('frise', { vol: .6 });
     G.fade(() => { if (Roam.locked()) return; this.hold = 1; Roam.arrive({ x: q.x, z: q.z, yaw: q.yaw }); this.hold = 0; if (c) { Object.assign(c, { x: G.player.p.x, z: G.player.p.z, yaw: q.yaw, v: 0, y: 0 }); Drive.set(); c.g.visible = true; Roam.zone(0); Drive.enter(); } then?.(); });
   },
-  cage(i) { const q = FCAGE[i], P = G.player.p; if (Duo.out) return G.feed('いまは仲間の依頼の最中だ'); Roam.order(q.kind, 'fugyo', { at: { x: 752, z: -119 }, title: q.n, text: q.text, lv: q.at, hard: q.hard, pay: q.pay, ...(q.kind === 'dread' ? { boss: Math.random() * 2 | 0 } : {}) }); void P; },
+  cage(i) { const q = FCAGE[i]; if (Duo.out) return G.feed('いまは仲間の依頼の最中だ'); Roam.order(q.kind, 'fugyo', { at: { x: 752, z: -119 }, title: q.n, text: q.text, lv: q.at, hard: q.hard, pay: q.pay, ...(q.kind === 'dread' ? { boss: Math.random() * 2 | 0 } : {}) }); },
   caged(j) { return j && Math.abs(j.x - 752) < 1 && Math.abs(j.z + 119) < 1; },
   // 賭場のサイコロ。丁か半か。勝つと賭け金が倍になって戻る
   dice() {

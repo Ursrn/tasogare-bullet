@@ -31,13 +31,15 @@ const Fug = {
   boot(W) {
     this.own = { solid: W.solid, stamp: W.stamp, glow: W.glow, lay: W.lay }; const S = new Map(); for (const p of this.parts) { this.run(p, 'base'); let s = S.get(p.sec); if (!s) S.set(p.sec, s = { id: p.sec, x0: 1e9, z0: 1e9, x1: -1e9, z1: -1e9, parts: [], L: null }); s.parts.push(p); s.x0 = Math.min(s.x0, p.x0); s.z0 = Math.min(s.z0, p.z0); s.x1 = Math.max(s.x1, p.x1); s.z1 = Math.max(s.z1, p.z1); } this.secs = [...S.values()];
   },
-  mesh(c, out) {
+  mesh(c, out, und) {
     const W = World, g = new THREE.Group(); for (const k in c.b.parts) { const m = new THREE.Mesh(slim(c.b.geometry(k, UVS[k])), W.mats[k]); m.castShadow = !NOCAST.has(k) && (!c.far || k === 'plaster'); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
-    W.scene.add(g); const q = { g, x: c.x, z: c.z, s: c.far ? 96 : 36, r: c.far ? 230 : 62, far: c.far }; W.chunks.push(q); out.push(q); W.last = null;
+    W.scene.add(g); const q = { g, x: c.x, z: c.z, s: c.far ? 96 : 36, r: c.far ? 230 : 62, far: c.far, und }; W.chunks.push(q); out.push(q); W.last = null;
   },
   drop(L) { if (!L) return; const S = new Set(L); World.chunks = World.chunks.filter(c => !S.has(c)); for (const c of L) { World.scene.remove(c.g); for (const m of c.g.children) m.geometry.dispose(); } World.last = null; },
   // 1区画を少しずつ組む。途中で止められるように、部品1つ、まとめ1つごとに手を離す
-  *make(s) { const b = new CityBuilder(), L = []; s.L = L; for (const p of s.parts) { this.run(p, 'near', b); yield; } for (const c of b.m.values()) { this.mesh(c, L); yield; } },
+  *make(s) { const b = new CityBuilder(), L = []; s.L = L; for (const p of s.parts) { this.run(p, 'near', b); yield; } for (const c of b.m.values()) { this.mesh(c, L, s.id[0] === 'u'); yield; } },
+  // 深い地下では地上を、地上の離れた所では地下を描かない
+  veil(c, p) { return p.y < -4.2 && p.x < FUG.seal ? !c.und : c.und && p.y > 1 && !this.holes.some(h => Math.hypot(clamp(p.x, h[0], h[2]) - p.x, clamp(p.z, h[1], h[3]) - p.z) < 20); },
   dist(s, p) { return Math.hypot(Math.max(s.x0 - p.x, 0, p.x - s.x1), Math.max(s.z0 - p.z, 0, p.z - s.z1)); },
   // 近い区画から組み、離れた区画を捨てる。all: 画面が暗いうちに、まわりを全部そろえる
   stream(all) {
@@ -75,7 +77,7 @@ Object.assign(City, {
     // 継ぎ足しの部屋。壁から突き出す（幅3、奥行き1.5、壁は -Z 側）
     P('fjut', 95, 150, b => { B(b, '*corr', 0, 1.25, .75, 3, 2.5, 1.5); B(b, 'metal', 0, 2.56, .8, 3.3, .08, 1.8, 0x3a3038, .06); B(b, 'metal', 0, -.04, .75, 3.1, .1, 1.6, 0x2a2428); B(b, 'lit', -.5, 1.4, 1.51, 1.1, .8, .03, 0xc87030); B(b, 'metal', -.5, 1.4, 1.53, .05, .8, .03, 0x1a181f); B(b, 'metal', .95, 1.1, 1.52, .5, .6, .1, 0x8a8c94); for (const x of [-1.3, 1.3]) b.add('metal', limb([x, -.05, 1.4], [x, -1.1, .05], .04, .039, 5), null, 0x4a4048); });
     // 頭上を横切る配線の束（長さ10、X方向）
-    P('fwires', 90, 160, b => { for (let k = 0; k < 5; k++) { let q; for (let i = 0; i <= 5; i++) { const t = i / 5, e = [-5 + t * 10, -Math.sin(Math.PI * t) * (.35 + k * .16), (k - 2) * .13]; if (q) b.add('metal', limb(q, e, .018 + (k % 2) * .012, .0179 + (k % 2) * .012, 3), null, 0x100e14); q = e; } } B(b, 'metal', 1.5, -.62, 0, .3, .2, .2, 0x2a2830); });
+    P('fwires', 90, 160, b => { for (let k = 0; k < 4; k++) { let q; for (let i = 0; i <= 4; i++) { const t = i / 4, e = [-5 + t * 10, -Math.sin(Math.PI * t) * (.35 + k * .16), (k - 2) * .13]; if (q) b.add('metal', limb(q, e, .018 + (k % 2) * .012, .0179 + (k % 2) * .012, 3), null, 0x100e14); q = e; } } B(b, 'metal', 1.5, -.62, 0, .3, .2, .2, 0x2a2830); });
     // 建物の角を上る、細いネオン管（高さ1）
     P('ftube', 100, 200, b => { b.add('*lit', Cyl(.035, .035, 1, 5), xf(0, .5, 0)); });
     P('fpipe', 80, 120, b => { for (const [x, c, w] of [[0, 0x6a5a50, .09], [.22, 0x5a6264, .06], [.38, 0x7a4a34, .05]]) { b.add('metal', Cyl(w, w, 3.2, 7), xf(x, 1.6, .12), c); B(b, 'metal', x, .3, .1, w * 3, .07, .2, 0x2a2830); } B(b, 'metal', .22, 2.2, .14, .7, .08, .1, 0x3a3438); });

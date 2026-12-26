@@ -52,7 +52,7 @@ const Saga = {
   },
   press(v) { if (Link.deny() || Fz.cut()) return; const run = f => { Home.street = false; if (!Roam.on) Roam.start(); else Roam.back(); f(); }; const go = () => run(() => v === 'pin' ? (this.pin(), Roam.pin && G.banner(`${Roam.pin.name}に会いに行く`, '地図と画面に印をつけた')) : v === 'go' ? this.go() : this.go(+v.slice(5), 1)); Hunter.s.how ? go() : Home.how(go); },
   // 街に出て少ししたら、物語が始まったことを一度だけ知らせる
-  tick(dt) { if (this.s.told || Roam.job || Roam.fight || !G.safe || Talk.on) return; if ((this.nT = (this.nT ?? 14) - dt) > 0) return; this.s.told = 1; if (!Link.s.met.minato) Link.on('meet', 'minato'); Mail.send('minato', ['sad|消えかけの街灯が、また増えています。今度は「食べられた」跡があるそうです。', 'ジンさんが、あなたを探していました。話を聞いてあげてください。', 'smile|それと、所長に許可をもらいました。今日から私も、現場に出ます。よろしくお願いしますね、相棒さん。'], { g: ['request', 'saga', '物語を見る'] }); this.card(); if (!Roam.pin) this.pin(); Hunter.save(); },
+  tick(dt) { if (this.s.told || Roam.job || Roam.fight || !G.safe || Talk.on || Fz.key) return; if ((this.nT = (this.nT ?? 14) - dt) > 0) return; this.s.told = 1; if (!Link.s.met.minato) Link.on('meet', 'minato'); Mail.send('minato', ['sad|消えかけの街灯が、また増えています。今度は「食べられた」跡があるそうです。', 'ジンさんが、あなたを探していました。話を聞いてあげてください。', 'smile|それと、所長に許可をもらいました。今日から私も、現場に出ます。よろしくお願いしますね、相棒さん。'], { g: ['request', 'saga', '物語を見る'] }); this.card(); if (!Roam.pin) this.pin(); Hunter.save(); },
 };
 const PRESS = {
   iron: ['工業地区', '街灯を食う重機、止まる', '工業地区で街灯を根元からかじっていた無人の重機が、賞金稼ぎに止められた。機体には「灯務局　備品　第七号」の銘板。黄昏製作所は「うちが極光市へ売ったものに間違いない」と話している。極光市からの回答はまだない。'],

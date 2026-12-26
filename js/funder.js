@@ -29,7 +29,7 @@ Object.assign(City, {
   // 線路2本。枕木、折れたレール、水たまり
   utrack(W, r, x0, x1, wet) {
     const Y = UND.rail; for (const z of [109.6, 114.4]) { for (const s of [-.72, .72]) for (let x = x0; x < x1; x += 10) if (r() < .9) W.b.add('metal', Box(Math.min(10, x1 - x) - .06, .14, .08), xf(x + Math.min(10, x1 - x) / 2, Y + .16, z + s, 0, 0, r() < .12 ? .02 : 0), 0x6a4a3a); for (let x = x0 + .5; x < x1; x += 1.2) if (r() < .88) W.b.add('wood', Box(.26, .1, 2.3), xf(x, Y + .05, z, 0, (r() - .5) * .08), 0x3c3430); }
-    if (wet) { const a = x0 + (x1 - x0) * .2, b = x0 + (x1 - x0) * .8; W.b.add('glass', Box(b - a, .02, 9.4), xf((a + b) / 2, Y + .22, 112), 0x1c2c30); } for (let i = 0; i < (x1 - x0) / 7; i++) W.stamp('fdust', x0 + r() * (x1 - x0), Y + .02, 108 + r() * 8, r() * 6);
+    if (wet) { const a = x0 + (x1 - x0) * .2, b = x0 + (x1 - x0) * .8; W.b.add('pave', Box(b - a, .02, 9.4), xf((a + b) / 2, Y + .22, 112), 0x141e22); } for (let i = 0; i < (x1 - x0) / 7; i++) W.stamp('fdust', x0 + r() * (x1 - x0), Y + .02, 108 + r() * 8, r() * 6);
   },
   // 駅。side: 1 は東へ、-1 は西へ階段が下りる。改札の階は、階段のそばに中2階として載っている
   ustation(W, r, x0, x1, H, side, name) {
