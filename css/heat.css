@@ -1,0 +1,11 @@
+/* 指名手配度。上の中央に、★、賭け金、振り切り具合を出す */
+#heat{position:absolute;left:50%;top:10px;transform:translateX(-50%);translate:0 var(--st);padding:3px 12px 6px;background:rgba(20,8,16,.74);border-bottom:3px solid var(--hot);white-space:nowrap;text-shadow:none}
+#heat p{margin:0;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;line-height:1}#heat b{font-size:21px;line-height:1.2}#heat b i{font-style:normal;color:rgba(255,255,255,.22)}#heat b .f{color:#ffc83a}#heat em{font-style:normal;font-size:18px}
+#heat s{display:block;height:5px;margin-top:2px;background:rgba(255,255,255,.18);overflow:hidden}#heat s i{display:block;height:100%;background:#4af0c0;transform-origin:0 0;transform:scaleX(0)}
+/* 見失っている間は★が点滅する */
+#heat.lost{border-color:#4af0c0}#heat.lost b .f{animation:heatb .8s steps(2,jump-none) infinite}@keyframes heatb{to{color:rgba(255,200,58,.3)}}
+.wanted #dist,.wanted #prog{display:none}
+/* 追っ手の頭の体力を上に出す間は、手配度と通信をその下へずらす */
+.wboss #heat{top:54px}.wboss #radio{top:102px}
+.tall #heat{top:212px}.tall.wboss #heat{top:252px}
+@media(prefers-reduced-motion:reduce){#heat.lost b .f{animation:none}}
