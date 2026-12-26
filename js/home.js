@@ -36,13 +36,13 @@ const Thumb = {
       eye: `<path d="M8 50q42-46 84 0-42 46-84 0z" fill="${w}"/><circle cx="50" cy="50" r="19" fill="${c}"/><circle cx="50" cy="50" r="8" fill="${K}"/><path d="M50 22v12M50 66v12M22 50h12M66 50h12"/>` }[it.art || it.slot];
     return `<svg viewBox="0 0 100 104" stroke="${K}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${art}</svg>`;
   },
-  of(it) { if (it.slot === 'skin') return `<img src="${Skin.img(it)}" alt="">`; return WDEF[it.slot] ? `<img src="${this.gun(it)}" alt="">` : this.gear(it); },
+  of(it) { if (it.slot === 'bike') return `<img src="${Car.icon(it.id)}" alt="">`; if (it.slot === 'skin') return `<img src="${Skin.img(it)}" alt="">`; return WDEF[it.slot] ? `<img src="${this.gun(it)}" alt="">` : this.gear(it); },
   // 銃がたくさん並ぶ画面では、絵を少しずつ作って差しこむ
   lazy(it) { if (!WDEF[it.slot] || this.img[Parts.key(it)]) return this.of(it); clearTimeout(this.lt); this.lt = setTimeout(() => this.fill(), 30); return `<img data-gun="${it.id}" alt="">`; },
   fill() { if (!G.menu()) return; const q = document.querySelector('img[data-gun]'); if (!q) return; const id = q.dataset.gun, u = this.gun(ITEM[id]); for (const i of document.querySelectorAll(`img[data-gun="${id}"]`)) { i.src = u; i.removeAttribute('data-gun'); } this.lt = setTimeout(() => this.fill(), 16); },
 };
 
-const slotTag = it => it.slot === 'skin' ? 'スキン' : KINDS[it.slot] || slotName(it.slot);
+const slotTag = it => it.slot === 'skin' ? 'スキン' : it.slot === 'bike' ? 'バイク' : KINDS[it.slot] || slotName(it.slot);
 const yen = n => `${n.toLocaleString()} G`, stars = n => n ? '★'.repeat(n) : '初期装備', slotName = id => SLOTS.find(s => s.id === id).name;
 const Home = {
   slot: 'w1', sel: null, last: 1,
@@ -57,7 +57,7 @@ const Home = {
     $('items').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { this.sel = b.dataset.i; this.gear(); } };
     $('detail').onclick = e => { if (e.target.closest('[data-bench]')) return Parts.open(this.sel || Hunter.s.equip[this.slot]); const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq, this.slot); Sound.play('bolt', { vol: .5 }); this.gear(); };
     Show.init(); Spin.init(); Fitting.init();
-    $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); ITEM[c.dataset.i].slot === 'skin' ? Skin.wear(c.dataset.i, 1) : Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
+    $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); ITEM[c.dataset.i].slot === 'bike' ? Bike.ride(c.dataset.i, 1) : ITEM[c.dataset.i].slot === 'skin' ? Skin.wear(c.dataset.i, 1) : Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
     addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if (!$('reveal').hidden) return; if (Link.is(G.state)) return Link.back(); if ($('opts').hidden) this.back(); });
     this.drag(); this.hub(); Report.init(); this.home(false);
   },
@@ -91,10 +91,10 @@ const Home = {
     G.go('gacha');
   },
   // 全部そろったあとのスキンのガチャは、1回ごとに警告を出し、もう一度押したら回す
-  warn() { this.sure = true; Sound.ui('uiTap'); if ($('reveal').hidden) { $('pullmsg').textContent = '全部そろっています。引いても、かぶりだけです。'; $('pull1').querySelector('b').textContent = 'それでも引く'; $('pull1').classList.add('sure'); } else { $('rvfrag').textContent = '全部そろっています。引いても、かぶりだけです。'; $('rvagain').textContent = `それでも引く　${yen(SKINPULL.cost)}`; } },
+  warn() { this.sure = true; Sound.ui('uiTap'); if ($('reveal').hidden) { $('pullmsg').textContent = '全部そろっています。引いても、かぶりだけです。'; $('pull1').querySelector('b').textContent = 'それでも引く'; $('pull1').classList.add('sure'); } else { $('rvfrag').textContent = '全部そろっています。引いても、かぶりだけです。'; $('rvagain').textContent = `それでも引く　${yen((Market.tab === 'bike' ? BIKEPULL : SKINPULL).cost)}`; } },
   pull(n) {
-    if (Market.tab === 'frag') return Market.trade(); const sk = Market.tab === 'skin'; if (sk && !Skin.left().length && Hunter.s.money >= SKINPULL.cost && !this.sure) return this.warn(); this.sure = false; const cost = sk ? SKINPULL.cost : n === 10 ? PULL.ten : PULL.one, out = sk ? Skin.pull() : Hunter.pull(n); if (!out) { const need = cost - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
-    Spin.stop(); Fitting.stop(); this.last = n; this.purse(); const fr = sk ? out[0].frag : n * FRAG.per; $('rvfrag').textContent = !fr ? '' : `欠片 +${fr}　いま ${Hunter.s.frag.toLocaleString()} 個`; const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = `もう${n}${sk ? '着' : '回'}　${yen(cost)}`;
+    if (Market.tab === 'frag') return Market.trade(); const bk = Market.tab === 'bike', sk = bk || Market.tab === 'skin', X = bk ? Bike : Skin, XP = bk ? BIKEPULL : SKINPULL; if (sk && !X.left().length && Hunter.s.money >= XP.cost && !this.sure) return this.warn(); this.sure = false; const cost = sk ? XP.cost : n === 10 ? PULL.ten : PULL.one, out = sk ? X.pull() : Hunter.pull(n); if (!out) { const need = cost - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
+    Spin.stop(); Fitting.stop(); this.last = n; this.purse(); const fr = sk ? out[0].frag : n * FRAG.per; $('rvfrag').textContent = !fr ? '' : `欠片 +${fr}　いま ${Hunter.s.frag.toLocaleString()} 個`; const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = `もう${n}${bk ? '台' : sk ? '着' : '回'}　${yen(cost)}`;
     $('cards').innerHTML = out.map(({ it, isNew, lv, back }) => `<button class="card s${it.star}" data-i="${it.id}" data-star="${it.star}" aria-label="伏せたカード"><span class="bk"></span><span class="fr"><i class="st">${stars(it.star)}</i><span class="art">${Thumb.of(it)}</span><b>${it.name}</b><small>${isNew ? `${slotTag(it)}・新` : sk ? `かぶり・欠片 +${fr}個` : back ? `+${yen(back)}` : `Lv.${lv}に強化`}</small><em></em></span></button>`).join('');
     this.out = out; if (G.opt.fxs) { R.classList.remove('shut'); R.classList.add('wait'); return Show.play(out, () => { R.classList.remove('wait'); R.classList.add('opened'); this.auto(0); }); }
     Sound.play('swap', { vol: .7 }); $('case').focus({ preventScroll: true });
@@ -110,7 +110,7 @@ const Home = {
   },
   auto2(i, run) { if (this.run === run) this.auto(i); },
   flip(c, quiet) { if (c.classList.contains('up')) return; c.classList.add('up'); const it = ITEM[c.dataset.i]; c.setAttribute('aria-label', `${stars(it.star)} ${it.name}`); c.classList.remove('near'); Sound.play('flip', { vol: .8 }); if (quiet); else if (it.star >= 5) Sound.play('rare', { vol: .7 }); else if (it.star === 4) Sound.play('coin', { vol: .5 }); this.marks(); if (![...$('cards').children].some(q => !q.classList.contains('up'))) $('reveal').classList.add('all'); },
-  marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const i = c.dataset.i, sk = ITEM[i].slot === 'skin', on = sk ? Skin.id === i : Object.values(e).includes(i); c.classList.toggle('on', on); c.querySelector('em').textContent = sk ? on ? '着用中' : 'タップで着替える' : on ? '装備中' : 'タップで装備'; } },
+  marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const i = c.dataset.i, bk = ITEM[i].slot === 'bike', sk = ITEM[i].slot === 'skin', on = bk ? Bike.id === i : sk ? Skin.id === i : Object.values(e).includes(i); c.classList.toggle('on', on); c.querySelector('em').textContent = bk ? on ? '乗るバイク' : 'タップでこれに乗る' : sk ? on ? '着用中' : 'タップで着替える' : on ? '装備中' : 'タップで装備'; } },
 
   // ---- 装備 ----
   // 武器の種類で絞りこむ見出し。もう一度押すと全部に戻る

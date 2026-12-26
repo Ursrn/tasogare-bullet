@@ -77,6 +77,8 @@ function prof(pts, w, b = .002) {
   const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: Lite.on ? 1 : 2, curveSegments: Lite.seg(6) });
   return g.translate(0, 0, -(w / 2 - b)).rotateY(Math.PI / 2);
 }
+// 前後の位置（前が負）で書いた側面図を押し出す。車とバイクで使う
+const profZ = (P, w, b) => prof(P.map(([z, y]) => [-z, y]), w, b);
 function rbox(w, h, d, r = .02) {
   const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r;
   s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, Math.PI * 2);

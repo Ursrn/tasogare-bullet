@@ -1,0 +1,5 @@
+/* バイクのガチャ。スキンの画面と同じ組み方で、横長の絵に合わせる */
+.sks.bks{background:repeating-linear-gradient(115deg,#241a3c 0 22px,#2e2249 22px 44px)}.bks .bigsk{place-items:center;width:54%;top:24px}.bks .bigsk img,.bks .ficv{object-position:50% 50%}.bks .row12 img{height:100%;object-fit:contain;object-position:50% 50%}.bks .nm{left:55%}.bks .row12{width:44%}
+.bks .try{margin-top:8px;min-height:40px;padding:0 16px;font-weight:900}.bks .try:disabled{opacity:.7}
+.ban.bike{background:linear-gradient(105deg,#241a5c,#8a4af0)!important}
+@container (max-width:900px){#gacha #bans .ban{padding:3px 9px!important}#gacha #bans .ban b{font-size:12px}}
