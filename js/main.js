@@ -167,7 +167,7 @@ const G = {
   shake(n) { this.trauma = Math.min(1, this.trauma + n); },
   hurt(n, from) {
     if (Duo.real) return Duo.hit(n, from); const P = this.player; if (P.hp <= 0 || this.done || this.state !== 'play' || Coop.place || Dodge.guard()) return; P.hp -= n *= Book.dm() * (1 - this.mods.dr) * Heal.guard() * Buddy.guard * Heat.guard(); P.hurtT = 0; this.hurtN = (this.hurtN || 0) + 1; this.body.flinch(from, n); this.shake(.16 + n * .008); Sound.play('flesh', { vol: .9 }); this.gun.sx.v += rand(-.8, .8); this.gun.sr.v += rand(-1.5, 1.5);
-    if (P.hp <= 0 && Roam.on && Roam.saver) { Roam.saver = 0; P.hp = 50; this.slow = .8; this.feed('予備の血で踏みとどまった'); Sound.play('rare', { vol: .5 }); } const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); }
+    if (P.hp <= 0 && Roam.on && Roam.saver) { Roam.saver = 0; P.hp = 50; this.slow = .8; this.feed('予備の血で踏みとどまった'); Sound.play('rare', { vol: .5 }); } const e = document.createElement('i'); e._a = Math.atan2(from.x - P.p.x, from.z - P.p.z); $('dirs').append(e); setTimeout(() => e.remove(), 900); if (P.hp <= 0) { P.hp = 0; this.deadT = 0; this.state = 'dying'; this.release(); Duo.fallen(); }
   },
 
   // ---- 1フレーム ----

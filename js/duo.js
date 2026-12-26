@@ -2,6 +2,7 @@
 // 時間、天気、車、敵、依頼の進行は親の端末で動かし、子の端末はそれを写す。体力、弾、賞金、持ち物、物語の進み具合は各自のもの
 // 子が撃った分は親へ送って敵の体力を減らし、敵が子を狙った分は子へ送って、子の端末で防御や回避を計算する
 const DUOPO = ['up', 'hit', 'open', 'low', 'spin', 'crouch', 'howl'], DUOPART = ['body', 'head', 'leg', 'shield'], DUOW = ['clear', 'rain', 'fog'], DUOST = ['go', 'on', 'meet', 'end'];
+const FALL = { max: 3, cut: .15 }; // 一緒に受けた依頼で、倒れるとホームへ戻る回数と、1回ごとに減る報酬の割合
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 const Duo = {
   real: null, by: 0, cast: 0, hits: [], q: [], asked: null, stash: null, no: 0, tEn: 0, tSt: 0, tCr: 0, cars0: null, last: null, down: 0,
@@ -33,11 +34,11 @@ const Duo = {
     if (Roam.job) { this.stash = Hunter.s.job; Roam.drop(); if (this.stash) G.feed('受けていた仕事は、部屋を出ると再開できる'); } Offer.hide(); this.wipe();
   },
   end() {
-    Pair.alone(); if (this.last !== null) Heat.reset(); this.asked = null; this.hits = []; this.down = 0; if (G.rider === PalRide) PalRide.leave(); if (this.last === null && !this.stash) return; this.last = null; this.wipe(); if (Roam.job?.mir) Roam.drop(); Env.wleft = Math.min(Env.wleft, 60); if (this.cars0) { this.cars0 = null; Traffic.fill(); }
+    if (this.out && !Roam.job.mir) Roam.drop(); Pair.alone(); this.bench = 0; setTimeout(() => this.lives()); if (this.last !== null) Heat.reset(); this.asked = null; this.hits = []; this.down = 0; if (G.rider === PalRide) PalRide.leave(); if (this.last === null && !this.stash) return; this.last = null; this.wipe(); if (Roam.job?.mir) Roam.drop(); Env.wleft = Math.min(Env.wleft, 60); if (this.cars0) { this.cars0 = null; Traffic.fill(); }
     const o = this.stash; this.stash = null; if (o && Roam.on && !Roam.job) { Hunter.s.job = o; Roam.resume(o); if (Roam.job) G.feed('受けていた仕事に戻った'); }
   },
   // 部屋に人が加わった、抜けた。残った人で足りなければ、人数の要る依頼は失敗にする
-  plus() { this.tSt = this.tEn = 0; }, minus() { Pair.short(); this.tSt = 0; },
+  plus() { this.tSt = this.tEn = 0; }, minus() { this.short(); this.tSt = 0; },
   wipe() { Arena.clear(); Haz.clear(); for (const t of TURF) t.live = false; for (const e of this.foes() || []) { e.alive = false; e.root.visible = false; e.job = false; e.net = null; if (e.tip) e.tip.visible = false; } },
 
   // ---- 親：敵を動かす ----
@@ -49,7 +50,7 @@ const Duo = {
     const m = e.duo && L.find(m => m.no === e.duo); m ? this.as(m, () => e.update(dt, w)) : e.update(dt, w);
   },
   tick(dt) {
-    if (!Coop.on || !Roam.on) return; const now = performance.now(); if (this.hits.length) { this.send('ht', this.hits); this.hits = []; } if (!this.host) return; if (this.q.length) { this.send('fx', this.q); this.q = []; }
+    if (!Coop.on || !Roam.on) return; this.lives(); this.wait(dt); const now = performance.now(); if (this.hits.length) { this.send('ht', this.hits); this.hits = []; } if (!this.host) return; if (this.q.length) { this.send('fx', this.q); this.q = []; }
     if (now > this.tSt) { this.tSt = now + 250; this.status(); } if (now > this.tEn && !Coop.place) { this.tEn = now + 80; this.snap(); } if (now > this.tCr) { this.tCr = now + 200; if (!Coop.place) for (const m of Coop.here) { const L = [], p = m.info; for (const c of Traffic.cars) if (c.on && Math.hypot(c.x - p.x, c.z - p.z) < 150) L.push(c.i, coRnd(c.x), coRnd(c.z), coRnd(c.yaw), coRnd(c.v)); this.send('cr', L, m); } }
   },
   snap() {
@@ -59,11 +60,11 @@ const Duo = {
   status() { const j = Roam.job; this.send('st', { c: Coop.place ? 0 : 1, m: coRnd(Life.s.min), w: DUOW.indexOf(Env.weather), g: TURF.map(t => t.live ? 1 : 0), j: j ? this.pack(j) : null, h: Heat.pack(), u: [[Coop.key, 0], ...Coop.L.map(m => [m.key, m.no])], l: Hall.pack() }); },
   pack(j) {
     j.duo ||= ++this.no; const n = v => Number.isFinite(v) ? coRnd(v) : undefined, o = { id: j.duo, k: j.kind, d: j.d.id, t: j.title, f: j.boss?.name, st: j.stage, pr: j.pre, tt: j.tt, sg: j.saga }; for (const k of this.NUM) o[k] = n(j[k]); if (j.to) o.to = [n(j.to.x), n(j.to.z)]; if (j.at) o.at = [n(j.at.x), n(j.at.z)]; if (j.bk) o.bk = j.bk.id; if (j.kind === 'defuse' && j.pts) o.p = j.pts.map(q => [n(q.x), n(q.z), q.ok ? 1 : 0, n(q.k || 0)]); if (j.kind === 'probe' && j.stage === 'on') o.c = (Roam.clue || []).map(q => [n(q.x), n(q.z), q.m.visible ? 1 : 0]);
-    const p = j.p; if (p && ['escort', 'probe', 'rescue'].includes(j.kind) && j.stage !== 'go') o.a = [p.id || '', n(p.p.x), n(p.p.z), n(p.yaw), n(p.crouch), p.post === 'fear' ? 1 : 0, p.mute ? 1 : 0]; if (Pair.is(j)) o.e = Pair.pack(j); return o;
+    const p = j.p; if (p && ['escort', 'probe', 'rescue'].includes(j.kind) && j.stage !== 'go') o.a = [p.id || '', n(p.p.x), n(p.p.z), n(p.yaw), n(p.crouch), p.post === 'fear' ? 1 : 0, p.mute ? 1 : 0]; if (Pair.is(j)) o.e = Pair.pack(j); if (j.outs?.length) o.ot = j.outs; return o;
   },
   NUM: ['x', 'z', 'lv', 'hard', 'reward', 'face', 'left', 'gauge', 'hp', 'got', 'need', 'time', 'limit', 'trap', 'up', 'live', 'burst', 'amb', 'ok', 'gap'],
   // 依頼を進める。親の画面に出た知らせは、子にも出す
-  work(dt) { const j = Roam.job; if (this.guest) return this.show(j, dt); this.cast = this.host ? 1 : 0; try { Roam.work(dt); } finally { this.cast = 0; } },
+  work(dt) { const j = Roam.job; if (Coop.on && j.stage !== 'go' && !j.rule) { j.rule = 1; if (!j.falls) G.feed(`${FALL.max}回倒れるとホームへ。1回ごとに報酬 -${FALL.cut * 100}%`); } if (this.guest) return this.show(j, dt); this.cast = this.host ? 1 : 0; try { Roam.work(dt); } finally { this.cast = 0; } },
   tell(k, a, b) { if (this.cast && this.host) this.send('bn', [k, String(a), String(b ?? '')]); },
   // 親で起きた、見た目と攻撃の予告
   fx(k, ...a) { if (this.host && this.q.length < 120) this.q.push([k, ...a.map(v => coRnd(v))]); },
@@ -95,7 +96,7 @@ const Duo = {
     // 子からの頼みごと
     ak(d, m) {
       if (!Array.isArray(d)) return; if (d[0] === 'hall') return Hall.asked(d, m); if (d[0] === 'no') return Duo.guest ? (Duo.asked && !Duo.asked.saga && !Duo.asked.bk && Roam.list.push(Duo.asked), Duo.asked = null, G.banner('いまは受けられない', ['いまは別の依頼を受けている', '街の持ち主が街にいないときは始められない', '依頼の内容を伝えられなかった', '戦いが終わってから', '人数が足りない'][d[1]] || '')) : undefined; if (!Duo.host) return; const R = Roam, j = R.job;
-      if (d[0] === 'take') return Duo.accept(d[1], m); if (d[0] === 'parry') return Titan.cur?.poise(24); if (d[0] === 'alert') return R.alert({ x: coNum(d[1], -500, 600), z: coNum(d[2], -200, 200) }, coNum(d[3], 0, 40)); if (d[0] === 'quit') { if (j) R.fail('依頼を中断した'); else if (TURF.some(t => t.live)) Arena.leave('turf'); return; } if (!j || j.stage !== 'on') return;
+      if (d[0] === 'take') return Duo.accept(d[1], m); if (d[0] === 'parry') return Titan.cur?.poise(24); if (d[0] === 'alert') return R.alert({ x: coNum(d[1], -500, 600), z: coNum(d[2], -200, 200) }, coNum(d[3], 0, 40)); if (d[0] === 'out') { if (j && d[1] === j.duo) Duo.gone(j, m.key, m.card.n); return; } if (d[0] === 'quit') { if (j) R.fail('依頼を中断した'); else if (TURF.some(t => t.live)) Arena.leave('turf'); return; } if (!j || j.stage !== 'on') return;
       Duo.cast = 1; try { if (Pair.is(j)) return Pair.asked(j, d[0], m); if (d[0] === 'bomb' && j.kind === 'defuse') { const q = j.pts[d[1] | 0]; if (q && !q.ok && !q.k) R.DO.bomb({ q }); } if (j.kind === 'probe' && !j.trap) { const c = d[0] === 'clue' && R.clue?.[d[1] | 0]; if (c?.m.visible) { c.m.visible = false; R.found(c.text); } if (d[0] === 'wit' && j.p && !j.p.mute) { j.p.mute = true; R.found('目撃者の証言'); } } if (d[0] === 'save' && j.kind === 'rescue' && j.p && !j.p.mute) { j.ok = 1; R.done(); } } finally { Duo.cast = 0; }
     },
     ba(i) { const b = World.barrels[i | 0]; if (!Coop.on || !b || b.dead) return; b.dead = true; b.g.visible = false; World.unsolid(b.b); G.explode(new V3(b.x, .3, b.z), null, 0, 1); },
@@ -144,7 +145,8 @@ const Duo = {
   // ---- 子：依頼を写す ----
   read(o) {
     const R = Roam, j0 = R.job; if (!o || typeof o !== 'object') { if (j0?.mir) { R.drop(); G.feed('依頼が取りやめになった'); } return; } const J = own(JOBS, o.k) && JOBS[o.k], d = [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === o.d); if (!J || !d || (o.k === 'titan' && (!own(TITANS, o.tt) || !CHAPS[o.sg - 1]))) return; let j = j0?.mir && j0.duo === o.id ? j0 : null;
-    if (!j) { if (j0) R.drop(); const b = o.f && this.boss(o.f); j = R.job = { mir: 1, duo: o.id, kind: o.k, J, d, boss: b || null, title: Card.text(o.t, 24) || J.name, t: 0, x0: coNum(o.x, -500, 600), z0: coNum(o.z, -200, 200), saga: o.sg, tt: o.tt }; if (Object.hasOwn(BOOKID, o.bk)) { j.id = o.bk; Book.fit(j); } R.pin = null; Offer.hide(); if (o.k === 'titan') { Titan.get(o.tt); Haz.init(); } if (b) Thumb.face(b.geo); for (const k of this.NUM) if (Number.isFinite(o[k])) j[k] = o[k]; G.banner(j.title, `${Coop.size}人で受けた　${yen(coNum(j.reward, 0, 99999))}`); Sound.play('swap', { vol: .6 }); if (Coop.place) G.feed('街へ戻ると、一緒に向かえる'); }
+    if (!j) { if (j0) R.drop(); const b = o.f && this.boss(o.f); j = R.job = { mir: 1, duo: o.id, kind: o.k, J, d, boss: b || null, title: Card.text(o.t, 24) || J.name, t: 0, x0: coNum(o.x, -500, 600), z0: coNum(o.z, -200, 200), saga: o.sg, tt: o.tt, falls: this.fall?.k === this.fkey(o.id) ? this.fall.n : 0 }; if (Object.hasOwn(BOOKID, o.bk)) { j.id = o.bk; Book.fit(j); } R.pin = null; Offer.hide(); if (o.k === 'titan') { Titan.get(o.tt); Haz.init(); } if (b) Thumb.face(b.geo); for (const k of this.NUM) if (Number.isFinite(o[k])) j[k] = o[k]; G.banner(j.title, `${Coop.size}人で受けた　${yen(coNum(j.reward, 0, 99999))}`); Sound.play('swap', { vol: .6 }); if (Coop.place) G.feed('街へ戻ると、一緒に向かえる'); }
+    j.outs = Array.isArray(o.ot) ? o.ot.filter(Number.isFinite).slice(0, 6) : []; if (this.out && !j.outs.includes(Coop.key)) this.send('ak', ['out', j.duo]); // 部屋に入り直しても、倒れた回数は引きつぐ
     for (const k of this.NUM) if (Number.isFinite(o[k])) j[k] = clamp(o[k], -1e5, 1e5); j.reward = coNum(j.reward, 0, 99999); j.hard = coNum(j.hard, 1, 10); const was = j.stage; j.stage = DUOST.includes(o.st) ? o.st : 'go'; if (was && was !== j.stage && j.stage === 'on') Radio.say('near'); if (j.kind === 'titan') { j.pre = ['sweep', 'guard'].includes(o.pr) ? o.pr : ''; }
     const p2 = q => Array.isArray(q) ? { x: coNum(q[0], -500, 600), z: coNum(q[1], -200, 200) } : null; j.to = p2(o.to); if (o.at) { const a = p2(o.at); if (!j.at) j.at = a; } if (j.kind === 'defuse' && Array.isArray(o.p)) { j.pts ||= []; o.p.slice(0, 3).forEach((q, i) => { const a = p2(q); if (!a) return; const t = j.pts[i] ||= { m: Quest.bomb(i) }; Object.assign(t, a, { ok: q[2] ? 1 : 0, k: coNum(q[3], 0, 9) }); }); }
     if (j.kind === 'probe' && Array.isArray(o.c)) { if (!j.gems && o.c.length) { j.gems = 1; R.clues(o.c.slice(0, 3).map(p2).filter(Boolean)); } o.c.forEach((q, i) => { if (R.clue?.[i]) R.clue[i].m.visible = !!q[2]; }); } this.actor(j, o.a); if (Pair.is(j)) return Pair.read(j, o.e, was); if (j.stage !== 'go' && ((j.kind === 'escort' && !(j.p && j.to)) || (j.kind === 'courier' && !j.to) || (j.kind === 'defuse' && !j.pts))) j.stage = 'go';
@@ -182,11 +184,31 @@ const Duo = {
   },
 
   // ---- 倒れたとき ----
+  // 倒れた回数は、依頼ごとに1人ずつ数える。1回ごとに自分の報酬が減り、3回目で自分だけ依頼から外れてホームへ戻る
+  // j.falls: 自分が倒れた回数、j.outs: 外れた人の合い札（街の持ち主が決めて、みんなに配る）
+  get out() { return (Roam.job?.falls || 0) >= FALL.max; },
+  isOut(m) { return !!Roam.job?.outs?.includes(m.key); },
+  cut(j) { return Math.round((j?.falls || 0) * FALL.cut * 100); }, pay(j) { return 1 - this.cut(j) / 100; }, cutS(j) { return j.falls ? `（倒れた分 -${this.cut(j)}%）` : ''; },
+  fkey(id) { return `${Coop.hk}:${id}`; },
+  fallen() {
+    const j = Roam.job; if (!Coop.on || !j || j.stage === 'go' || this.out) return; const c = this.cast; this.cast = 0; j.falls = (j.falls || 0) + 1; if (j.mir) this.fall = { k: this.fkey(j.duo), n: j.falls }; const left = FALL.max - 1 - j.falls;
+    if (left >= 0) G.banner(`倒れた ${j.falls}回目`, `報酬 -${this.cut(j)}%　${left ? `復帰できるのは、あと${left}回` : '次に倒れるとホームへ戻る'}`); else { this.bench = 1; G.banner(`${FALL.max}回倒れた`, 'この依頼から外れて、ホームへ戻る'); this.host ? this.gone(j, Coop.key, Card.mine().n) : this.send('ak', ['out', j.duo]); } this.lives(); this.cast = c;
+  },
+  // 親：1人が依頼から外れた。残りの人で続け、足りなければ失敗にする
+  gone(j, key, n) { j.outs ||= []; if (j.outs.includes(key)) return; j.outs.push(key); this.tSt = 0; for (const m of Coop.L) if (m.key !== key) this.send('bn', ['f', `${n}が${FALL.max}回倒れて、依頼から外れた`], m); if (key !== Coop.key) G.feed(`${n}が${FALL.max}回倒れて、依頼から外れた`); this.short(); },
+  team(j) { return Coop.size - [Coop.key, ...Coop.L.map(m => m.key)].filter(k => j.outs?.includes(k)).length; },
+  short() { const j = Roam.job; if (!this.host || !j || j.mir) return; const n = this.team(j); if (n < 1) Roam.fail('全員倒れた'); else if (Pair.is(j) && n < Pair.need(j)) Roam.fail('人数が足りなくなった'); },
+  // 親が外れたあとも、残りの人の戦いは親の端末で動かす。残りの全員が倒れたら失敗
+  wait(dt) { const j = Roam.job, L = this.host && this.out && j.stage !== 'go' ? Coop.here.filter(m => !this.isOut(m) && !m.info.busy) : []; this.outT = L.length && L.every(m => m.info.hp <= 0) ? (this.outT || 0) + dt : 0; if (this.outT > 1) { this.outT = 0; Roam.fail('全員倒れた'); } },
+  // 外れた人の分の終わり。報酬も物語の進みもない
+  sat() { Roam.drop(); Hunter.save(); G.banner('仲間が依頼を終えた', `${FALL.max}回倒れたので、今回の報酬はない`); },
+  // 画面の左に出す、残りの回数と減った報酬
+  lives() { const j = Coop.on && Roam.job, e = $('lives'), n = j ? j.falls || 0 : 0, h = !j ? '' : n >= FALL.max ? '<b>離脱中</b><i>報酬なし</i>' : `<b>復帰 あと${FALL.max - 1 - n}回</b>${n ? `<i>報酬 -${this.cut(j)}%</i>` : ''}`; if (h === this.lh) return; this.lh = h; e.hidden = !h; e.innerHTML = h; e.className = n >= FALL.max - 1 ? 'low' : ''; document.body.classList.toggle('benched', !!j && n >= FALL.max); },
   // だれかが立っていれば、少ししてその人のそばで立ち上がる。全員倒れたら失敗。true: まだ待つ
   fell() {
-    const j = Roam.job, P0 = G.player.p, L = Coop.here.filter(m => !m.info.busy); if (!(Heat.on || (j && j.stage !== 'go')) || !L.length) return false; if (L.every(m => m.info.hp <= 0)) { if (this.host) { if (!Heat.on) Roam.fail('全員倒れた'); return false; } return G.deadT < 7; }
-    const m = this.close(P0), b = m?.P; if (!b) return false; if (!this.down) { this.down = 1; G.banner('倒れた', `まもなく${m.card.n}のそばで立ち上がる`); } if (G.deadT < 5.5) return true;
-    let q = null; for (let i = 0; i < 24 && !q; i++) { const a = i * 2.4, r = 1.2 + i * .14, x = b.p.x + Math.sin(a) * r, z = b.p.z + Math.cos(a) * r; if (!World.grid[World.cell(x, z)] && Arena.has({ x, z }, .8)) q = { x, z }; } q ||= { x: b.p.x, z: b.p.z }; const P = G.player; this.down = 0; G.rider?.leave?.(true); P.p.set(q.x, World.floor(q.x, q.z, b.p.y + .4), q.z); P.v.set(0, 0, 0); P.vy = 0; P.air = false; P.climb = null; P.crT = 0; P.hp = G.maxHp * .6; P.hurtT = 0; Dodge.safe = 1.5; Dodge.hit = true; G.deadT = 0; G.gun.ads = 0; G.gun.supply(.25); G.body.reset(P.yaw + Math.PI); G.cd = undefined; G.release(); G.state = 'play'; document.body.dataset.s = 'play'; G.crBtn(); if (!G.touch) G.lock(); Sound.play('rise', { vol: .5 }); FX.pops.add(P.p, POP.puffring, 4, .5, [.8, 2.4, 1.8], { ring: 1, flat: 1 }); G.banner('立ち上がった', `${m.card.n}がつないだ`); return true;
+    if (this.bench || this.out) return false; const j = Roam.job, P0 = G.player.p, L = Coop.here.filter(m => !m.info.busy && !this.isOut(m)); if (this.host && !L.length && j?.outs?.length) Roam.fail('全員倒れた'); if (!(Heat.on || (j && j.stage !== 'go')) || !L.length) return false; if (L.every(m => m.info.hp <= 0)) { if (this.host) { if (!Heat.on) Roam.fail('全員倒れた'); return false; } return G.deadT < 7; }
+    const m = this.close(P0, this.pals().filter(m => !this.isOut(m))), b = m?.P; if (!b) return false; if (!this.down) { this.down = 1; G.banner('倒れた', `まもなく${m.card.n}のそばで立ち上がる`); } if (G.deadT < 5.5) return true;
+    let q = null; for (let i = 0; i < 24 && !q; i++) { const a = i * 2.4, r = 1.2 + i * .14, x = b.p.x + Math.sin(a) * r, z = b.p.z + Math.cos(a) * r; if (!World.grid[World.cell(x, z)] && Arena.has({ x, z }, .8)) q = { x, z }; } q ||= { x: b.p.x, z: b.p.z }; const P = G.player; this.down = 0; G.rider?.leave?.(true); P.p.set(q.x, World.floor(q.x, q.z, b.p.y + .4), q.z); P.v.set(0, 0, 0); P.vy = 0; P.air = false; P.climb = null; P.crT = 0; P.hp = G.maxHp * .6; P.hurtT = 0; Dodge.safe = 1.5; Dodge.hit = true; G.deadT = 0; G.gun.ads = 0; G.gun.supply(.25); G.body.reset(P.yaw + Math.PI); G.cd = undefined; G.release(); G.state = 'play'; document.body.dataset.s = 'play'; G.crBtn(); if (!G.touch) G.lock(); Sound.play('rise', { vol: .5 }); FX.pops.add(P.p, POP.puffring, 4, .5, [.8, 2.4, 1.8], { ring: 1, flat: 1 }); G.banner('立ち上がった', `${m.card.n}がつないだ${j?.falls ? `　報酬 -${this.cut(j)}%` : ''}`); return true;
   },
 };
 // 相手が運転する車に乗る
