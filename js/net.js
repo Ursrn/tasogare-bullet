@@ -1,6 +1,6 @@
 // オンラインの土台：端末どうしを直接つなぐ。登録の要らない公開の中継所（Nostr）で相手を探し、つながったあとは中継所を通らない
 // 使うときだけ部品（js/vendor/trystero.js）を読み込む。何も使っていない人は、どこにも接続しない
-const NETV = 5;
+const NETV = 7;
 const Net = {
   APP: 'ursrn.github.io/tasogare-bullet', relays: null, seats: new Set(), leaving: {},
   lib() { return this.wait ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'js/vendor/trystero.js'; s.onload = () => window.Trystero ? ok(window.Trystero) : ng(new Error('部品が空です')); s.onerror = () => ng(new Error('部品を読み込めません')); document.head.append(s); }).catch(e => { this.wait = null; throw e; }); },
