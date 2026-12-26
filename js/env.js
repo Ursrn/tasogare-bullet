@@ -28,21 +28,21 @@ const Env = {
   time: 'dusk', weather: 'clear', wetU: { value: 0 }, cur: null, k: 1, auto: false, left: 0, wleft: 0,
   init() { this.sky = World.skyM.uniforms; this.cur = this.goal(); this.rain(); this.apply(); },
   goal(last) { // 時間帯の色に、天候の重さを混ぜる
-    const t = this.gloom ? TIMES.yami : TIMES[this.time], w = WEATHERS[this.weather], o = {}, g = c => { const l = (c.r * .3 + c.g * .55 + c.b * .15), q = C3(l * .92, l * .94, l * 1.16); return c.clone().lerp(q, w.grey).multiplyScalar(w.dim); };
+    const t = this.gloom === 'yami' ? TIMES.yami : this.gloom ? fSky(this.gloom, this.time) : TIMES[this.time], w = WEATHERS[this.weather], o = {}, g = c => { const l = (c.r * .3 + c.g * .55 + c.b * .15), q = C3(l * .92, l * .94, l * 1.16); return c.clone().lerp(q, w.grey).multiplyScalar(w.dim); };
     for (const k of ['fog', 'T', 'A0', 'A1', 'H0', 'H1', 'C0', 'C1', 'L0', 'L1']) o[k] = g(t[k]); if (this.weather === 'fog') { for (const k of ['T', 'A0', 'A1', 'H0', 'H1', 'C0', 'C1', 'L0', 'L1']) o[k].lerp(o.fog, .75); } for (const k of ['lift', 'gain', 'neon']) o[k] = t[k].clone(); Object.assign(o, { aer: t.aer * (this.weather === 'clear' ? 1 : 1.35), shaft: this.weather === 'clear' ? t.shaft : 0, blm: t.blm, sat: t.sat }); o.SC = t.SC.clone().multiplyScalar(this.weather === 'clear' ? 1 : .12); o.sunC = t.sunC.clone(); o.hs = t.hs.clone(); o.hg = t.hg.clone();
-    o.dir = new V3(...t.dir).normalize(); Object.assign(o, { sun: t.sun * w.sun, hemi: t.hemi * w.hemi, stars: t.stars * (this.weather === 'clear' ? 1 : 0), win: t.win + (this.weather === 'clear' ? 0 : .3), sign: t.sign, lit: t.lit, glow: Math.max(t.glow, w.wet * .6) * (1 + w.wet * .35), gun: t.gun * (w.dim * .4 + .6), dust: t.dust * w.dim, dens: this.gloom ? Math.max(w.dens, .0085) : w.dens, wet: w.wet, cover: w.cover });
-    const n = this.auto && !this.gloom && !last && this.near(); if (n) { const q = this.time; this.time = n[0]; const b = this.goal(true); this.time = q; return this.mix(o, b, n[1]); } return o;
+    o.dir = new V3(...t.dir).normalize(); Object.assign(o, { sun: t.sun * w.sun, hemi: t.hemi * w.hemi, stars: t.stars * (this.weather === 'clear' ? 1 : 0), win: t.win + (this.weather === 'clear' ? 0 : .3), sign: t.sign, lit: t.lit, glow: Math.max(t.glow, w.wet * .6) * (1 + w.wet * .35), gun: t.gun * (w.dim * .4 + .6), dust: t.dust * w.dim, dens: this.gloom ? Math.max(this.gloom === 'f_under' ? 0 : w.dens, t.dens || .0085) : w.dens, wet: w.wet, cover: w.cover });
+    const n = this.auto && this.gloom !== 'yami' && !last && this.near(); if (n) { const q = this.time; this.time = n[0]; const b = this.goal(true); this.time = q; return this.mix(o, b, n[1]); } return o;
   },
   mix(a, b, e) { const c = {}; for (const q in b) c[q] = typeof b[q] === 'number' ? lerp(a[q], b[q], e) : b[q].isColor ? a[q].clone().lerp(b[q], e) : a[q].clone().lerp(b[q], e).normalize(); return c; },
   // 次の時間帯が近づくと、少しずつその色へ寄せる。[次の時間帯, 割合]
   near() { const m = Life.s.min, D = [[60, 'late'], [300, 'dawn'], [600, 'noon'], [960, 'dusk'], [1170, 'night'], [1500, 'late']], n = D.find(q => q[0] > m), l = n[0] - m; return l < 50 && [n[1], smooth(0, 1, 1 - l / 50)]; },
   set(time, weather, now) { this.time = time || this.time; this.weather = weather || this.weather; this.from = this.cur; this.to = this.goal(); this.k = now ? 1 : 0; if (now) { this.cur = this.to; this.apply(); } },
-  // 夕闇市への出入りで空の色を替える
-  shade(on, now) { on = !!on; if (on === !!this.gloom) return; this.gloom = on; this.set(null, null, now); },
+  // 街や区域の出入りで空の色を替える。on: 'yami'（夕闇市）か、旧払暁市の区域の鍵。sec: 替わりきるまでの秒数
+  shade(on, now, sec) { on = on === true ? 'yami' : on || false; if (on === (this.gloom || false)) return; this.gloom = on; this.set(null, null, now); this.sec = sec || 9; },
   // 自由探索では時間が流れ、天気が変わる
   tick(dt, p) {
     if (this.auto) { if ((this.wleft -= dt) <= 0) { this.wleft = 110 + Math.random() * 130; const w = this.weather === 'clear' ? (Math.random() < .68 ? 'rain' : 'fog') : 'clear'; this.set(null, w); this.said = 1; } }
-    if (this.k < 1) { this.k = Math.min(1, this.k + dt / 9); this.cur = this.mix(this.from, this.to, this.k * this.k * (3 - 2 * this.k)); this.apply(); if (this.k === 1 && this.said) this.said = 0; } else if (this.auto && !this.gloom && (this.nT = (this.nT || 0) - dt) < 0) { this.nT = .4; if (this.near()) { this.cur = this.goal(); this.apply(); } }
+    if (this.k < 1) { this.k = Math.min(1, this.k + dt / (this.sec || 9)); if (this.k === 1) this.sec = 9; this.cur = this.mix(this.from, this.to, this.k * this.k * (3 - 2 * this.k)); this.apply(); if (this.k === 1 && this.said) this.said = 0; } else if (this.auto && this.gloom !== 'yami' && (this.nT = (this.nT || 0) - dt) < 0) { this.nT = .4; if (this.near()) { this.cur = this.goal(); this.apply(); } }
     // 屋内は外が暗くても灯りで明るい
     const inn = City.here?.light ? 1 : 0; this.inn = damp(this.inn || 0, inn, 6, dt); const c = this.cur; G.hemi.intensity = lerp(c.hemi, Math.max(c.hemi, 2.1), this.inn); if (this.inn > .01) { G.hemi.color.copy(c.hs).lerp(TIMES.dusk.hs, this.inn); G.hemi.groundColor.copy(c.hg).lerp(TIMES.dusk.hg, this.inn); } else { G.hemi.color.copy(c.hs); G.hemi.groundColor.copy(c.hg); }
     // 雨粒。屋根の下では手前の粒を消す

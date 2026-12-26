@@ -6,7 +6,7 @@ const Report = {
   at() { if (!Hunter.s.due.length) return null; const p = this.p ||= PLACES.find(q => q.id === 'office'); return (this.o ||= { x: p.x, z: p.z, name: '事務所へ報告' }); },
   // 依頼の結果や掲示板から向かう。街の中にいるときは目印だけを出す
   go() {
-    if (Link.deny()) return;
+    if (Link.deny() || (!Roam.on && Fz.ban())) return;
     if (Roam.on) { Home.street = false; Roam.pin = null; Roam.back(); return G.feed('事務所に目印をつけた'); } const f = () => { Home.street = false; Roam.start(true); const d = DOORS.find(q => q.name === '賞金稼ぎ事務所'), c = World.pos(World.near(World.cell(d.x + d.fx * 3, d.z + d.fz * 3))); Life.pass(20, true); Roam.arrive({ x: c.x, z: c.z, yaw: Math.atan2(d.fx, d.fz) }); Roam.back(); Sound.play('train', { vol: .4 }); }; Hunter.s.how ? f() : Home.how(f);
   },
   who(t, m) { $('rpwho').innerHTML = `<img src="${Folk.portrait('minato', m)}" alt=""><b>ミナト</b><p role="status">${t}</p>`; },

@@ -8,7 +8,7 @@ const Drive = {
   mesh() { const id = this.id; if (this.car?.kind === id) return this.car; const c = this.car || { x: 0, z: 0, yaw: 0, v: 0, y: 0 }; if (c.g) { G.scene.remove(c.g); Rig.drop(c.g.rig); c.g.rig?.free(); } c.g = Car.make(id, CARS[id].col); c.kind = id; c.two = !!CARS[id].two; c.g.rotation.order = 'YXZ'; G.scene.add(c.g); return this.car = c; },
   // 近くの道ばたに車を回す。quiet: 街に着いたときの自動の配車
   call(quiet) {
-    if (G.rider === this) return; if (!Traffic.segs) Traffic.build(); const P = G.player.p; let b = null, bs = 1e9; for (const s of Traffic.segs) { const o = s.r.w / 2 - 1.2 - s.r.w * .21, w = (s.ver ? s.d : -s.d) * o; for (let i = 4; i < s.p.length - 4; i += 3) { const [x0, z0] = s.p[i], x = s.ver ? x0 + w : x0, z = s.ver ? z0 : z0 + w, d = Math.hypot(x - P.x, z - P.z), yaw = Math.atan2(s.p[i][0] - s.p[i + 1][0], s.p[i][1] - s.p[i + 1][1]); if (d < 5 || d > bs) continue; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), [X, Z] = [0, 4.5, 9].every(k => Traffic.free(x + fx * k, z + fz * k, yaw, .98, 2.35)) ? [x, z] : [x0, z0]; if (Traffic.cars.some(c => c.on && Math.hypot(c.x - X, c.z - Z) < 7)) continue; bs = d; b = { x: X, z: Z, yaw }; } }
+    if (G.rider === this) return; if (Fz.hold && quiet) return; if (inFugyo(G.player.p.x)) { if (!quiet) { G.feed('ここまで車は回せない。バイクなら呼べる'); Sound.play('dry', { vol: .5 }); } return; } if (!Traffic.segs) Traffic.build(); const P = G.player.p; let b = null, bs = 1e9; for (const s of Traffic.segs) { const o = s.r.w / 2 - 1.2 - s.r.w * .21, w = (s.ver ? s.d : -s.d) * o; for (let i = 4; i < s.p.length - 4; i += 3) { const [x0, z0] = s.p[i], x = s.ver ? x0 + w : x0, z = s.ver ? z0 : z0 + w, d = Math.hypot(x - P.x, z - P.z), yaw = Math.atan2(s.p[i][0] - s.p[i + 1][0], s.p[i][1] - s.p[i + 1][1]); if (d < 5 || d > bs) continue; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), [X, Z] = [0, 4.5, 9].every(k => Traffic.free(x + fx * k, z + fz * k, yaw, .98, 2.35)) ? [x, z] : [x0, z0]; if (Traffic.cars.some(c => c.on && Math.hypot(c.x - X, c.z - Z) < 7)) continue; bs = d; b = { x: X, z: Z, yaw }; } }
     if (!b) return; this.two = false; const c = this.mesh(); Object.assign(c, b, { v: 0, y: 0 }); this.set(); if (quiet) return; Roam.pin = { x: c.x, z: c.z, name: '自分の車' }; G.feed(`${CARS[c.kind].name}を${Math.round(bs)}m先に回した`); Sound.play('horn', { vol: .25 });
   },
   set() { const c = this.car; c.g.position.set(c.x, c.y + this.lift(c), c.z); c.g.rotation.set(0, c.yaw, 0); },
@@ -27,7 +27,7 @@ const Drive = {
     for (const c of this.near8 || []) { const s = this.size(c.kind || 'std'), k = c.kind && CARS[c.kind].two ? .4 : .92; for (const o of [-s.l, 0, s.l]) { const dx = x - c.x + Math.sin(c.yaw) * o, dz = z - c.z + Math.cos(c.yaw) * o, d = Math.hypot(dx, dz); if (d < r + k && d > 1e-4) f(dx / d, dz / d, r + k - d, 0); } }
   },
   // その向きで、車体が何にも重ならずに置けるか
-  fits(x, z, yaw, y, id) { const s = this.size(id); this.near8 = this.others(x, z); return [-s.l, 0, s.l].every(o => { const X = x - Math.sin(yaw) * o, Z = z - Math.cos(yaw) * o; let ok = World.base(X, Z) >= 0 && X > CITY.x0 + 2 && X < CITY.x1 - 2 && Z > CITY.z0 + 2 && Z < CITY.z1 - 2; this.touch(X, Z, s.r + .04, y, () => { ok = false; }); return ok; }); },
+  fits(x, z, yaw, y, id) { const s = this.size(id); this.near8 = this.others(x, z); return [-s.l, 0, s.l].every(o => { const X = x - Math.sin(yaw) * o, Z = z - Math.cos(yaw) * o; let ok = !World.low(X, Z) && X > CITY.x0 + 2 && X < CITY.x1 - 2 && Z > CITY.z0 + 2 && Z < CITY.z1 - 2; this.touch(X, Z, s.r + .04, y, () => { ok = false; }); return ok; }); },
   others(x, z) { return [...Traffic.cars.filter(q => q.on), ...Coop.here.map(m => m.car).filter(o => o?.g?.visible)].filter(o => Math.hypot(o.x - x, o.z - z) < 7); },
   // 重なりを直す。side: 小さい物に正面から当たったとき、よける側。返り値は、進む向きをどれだけふさがれたか（0〜1）
   solve(c, side, step) {
@@ -46,7 +46,7 @@ const Drive = {
   lift(c) { const h = RIDE[c.kind]?.hover; return h ? h + Math.sin(G.time * 1.5) * .035 : 0; },
   // 前に人がいれば止まる（1）。前の車には、ゆっくり近づくだけにする（2）
   block() {
-    const c = this.car, S = this.size(c.kind), far = 3.2 + c.v * .42, side = S.r + .42, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), man = (x, z) => (x - c.x) * fx + (z - c.z) * fz > S.l * .6 && Traffic.ahead(c, x, z, far, side); for (const p of [...Object.values(Folk.cast), ...Folk.crowd, ...(Guard.list || [])]) if (!p.off && !p.inn && p.root.visible && p.y0 < 1 && man(p.p.x, p.p.z)) return 1;
+    const c = this.car, S = this.size(c.kind), far = 3.2 + c.v * .42, side = S.r + .42, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), man = (x, z) => (x - c.x) * fx + (z - c.z) * fz > S.l * .6 && Traffic.ahead(c, x, z, far, side); for (const p of [...Object.values(Folk.cast), ...Folk.crowd, ...(Guard.list || []), ...(Deni.list || [])]) if (!p.off && !p.inn && p.root.visible && p.y0 < 1 && man(p.p.x, p.p.z)) return 1;
     for (const { info: o } of Coop.here) if (!o.ride && o.y < 1 && man(o.x, o.z)) return 1; for (const o of [...Coop.here.map(m => m.car).filter(o => o?.g?.visible), ...Traffic.cars.filter(q => q.on)]) if (Traffic.ahead(c, o.x, o.z, 4.7 + c.v * .4, S.r + .8)) return 2; return 0;
   },
   move(dt, lx, ly, x, y) {
@@ -60,7 +60,7 @@ const Drive = {
     for (let i = 0; i < n; i++) {
       const px = c.x, pz = c.z, pw = c.yaw; c.yaw -= rate * dt / n; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw); c.x = clamp(c.x + fx * m, CITY.x0 + 2, CITY.x1 - 2); c.z = clamp(c.z + fz * m, CITY.z0 + 2, CITY.z1 - 2); wall = Math.max(wall, this.solve(c, Math.sign(this.st) * (Math.abs(this.st) > .15), Math.abs(m)));
       // 掘り下げた所、物の中、戦闘区域（車だけ）、閉じた赤い壁の外には出ない
-      const E = [-S.l, 0, S.l].map(o => [c.x - Math.sin(c.yaw) * o, c.z - Math.cos(c.yaw) * o]), hot = this.hot(c.x, c.z) && !this.hot(px, pz), out = Arena.shut && Arena.d(c) > Arena.c.r - 1.2 && Arena.d(c) > Arena.d({ x: px, z: pz }); let bad = hot || out || E.some(q => World.base(q[0], q[1]) < 0); if (!bad && wall) for (const q of E) this.touch(q[0], q[1], .12, c.y, () => { bad = true; });
+      const E = [-S.l, 0, S.l].map(o => [c.x - Math.sin(c.yaw) * o, c.z - Math.cos(c.yaw) * o]), hot = this.hot(c.x, c.z) && !this.hot(px, pz), out = Arena.shut && Arena.d(c) > Arena.c.r - 1.2 && Arena.d(c) > Arena.d({ x: px, z: pz }); let bad = hot || out || E.some(q => World.low(q[0], q[1])); if (!bad && wall) for (const q of E) this.touch(q[0], q[1], .12, c.y, () => { bad = true; });
       if (bad) { if (hot && !(this.said > G.time)) { this.said = G.time + 6; G.feed('この先は戦闘区域。車は入れない'); } c.x = px; c.z = pz; c.yaw = pw; c.v = 0; this.tc = .5; break; } go += (c.x - px) * fx + (c.z - pz) * fz;
     }
     // すき間にはさまって進めないときは、当たりを少しずつ細くして抜けさせる

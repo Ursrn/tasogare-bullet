@@ -83,7 +83,7 @@ const Home = {
     const e = $('how'), first = !Hunter.s.how, t0 = performance.now(), go = () => { e.onclick = null; e.hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; e.hidden = false; e.classList.toggle('first', first); $('howok').textContent = first ? 'タップしてはじめる' : '閉じる'; e.querySelector('.hf').scrollTop = 0;
     e.onclick = q => { if (q.target.closest('#bkhow') || performance.now() - t0 < 350) return; if (first || q.target.closest('#howok')) go(); }; $('howok').focus({ preventScroll: true });
   },
-  start(m) { if (Link.deny()) return; if (Coop.on) { Sound.play('dry', { vol: .5 }); return Link.say('この依頼は1人用です。友達とは「物語」やほかの依頼で遊べます。'); } const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
+  start(m) { if (Link.deny() || Fz.cut()) return; if (Coop.on) { Sound.play('dry', { vol: .5 }); return Link.say('この依頼は1人用です。友達とは「物語」やほかの依頼で遊べます。'); } const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
 
   // ---- ガチャ ----
   gacha() {
