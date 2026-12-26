@@ -87,8 +87,8 @@ const Heat = {
   guard() { return this.on && this.riding ? lerp(.6, .25, clamp(Math.abs((G.rider === Drive ? Drive.car : PalRide.car)?.v || 0) / 18, 0, 1)) : 1; },
   // 追っ手にぶつかると、横へはね飛ばしてひるませる。車も遅くなる
   ram(c) {
-    if (!this.on || Duo.guest || Math.abs(c.v) < 4) return; const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), bx = Math.sin(c.yaw), bz = Math.cos(c.yaw);
-    for (const e of G.enemies) { if (!e.alive || e.ramT > G.time) continue; const dx = e.p.x - c.x, dz = e.p.z - c.z, a = dx * rx + dz * rz, b = dx * bx + dz * bz; if (Math.abs(a) > 1.3 || Math.abs(b) > 2.7) continue; const s = (Math.sign(a) || 1) * (1.9 - Math.abs(a)); World.move(e.p, rx * s, rz * s, .28, 1.7); e.ramT = G.time + .8; e.hurt = .6; e.shotT = 1.6; e.chg = 0; e.shown = 2; e.burst = 0; if (e.calm) Roam.alert(e.p, 22); c.v *= e.isBoss ? .35 : .75; Sound.play('body', { vol: .9, pos: e.p, ref: 10 }); G.shake(.2); FX.pops.add(e.chestP, POP.star, 1.8, .16, [2.2, 1.9, 1.2]); }
+    if ((!this.on && !c.two) || Duo.guest || Math.abs(c.v) < 4) return; const [A, B] = c.two ? [.85, 1.5] : [1.3, 2.7]; const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), bx = Math.sin(c.yaw), bz = Math.cos(c.yaw);
+    for (const e of G.enemies) { if (!e.alive || e.titan || e.ramT > G.time) continue; const dx = e.p.x - c.x, dz = e.p.z - c.z, a = dx * rx + dz * rz, b = dx * bx + dz * bz; if (Math.abs(a) > A || Math.abs(b) > B) continue; const s = (Math.sign(a) || 1) * (A + .6 - Math.abs(a)); World.move(e.p, rx * s, rz * s, .28, 1.7); e.ramT = G.time + .8; e.hurt = .6; e.shotT = 1.6; e.chg = 0; e.shown = 2; e.burst = 0; if (e.calm) Roam.alert(e.p, 22); c.v *= e.isBoss ? .35 : .75; Sound.play('body', { vol: .9, pos: e.p, ref: 10 }); G.shake(.2); FX.pops.add(e.chestP, POP.star, 1.8, .16, [2.2, 1.9, 1.2]); }
   },
 
   // ---- 2人のとき ----

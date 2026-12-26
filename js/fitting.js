@@ -10,16 +10,16 @@ const Fitting = {
   get cv() { return this._c ||= Object.assign(document.createElement('canvas'), { className: 'ficv' }); },
   // host には、先に止まった絵を入れておく。立体が描けたら入れ替わる
   mount(host, k) {
-    if (!host) return this.stop(); if (this.k !== k || !this.on) { this.free(); this.k = k; this.yaw = .32; this.vy = 0; this.t = 0; } this.host = host; const c = this.cv, s = Gfx.lite ? 1 : 2; if (c.width !== this.W * s || c.height !== this.H * s) { c.width = this.W * s; c.height = this.H * s; } c.style.opacity = this.m ? 1 : 0; host.append(c); host.classList.toggle('live', !!this.m); if (this.m) this.draw(0); if (!this.on) { this.on = true; this.last = 0; this.lost = 0; requestAnimationFrame(n => this.loop(n)); }
+    if (!host) return this.stop(); if (this.k !== k || !this.on) { this.free(); this.k = k; this.yaw = .32; this.vy = 0; this.t = 0; [this.W, this.H] = k.slot === 'bike' ? [400, 300] : [300, 400]; } this.host = host; const c = this.cv, s = Gfx.lite ? 1 : 2; if (c.width !== this.W * s || c.height !== this.H * s) { c.width = this.W * s; c.height = this.H * s; } c.style.opacity = this.m ? 1 : 0; host.append(c); host.classList.toggle('live', !!this.m); if (this.m) this.draw(0); if (!this.on) { this.on = true; this.last = 0; this.lost = 0; requestAnimationFrame(n => this.loop(n)); }
   },
-  free() { const m = this.m; this.m = null; this.k = null; this.S = null; this.host?.classList.remove('live'); if (!m) return; m.guns = {}; m.hold.clear(); Skin.free(m.root); },
+  free() { const m = this.m; this.m = null; this.k = null; this.S = null; this.host?.classList.remove('live'); if (!m) return; if (m.bike) return m.free(); m.guns = {}; m.hold.clear(); Skin.free(m.root); },
   stop() { if (!this.on && !this.m) return; this.on = false; this.free(); this.host = null; this.grab = null; if (this._c) { this._c.width = this._c.height = 0; this._c.remove(); } if (Link.is(G.state)) Thumb.back(); },
   loop(n) {
     if (!this.on) return; requestAnimationFrame(q => this.loop(q)); if (!this.host?.isConnected || !this.host.offsetParent) { if (++this.lost > 20) this.stop(); return; } this.lost = 0; if (document.hidden || !Link.solid || !$('reveal').hidden) { this.last = 0; return; }
     const ms = this.last ? n - this.last : 50; if (ms < (Gfx.lite ? 45 : 30)) return; this.last = n; this.draw(Math.min(.06, ms / 1000));
   },
   draw(dt) {
-    if (!this.m) { this.m = Model.make(this.k); this.S = Thumb.stage(); this.S.add(this.m.root); } const m = this.m; if (!this.grab) { this.yaw += this.vy * dt; this.vy *= Math.exp(-dt * 3.4); } m.turn(this.yaw); m.tick(dt); const c = this.cam ||= new THREE.PerspectiveCamera(27.5, this.W / this.H, .05, 60); c.position.set(0, 1.36, 4.5); c.lookAt(0, 1.18, 0); c.updateMatrixWorld();
+    if (!this.m) { this.m = this.k.slot === 'bike' ? Bike.model(this.k) : Model.make(this.k); this.S = Thumb.stage(); this.S.add(this.m.root); } const m = this.m; if (!this.grab) { if (m.bike && !Gfx.lite && G.opt.fxs) this.yaw += dt * .45; this.yaw += this.vy * dt; this.vy *= Math.exp(-dt * 3.4); } m.turn(this.yaw); m.tick(dt); const c = this.cam ||= new THREE.PerspectiveCamera(27.5, this.W / this.H, .05, 60); c.aspect = this.W / this.H; c.updateProjectionMatrix(); if (m.bike) { c.position.set(0, 1.25, 4.5); c.lookAt(0, .6, 0); } else { c.position.set(0, 1.36, 4.5); c.lookAt(0, 1.18, 0); } c.updateMatrixWorld();
     Thumb.frame(this.W, this.H, Gfx.lite ? 1 : 2, () => Post.render(G.R, this.S, c), this.cv.getContext('2d')); Thumb.off = 1; if (!this.host.classList.contains('live')) { this.host.classList.add('live'); this.cv.style.opacity = 1; }
   },
   init() {
