@@ -17,7 +17,7 @@ const Music = {
     const t = c.currentTime, old = this.cur; if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, .25); old.s.stop(t + 1.5); }
     if (!this.out) { this.out = c.createGain(); this.out.gain.value = this.level(); this.out.connect(Sound.master); }
     // MP3の前後の余白を避けて、内側の1周だけを繰り返す
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + this.songs[name]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'boss' ? .05 : .6)); s.connect(g).connect(this.out); s.start(t, .25); this.cur = { name, s, g };
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + (this.songs[name] || FM.len(name)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'boss' ? .05 : .6)); s.connect(g).connect(this.out); s.start(t, .25); this.cur = { name, s, g };
     for (const k in this.buf) if (k !== name && k !== this.want) delete this.buf[k]; for (const k in this.songs) this.file(k).catch(() => {}); // 残りの曲も先に読んでおく
   },
   level() { return this.vol * this.vol * (this.low ? .35 : 1) * 1.3; },
