@@ -41,7 +41,7 @@ const Mail = {
   },
   // ---- 街の出来事への反応 ----
   // 賞金首の記録から、最初の一文を手がかりとして添える
-  trait(n) { const i = WANTED.findIndex(b => b.name === n), d = DREAD.findIndex(b => b.name === n), t = WTEXT[i >= 0 ? 'w' + i : d >= 0 ? 'd' + d : Object.keys(BOSSES).find(k => BOSSES[k].name === n)] || ''; return t.split('。').slice(0, 2).filter(Boolean).map(q => q + '。').join(''); },
+  trait(n) { const k = BOOKBOSS.findIndex(b => b.name === n), i = WANTED.findIndex(b => b.name === n), d = DREAD.findIndex(b => b.name === n), t = WTEXT[k >= 0 ? 'k' + k : i >= 0 ? 'w' + i : d >= 0 ? 'd' + d : Object.keys(BOSSES).find(k => BOSSES[k].name === n)] || ''; return t.split('。').slice(0, 2).filter(Boolean).map(q => q + '。').join(''); },
   brief(j) { this.send('minato', [`「${j.title}」、受注しました。場所は${j.d.name}、報酬は ${yen(j.reward)} です。`, `目標：${j.J.goal}`], { quiet: 1, g: ['map', j.d.id, '地図を見る'] }); if (j.who && j.who !== 'minato') this.send(j.who, [pick(['依頼、引き受けてくれたんだって？　助かるよ。', 'お願いした件、よろしく頼みます。', '来てくれると聞いて、少し安心しました。'])], { quiet: 1 }); },
   intel(j) { const f = INTEL[j.kind], t = f && f(j); if (t) this.send('minato', [`【現場の情報】${t}`], { tag: 'intel' }); },
   stale() { Link.pops = Link.pops.filter(q => q.tag !== 'intel'); },
@@ -109,7 +109,7 @@ const Cal = {
     const s = Link.s, d = Life.s.day, m = Life.s.min, l = this.lim(d), on = m >= l.from && m < l.to && s.ev.ldone !== d; Roam.list = Roam.list.filter(j => !j.ev || (on && j.ev === d)); const put = (id, q, o) => { if (Roam.list.some(j => j.id === id) || Roam.job?.id === id) return true; const j = Roam.make(q.kind, DISTRICTS.find(t => t.id === q.d), false, { title: q.title, text: q.text, who: q.who, k: q.k || 1.3 }); if (!j) return false; Roam.list.push(Object.assign(j, { id }, o)); return true; };
     if (on && put('ev' + d, l, { ev: d }) && s.ev.lnot !== d) { s.ev.lnot = d; Link.note('schedule', '期間限定の依頼が出ました', `「${l.title}」　${this.hm(l.to % 1440)}まで`, { k: 'lim', one: 1, quiet }); } for (const k in MJOBS) if (s.ev['job_' + k] === 1) put('mj_' + k, MJOBS[k], {});
   },
-  level(n) { for (const t of DIRE) if (t.req === n) Link.note('request', '高難度の依頼が解放されました', `「${t.title}」　評判 Lv.${n}`, { go: 'dire' }); },
+  level(n) { for (const t of DIRE) if (t.req === n) Link.note('request', '高難度の依頼が解放されました', `「${t.title}」　評判 Lv.${n}`, { go: 'dire' }); Book.level(n); },
   // 営業する時間帯を、続いているところでまとめる。[始まり, 終わり]
   spans(on) { const E = { dawn: [300, 600], noon: [600, 960], dusk: [960, 1170], night: [1170, 1740] }, r = []; for (const [k] of PHASES) if (on.includes(k)) { const e = E[k], p = r[r.length - 1]; if (p && p[1] === e[0]) p[1] = e[1]; else r.push([...e]); } return r; },
   list(d) {
@@ -165,7 +165,7 @@ const DBX = {
   rows(t) {
     if (t === 'dist') return this.dists().map(d => ({ id: d.id, ok: Life.n('v_' + d.id), n: d.name, s: d.en, d, no: 'まだ訪れていない' }));
     if (t === 'fac') return Home.sites().map((p, i) => ({ id: 'f' + i, ok: Life.n('v_' + p.d), n: p.name, s: lkArea(p.d)?.name || '', p, no: 'まだ見つけていない' }));
-    if (t === 'foe') return Object.values(FOES).map(f => ({ id: f.id, ok: f.id === 'gun' ? 1 : Hunter.s.foes[f.id], n: f.id === 'gun' ? '構成員' : f.name, s: f.id === 'gun' ? '基本の兵' : `危険度 ${Math.min(9, f.from)}から`, f, no: 'まだ戦っていない' }));
+    if (t === 'foe') return Object.values(FOES).map(f => ({ id: f.id, ok: f.id === 'gun' ? 1 : Hunter.s.foes[f.id], n: f.id === 'gun' ? '構成員' : f.name, s: f.id === 'gun' ? '基本の兵' : f.req ? `評判 Lv.${f.req}から` : `危険度 ${Math.min(9, f.from)}から`, f, no: 'まだ戦っていない' }));
     if (t === 'world') return Object.entries(WORLD).map(([k, w]) => ({ id: k, ok: !w[3] || w[3](), n: w[0], s: w[1], w, no: '未発見' })); return null;
   },
   body(t, r) {

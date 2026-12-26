@@ -1,6 +1,6 @@
 // 集会所：仲間と集まって依頼を選び、全員の準備ができたら、現場の近くへ一緒に出発する部屋。1人や2人でも使える
 // 射撃場と同じく、部屋は街の上空に置き、事務所の奥の扉から暗転で移る。選んだ依頼と準備の様子は、街を貸している人の端末が持つ
-const HALLTAB = [['trio', '3人で'], ['pair', '2人から'], ['any', 'だれとでも']];
+const HALLTAB = [['trio', '3人で'], ['pair', '2人から'], ['book', '依頼帳'], ['any', 'だれとでも']];
 const Hall = {
   on: false, X: 42, Y: 240, Z: -16.3, W: 15, D: 14, H: 4.6, light: 0xffd9a8, tab: null, pick: null, ready: new Set(), cd: 0, last: '',
   DOOR: { x: 44.6, z: -9.3 },
@@ -86,7 +86,7 @@ const Hall = {
   // 街を貸している人から配る
   pack() { const j = this.on && this.pick; if (!this.on) return 0; return [j ? [j.kind, j.title, j.d.id, j.reward, j.hard, coRnd(j.x), coRnd(j.z)] : 0, [...this.ready], coRnd(this.cd)]; },
   read(d) {
-    if (!this.on) return; if (!Array.isArray(d)) { this.reset(); if (G.state === 'hall') this.draw(); return; } const p = d[0], J = Array.isArray(p) && own(JOBS, p[0]) && JOBS[p[0]], dd = J && [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === p[2]); this.pick = dd ? { kind: p[0], J, d: dd, title: Card.text(p[1], 24) || J.name, reward: coNum(p[3], 0, 99999), hard: coNum(p[4], 1, 8), x: coNum(p[5], CITY.x0, CITY.x1), z: coNum(p[6], CITY.z0, CITY.z1) } : null;
+    if (!this.on) return; if (!Array.isArray(d)) { this.reset(); if (G.state === 'hall') this.draw(); return; } const p = d[0], J = Array.isArray(p) && own(JOBS, p[0]) && JOBS[p[0]], dd = J && [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === p[2]); this.pick = dd ? { kind: p[0], J, d: dd, title: Card.text(p[1], 24) || J.name, reward: coNum(p[3], 0, 99999), hard: coNum(p[4], 1, 10), x: coNum(p[5], CITY.x0, CITY.x1), z: coNum(p[6], CITY.z0, CITY.z1) } : null;
     const me = this.ready.has(this.no), R = new Set((Array.isArray(d[1]) ? d[1] : []).filter(n => Number.isInteger(n)).slice(0, Coop.MAX)); if (performance.now() - (this.rT || 0) < 700) me ? R.add(this.no) : R.delete(this.no); this.ready = R; this.cd = coNum(d[2], 0, 4); if (this.pick && this.note?.startsWith('仲間に')) this.note = ''; if (G.state === 'hall') this.draw();
   },
   asked(d, m) {
@@ -96,14 +96,14 @@ const Hall = {
 
   // ---- 掲示板の画面 ----
   open() { this.note = ''; this.tab ||= Coop.size > 2 ? 'trio' : Coop.size > 1 ? 'pair' : 'any'; Roam.board(); Home.street = true; this.draw(); G.go('hall'); Sound.ui('uiGo'); },
-  list() { const t = this.tab; return Roam.list.filter(j => t === 'any' ? !Pair.is(j) && j.kind !== 'riot' && !j.story && !j.ev : j.J.tab === t); },
+  list() { const t = this.tab; if (t === 'book') return Book.fill().filter(j => Quest.open2(j)); return Roam.list.filter(j => t === 'any' ? !Pair.is(j) && j.kind !== 'riot' && !j.story && !j.ev : j.J.tab === t); },
   draw() {
     if (!$('hltabs') || !this.tab) return; const T = this.tab, p = this.pick, M = this.men(), all = [[this.no, Card.mine(), 1], ...Coop.L.map(m => [m.no, m.card, m.near])].sort((a, b) => a[0] - b[0]), L = this.list(), ok = this.ready.has(this.no), dots = dangerDots, wait = p && M.length < this.need(p); $('hltabs').innerHTML = HALLTAB.map(([k, n]) => `<button data-t="${k}" aria-pressed="${k === T}">${n}</button>`).join('');
-    const put = (e, h) => { if (e._h !== h) { const y = e.scrollTop; e._h = h; e.innerHTML = h; e.scrollTop = y; } }; put($('hllist'), L.map(j => { const on = p && p.kind === j.kind && Math.hypot(p.x - j.x, p.z - j.z) < 2, few = Coop.size < this.need(j); return `<article class="${j.J.cls} ${on ? 'on' : ''}"><img src="${j.who ? Folk.portrait(j.who) : Thumb.face(j.face)}" alt=""><div><h3>${j.title}<small>${j.d.name}</small></h3><p>${j.text || j.J.text(j.d.name)}</p><footer><b class="num">${yen(j.reward)}</b>${dots(j.hard)}<button data-h="pick" data-i="${Roam.list.indexOf(j)}" class="${few ? '' : 'go'}" ${on ? 'disabled' : ''}>${on ? '選択中' : few ? `${this.need(j)}人${this.need(j) > 2 ? 'で' : 'から'}` : 'これにする'}</button></footer></div></article>`; }).join('') || '<p class="none0">いまは出ていません。時間がたつと新しい依頼が届きます。</p>');
+    const put = (e, h) => { if (e._h !== h) { const y = e.scrollTop; e._h = h; e.innerHTML = h; e.scrollTop = y; } }; put($('hllist'), (T === 'book' ? Book.bands() : '') + L.map(j => { const on = p && p.kind === j.kind && Math.hypot(p.x - j.x, p.z - j.z) < 2, few = Coop.size < this.need(j); return `<article class="${j.J.cls} ${on ? 'on' : ''}"><img src="${j.who ? Folk.portrait(j.who) : Thumb.face(j.face)}" alt=""><div><h3>${j.title}<small>${j.d.name}</small></h3><p>${j.text || j.J.text(j.d.name)}</p><footer><b class="num">${yen(j.reward)}</b>${dots(j.hard)}<button data-h="pick" data-i="${j.bk ? j.id : Roam.list.indexOf(j)}" class="${few ? '' : 'go'}" ${on ? 'disabled' : ''}>${on ? '選択中' : few ? `${this.need(j)}人${this.need(j) > 2 ? 'で' : 'から'}` : 'これにする'}</button></footer></div></article>`; }).join('') || '<p class="none0">いまは出ていません。時間がたつと新しい依頼が届きます。</p>');
     const seat = (n, c, near) => `<li class="${this.ready.has(n) && near ? 'ok' : ''}">${Card.icon(c)}<span class="cnm"><b>${c.n}</b><small>${!near ? '集会所の外にいます' : this.ready.has(n) ? '準備完了' : p ? '準備中' : '依頼を選んでいます'}</small></span></li>`, free = Coop.MAX - all.length, off = Coop.st === 'off';
     put($('hlside'), `<ul>${all.map(q => seat(...q)).join('')}${free > 0 ? `<li class="free"><span class="cnm"><b>あと${free}人呼べます</b><small>${off ? '部屋を作ると番号が出ます' : `番号 <i class="num">${Coop.num()}</i>`}</small></span>${off ? '<button data-co="make">部屋を作る</button>' : ''}</li>` : ''}</ul>${this.note || Coop.msg ? `<p class="hln" role="status">${this.note || Coop.msg}</p>` : ''}${Roam.job ? `<div class="hlp"><small>受けている依頼</small><b>${Roam.job.title}</b><button data-h="drop">やめる</button></div>` : p ? `<div class="hlp"><small>選んだ依頼</small><b>${p.title}</b><p>${p.J.goal}　${yen(p.reward)}</p></div><button data-h="ready" class="${ok ? '' : 'go'}" ${wait ? 'disabled' : ''}>${wait ? `${this.need(p)}人そろうと出発できます` : ok ? '準備を取り消す' : '準備完了'}</button>` : '<div class="hlp"><p>左から依頼を1つ選びます。ここにいる全員が準備完了にすると、現場の近くへ一緒に出発します。</p></div>'}`);
   },
-  click(e) { const b = e.target.closest('button'), d = b?.dataset; if (!b) return; if (Coop.click(d)) return this.draw(); if (d.h === 'pick') this.choose(Roam.list[d.i]); if (d.h === 'drop') { Roam.quit(); this.draw(); } if (d.h === 'ready') { this.toggle(); if (this.ready.has(this.no)) Home.back(); } },
+  click(e) { const b = e.target.closest('button'), d = b?.dataset; if (!b) return; if (Coop.click(d)) return this.draw(); if (d.bb) { Book.band = +d.bb; $('hllist').scrollTop = 0; Sound.ui('uiTab'); return this.draw(); } if (d.h === 'pick') this.choose(Book.get(d.i) || Roam.list[d.i]); if (d.h === 'drop') { Roam.quit(); this.draw(); } if (d.h === 'ready') { this.toggle(); if (this.ready.has(this.no)) Home.back(); } },
 };
 Object.assign(Roam.DO, { hlin: () => Hall.enter(), hlout: () => Hall.leave(), hlmenu: () => Hall.open(), hlready: () => Hall.toggle() });
 Object.assign(Roam.ACT, { hlin: 'M4 20V9l8-5 8 5v11M9 20v-6h6v6', hlmenu: 'M7 4h10v16H7zM9 4V3h6v1M10 9h4M10 13h4', hlout: Roam.ACT.quit, hlready: 'M4 12l5 5L20 6' });
