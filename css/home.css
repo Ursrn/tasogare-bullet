@@ -3,7 +3,7 @@
 [data-s=missions] #missions,[data-s=gacha] #gacha,[data-s=gear] #gear{display:flex}
 .scr{touch-action:pan-x pan-y}
 button:disabled{opacity:.55;cursor:default}
-.s3{--r:var(--cy)}.s4{--r:var(--vio)}.s5{--r:var(--sun)}.s0{--r:#b9aec6}
+.s3{--r:var(--cy)}.s4{--r:var(--vio)}.s5{--r:var(--sun)}.s6{--r:#ff2a48}.s0{--r:#b9aec6}
 .purse{font-size:26px;line-height:48px;padding:0 18px;background:var(--ink);color:var(--sun);transform:skewX(-9deg);white-space:nowrap}
 /* 共通の見出し */
 .sub{flex-direction:column;overflow:hidden;}
@@ -31,7 +31,7 @@ button{white-space:nowrap}.sub .back,#reveal .row button:not(.go),#over .row but
 /* 開封 */
 #reveal{position:absolute;inset:0;z-index:4;background:#170c22;overflow:auto;touch-action:pan-x pan-y;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:12px}
 #burst{position:absolute;inset:-30%;pointer-events:none;opacity:0;background:repeating-conic-gradient(var(--g,#35d0dc) 0 3deg,transparent 3deg 9deg);-webkit-mask:radial-gradient(circle,transparent 16%,#000 60%);mask:radial-gradient(circle,transparent 16%,#000 60%)}
-.b4{--g:#a987ff}.b5{--g:#ffb020}.opened #burst{opacity:.38;animation:br .5s ease-out}@keyframes br{from{transform:scale(.4);opacity:0}}
+.b4{--g:#a987ff}.b5{--g:#ffb020}.b6{--g:#ff2a48}.opened #burst{opacity:.38;animation:br .5s ease-out}@keyframes br{from{transform:scale(.4);opacity:0}}
 #case{background:none;display:none;flex-direction:column;align-items:center;gap:10px;height:auto;padding:12px;font-size:18px}.shut #case{display:flex}#case svg{width:min(290px,60cqw,62cqh);stroke:#0e0716;stroke-width:5;stroke-linejoin:round;animation:sk 1.1s infinite}
 #case .h{fill:none;stroke:#8a7a9c;stroke-width:9}#case .b{fill:#4a3a62}#case .l{stroke:var(--g,#35d0dc);stroke-width:6}#case .k{fill:var(--g,#35d0dc)}
 @keyframes sk{0%,60%,100%{transform:none}68%,84%{transform:rotate(-2.5deg)}76%,92%{transform:rotate(2.5deg)}}

@@ -6,7 +6,7 @@ SKINS.push(
   { id: 'k_denno', pose: '手首の端末を操作し、空中に街の地図を映す。', star: 5, name: '電脳の案内人', note: '「次の角を右です」。その角は、地図の上にしかまだない。', ramp: [0x080b14, 0x1a2436, 0x36507a, 0x9cc4ec], glow: 0x2f9cff, acc: 0x7af0ff, mark: 0x2f9cff, plate: 0x1a2030, add: 'denno', bare: 1, helm: 'denno' },
   { id: 'k_tetsu', pose: '前腕の装甲を開いて点検し、また閉じる。', star: 4, name: '鉄灰の守護者', note: '右肩だけが重いのは、いつも誰かをそちら側に立たせるから。', ramp: [0x101512, 0x3a5044, 0x66826a, 0xc2d2c2], glow: 0x86f08a, acc: 0x4f7a3c, mark: 0x86f08a, plate: 0x5a6660, add: 'tetsu', bare: 1, helm: 'tetsu' },
   { id: 'k_sajin', pose: 'フードを引き下げ、風から外套を押さえる。', star: 4, name: '砂塵の放浪者', note: '腰の袋の中身は、水と、地図と、よその街の砂。', ramp: [0x1c150c, 0x886838, 0xcaa66c, 0xf4e6c4], glow: 0xffc46a, acc: 0x2c241c, mark: 0xffc46a, plate: 0x3a3026, add: 'sajin', bare: 1 },
-  { id: 'k_shinku', pose: '胸の光が脈を打ち、最後に顔を正面へ上げる。', star: 5, name: '深紅の残響', note: '胸の灯りは、鼓動より半拍だけ遅れて光る。止まったところを、まだ誰も見ていない。', ramp: [0x08060a, 0x1b1820, 0x38323e, 0xf6f2f2], glow: 0xff3246, acc: 0xf0ecec, mark: 0xffffff, plate: 0x15121a, add: 'shinku', bare: 1, helm: 'shinku' },
+  { id: 'k_shinku', pose: '胸の光が脈を打ち、最後に顔を正面へ上げる。', star: 6, name: '深紅の残響', note: '胸の灯りは、鼓動より半拍だけ遅れて光る。止まったところを、まだ誰も見ていない。', ramp: [0x08060a, 0x1b1820, 0x38323e, 0xf6f2f2], glow: 0xff3246, acc: 0xf0ecec, mark: 0xffffff, plate: 0x15121a, add: 'shinku', bare: 1, helm: 'shinku' },
 );
 for (const k of SKINS) { k.slot = 'skin'; ITEM[k.id] = k; }
 
