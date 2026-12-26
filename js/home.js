@@ -3,9 +3,11 @@ const Thumb = {
   img: {},
   // ゲームと同じ塗りと輪郭線で、背景の透けた絵を作る
   shoot(w, h, draw) {
-    const R = G.R, s = 2; R.setPixelRatio(1); R.setSize(w * s, h * s, false); Post.size(w * s, h * s, 1); const u = Post.mat.uniforms, o = [u.speed.value, u.hit.value]; u.cut.value = 1; u.speed.value = u.hit.value = 0; let url = ''; const K = Gfx.studio();
-    try { draw(w / h); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement, 0, 0, w, h); url = c.toDataURL(); } finally { Gfx.studio(K); u.cut.value = 0; [u.speed.value, u.hit.value] = o; G.resize(); } return url;
+    const R = G.R, s = Gfx.lite ? 1 : 2; G.fit(w * s, h * s, 1); const u = Post.mat.uniforms, o = [u.speed.value, u.hit.value]; u.cut.value = 1; u.speed.value = u.hit.value = 0; let url = ''; const K = Gfx.studio();
+    try { draw(w / h); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement, 0, 0, w, h); url = c.toDataURL(); } finally { Gfx.studio(K); u.cut.value = 0; [u.speed.value, u.hit.value] = o; this.back(); } return url;
   },
+  // 画面の大きさを元に戻す。端末の画面で隠れている間は、何枚か続けて描けるように少し待つ
+  back() { clearTimeout(this.bt); if (!Link.solid) return G.resize(); this.off = 1; this.bt = setTimeout(() => { if (this.off) G.resize(); }, 600); },
   stage() { const S = new THREE.Scene(), L = new THREE.DirectionalLight(0xffe0c8, 3.6); L.position.set(3, 4, 2.5); S.add(L, new THREE.HemisphereLight(0xd8d0ff, 0xc890a8, 2.6)); return S; },
   gun(it) {
     const k = Parts.key(it); if (this.img[k]) return this.img[k]; const A = G.gun, had = A.models[k], m = A.model(it), g = m.g, S = this.stage(), hid = [m.hand, m.rh, m.flash, m.shell].filter(Boolean), vis = hid.map(o => o.visible), was = g.visible, q = g.rotation.clone();

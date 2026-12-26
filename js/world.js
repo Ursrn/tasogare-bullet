@@ -250,7 +250,7 @@ const World = {
   },
 };
 // GPUへ送ったあとは要らないので、手元の頂点データを手放してメモリを空ける
-const slim = g => { g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; };
+const slim = g => { g.computeBoundingSphere(); if (g.attributes.normal?.itemSize === 3) g.setAttribute('normal', tiny(g.attributes.normal.array)); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; };
 const SMALL = new Set(['lantern', 'ac', 'bayD', 'unit', 'beer', 'crate']);
 const UVS = { plaster: .33, concrete: .5, wood: .85, corr: .34, metal: .5, cloth: 1.5, leaf: 1, pave: .2, tower: 1 / 16, zak: 1 / 16, apart: 1 / 16, brick: .5, shop: .28, glass: 1, lit: 1 }, NOCAST = new Set(['tower', 'zak', 'apart', 'lit', 'pave', 'shop']);
 const pick2 = (r, a) => a[r() * a.length | 0];

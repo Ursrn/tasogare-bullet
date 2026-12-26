@@ -2,7 +2,7 @@
 class Walker extends Enemy {
   static geo(m) { const b = new Builder(), put = k => (bn, g, q, c, kd) => b.add(k, g, q, c, bn, kd); Hero.parts(put('m'), put('l'), true); return ['m', 'l'].map(k => b.geometry(k, 1.6, true)); }
   constructor(mat) {
-    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, Toon.mat({}, { rim: .6, cool: .8, kd: 'v', key: 'hero' })); const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1); B[k.head].scale.setScalar(1); B[k.head].add(hd);
+    const geo = Walker.geo(); Enemy.geo[6] = geo[0]; super(6, Toon.mat({}, { rim: .6, cool: .8, kd: 'v', key: 'hero' })); this.mesh.material.userData.hero = 1; const gl = new THREE.SkinnedMesh(geo[1], Hero.neon()); gl.boundingSphere = this.mesh.boundingSphere; gl.frustumCulled = false; gl.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.root.add(gl); const k = BONE, B = this.bones, hd = new THREE.Group(); for (const c of Hero.head.children) hd.add(c.clone()); hd.position.set(0, .135, .012); hd.scale.setScalar(1); B[k.head].scale.setScalar(1); B[k.head].add(hd);
     this.guns = {}; this.hold = new THREE.Group(); this.hold.rotation.y = Math.PI; B[k.gun].add(this.hold); this.phase = 0; this.aimT = 0; this.sp = 0; this.dir = 0; this.lag = 0; this.byaw = 0; this.alive = true;
     // マント：走ると後ろへ流れる
     const S = this; this.cloths = [Hero.cloth(40, 14, (u, v, t, o) => {

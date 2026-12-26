@@ -1,7 +1,7 @@
 // 画質の設定と、材質が共通で使う光。近くの看板や街灯、空の映り込み、窓の奥行き、カメラの演出
-// 画質 G.opt.gfx: 0 低負荷、1 標準、2 高品質
+// 画質 G.opt.gfx: -1 超軽量（js/lite.js）、0 低負荷、1 標準、2 高品質
 const Gfx = {
-  q: 1, NL: [0, 2, 4], NAMES: ['低負荷', '標準', '高品質'], TEXT: ['光の映り込みや陰影を減らして、動きの軽さを優先します', 'スマートフォン向けの、きれいさと軽さの釣り合い', '反射、光の筋、背景のぼけまで描きます。重いことがあります'],
+  q: 1, lite: false, NL: [0, 2, 4], TEXT: ['落ちる端末や、古い端末向け。絵を小さく、人を少なく、影を簡単にします', '光の映り込みや陰影を減らして、動きの軽さを優先します', 'スマートフォン向けの、きれいさと軽さの釣り合い', '反射、光の筋、背景のぼけまで描きます。重いことがあります'],
   U: { gT: { value: new THREE.Color() }, gA0: { value: new THREE.Color() }, gA1: { value: new THREE.Color() }, gH0: { value: new THREE.Color() }, gH1: { value: new THREE.Color() }, gSC: { value: new THREE.Color() }, gSun: { value: new V3(0, 1, 0) }, gRim: { value: new THREE.Color() }, gNeon: { value: new THREE.Color() }, gTime: { value: 0 }, gWin: { value: 1 }, gLP: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 1)) }, gLC: { value: Array.from({ length: 4 }, () => new THREE.Color(0, 0, 0)) } },
   lamps: [], cell: new Map(), slot: [], punch: 0, expo: 1, focus: 0, far: 0,
   // 材質の計算で使う関数。gAir: 映り込む空、gSky: 空と街並み、gLamp: 近くの灯り、gPud: 水たまりの形
@@ -14,17 +14,18 @@ const Gfx = {
   },
   PUD: 'float gPud(sampler2D t,vec2 x,float w){float n=texture2D(t,x*.027).r*.72+texture2D(t,x*.13).g*.28;return smoothstep(mix(.622,.47,w),mix(.646,.56,w),n);}',
   // ---- 設定 ----
-  init() { const o = G.opt; if (![0, 1, 2].includes(o.gfx)) o.gfx = G.touch ? 1 : 2; this.q = o.gfx; },
-  set(q) { G.opt.gfx = this.q = q; G.lean = 0; G.drops = 0; G.dropped = false; G.avg = 16; this.apply(); G.save(); },
+  init() { const o = G.opt; if (![-1, 0, 1, 2].includes(o.gfx)) o.gfx = G.touch ? 1 : 2; this.pick(o.gfx); },
+  pick(q) { this.lite = q < 0; this.q = Math.max(0, q); }, // 超軽量は、低負荷からさらに削ったもの
+  set(q) { G.opt.gfx = q; this.pick(q); G.lean = 0; G.drops = 0; G.dropped = false; G.avg = 16; this.apply(); G.save(); },
   // いまの画質を、材質、影、解像度へ反映する
   apply() {
-    const q = this.q, R = G.R, t = G.touch; for (const m of Toon.all) m.needsUpdate = true; Post.dry = false; Post.level(q);
-    G.pr = G.prMax = Math.min(devicePixelRatio || 1, [t ? 1.25 : 1, t ? 1.8 : 1.5, t ? 2.2 : 2][q]); if (!t && q) G.pr = G.prMax = Math.max([1, 1.2, 1.4][q], G.pr);
-    const L = G.sun, n = [1024, t ? 1536 : 2048, t ? 2048 : 3072][q]; if (L.shadow.mapSize.x !== n) { L.shadow.mapSize.set(n, n); L.shadow.map?.dispose(); L.shadow.map = null; } const s = G.shR = [24, 30, 38][q], c = L.shadow.camera; Object.assign(c, { left: -s, right: s, top: s, bottom: -s }); c.updateProjectionMatrix(); R.shadowMap.needsUpdate = true;
+    const q = this.q, R = G.R, t = G.touch; for (const m of Toon.all) m.needsUpdate = true; Post.dry = false; Post.level(q); G.sun.castShadow = !this.lite;
+    G.pr = G.prMax = Math.min(devicePixelRatio || 1, this.lite ? 1 : [t ? 1.25 : 1, t ? 1.8 : 1.5, t ? 2.2 : 2][q]); if (!t && q) G.pr = G.prMax = Math.max([1, 1.2, 1.4][q], G.pr);
+    const L = G.sun, n = this.lite ? 256 : [1024, t ? 1536 : 2048, t ? 2048 : 3072][q]; if (L.shadow.mapSize.x !== n) { L.shadow.mapSize.set(n, n); L.shadow.map?.dispose(); L.shadow.map = null; } const s = G.shR = [24, 30, 38][q], c = L.shadow.camera; Object.assign(c, { left: -s, right: s, top: s, bottom: -s }); c.updateProjectionMatrix(); R.shadowMap.needsUpdate = true;
     World.quality = this.reach(); this.shade(!!City.here?.light, true); World.last = null; if (Env.cur) Env.apply(); if (G.W) G.resize();
   },
   // 小物を描く距離の倍率
-  reach() { return [.72, G.touch ? .85 : 1, 1][this.q]; },
+  reach() { return this.lite ? .5 : [.72, G.touch ? .85 : 1, 1][this.q]; },
   // 高い建物が道へ落とす影。屋内では天井の影で部屋が暗くならないように切る
   shade(inn, now) { if (inn === this.inn && !now) return; this.inn = inn; for (const m of World.tall) m.castShadow = this.q > 0 && !inn; },
   // ---- 近くの光源 ----

@@ -44,13 +44,13 @@ const Hero = {
   // 頭：頭の骨の中心を原点にする
   makeHead() {
     const g = new THREE.Group(), h = new Builder(), H = (q, m, c) => h.add('m', q, m, Skin.c(c), 0, this.kind(c)), S = this.shell();
-    const f = new THREE.Mesh(S, Toon.mat({ map: this.mask() }, { flat: 0, rim: .35, spec: 0, cool: .8, kd: KD.metal, key: 'heroF', vertexColors: false })), l = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ map: this.mask(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); for (const q of [f, l]) { q.position.set(0, -.012, .002); q.scale.set(1.05, .97, 1); q.rotation.x = .12; q.frustumCulled = false; g.add(q); }
+    const f = new THREE.Mesh(S, Toon.mat({ map: this.mask() }, { flat: 0, rim: .35, spec: 0, cool: .8, kd: KD.metal, key: 'heroF', vertexColors: false })), l = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ map: this.mask(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.material.userData.hero = l.material.userData.hero = 1; for (const q of [f, l]) { q.position.set(0, -.012, .002); q.scale.set(1.05, .97, 1); q.rotation.x = .12; q.frustumCulled = false; g.add(q); }
     // フード：開き口、厚い額、頭頂、後ろの順に、角ばった輪をつなぐ
     const Z = (p, z) => this.mir(p.map(([x, y], i) => [x, y, z[i]])), R = [Z([[0, .138], [.05, .092], [.08, .026], [.092, -.05], [.088, -.125], [.07, -.2]], [.142, .132, .108, .092, .088, .1]), Z([[0, .19], [.068, .142], [.108, .05], [.128, -.05], [.142, -.14], [.16, -.222]], [.122, .098, .062, .046, .05, .07]), Z([[0, .212], [.082, .162], [.126, .062], [.146, -.05], [.17, -.15], [.205, -.232]], [.012, 0, -.02, -.02, -.012, 0]), Z([[0, .156], [.07, .122], [.108, .045], [.126, -.05], [.15, -.15], [.185, -.235]], [-.122, -.122, -.128, -.132, -.128, -.11]), Z([[0, .05], [.03, .04], [.045, 0], [.052, -.06], [.066, -.15], [.09, -.235]], [-.168, -.168, -.17, -.17, -.165, -.15])];
     H(this.loft([R[0], R[1]], [0, -.03, -.3]), null, 0x3a3d4a); H(this.loft(R.slice(1), [0, -.03, -.03]), null, 0x2e313d); const e = R[4], T = []; for (let i = 0; i < 5; i++) T.push([e[i], e[i + 1], e[10 - i]], [e[i + 1], e[9 - i], e[10 - i]]); H(this.facet(T, [0, 0, 0]), null, 0x2e313d);
     const o = R[0].map(([x, y, z]) => [x * .985, y * .985, z - .004]), k = R[0].map(([x, y]) => [x * .72, y * .8, .012]); H(this.loft([o, k], [0, -.03, .6].map((v, i) => i < 2 ? v : v), true), null, 0x0b0d12); const C = []; for (let i = 0; i < k.length - 1; i++) C.push([k[i], k[i + 1], [0, -.03, .01]]); H(this.facet(C, [0, 0, -.5]), null, 0x07080c);
     Skin.head((q, m, c) => h.add('m', q, m, c));
-    g.add(h.group({ m: Toon.mat({}, { rim: .55, spec: 0, cool: .8, kd: 'v', key: 'hero' }) }, 1)); return g;
+    const m = Toon.mat({}, { rim: .55, spec: 0, cool: .8, kd: 'v', key: 'hero' }); m.userData.hero = 1; g.add(h.group({ m }, 1)); return g;
   },
   // もとの色から材質を決める。着替えで色が変わっても、革は革、金具は金具のまま
   kind: kindOf([[0x22242d, KD.leather], [0x12141b, KD.leather], [0x0c0e14, KD.leather], [0x8d9099, KD.metal], [0x5a6478, KD.metal], [0x3d4555, KD.metal], [0x6d707b, KD.metal], [0xaab0bc, KD.gloss], [0xf0f2f6, KD.gloss], [0xf27a2e, KD.gloss]]),
@@ -128,7 +128,7 @@ const Hero = {
   // 風になびく布。fn(u, v, t, out) が点の位置を返す
   cloth(nu, nv, fn, out, inn, map) {
     const g = new THREE.BufferGeometry(), I = [], p = new Float32Array((nu + 1) * (nv + 1) * 3); g.setAttribute('position', new THREE.BufferAttribute(p, 3).setUsage(THREE.DynamicDrawUsage)); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } g.setIndex(I); if (map) { const U = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) U.push(i / nu, 1 - j / nv * this.tails(i / nu)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); }
-    const m = new THREE.Group(); for (const [c, side] of [[out, THREE.FrontSide], [inn, THREE.BackSide]]) { const q = new THREE.Mesh(g, Toon.mat(map ? { map: map[side === THREE.FrontSide ? 0 : 1] } : {}, { rim: .7, cool: .8, kd: KD.cloth, flat: map ? .15 : .5, key: map ? 'heroC' : 'hero', vertexColors: false, color: c, side })); q.castShadow = side === THREE.FrontSide; q.receiveShadow = true; q.frustumCulled = false; m.add(q); }
+    const m = new THREE.Group(); for (const [c, side] of [[out, THREE.FrontSide], [inn, THREE.BackSide]]) { const q = new THREE.Mesh(g, Toon.mat(map ? { map: map[side === THREE.FrontSide ? 0 : 1] } : {}, { rim: .7, cool: .8, kd: KD.cloth, flat: map ? .15 : .5, key: map ? 'heroC' : 'hero', vertexColors: false, color: c, side })); q.material.userData.hero = 1; q.castShadow = side === THREE.FrontSide; q.receiveShadow = true; q.frustumCulled = false; m.add(q); }
     const o = new V3(); m.wave = t => { let k = 0; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { fn(i / nu, j / nv, t, o); p[k++] = o.x; p[k++] = o.y; p[k++] = o.z; } g.attributes.position.needsUpdate = true; g.computeVertexNormals(); }; return m;
   },
   // 立ち姿。骨の向きを直接決めて、街と同じ部品を置く
@@ -139,7 +139,7 @@ const Hero = {
     const put = m => (bn, g, q, c, kd) => b.add(m, g, q ? at[bn].clone().multiply(q) : at[bn], c, 0, kd), A = (g, q, c) => b.add('m', g, q, c, 0, KD.leather); this.parts(put('m'), put('l'), 1);
     // 手：右は銃をにぎり、左は力を抜いて下げる
     const HM = xf(...wR).multiply(new THREE.Matrix4().makeScale(1.42, 1.36, 1.42)).multiply(xf(-wR[0], -wR[1], -wR[2])), HA = (g, m) => A(g, m ? HM.clone().multiply(m) : HM, ink), G2 = (c, r) => HA(limb(c[0], c[1], r)); HA(limb(wR, [-.264, 1.168, .228], .036)); HA(rbox(.05, .078, .062, .018), xf(-.262, 1.17, .235, .1, .2, .1)); for (let i = 0; i < 4; i++) { const y = 1.142 + i * .0195; G2([[-.284, y, .262], [-.262, y + .002, .284]], .0102); G2([[-.262, y + .002, .284], [-.236, y + .002, .272]], .0098); } G2([[-.24, 1.198, .21], [-.226, 1.206, .256]], .0112);
-    body.add(b.group({ m: Toon.mat({}, { rim: .8, spec: 0, cool: .8, kd: 'v', key: 'hero' }), l: this.neon() }, 1));
+    const bm = Toon.mat({}, { rim: .8, spec: 0, cool: .8, kd: 'v', key: 'hero' }); bm.userData.hero = 1; body.add(b.group({ m: bm, l: this.neon() }, 1));
     // 風に流れるマント
     const T = this.capeTex(); this.cloths = [this.cloth(44, 18, (u, v, t, o) => {
       const l = v * this.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.255, .39, w), f = Math.sin(t * 2.2 - l * 5 + u * 9); o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w) + w * w * (.16 + .03 * Math.sin(t * 1.5)) + f * .02 * w, 1.45 - l * 1.2 - .045 * Math.abs(Math.sin(a)) * (1 - w) + w * w * (.05 + .03 * Math.sin(t * 1.9 + u * 6)), Math.cos(a) * r * lerp(.74, .8, w) - .02 - w * w * .1 * back + f * .018 * w);

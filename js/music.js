@@ -1,9 +1,13 @@
 // BGMの再生。曲は tools/bgm.js で作り、audio/ にMP3で置いてある
 const Music = {
-  vol: .55, low: false, buf: {}, want: null, cur: null,
+  vol: .55, low: false, buf: {}, raw: {}, want: null, cur: null,
   songs: { home: 60 / 90 * 64, battle: 60 / 142 * 64, boss: 60 / 156 * 64, shop: 60 / 112 * 64, yami: 60 / 84 * 64, gacha: 60 / 122 * 64, term: 60 / 96 * 64 }, // 1周の秒数（16小節）
+  // 広げた曲は1曲で10MBを超えるので、いまの曲だけを持つ。ほかの曲は小さいMP3のまま待たせておく
+  file(name) { return this.raw[name] ||= fetch(`audio/${name}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(e => { delete this.raw[name]; throw e; }); },
+  // 超軽量では、音の細かさを半分にして広げる
+  tool() { try { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (Lite.on) return new O(1, 1, 24000); } catch (e) {} return Sound.ctx; },
   load(name) {
-    return this.buf[name] ||= fetch(`audio/${name}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(d => new Promise((ok, ng) => Sound.ctx.decodeAudioData(d, ok, ng)))
+    return this.buf[name] ||= this.file(name).then(d => new Promise((ok, ng) => this.tool().decodeAudioData(d.slice(0), ok, ng)))
       .catch(e => { console.warn('BGMを読み込めませんでした', name, e); setTimeout(() => { delete this.buf[name]; }, 5000); return null; });
   },
   // 場面に合わせて曲を替える。音が使えるようになる前なら、使えるようになったときに始める
@@ -14,7 +18,7 @@ const Music = {
     if (!this.out) { this.out = c.createGain(); this.out.gain.value = this.level(); this.out.connect(Sound.master); }
     // MP3の前後の余白を避けて、内側の1周だけを繰り返す
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + this.songs[name]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'boss' ? .05 : .6)); s.connect(g).connect(this.out); s.start(t, .25); this.cur = { name, s, g };
-    for (const k in this.songs) this.load(k); // 残りの曲も先に読んでおく
+    for (const k in this.buf) if (k !== name && k !== this.want) delete this.buf[k]; for (const k in this.songs) this.file(k).catch(() => {}); // 残りの曲も先に読んでおく
   },
   level() { return this.vol * this.vol * (this.low ? .35 : 1) * 1.3; },
   setVol(v) { this.vol = v; this.apply(); }, duck(on) { this.low = on; this.apply(); },

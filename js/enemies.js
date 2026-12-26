@@ -62,7 +62,7 @@ function ik(up, lo, S, T, l1, l2, pole, fwd) {
 class Enemy {
   constructor(v, mat) {
     this.bones = Array.from({ length: 14 }, () => new THREE.Bone()); const B = this.bones, k = BONE;
-    this.root = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(Enemy.geo[v], mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    this.root = new THREE.Group(); const m = this.mesh = new THREE.SkinnedMesh(Enemy.geo[v], mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2); // 並べ替えにしか使わない。決めておかないと、全部の頂点から計算される
     this.root.add(m); m.add(B[0], B[1]); for (const i of [k.head, k.ual, k.uar, k.gun]) B[1].add(B[i]); B[k.ual].add(B[k.fal]); B[k.uar].add(B[k.far]); m.add(B[k.thl], B[k.thr]); B[k.thl].add(B[k.shl]); B[k.thr].add(B[k.shr]); B[k.shl].add(B[k.ftl]); B[k.shr].add(B[k.ftr]); B[k.head].position.set(0, .52, .01); B[k.head].scale.setScalar(1.24);
     m.bind(new THREE.Skeleton(B, B.map(() => new THREE.Matrix4())), new THREE.Matrix4()); this.alive = false; this.root.visible = false; this.p = new V3(); this.v = new V3(); this.eye = new V3(); this.headP = new V3(); this.chestP = new V3(); this.hipP = new V3();
   }

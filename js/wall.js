@@ -75,7 +75,9 @@ const Wall = {
 
   // ---- 開く、閉じる ----
   low() { const q = Number.isFinite(G.opt.gfx) ? G.opt.gfx : 1; return Math.max(0, Math.min(2, q) - this.slow); }, // 0: 軽い、1: 標準、2: 高品質
-  run() { const e = $('lkwall'); this.look(true); if (this.on) return; this.on = true; this.last = 0; this.cx = e.getContext('2d'); this.frame(0); const f = n => { if (G.state !== 'home') { this.on = false; return; } requestAnimationFrame(f); const gap = this.calm ? 1000 : this.low() ? 31 : 48, d = n - (this.last || n - gap); if (d < gap) return; this.last = n; if (d < 400) this.gap = (this.gap || d) * .95 + d * .05; this.frame(Math.min(.1, d / 1000)); }; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; requestAnimationFrame(f); },
+  run() { const e = $('lkwall'); this.look(true); if (this.on) return; this.on = true; this.last = 0; this.cx = e.getContext('2d'); this.frame(0); const f = n => { if (G.state !== 'home') { this.on = false; if (Gfx.lite) this.drop(); return; } requestAnimationFrame(f); const gap = this.calm ? 1000 : this.low() ? 31 : 48, d = n - (this.last || n - gap); if (d < gap) return; this.last = n; if (d < 400) this.gap = (this.gap || d) * .95 + d * .05; this.frame(Math.min(.1, d / 1000)); }; this.calm = matchMedia('(prefers-reduced-motion:reduce)').matches; requestAnimationFrame(f); },
+  // 超軽量では、閉じたら塗った層を手放す。次に開いたときに塗りなおす
+  drop() { for (const P of [this.cur, this.old]) for (const k in P || {}) for (const c of [P[k]].flat()) if (c?.getContext) c.width = c.height = 0; if (this.tmp) this.tmp.width = 0; this.cur = this.old = this.mid = null; this.fade = 1; },
   // いまの時刻の色をそろえる。前に見たときと違えば、前の景色から少しずつ移す
   look() {
     const S = this.pal(Life.s.min); document.body.dataset.wall = this.at(Life.s.min)[1]; if (this.cur?.S.key === S.key) return; if (!this.geo) { this.build(); this.signs(); } this.old = this.cur; this.cur = this.paint(S); this.fade = this.old ? 0 : 1;

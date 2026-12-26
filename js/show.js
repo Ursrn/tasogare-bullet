@@ -10,7 +10,7 @@ const Show = {
     $('show2').hidden = false; $('gsay').textContent = ''; Sound.play('heart', { vol: .8 }); Music.duck(true); this.last = 0; const run = n => { if (!this.on) return; const dt = this.last ? Math.min(.05, (n - this.last) / 1000) : .016; this.last = n; this.step(dt); if (this.on) requestAnimationFrame(run); }; requestAnimationFrame(run);
   },
   resize() { const k = Math.min(1.5, devicePixelRatio || 1); this.W = G.W; this.H = G.H; this.cv.width = G.W * k; this.cv.height = G.H * k; this.k = k; this.city = null; },
-  end() { if (!this.on) return; this.on = false; Music.duck(false); $('show2').hidden = true; const d = this.done; this.done = null; d?.(); },
+  end() { if (!this.on) return; this.on = false; Music.duck(false); $('show2').hidden = true; for (const c of [this.cv, ...Object.values(this.city || {})]) c.width = c.height = 0; this.city = null; const d = this.done; this.done = null; d?.(); },
   up(s) { if (s <= this.tier) return; this.tier = s; this.fl = .8; this.sh = 1; Sound.play('promo', { vol: s === 5 ? .9 : .6 }); if (s === 5) Sound.play('down', { vol: .7 }); },
   tap() { if (this.stage === 'aim') this.fire(); else if (this.stage === 'lamps') this.t += .35; },
   fire() { if (this.fired) return; this.stage = 'shot'; this.fired = this.t; this.fl = 1; this.sh = 1.3; $('gsay').textContent = ''; Sound.play('sniper', { vol: .9, rev: .6 }); if (this.b === 5) { Sound.play('rise', { vol: .7, delay: .35 }); } },
