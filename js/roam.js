@@ -36,7 +36,7 @@ const Roam = {
   note(j) { if (j.burst || j.run) return null; const o = { d: j.d.id, foe: j.boss?.name || '', to: j.to && { x: j.to.x, z: j.to.z } }; for (const k of this.JOB) if (j[k] !== undefined && j[k] !== null) o[k] = j[k]; return o; },
   JOB: ['kind', 'x', 'z', 'lv', 'hard', 'title', 'text', 'who', 'story', 'info', 'reward', 'face', 'left', 'limit', 'id', 'ev', 'req', 'sudden', 'life', 'mix', 'saga', 'tt', 'pre', 'again'],
   resume(o) {
-    const J = JOBS[o.kind], d = [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === o.d), b = o.foe && [...WANTED, ...DREAD, ...DUEL, ...DIRE.map(q => q.boss)].find(q => q?.name === o.foe); if (!J || !d || (o.foe && !b) || !Number.isFinite(o.x) || !Number.isFinite(o.z) || (o.kind === 'escort' && !o.to)) { Hunter.s.job = null; return; }
+    const J = JOBS[o.kind], d = [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === o.d), b = o.foe && [...WANTED, ...DREAD, ...DUEL, ...DIRE.map(q => q.boss)].find(q => q?.name === o.foe); if (!J || J.tab === 'pair' || !d || (o.foe && !b) || !Number.isFinite(o.x) || !Number.isFinite(o.z) || (o.kind === 'escort' && !o.to)) { Hunter.s.job = null; return; }
     const j = { ...o, J, d, boss: b || null, to: o.to || null, stage: 'go', t: 0 }; delete j.foe; if (j.kind === 'courier') { j.limit = 0; j.to = null; } this.job = j; this.list = this.list.filter(q => !(j.id && q.id === j.id) && !(j.ev && q.ev === j.ev)); if (b) Thumb.face(b.geo);
   },
   // 地区を移る、または倒れて運ばれる
@@ -48,7 +48,7 @@ const Roam = {
     if (Env.said) { Env.said = 0; G.feed({ clear: '雨と霧が晴れた', rain: '雨が降りはじめた', fog: '霧が出てきた' }[Env.weather]); if (Env.weather === 'rain') Radio.say('rain'); } Life.pass(dt * .5); Link.tick(dt); if ((this.keepT -= dt) < 0) { this.keepT = 20; this.keep(); }
     const hot = G.enemies.some(e => e.alive && !e.calm && (e.see || e.flee)); this.fight = hot ? 7 : Math.max(0, this.fight - dt); Music.play(this.fight ? (['dread', 'shadow', 'trio', 'duel'].includes(this.job?.kind) && this.job.stage === 'on' || this.job?.up ? 'boss' : 'battle') : Term.fl ? 'term' : y ? 'yami' : 'home'); for (const [k, n, t] of [['full', 25, 'ラーメンの元気が切れた'], ['plate', 40, '防弾プレートが割れた'], ['fast', 0, '足の軽さが元に戻った'], ['tonic', 0, '気つけ薬が切れた']]) if (this[k] > 0 && (this[k] -= dt) <= 0) { this[k] = 0; G.maxHp -= n; G.player.hp = Math.min(G.player.hp, G.maxHp); G.feed(t); }
     this.zone(dt); this.ring(); this.seek(); Radio.watch(dt); Offer.tick(dt); if (this.job) Duo.work(dt); else { G.wave = d.danger * 2; if (d.foes && !Duo.guest && !Offer.cur && (this.evT -= dt * (y ? 1.7 : 1)) < 0 && !this.fight && !City.here && G.safe && !Hunter.packed()) this.event(); }
-    Enter.tick(dt); Quarrel.tick(dt); Saga.tick(dt);
+    Enter.tick(dt); Quarrel.tick(dt); Saga.tick(dt); Pair.tick(dt);
     if ((this.grT -= dt) < 0) { this.grT = 1.5; this.turf(d); this.lore(); } this.mark(); for (const m of this.gem || []) if (m.visible) { m.rotation.y += dt * 1.8; m.children[0].position.y = 1.15 + Math.sin(G.time * 2.4) * .07; }
   },
   // 市民の街では銃をしまう。仕事の現場と縄張り、撃たれているときだけ抜ける
@@ -59,7 +59,7 @@ const Roam = {
   // 赤い壁を出す場所。仕事の現場、縄張り、護衛中の襲撃。仕事へ向かう途中は、縄張りの壁で足止めしない
   ring() {
     const j = this.job, P = G.player.p; if (j?.mir && j.stage === 'on' && !j.at) return; if (j && j.stage === 'on') {
-      const foe = G.enemies.some(e => e.alive && e.job); if (j.kind === 'escort') { if (!foe) Arena.clear(); else if (Arena.c?.key !== 'amb' + j.amb) Arena.set(j.p.p.x, j.p.p.z, 45, 'amb' + j.amb); return; }
+      if (Pair.ring(j)) return;       const foe = G.enemies.some(e => e.alive && e.job); if (j.kind === 'escort') { if (!foe) Arena.clear(); else if (Arena.c?.key !== 'amb' + j.amb) Arena.set(j.p.p.x, j.p.p.z, 45, 'amb' + j.amb); return; }
       if (j.kind === 'courier' || (j.kind === 'probe' && !j.trap) || (j.kind === 'rescue' && j.p && !j.p.mute)) return Arena.clear(); j.at ||= { x: j.x, z: j.z }; j.no ||= this.jobNo = (this.jobNo || 0) + 1; return Arena.set(j.at.x, j.at.z, j.kind === 'chase' ? 66 : 48, 'job' + j.no);
     }
     const t = !j && TURF.find(t => t.live && Math.hypot(t.x - P.x, t.z - P.z) < t.r + 40); t ? Arena.set(t.x, t.z, t.r + 15, 'turf') : Arena.clear();
@@ -89,9 +89,9 @@ const Roam = {
   // 会話から受ける仕事
   order(kind, d, o = {}) { let j; for (let i = 0; i < 6 && !j; i++) j = this.make(kind, DISTRICTS.find(q => q.id === d), o.near, o); if (j) this.take(j); return j; },
   board() { // 掲示板。足りない種類を足す。古い依頼はときどき入れ替わる
-    if (this.list.length > 5 && Life.s.day * 1440 + Life.s.min > (this.bT || 0)) this.list = this.list.filter(() => Math.random() < .6); this.bT = Life.s.day * 1440 + Life.s.min + 200; Quest.dire(); Cal.sync(true); const ds = DISTRICTS.filter(d => d.foes).sort(() => Math.random() - .5); ['bounty', 'sweep', 'escort', 'probe', 'rescue', 'hold', 'chase', 'bounty', 'dread', 'defuse', 'hunt', 'guard', 'duel', 'courier'].forEach((k, i) => { if (this.list.filter(j => j.kind === k).length < (k === 'bounty' ? 2 : 1)) { const j = this.make(k, k === 'dread' ? pick(DISTRICTS.filter(d => d.danger > 2)) : ds[i % ds.length]); if (j) this.list.push(j); } }); this.list.sort((a, b) => a.reward - b.reward);
+    if (this.list.length > 5 && Life.s.day * 1440 + Life.s.min > (this.bT || 0)) this.list = this.list.filter(() => Math.random() < .6); this.bT = Life.s.day * 1440 + Life.s.min + 200; Quest.dire(); Pair.board(); Cal.sync(true); const ds = DISTRICTS.filter(d => d.foes).sort(() => Math.random() - .5); ['bounty', 'sweep', 'escort', 'probe', 'rescue', 'hold', 'chase', 'bounty', 'dread', 'defuse', 'hunt', 'guard', 'duel', 'courier'].forEach((k, i) => { if (this.list.filter(j => j.kind === k).length < (k === 'bounty' ? 2 : 1)) { const j = this.make(k, k === 'dread' ? pick(DISTRICTS.filter(d => d.danger > 2)) : ds[i % ds.length]); if (j) this.list.push(j); } }); this.list.sort((a, b) => a.reward - b.reward);
   },
-  take(j) { if (!Quest.open2(j)) { G.banner('まだ受けられない', `評判 Lv.${j.req} が必要　いま Lv.${Life.level()}`); Sound.play('dry', { vol: .6 }); return; } if (Hunter.packed() && !j.saga && !j.pal) { G.banner('先に事務所へ報告を', '報告していない仕事が3件たまっている'); Sound.play('dry', { vol: .6 }); return; } Range.out(); if (Duo.guest) return Duo.ask(j); if (this.job) this.drop(); this.job = j; Hunter.s.job = this.note(j); this.pin = null; this.list = this.list.filter(q => q !== j); G.banner(j.title, `${j.d.name}　${yen(j.reward)}`); Sound.play('swap', { vol: .6 }); if (j.boss) Thumb.face(j.boss.geo); j.title.includes('ジン') ? Radio.say('jin') : Minato.say('take', j); G.hurtN = 0; Link.on('take', j); this.keep(); },
+  take(j) { if (Pair.deny(j)) return; if (!Quest.open2(j)) { G.banner('まだ受けられない', `評判 Lv.${j.req} が必要　いま Lv.${Life.level()}`); Sound.play('dry', { vol: .6 }); return; } if (Hunter.packed() && !j.saga && !j.pal) { G.banner('先に事務所へ報告を', '報告していない仕事が3件たまっている'); Sound.play('dry', { vol: .6 }); return; } Range.out(); if (Duo.guest) return Duo.ask(j); if (this.job) this.drop(); this.job = j; Hunter.s.job = this.note(j); this.pin = null; this.list = this.list.filter(q => q !== j); G.banner(j.title, `${j.d.name}　${yen(j.reward)}`); Sound.play('swap', { vol: .6 }); if (j.boss) Thumb.face(j.boss.geo); j.title.includes('ジン') ? Radio.say('jin') : Minato.say('take', j); G.hurtN = 0; Link.on('take', j); this.keep(); },
   event() { // 歩いているときに、ふいに舞いこむ仕事。受けるかどうかは選べる
     this.evT = rand(110, 190); const k = pick(['rush', 'bounty', 'rush', 'chase', 'sweep', 'rescue', 'defuse', 'hunt', 'guard', 'courier', 'duel']), j = this.make(k, this.dist, true); if (j) { j.sudden = true; j.life = 170; Offer.show(j); }
   },

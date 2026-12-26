@@ -22,3 +22,7 @@ input[type=text]{user-select:text;-webkit-user-select:text;font:700 16px/1.2 "Ze
 .crm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:9px;align-items:stretch;min-height:100%}.crm .cbig{border-radius:14px;background:rgba(74,140,255,.2);padding:12px}.crm .cbig small{color:#bfe6ff}.crm .cbig button{border-radius:13px}.crm .ccode{font-size:44px}.crm .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.crm .ckeys button{min-height:44px}
 @container (max-height:460px){#rgbox.rg-pal{align-items:stretch}.cbig{gap:7px;padding:8px 14px}.cbig p{font-size:13px;line-height:1.5}.ccode{font-size:44px}.ckeys button{min-height:42px}.cbig .fine{font-size:11.500px}}
 @container (max-aspect-ratio:1/1){#mbox.pal{grid-template-rows:minmax(110px,30%) minmax(0,1fr)}}
+/* 2人専用の依頼：金庫を持っている間は撃てない */
+.load :is(#bf,#bl,#ba,#bn,#br,#bs){opacity:.3}.load #cross{display:none}
+.poster button[data-pr]{background:#0d3b4a;color:#7fe9ff}
+@container (max-width:860px){.link #mtabs button{padding:0 9px!important;font-size:13px}.link #mtabs{gap:4px}}

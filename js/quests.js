@@ -39,7 +39,7 @@ const Quest = {
   // 道具の見た目。初めて使うときに作る
   bomb(i) { return this.bombs[i] ||= (() => { const b = new Builder(), g = new THREE.Group(); b.add('m', rbox(.5, .3, .36, .04), xf(0, .16, 0), 0x2a2a34); for (const x of [-.14, 0, .14]) b.add('m', CylZ(.055, .055, .4, 12), xf(x, .36, 0), 0xd8304a); b.add('m', rbox(.22, .1, .06, .01), xf(0, .3, .22, -.3), 0xe8e4ea); g.add(new THREE.Mesh(b.geometry('m', 1), Toon.mat({}, { key: 'umb' }))); const l = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, .3, .3) })); l.position.set(0, .48, 0); const r = new THREE.Mesh(new THREE.RingGeometry(.8, .9, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, .4, .4), transparent: true, opacity: .8, depthWrite: false })); r.position.y = .06; g.add(l, r); g.lamp = l; g.ring = r; G.scene.add(g); return g; })(); },
   crate() { return this.cargo ||= (() => { const b = new Builder(), g = new THREE.Group(); for (const [x, y, z, s, c] of [[0, .5, 0, 1, 0xc89458], [.95, .4, .2, .8, 0xb07c44], [-.2, 1.32, .05, .64, 0xd8a868], [-.9, .36, -.25, .72, 0xa87440]]) { b.add('m', rbox(s, s, s, .03), xf(x, y, z, 0, x * .3), c); b.add('m', rbox(s * 1.02, s * .14, s * 1.02, .01), xf(x, y, z, 0, x * .3), 0xff5a3c); } g.add(new THREE.Mesh(b.geometry('m', 1), Toon.mat({}, { key: 'umb' }))); g.children[0].castShadow = true; G.scene.add(g); return g; })(); },
-  tidy() { for (const b of this.bombs) if (b) b.visible = false; if (this.cargo) this.cargo.visible = false; this.act = null; },
+  tidy() { Pair.tidy(); for (const b of this.bombs) if (b) b.visible = false; if (this.cargo) this.cargo.visible = false; this.act = null; },
   open(R, j) { j.stage = 'on'; for (const e of G.enemies) if (e.alive && !e.see && !e.isBoss) { e.alive = false; e.root.visible = false; } Radio.say('near'); },
   // 仕事が始まっている場所での、増援の補充
   fill(R, j, mine, max, r = 28) { if (j.left > 0 && mine.length < max && (R.spT = (R.spT || 0) - G.dt) < 0) { R.spT = rand(1.5, 3.2); const e = R.tag(R.foe({ x: j.x, z: j.z }, r)); if (e) { e.home.r = 16; j.left--; Radio.say('more'); } } },
@@ -65,12 +65,13 @@ const Quest = {
     const l = Duo.dist(j.to); if (!j.amb && l < j.len * .55) { j.amb = 1; const w = j.way[clamp(j.way.length * .7 | 0, 0, j.way.length - 1)] || j.to; for (let i = 0; i < Math.min(3, 1 + j.d.danger); i++) { const e = R.tag(R.foe(w, 10)); if (e) e.home = { x: w.x, z: w.z, r: 16 }; } Radio.say('more'); } if (l < 4.5) return R.done();
   },
   goal(j) {
+    if (Pair.is(j)) return Pair.goal(j);
     const n = G.enemies.filter(e => e.alive && e.job).length; return j.kind === 'defuse' ? `爆弾 ${j.got}/${j.need}　${mmss(Math.max(0, j.time))}` : j.kind === 'hunt' || j.kind === 'trio' ? `標的 ${j.got || 0}/${j.need}` : j.kind === 'guard' ? j.live ? `荷物を守る　あと${Math.ceil(70 - j.gauge)}秒` : '荷物のそばへ' : j.kind === 'courier' ? `届け先まで ${Roam.far(j.to)}m　${mmss(j.limit)}` : '';
   },
   // 目印を出す先
-  aim(j) { if (j.kind === 'defuse') return j.pts.filter(q => !q.ok).sort((a, b) => Roam.far(a) - Roam.far(b))[0]; if (j.kind === 'courier') return j.to; if (j.kind === 'guard') return j; return null; },
+  aim(j) { if (Pair.is(j)) return Pair.aim(j); if (j.kind === 'defuse') return j.pts.filter(q => !q.ok).sort((a, b) => Roam.far(a) - Roam.far(b))[0]; if (j.kind === 'courier') return j.to; if (j.kind === 'guard') return j; return null; },
   // 近くで調べられるもの
-  near(P) { const j = Roam.job; if (j?.kind !== 'defuse' || j.stage !== 'on') return null; const q = j.pts.find(q => !q.ok && !q.k && Math.hypot(q.x - P.x, q.z - P.z) < 2.1 && P.y < 1.2); return q && { id: 'bomb' + q.x, act: 'bomb', q, label: '爆弾を止める' }; },
+  near(P) { const j = Roam.job; if (Pair.is(j)) return Pair.near(P); if (j?.kind !== 'defuse' || j.stage !== 'on') return null; const q = j.pts.find(q => !q.ok && !q.k && Math.hypot(q.x - P.x, q.z - P.z) < 2.1 && P.y < 1.2); return q && { id: 'bomb' + q.x, act: 'bomb', q, label: '爆弾を止める' }; },
   // その場で始まる臨時任務
   burst(kind, at, o = {}) {
     const R = Roam, d = districtAt(at.x, at.z), j = R.make(kind, d, false, { at, title: '臨時任務', ...o }); if (!j) return null; j.sudden = true; j.life = 999; j.burst = 1; R.job = j; R.pin = null; Offer.hide(); G.hurtN = 0; Sound.play('down', { vol: .8 }); Sound.play('rare', { vol: .4 }); Post.burst(.9); G.shake(.3); G.later(1.7, () => { if (R.job === j) G.banner(j.title + '!!', `${j.J.goal}　${yen(j.reward)}`); }); Radio.cutin('臨時任務', Folk.portrait('minato', 'surprise'), o.cry || 'その場で対応をお願いします！'); Radio.push('minato', 'surprise|' + (o.say || '応援は間に合いません。お願いします！'), 3); return j;

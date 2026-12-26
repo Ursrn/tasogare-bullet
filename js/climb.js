@@ -5,7 +5,7 @@ const Climb = {
   dir(x, y) { const P = G.player, s = Math.sin(P.yaw), c = Math.cos(P.yaw); if (Math.hypot(x, y) < .25) return { x: -s, z: -c }; const a = x * c + y * s, b = y * c - x * s, l = Math.hypot(a, b); return { x: a / l, z: b / l }; },
   clear(x, z, y0, y1, r) { let ok = true; World.near4(x - r, z - r, x + r, z + r, b => { if (b.y1 > y0 && b.y0 < y1 && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) ok = false; }); return ok; },
   // 屋根づたいに入りこんだ、出口のない隙間からは、高い所にも登れるようにする
-  max(p) { if (p.y > .3 || p.y < -.2) return this.MAX; const c = World.cell(p.x, p.z), n = World.N; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (!World.grid[c + j * n + i]) return this.MAX; return 12; },
+  max(p) { if (p.y > .3 || p.y < -.2 || Pair.boxed(p, 1)) return this.MAX; const c = World.cell(p.x, p.z), n = World.N; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (!World.grid[c + j * n + i]) return this.MAX; return 12; },
   // 登れる縁を探す。lo: これより低い段差は対象にしない
   find(d, lo, hi, reach = 1.05) {
     const p = G.player.p; if ((City.here || Term.fl) && (G.safe || Range.on)) return null; const top = p.y + hi;

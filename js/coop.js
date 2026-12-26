@@ -4,7 +4,7 @@ const coNum = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0, coRnd = (v, 
 // 主人公の動きの仕組み（Walker）に、相手の動きと銃を渡して動かす
 class Guest extends Walker {
   constructor() {
-    super(); this.far = true; this.q = { player: { p: new V3(), v: new V3(), eye: new V3(), yaw: 0, pitch: 0, hp: 100, crouch: 0, sprint: 0, vy: 0, air: false, slide: 0, dodge: 0, sx: 0, sz: 0, dx: 0, dz: 0, lift: 0, climb: null }, gun: { cur: null, ads: 0, since: 9, reloading: 0, throwT: 0, curP: 0, sz: new Spring(260, 21), swapTo: null, draw: 0 }, input: { fire: false }, safe: false, state: 'play', deadT: 0 };
+    super(); this.far = true; this.q = { player: { p: new V3(), v: new V3(), eye: new V3(), yaw: 0, pitch: 0, hp: 100, crouch: 0, sprint: 0, vy: 0, air: false, slide: 0, dodge: 0, sx: 0, sz: 0, dx: 0, dz: 0, lift: 0, climb: null }, gun: { cur: null, ads: 0, since: 9, reloading: 0, throwT: 0, curP: 0, sz: new Spring(260, 21), swapTo: null, draw: 0 }, input: { fire: false }, safe: false, load: false, state: 'play', deadT: 0 };
   }
   // いまの姿のまま、相手のスキンで体を作る
   static make(id) { const now = Skin.now, head = Hero.head; try { Skin.now = ITEM[id]; Hero.head = Hero.makeHead(); const g = new Guest(); g.skin = id; return g; } finally { Skin.now = now; Hero.head = head; } }
