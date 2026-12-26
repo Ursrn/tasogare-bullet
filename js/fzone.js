@@ -1,5 +1,6 @@
 // 旧払暁市のしくみ：区域の切り替え、門と出口、LINK≡の通信障害、音、窓の人影、闘技場と賭場
 // 区域の鍵 f_slum、f_ruin、f_seal は FWARDS と同じ。f_under は地下鉄跡と保守通路
+const FUNDER = { id: 'f_under', name: '地下鉄跡', en: 'ABANDONED SUBWAY' };
 const FHOLE = [955, -36, 965.5, -14], FESC = { x: 676, z: 130, yaw: -Math.PI / 2 };
 // 都市への出入り口。to: 着く場所
 const FGO = {
@@ -16,8 +17,8 @@ const FCAGE = [
 const FSKY = {
   f_slum: { mul: .72, sat: .92, tint: [1.12, .9, 1.02], sun: .62, hemi: .92, dens: .0085, win: [1.1, 1.7], sign: [1.25, 1.7], lit: 2.5, glow: [1, 1.7], neon: C3(.56, .19, .2), gun: .9, aer: 1.05, fog: C3(.34, .13, .2), fk: .34, blm: 1, gsat: 1.22, lift: C3(.012, .004, .014), gain: C3(1.03, .985, .97) },
   f_ruin: { mul: .66, sat: .3, tint: [.9, 1, .98], sun: .6, hemi: .92, dens: .0092, win: [0, .05], sign: [.35, .5], lit: 1.2, glow: [.25, .6], neon: C3(.03, .045, .045), gun: .85, aer: 1.35, fog: C3(.13, .17, .18), fk: .3, blm: .6, gsat: .84, lift: C3(.002, .008, .01), gain: C3(.97, 1, 1) },
-  f_seal: { mul: .44, sat: .14, tint: [.88, .98, 1.12], sun: .42, hemi: .74, dens: .0108, win: [0, 0], sign: [.55, .75], lit: 1.9, glow: [.5, .9], neon: C3(.03, .04, .055), gun: .7, aer: 1.5, fog: C3(.07, .09, .115), fk: .4, blm: .8, gsat: .62, lift: C3(0, .004, .011), gain: C3(.95, 1, 1.05) },
-  f_under: { mul: .1, sat: .3, tint: [.9, 1, 1.05], sun: .06, hemi: .5, dens: .021, win: [0, 0], sign: [.8, .8], lit: 1.9, glow: [1, 1], neon: C3(.02, .03, .035), gun: .4, aer: .6, fog: C3(.018, .026, .03), fk: .8, blm: .9, gsat: .84, lift: C3(0, .004, .008), gain: C3(.96, 1, 1.02) },
+  f_seal: { mul: .37, sat: .14, tint: [.88, .98, 1.12], sun: .42, hemi: .74, dens: .0108, win: [0, 0], sign: [.55, .75], lit: 1.9, glow: [.5, .9], neon: C3(.03, .04, .055), gun: .7, aer: 1.5, fog: C3(.07, .09, .115), fk: .4, blm: .8, gsat: .62, lift: C3(0, .004, .011), gain: C3(.95, 1, 1.05) },
+  f_under: { mul: .1, sat: .3, tint: [.9, 1, 1.05], sun: .1, hemi: 1.05, dens: .0185, win: [0, 0], sign: [.8, .8], lit: 1.9, glow: [1, 1], neon: C3(.02, .03, .035), gun: .4, aer: .6, fog: C3(.026, .04, .046), fk: .85, blm: .9, gsat: .84, lift: C3(0, .004, .008), gain: C3(.96, 1, 1.02) },
 };
 const fSky = (key, time) => (FSKY[key].made ||= {})[time] ||= (() => {
   const t = TIMES[time], q = FSKY[key], dk = time === 'night' || time === 'late' ? 1 : time === 'dusk' ? .7 : 0, o = { ...t }, g = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, q.sat) * q.tint[0], lerp(l, c.g, q.sat) * q.tint[1], lerp(l, c.b, q.sat) * q.tint[2]).multiplyScalar(lerp(q.mul, 1, dk * .45)); };
@@ -57,6 +58,7 @@ const FAMB = {
 };
 Object.assign(RADIO, {
   fugyo: ['minato', 3, 30, 'surprise|待って、その先は旧払暁――……信号が……地図も届――', 'sad|LINK≡の回線が……切れ――　出たら、すぐ連絡をく――'],
+  fugyo2: ['minato', 3, 30, 'surprise|LINK≡が……圏外です。地図も連絡も、ここでは頼れません。私から離れないでください。', '回線が切れました。ここが旧払暁市……。記録では、誰も住んでいないはずなのに。'],
   fback: ['minato', 3, 20, 'smile|つながった！　よかった、おかえりなさい。', 'smile|信号、復旧しました。……ずっと呼んでいたんですよ。'],
 });
 FEATS.push({ id: 'fug1', name: '地図にない街', text: '旧払暁市に足を踏み入れる', k: 'v_fugyo', n: 1 }, { id: 'fug2', name: '指定の帰り道', text: '廃墟地帯から脱出経路で戻る', k: 'fesc2', n: 1 }, { id: 'fug3', name: '緑の灯り', text: '侵入禁止区域から脱出する', k: 'fesc3', n: 1 });
@@ -91,12 +93,16 @@ const Fz = {
   turn(k, now) {
     const was = this.key; this.key = k; Env.shade(k || (inYami(G.player.p.x) ? 'yami' : false), now, k === 'f_under' || was === 'f_under' ? 2.4 : 6); Music.hush(k === 'f_seal'); document.body.classList.toggle('fout', !!k);
     if (!k) { for (const q of ['fcrowd', 'fmach', 'fgap', 'fdeep']) Term.Amb.set(q, 0); if (Sound.ctx) { Sound.windG.gain.setTargetAtTime(.5, Sound.ctx.currentTime, .6); Sound.windF.frequency.setTargetAtTime(420, Sound.ctx.currentTime, .6); } for (const e of this.eyes) e.m.visible = false; $('fsig').hidden = true; this.wk = 0; if (was && Roam.on) { Radio.cd = {}; if (!now || G.state === 'play') { Radio.say('fback'); Link.note('messages', '通信が復旧しました', 'LINK≡がふつうに使えます', { k: 'net', one: 1 }); } } Link.draw(); return; }
-    this.odd = {}; this.chip = 0; this.sigN = 0; this.sig(); this.setWind(); if (!was) Radio.say('fugyo');
+    this.odd = {}; this.chip = 0; this.sigN = 0; this.sig(); this.setWind(); if (!was) Radio.say(Buddy.cur === 'minato' ? 'fugyo2' : 'fugyo');
     if (was === 'f_ruin' && k === 'f_slum' || was === 'f_under' && k === 'f_slum' && this.deep) { if (this.deep) { this.deep = 0; Life.stat('fesc2'); G.banner('廃墟地帯から脱出', 'スラムの灯りが見える'); Life.check?.(); } } if (k === 'f_ruin') this.deep = 1; Link.draw();
   },
   // LINK≡ の異常を、画面の端に順に出す。はじめの3つのあとは、小さな印だけを残す
   SIG: [['SIGNAL LOST', '電波がつながらない'], ['GPS UNSTABLE', '現在地がずれている'], ['NETWORK DISCONNECTED', '通信が切れた'], ['FAST TRAVEL UNAVAILABLE', '高速移動は使えない']],
   sig() { const e = $('fsig'), q = this.SIG[this.sigN]; e.hidden = false; e.classList.toggle('mini', !q); e.innerHTML = q ? `<b>${q[0]}</b><i>${q[1]}</i>` : `<b>${this.key === 'f_seal' || this.key === 'f_under' ? 'NO SIGNAL' : 'SIGNAL LOST'}</b>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); if (q) { this.sigN++; this.chip = 1.9; } },
+  // 小さなレーダーの乱れ。禁止区域と地下では何も映らない
+  stat(c) {
+    const dead = this.key === 'f_seal' || this.key === 'f_under'; c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); if (dead) { c.fillStyle = 'rgba(9,11,15,.93)'; c.fillRect(0, 0, 176, 176); } for (let i = 0; i < (dead ? 46 : 12); i++) { c.fillStyle = `rgba(${dead ? '150,190,205' : '255,150,130'},${(Math.random() * (dead ? .4 : .3)).toFixed(2)})`; c.fillRect(Math.random() * 176, Math.random() * 176, 6 + Math.random() * 44, 2); } if (dead) { c.fillStyle = '#ff6a58'; c.font = '700 22px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.fillText('NO SIGNAL', 88, 134); } c.restore();
+  },
   // ---- 門 ----
   // z0〜z1: 門の幅、h: 高さ、col: 色。むこう側へは、決まった向きからだけ開く
   DOORS: [{ id: 'in', x: FUG.ruin, z0: 19.8, z1: 30.2, h: 6, c: 0x5a2a26 }, { id: 'out', x: FUG.ruin, z0: 82, z1: 90, h: 6, c: 0x2a4a3a }, { id: 'wk', x: FUG.seal, z0: 12.1, z1: 17, h: 3.4, c: 0x4a5258 }],
@@ -141,7 +147,7 @@ const Fz = {
   watch(dt) { if ((this.mT ??= rand(14, 26)) && (this.mT -= dt) < 0) { this.mT = rand(50, 95); const L = this.MUSE[this.key]; if (L && !Roam.fight && G.state === 'play' && !City.here) { const i = this.mI = ((this.mI ?? -1) + 1) % L.length; G.muse(L[i]); } } },
   // ---- 出入り ----
   // 乗り物に乗ったまま使える場所
-  ride() { const P = G.player.p, q = SPOTS.find(s => (s.act === 'fgo' || s.act === 'fgate') && Math.hypot(s.x - P.x, s.z - P.z) < s.r + 2.5 && Math.abs((s.y || 0) - P.y) < 1.5); return q && Math.abs(Drive.car?.v || 0) < 9 && G.rider === Drive ? q : null; },
+  ride() { const P = G.player.p, q = SPOTS.find(s => (s.act === 'fgo' || s.act === 'fgate') && Math.hypot(s.x - P.x, s.z - P.z) < s.r + 2.5 && Math.abs((s.y || 0) - P.y) < 1.5); return G.rider === Drive && q || null; },
   hidden(s) { return s.act === 'frec' && !!Life.s.info[s.id.replace('f_rec', 'fr')]; },
   move(q, then) {
     if (G.fading || G.state !== 'play') return; if (Roam.locked()) { G.feed('戦いが終わるまで、ここは離れられない'); return Sound.play('dry', { vol: .5 }); } if (Pal0()) return G.feed('乗せてもらっている間は、自分では動けない'); const c = G.rider === Drive ? Drive.car : null; if (c) c.v = 0; Sound.play('frise', { vol: .6 });
@@ -176,7 +182,7 @@ Object.assign(Roam.ACT, { fgo: 'M4 20V5h10v15M14 8h6v12M10 12v2M3 20h18', fgate:
 
 // ---- LINK≡ ----
 // 途切れとぎれの無線。禁止区域と地下では、まったく入らない
-{ const f = Radio.start; Radio.start = function (o) { const k = Fz.key; if (!k) return f.call(this, o); if (k === 'f_seal' || k === 'f_under') { this.cur = null; return; } let t = o.text, n = Math.ceil(t.length / 14); while (n--) { const i = Math.random() * (t.length - 4) | 0; if (i > 0) t = t.slice(0, i) + '――' + t.slice(i + 2 + (Math.random() * 3 | 0)); } f.call(this, { ...o, text: t }); }; }
+{ const f = Radio.start; Radio.start = function (o) { const k = Fz.key; if (!k || (Buddy.live && Buddy.cur === o.who)) return f.call(this, o); /* となりにいる相棒の声は届く */ if (k === 'f_seal' || k === 'f_under') { this.cur = null; return; } let t = o.text, n = Math.ceil(t.length / 14); while (n--) { const i = Math.random() * (t.length - 4) | 0; if (i > 0) t = t.slice(0, i) + '――' + t.slice(i + 2 + (Math.random() * 3 | 0)); } f.call(this, { ...o, text: t }); }; }
 // 曲を止める。入った瞬間に消えていき、出るまで、どの場面の曲もラジオも鳴らない
 Object.assign(Music, {
   hush(on) { if (on === !!this.mute) return; this.mute = on; const c = Sound.ctx; if (!on) { if (G.state) this.sync(); FM.draw?.(); return; } if (c && this.cur) { const g = this.cur.g.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 2.6); this.cur.s.stop(t + 2.8); this.cur = null; } if (FM.on) FM.draw(); },

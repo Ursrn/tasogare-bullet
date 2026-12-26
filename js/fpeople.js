@@ -15,7 +15,7 @@ Object.assign(CAST, {
 });
 { const add = { f_market: { who: 'sabina', on: ['noon', 'dusk', 'night'] }, f_arms: { who: 'nezu', on: ['noon', 'dusk', 'night'] }, f_doc: { who: 'nui', on: DAY4 }, f_diner: { who: 'okuma', on: DAY4 }, f_info: { who: 'mimi', on: DAY4 }, f_den: { who: 'chou', on: ['dusk', 'night'] }, f_junk: { who: 'kuzu', on: DAY4 }, f_smug: { who: 'kata', on: ['dusk', 'night', 'dawn'] } }; Object.assign(HOURS, add); for (const k in add) HOURS_BY[add[k].who] = k; }
 Object.assign(Enter.BELL, { f_market: 'creak', f_arms: 'creak', f_doc: 'door', f_diner: 'noren', f_flat: 'creak', f_info: 'creak', f_den: 'lowbell', f_smug: 'creak', f_fac7: 'creak' });
-Object.assign(Enter.HI, { f_flat: ['カーテンの向こうで、誰かが寝返りを打った。', '「静かにな。夜勤明けが三人いる」'], f_fac7: ['空気だけが、新しい。', '自分の足音が、半歩遅れて返ってくる。'], f_den: ['「いらっしゃいまし。運のほうは、入口でお預かりしません」'], f_diner: ['「席は好きに。組の話は、外でな」'] });
+Object.assign(Enter.HI, { f_flat: ['カーテンの向こうで、誰かが寝返りを打った。', '「静かにな。夜勤明けが三人いる」'], f_fac7: ['空気だけが、新しい。', '自分の足音が、半歩遅れて返ってくる。'], f_den: ['いらっしゃいまし。運のほうは、入口でお預かりしません。'], f_diner: ['席は好きに。組の話は、外でな。'] });
 
 // ---- 品ぞろえ ----
 const FRECS = [['fr1', '払暁プラザの2階、防災センターの机'], ['fr2', '傾いた高層ビルの5階、壁ぎわの机'], ['fr3', '南の、つぶれた給油所の裏の箱']];
@@ -77,7 +77,7 @@ const LOOKS_F = [
   { y: 3, top: 0x5a3a2a, inn: 0x2a2224, pants: 0x34302e, bandana: 0xc85a1c, hair: 0x2a2020, hs: 'short', bag: 0x6a5034, skin: 0xd09468, who: 0 }, { y: 3, f: 1, top: 0x6a2a4a, inn: 0xd8a040, pants: 0x2a2430, skirt: 0x3a2434, scarf: 0xff7a30, hair: 0x5a2a3a, tip: 0xd84a8a, hs: 'bob', eye: 'sharp', skin: 0xf4cdb4, who: 1 }, { y: 3, big: 1, top: 0x3a3a34, inn: 0x7a6a4a, pants: 0x2a2a2a, short: 1, cap2: 0x4a3a2a, hair: 0x3a302a, hs: 'short', beard: 0x3a302a, skin: 0xa8744c, who: 2 }, { y: 3, f: 1, top: 0x4a5a4a, inn: 0xb8a888, pants: 0x4a4038, hood: 0x5a4a38, hair: 0x9a8a7a, tip: 0xc8b8a0, hs: 'long', eye: 'soft', skin: 0xe8bc98, who: 3 }, { y: 3, top: 0x2a2a3a, inn: 0xb02a4a, pants: 0x1c1c26, coat: 1, glasses: 0x140c18, hair: 0xd8c880, tip: 0xf0e8b0, hs: 'spiky', eye: 'narrow', skin: 0xf0c8a8, who: 4 }, { y: 3, top: 0x8a5a30, inn: 0x3a4a5a, pants: 0x3a4a5a, hood: 0x8a5a30, hair: 0x3a2a20, hs: 'spiky', eye: 'round', skin: 0xe0a880, h: .86, who: 5 },
 ];
 const FSAY = {
-  fire: ['煤', ['火のそばは、組の話をしない決まりだ。', '今夜は東がよく鳴る。瓦礫か、足音か。', 'smile|芋、焼けたら半分やるよ。', '昔はこの広場に噴水があったんだと。', '見張りの交代、遅いな。……遅すぎる。']], sell: ['売り子', ['見ていって。盗品じゃないよ、拾い物。', 'smile|その端末、つながらないだろ？　重しにならある、いい石が。', 'まけないよ。まけたら、明日ここに店がない。', '電球、部品、靴の片方。なんでもある。']],
+  fire: ['火を囲む人', ['火のそばは、組の話をしない決まりだ。', '今夜は東がよく鳴る。瓦礫か、足音か。', 'smile|芋、焼けたら半分やるよ。', '昔はこの広場に噴水があったんだと。', '見張りの交代、遅いな。……遅すぎる。']], sell: ['売り子', ['見ていって。盗品じゃないよ、拾い物。', 'smile|その端末、つながらないだろ？　重しにならある、いい石が。', 'まけないよ。まけたら、明日ここに店がない。', '電球、部品、靴の片方。なんでもある。']],
   bed: ['ホームの住人', ['ここは雨が降らない。それだけで一等地さ。', 'shut|……始発かと思った。ちがうか。', '線路の先は歩いてもいい。灯りは持っていけよ。']], water: ['水くみの列', ['順番、順番。', '井戸の持ち主、先月変わったって。', 'smile|うちの子がね、昨日はじめて海を描いたの。見たことないのに。']], bet: ['見物人', ['赤に五十！　……いや、やっぱり青！', '前の試合？　三秒。まばたきしてた。', 'smile|あんた、出るのかい？　賭けるなら、どっちがいい。']], eat: ['食堂の客', ['隣は敵の組だが、塩は回してくれる。', '闇なべは目をつぶって食うのが礼儀だ。']], den: ['賭場の客', ['次は半だ。間違いない。……前もそう言った。', 'sad|靴まで賭けた。裸足は冷える。']], guard: ['用心棒', ['市の中で抜くなよ。片づけが面倒だ。', '……通れ。顔は覚えた。']],
   junk: ['回収業者', ['銅線、アルミ、思い出。重いのは最後のやつだ。', '東の塔には登るな。傾きが、先週とちがう。', 'モールの奥は見たかい。俺は二度と行かん。']], smug: ['密輸の見張り', ['声を落とせ。', 'angry|……見なかったことにしろ。こっちも、そうする。']], odd: ['素性のわからない人', ['……。', '道に迷ったのか。それとも、道のほうか。', '名前は言わないほうがいい。覚えられるから。']], watch: ['見ている人', ['shut|……そのまま、歩け。', '七人目。いや、なんでもない。']], wash: ['中庭の住人', ['洗濯物で合図してるって？　やだね、ただの靴下だよ。', 'smile|風呂、空いてるよ。湯は昨日のだけど。', 'ここの子は、撃ち合いの音で時間がわかるの。']],
 };

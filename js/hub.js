@@ -58,7 +58,7 @@ Object.assign(Home, {
       ${list.map(([p, i]) => `<button data-p="${i}" class="pl"><b class="num">${i + 1}</b>${p.name}<small class="${Folk.open(p.id) ? '' : 'cl'}">${Folk.hours(p.id)}</small></button>`).join('')}${Roam.pin ? `<button data-a="unpin" class="pl">目印「${Roam.pin.name}」を消す</button>` : ''}`; $('mapside').scrollTop = 0;
   },
   travel(id) { // 地区への移動。時計が進む
-    if (Link.deny()) return; if (Fz.ban(FWARDS.some(w => w.id === id) ? 700 : 0)) return;
+    if (Link.deny()) return; if (Fz.ban(id === 'fugyo' || FWARDS.some(w => w.id === id) ? 700 : 0)) return;
     const a = (DINFO[id] || [...WARDS, ...KWARDS].find(w => w.id === id)).at, go = () => { this.street = false; if (!Roam.on) Roam.start(true); const c = World.pos(World.near(World.cell(a[0], a[1]))); Life.pass(30, true); Life.stat('travel'); Roam.arrive({ x: c.x, z: c.z, yaw: a[2] }); Roam.back(); Sound.play('train', { vol: .5 }); }; Hunter.s.how ? go() : this.how(go);
   },
 
