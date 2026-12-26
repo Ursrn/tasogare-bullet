@@ -64,6 +64,7 @@ python3 -m http.server 8000
 - 黄昏駅の改札の奥からホームへ上がり、極光市行きの電車に乗れます。MAPからも移動できます。
 - 極光市は撃ち合いのない街です。百貨店、美術館、水族館、ゲームセンター、展示室などに入れます。
 - 自分の車が近くに停まっていて、街を走れます。MAPの「自分の車を近くへ呼ぶ」で手元に回せます。戦闘区域には入れません（指名手配で追われている間は別）。
+- バイクは、屋外ならどこでも（戦闘区域や路地でも）足もとに呼べます。MAPの「バイク」か、キーボードの B です。車より速く、小回りがきき、戦闘区域にも乗ったまま入れます。乗っている間は撃てません。最初の一台「つばめ」のほかに16台あり、調達の「バイク」で1回 25,000 G、10回 250,000 G で引けます（★3 40%、★4 32%、★5 23%、★6 5%。天井なし、かぶりは欠片 10、20、50、100個）。★6 は、車輪がなく浮いて走る ZENITH DRIVE だけです。持っている車両は、MAPか調達の「ガレージ」で回して見て、選んで街で乗れます。
 - 走っている車は、近づくと止まります。
 
 ### 極光市中央駅 GRAND TERMINAL
@@ -252,7 +253,11 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/city.js`、`js/districts.js` | 6地区の道路と建物 |
 | `js/places.js` | 中に入れる建物 |
 | `js/kyoku.js`、`js/krooms.js`、`js/kpeople.js` | 中央都市「極光市」の建物、店内、住人と贈り物 |
-| `js/traffic.js`、`js/drive.js` | 車の往来、自分の車の運転 |
+| `js/traffic.js`、`js/drive.js` | 車の往来、自分の車とバイクの運転と当たり |
+| `js/bike.js` | 車両の一覧（BIKES）、メーカー、確率、呼び出し、乗る姿勢、抽選 |
+| `js/moto.js` | 車両の可動部（Rig）、車種ごとの乗り味（RIDE）、エンジン音（Motor） |
+| `js/vehicles.js` | SKYLINE、NIGHTMARE、RAGING OGRE、CHRONOS、DRIFT ZERO、ZENITH DRIVE の形と走行エフェクト |
+| `js/acquire.js`、`css/acquire.css` | VEHICLE ACQUISITION（ガチャの演出、鑑賞、10連、履歴、ガレージ） |
 | `js/heat.js` | 夕闇市の指名手配度、追っ手、逃げ切りの賭け金 |
 | `js/rail.js` | 駅と電車 |
 | `js/terminal.js`、`js/tfloors.js` | 極光市中央駅の外観、広場、各階の骨組みと内装 |

@@ -1,0 +1,7 @@
+/* バイクのガチャの入口。暗い格納庫の色に、横長の車体を大きく見せる */
+.sks.bks{background:linear-gradient(115deg,rgba(255,255,255,.035) 0 34%,transparent 34.2% 62%,rgba(255,255,255,.03) 62.2%),radial-gradient(70% 60% at 50% 46%,#2b3148,#10121b 78%)}.bks.r6{background:linear-gradient(115deg,rgba(80,230,255,.06) 0 34%,transparent 34.2% 62%,rgba(80,230,255,.05) 62.2%),radial-gradient(70% 60% at 50% 46%,#1c4a5c,#0b0f18 78%)}
+.bks .bigsk{place-items:center;width:100%;top:20px;bottom:64px}.bks .bigsk img,.bks .ficv{object-position:50% 50%}#show .bks .nm{left:14px;right:14px;top:auto;bottom:66px;pointer-events:none}#show .bks h3{text-align:left;font-size:clamp(20px,5.6cqh,30px)}.bks .nm .mk{margin:0;font-size:13px;text-shadow:0 1px 4px #000}.bks .nm .mk b{color:#ffd84a}.bks .bigsk{touch-action:none}
+.bks .row12{left:8px;right:8px;width:auto;bottom:6px;display:flex;gap:4px;overflow-x:auto;touch-action:pan-x}.bks .row12 figure{flex:1 0 62px;height:52px}.bks .row12 img{height:100%;object-fit:contain;object-position:50% 50%}
+.vbt{display:flex;gap:8px;margin-bottom:10px}.vbt button{flex:1;min-height:44px;font-size:15px;padding:0 8px;background:#2c3246}
+.ban.bike{background:linear-gradient(105deg,#141824,#3f4f7c)!important}
+@container (max-width:900px){#gacha #bans .ban{padding:3px 9px!important}#gacha #bans .ban b{font-size:12px}}
