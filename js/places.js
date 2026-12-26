@@ -53,7 +53,7 @@ Object.assign(City, {
     W.box(x + 1.4, 0, z0 + .5, 5.6, 2.7, .12, 'wood', 0x6a4a34); const g = new THREE.Color(); for (let i = 0; i < 10; i++) f.poster(x - .9 + (i % 5) * 1.08, 2.2 - (i / 5 | 0) * .98, z0 + .58, 0, .72, .84, 0xf3e6cf, [0xd8304e, 0x2a9aa8, 0xe59a54, 0x6a4fae, 0xf0b030][i % 5]);
     f.table(x + 2.6, z + 1.6, 2.2, 1, 0x5a3a2c); f.B('metal', x + 2.9, .74, z + 1.7, .1, .16, .3, 0x33323a); f.B('metal', x + 2.9, .88, z + 1.7, .06, .5, .8, 0x1c1b22); f.B('lit', x + 2.94, .92, z + 1.7, .02, .42, .72, 0x3a8a9a); f.B('cloth', x + 2.1, .74, z + 1.3, .3, .06, .4, 0xf3e6cf); f.chair(x + 3.9, z + 1.6, 3); f.chair(x + 1, z + 1.6, 1); f.shelf(x1 - .62, z - 3, 'z', 4, 2.2, 0x4a3a34, r); f.shelf(x1 - .62, z + 5.6, 'z', 3, 2.2, 0x4a3a34, r);
     f.sofa(x0 + 4, z1 - 1.1, 2, 2.4, 0x2f4a5a); f.table(x0 + 4, z1 - 2.6, 1.3, .7, 0x3a2a24, .42); f.sofa(x0 + 4, z1 - 4.2, 0, 2.4, 0x2f4a5a); f.plantP(x0 + 1, z1 - 1); f.plantP(x1 - 1, z0 + 1.1); f.lampS(x + 2.6, 2.3, z + 1.6); f.lampS(x0 + 4, 2.3, z1 - 2.6); f.B('metal', x1 - .8, 0, z + 2.9, .7, 1.3, .6, 0x5a6470, 1);
-    this.spot('office', x + 1.4, z0 + 1.5, '依頼の掲示板を見る', 'board', 0, 2.2);
+    this.spot('office', x + 1.4, z0 + 1.5, '依頼の掲示板を見る', 'board', 0, 2.2); Hall.door(W, x + 2.6, z1);
   },
   // セーフハウス：寝床、装備の棚、救急箱
   safehouse(W, r, x0, z0, x1, z1) {
@@ -104,5 +104,5 @@ Object.assign(City, {
   dress(scene, mat) {
     const g = this.wallGuns, box = this.gunWall = new THREE.Group(); const list = ['r4', 'r3', 'r2', 'r1', 's3', 's1', 's2', 'p3', 'p2']; list.forEach((id, i) => { const m = G.gun.model(ITEM[id], 1), q = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) q.add(c.clone()); q.rotation.y = 0; q.position.set(g.x + .05, [2.42, 1.72, 1.55][i / 3 | 0] - (i > 5 ? .0 : 0), g.z - 2.6 + (i % 3) * 2.6 + .1); q.scale.setScalar(1.5); if (i > 5) q.position.y = 1.02 + .32; box.add(q); }); scene.add(box);
   },
-  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = Range.here(p) || PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1 && p.y > (q.y0 ?? -9)) || null; },
+  tickPlaces(dt, p) { this.tickDoors(dt); if (this.gunWall) this.gunWall.visible = Math.hypot(p.x - this.wallGuns.x, p.z - this.wallGuns.z) < 26; this.here = Range.here(p) || Hall.here() || PLACES.find(q => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && p.y < q.y1 && p.y > (q.y0 ?? -9)) || null; },
 });

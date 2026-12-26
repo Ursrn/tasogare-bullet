@@ -44,7 +44,7 @@ const Skin = {
   // 使い終わった形と絵を片づける。共用のものは、次に描くときに自動で送り直される
   // 主人公の材質は1着ごとに作るので、材質と元の絵（1枚4MB）まで手放す。残すと、着替えや絵を描くたびにメモリが減って落ちる
   free(r) {
-    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && k !== Coop.g?.skin && k !== Fitting.k?.id) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
+    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && !Coop.skins().includes(k) && k !== Fitting.k?.id) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
     r.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; const own = m.userData.hero; for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) own && !keep.has(m[k]) ? drop(m[k]) : m[k].dispose(); if (own) m.dispose(); } });
   },
   rebuild() {
