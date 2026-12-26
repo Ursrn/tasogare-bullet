@@ -31,3 +31,6 @@
 @container (max-width:760px){.vtool button{padding:0 9px;font-size:13px}.vact button{padding:0 12px;font-size:15px}.vtool button:nth-child(4){margin-left:4px}}
 @container (max-height:360px){.vinfo .nt{font-size:13px;line-height:1.5;margin:5px 0}.vinfo li{line-height:20px}}
 @container (max-aspect-ratio:1/1){.vinfo{left:0;right:0;top:auto;bottom:0;width:auto;height:58%;padding:16px 18px 132px;justify-content:flex-end;background:linear-gradient(0deg,rgba(8,10,18,.95) 70%,transparent)}.vact{left:18px;right:18px}.vact button{flex:1}.vtool{bottom:76px;left:18px;right:18px;overflow-x:auto}.vten{grid-template-columns:repeat(2,1fr);grid-template-rows:none;overflow-y:auto;grid-auto-rows:130px}.vlog p{grid-template-columns:1fr 60px;padding-left:88px}.vlog small,.vlog .num{display:none}}
+/* 縦持ちで画面を回しているときは、スクロールを Home.drag が動かす。端末のスクロールに指を取られないように止める */
+.rot #vaq,.rot #vaq *{touch-action:none}
+#vaq .vgar,#vaq .vlog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
