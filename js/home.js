@@ -64,7 +64,7 @@ const Home = {
   // 表示を回しているあいだは指の向きと画面の向きが食い違うので、スクロールを自前で動かす
   drag() {
     let d = null, block = 0; const box = e => { for (let n = e.target; n && n.id !== 'app'; n = n.parentElement) { const s = getComputedStyle(n), x = /auto|scroll/.test(s.overflowX) && n.scrollWidth > n.clientWidth + 1, y = /auto|scroll/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1; if (x || y) return n; } };
-    addEventListener('pointerdown', e => { d = null; if (!G.rot || e.pointerType === 'mouse' || G.state === 'play' || e.target.closest('input')) return; const n = box(e); if (n) { const p = G.pt(e); d = { n, id: e.pointerId, x: p.x, y: p.y, vx: 0, vy: 0, t: e.timeStamp }; } });
+    addEventListener('pointerdown', e => { d = null; if (!G.rot || e.pointerType === 'mouse' || (G.state === 'play' && !e.target.closest('.panel')) || e.target.closest('input')) return; const n = box(e); if (n) { const p = G.pt(e); d = { n, id: e.pointerId, x: p.x, y: p.y, vx: 0, vy: 0, t: e.timeStamp }; } });
     addEventListener('pointermove', e => {
       if (!d || d.id !== e.pointerId || d.end) return; const p = G.pt(e), x = p.x - d.x, y = p.y - d.y; if (!d.on && Math.hypot(x, y) < 8) return; d.on = true; const dt = Math.max(1, e.timeStamp - d.t); d.vx = lerp(d.vx, x / dt, .5); d.vy = lerp(d.vy, y / dt, .5); d.n.scrollLeft -= x; d.n.scrollTop -= y; d.x = p.x; d.y = p.y; d.t = e.timeStamp;
     });
@@ -78,7 +78,11 @@ const Home = {
   // 街の中から開いた画面は街へ、それ以外はホームへ戻る
   back() { if (Parts.shut()) return; const lk = Link.is(G.state); if (lk && Link.pop()) return; if (Shop.back()) return; if (G.state === 'deco') Deco.close(); if (Roam.on && this.street) { if (lk) return Link.close(); this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { if (slot === 'skin') return Object.keys(Hunter.s.skins || {}).filter(i => !Hunter.s.seen[i]); return Object.keys(Hunter.s.owned).filter(i => ITEM[i]?.star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
-  how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
+  // 初回は短い案内で、どこをタップしても進む。LINK≡から開いたときは全文を出し、ボタンで閉じる
+  how(then) {
+    const e = $('how'), first = !Hunter.s.how, t0 = performance.now(), go = () => { e.onclick = null; e.hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; e.hidden = false; e.classList.toggle('first', first); $('howok').textContent = first ? 'タップしてはじめる' : '閉じる'; e.querySelector('.hf').scrollTop = 0;
+    e.onclick = q => { if (q.target.closest('#bkhow') || performance.now() - t0 < 350) return; if (first || q.target.closest('#howok')) go(); }; $('howok').focus({ preventScroll: true });
+  },
   start(m) { if (Link.deny()) return; if (Coop.on) { Sound.play('dry', { vol: .5 }); return Link.say('この依頼は1人用です。友達とは「物語」やほかの依頼で遊べます。'); } const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
 
   // ---- ガチャ ----
