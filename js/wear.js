@@ -76,7 +76,7 @@ const Wear = {
   },
 
   // ---- 体。A(骨, 形, 位置, 色, 材質) は塗り、L は光る部品 ----
-  body(A, L, k) { this.sets[k.add]?.(A, L, k, k.ramp, BONE, this); },
+  body(A, L, k, hands) { this.sets[k.add]?.(A, L, k, k.ramp, BONE, this, hands); },
   sets: {
     ame(A, L, k, c, B, W) {
       const S = c[3], M = KD.metal, D = c[1]; A(B.chest, W.arc(.172, .15, .43, .575, .5, 5.78, .02, 14, .82), null, D, KD.leather); A(B.chest, W.arc(.174, .153, .555, .582, .5, 5.78, .024, 14, .82), null, S, M); // 高い襟
@@ -136,7 +136,7 @@ const Wear = {
 
   // ---- 布の絵。[外, 内] ----
   tex(k) {
-    const hx = c => '#' + new THREE.Color(c).getHexString(), c = k.ramp; return [0, 1].map(inn => { const t = Tex.canvas(512, g => {
+    if (k.full) return BD.tex(k); const hx = c => '#' + new THREE.Color(c).getHexString(), c = k.ramp; return [0, 1].map(inn => { const t = Tex.canvas(512, g => {
       const P = (q, L) => { g.fillStyle = q; g.beginPath(); L.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); }, R = (q, x, y, w, h) => { g.fillStyle = q; g.fillRect(x, y, w, h); }, V = (...S) => { const q = g.createLinearGradient(0, 0, 0, 512); S.forEach(([o, s]) => q.addColorStop(o, s)); g.fillStyle = q; g.fillRect(0, 0, 512, 512); };
       if (k.add === 'ame') { if (inn) { V([0, hx(c[0])], [.6, hx(c[1])], [1, '#3a86b0']); return; } V([0, hx(c[1])], [1, '#1c5186']); for (const x of [64, 190, 322, 448]) R(hx(c[0]), x, 0, 5, 512); R('#cfdbe6', 0, 452, 512, 9); R('#cfdbe6', 0, 430, 512, 4); R('#cfdbe6', 0, 0, 12, 512); R('#cfdbe6', 500, 0, 12, 512); R(hx(k.glow), 30, 330, 5, 90); R(hx(k.glow), 477, 330, 5, 90); P('#2c6496', [[210, 130], [302, 130], [302, 200], [256, 236], [210, 200]]); P('#cfdbe6', [[238, 150], [274, 150], [256, 206]]); return; }
       if (k.add === 'sajin') { V([0, hx(inn ? c[1] : c[2])], [1, hx(inn ? c[0] : c[1])]); if (inn) return; const r = seeded(5); g.globalAlpha = .5; for (let i = 0; i < 26; i++) { const y = r() * 512; R(r() < .5 ? hx(c[3]) : hx(c[1]), r() * 420, y, 30 + r() * 110, 3); } g.globalAlpha = 1; R(hx(c[0]), 0, 300, 512, 16); R(hx(c[3]), 0, 322, 512, 5); for (let i = 0; i < 16; i++) P(hx(c[0]), [[i * 32, 340], [i * 32 + 32, 340], [i * 32 + 16, 372]]); for (const [x, y, w] of [[90, 150, 54], [350, 210, 66]]) { R(hx(c[1]), x, y, w, w * .8); g.strokeStyle = hx(c[3]); g.lineWidth = 3; g.setLineDash([7, 6]); g.strokeRect(x + 4, y + 4, w - 8, w * .8 - 8); g.setLineDash([]); } return; }
@@ -157,7 +157,7 @@ class Dress {
   }
   get any() { return this.cloths.length || this.on.length; }
   map() { return (Hero.capes ||= {})[this.k.id] ||= Wear.tex(this.k); }
-  put(b, bone, shadow = true) { const g = b.group({ m: this.m ||= Wear.mat(), l: Hero.neon() }, 1); g.traverse(o => { if (o.isMesh) { o.castShadow = shadow && o.material === this.m; o.frustumCulled = false; } }); this.at(bone).add(g); return g; }
+  put(b, bone, shadow = true) { const g = b.group({ m: this.m ||= this.k.full ? BD.mat() : Wear.mat(), l: Hero.neon() }, 1); g.traverse(o => { if (o.isMesh) { o.castShadow = shadow && o.material === this.m; o.frustumCulled = false; } }); this.at(bone).add(g); return g; }
   // 肩から下がる外套。wide: 裾の広がり、a0: 前の開き
   cape(H, { len = 1.17, wide = .34, a0 = 1.05, r0 = .255, y0 = .422, z = 0, fl = 1, nu = 36, nv = 14, tex = true, out = 0xffffff, inn = 0xffffff } = {}) {
     if (Lite.on) { nu = 26; nv = 10; } const D = this, q = Hero.cloth(nu, nv, (u, v, t, o) => {
@@ -166,10 +166,10 @@ class Dress {
     }, out, inn, tex ? this.map() : null, u => hemAt(H, u)); q.userData.h = H; this.cloths.push(q); this.at(BONE.chest).add(q); return q;
   }
   // 腰から下がる外套の裾。前が開き、脚の動きに合わせて分かれる
-  skirt(H, { len = .74, r0 = .2, r1 = .33, a0 = .42, y0 = .1, tex = true, out = 0xffffff, inn = 0xffffff, nu = 34, nv = 11 } = {}) {
+  skirt(H, { len = .74, r0 = .2, r1 = .33, a0 = .42, y0 = .1, tex = true, out = 0xffffff, inn = 0xffffff, nu = 34, nv = 11, fl = 1 } = {}) {
     if (Lite.on) { nu = 26; nv = 8; } const D = this, q = Hero.cloth(nu, nv, (u, v, t, o) => {
-      const S = D.S, I = D.I, s = S.sp, m = Math.min(1.2, s), l = v * hemAt(H, u), g = a0 + m * .5 * v + S.low * .5 * v, a = lerp(g, 6.2832 - g, u), back = (1 - Math.cos(a)) / 2, w = smooth(.02, 1, l), gu = I.gu || 0, r = lerp(r0, r1 + s * .03 + gu * .06, w), F = Math.sin(t * (2 + s * 9 + gu * 4) - l * 4 + u * 11);
-      o.set(Math.sin(a) * r * (1 + .05 * Math.sin(u * 31) * w), y0 - l * len, Math.cos(a) * r * lerp(.8, .92, w)); o.z -= w * w * (.02 + .36 * m + gu * .26) * (.25 + .75 * back) - w * F * .014; o.y += w * w * (.2 * m + gu * .14 + S.up * .3 + S.low * .42) * (.3 + .7 * back); o.x += w * (S.lag * .35 * w + F * .016 * (.5 + m + gu) + (I.gx || 0) * w * .3);
+      const S = D.S, I = D.I, s = S.sp, m = Math.min(1.2, s) * fl, up = S.up * fl, lo = S.low * fl, l = v * hemAt(H, u), g = a0 + m * .5 * v + lo * .5 * v, a = lerp(g, 6.2832 - g, u), back = (1 - Math.cos(a)) / 2, w = smooth(.02, 1, l), gu = (I.gu || 0) * fl, r = lerp(r0, r1 + s * .03 + gu * .06, w), F = Math.sin(t * (2 + s * 9 + gu * 4) - l * 4 + u * 11);
+      o.set(Math.sin(a) * r * (1 + .05 * Math.sin(u * 31) * w), y0 - l * len, Math.cos(a) * r * lerp(.8, .92, w)); o.z -= w * w * (.02 + .36 * m + gu * .26) * (.25 + .75 * back) - w * F * .014; o.y += w * w * (.2 * m + gu * .14 + up * .3 + lo * .42) * (.3 + .7 * back); o.x += w * (S.lag * .35 * w + F * .016 * (.5 + m + gu) + (I.gx || 0) * fl * w * .3);
     }, out, inn, tex ? this.map() : null, u => hemAt(H, u)); this.cloths.push(q); this.at(BONE.hips).add(q); return q;
   }
   // 細長い布。p: 付け根、w: 幅、len: 長さ、d: 流れる向き
@@ -212,7 +212,7 @@ class Dress {
   _flower(k, at) { this.petals = this.many(Wear.flat(new THREE.SphereGeometry(.036, 5, 4)).scale(1, .22, .7), 9, 0xffb0cc, at(BONE.chest)); }
   _crown(k, at) { this.motes = this.many(new THREE.OctahedronGeometry(.019), 16, 0xffd070, at(BONE.chest)); }
   tick(t, S, I) {
-    this.S = S; this.I = I; const h = I.h, w = I.w || 0; for (const c of this.cloths) c.wave(t);
+    this.S = S; this.I = I; const h = I.h, w = I.w || 0; for (const c of this.cloths) c.wave(t); this.move?.(t, S, I);
     if (this.gems) { // 背中から離れ、体のまわりを1周して戻る
       const o = I.orb || 0; this.gems.forEach((g, i) => { const H = g.home, a0 = Math.atan2(H.x, H.z), u = clamp(o * 1.32 - i * .08, 0, 1), e = u * u * (3 - 2 * u), out = Math.sin(u * Math.PI), a = a0 + e * 6.2832, r0 = Math.hypot(H.x, H.z), r = lerp(r0, .66, Math.min(1, out * 1.5)), y = lerp(H.y, .24 + i * .05 + Math.sin(a * 2) * .06, Math.min(1, out * 1.4)); g.position.set(Math.sin(a) * r, y + Math.sin(t * 1.4 + i * 1.7) * .018, Math.cos(a) * r - S.sp * .12 * (1 - out)); g.rotation.set(S.sp * -.3, t * (.5 + out * 3) + i, i ? (i % 2 ? -1 : 1) * -.35 * (1 - out) : 0); g.scale.setScalar(1 + out * .15); });
       const d = this.dust; d.visible = o > .01 && o < .99; if (d.visible) for (let i = 0; i < 14; i++) { const g = this.gems[i % 5].position, q = ((i * .37 + t * .9) % 1), a = Math.atan2(g.x, g.z) - .16 - q * .5; const r = Math.hypot(g.x, g.z); this.set(d, i, Math.sin(a) * r, g.y - q * .09, Math.cos(a) * r, (1 - q) * Math.sin(o * Math.PI)); }

@@ -15,7 +15,7 @@ const Card = {
   load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o); return { n: this.text(o.n, this.MAX), t: q.t, i: q.i, c: q.c }; },
   // 相手の名札
   read(o) {
-    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), l: n(v.l, 1, 999), r: n(v.r, 0, RANKS.length - 1), k: SKINS.some(k => k.id === v.k) ? v.k : 'k_base' };
+    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), l: n(v.l, 1, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
   },
   get s() { return Hunter.s.card ||= this.fresh(); },
   mine() { const s = this.s; return this.read({ ...s, t: this.has(s.t) ? s.t : 'rank', l: Life.level(), r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
