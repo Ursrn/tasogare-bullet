@@ -45,7 +45,7 @@ const Hall = {
 
   // ---- 出入り ----
   enter() {
-    if (this.on || !Roam.on || G.fading) return; if (Roam.locked() || Roam.job?.limit) { G.feed(Roam.job?.limit ? '急ぎの仕事を終えてから' : 'いまは戦いの最中だ'); return Sound.play('dry', { vol: .5 }); } Sound.play('creak', { vol: .5 });
+    if (this.on || !Roam.on || G.fading || Fz.ban()) return; if (Roam.locked() || Roam.job?.limit) { G.feed(Roam.job?.limit ? '急ぎの仕事を終えてから' : 'いまは戦いの最中だ'); return Sound.play('dry', { vol: .5 }); } Sound.play('creak', { vol: .5 });
     G.fade(() => {
       if (G.state !== 'play' || Roam.locked()) return; this.build(); Offer.hide(); Heat.reset(); Arena.clear(); Roam.fight = 0; for (const t of TURF) t.live = false; for (const e of G.enemies) { e.alive = false; e.root.visible = false; e.tip.visible = false; } const s = [0, -1, 1, 0][this.no] * 1.1; Range.out(); Roam.place({ x: this.X + s, y: this.Y, z: this.Z + this.D / 2 - 1.8, yaw: 0 }); G.player.v.set(0, 0, 0); Aim.t = null;
       this.on = true; this.g.visible = true; Range.veil(false); G.safe = true; G.input.fire = G.input.ads = false; document.body.classList.add('safe', 'halling'); const z = $('zone'); z.textContent = '集会所'; z.classList.remove('hot'); $('mark').hidden = true; if (this.boss) this.reset(); this.last = ''; Life.stat('hall'); if (!this.hi) { this.hi = 1; Radio.push('minato', Coop.on ? 'smile|みんな、おそろいですね。奥の掲示板から、依頼を選んでください。' : 'smile|集会所へようこそ。奥の掲示板で依頼を選んで、準備ができたら出発です。', 1); }
@@ -86,7 +86,7 @@ const Hall = {
   // 街を貸している人から配る
   pack() { const j = this.on && this.pick; if (!this.on) return 0; return [j ? [j.kind, j.title, j.d.id, j.reward, j.hard, coRnd(j.x), coRnd(j.z)] : 0, [...this.ready], coRnd(this.cd)]; },
   read(d) {
-    if (!this.on) return; if (!Array.isArray(d)) { this.reset(); if (G.state === 'hall') this.draw(); return; } const p = d[0], J = Array.isArray(p) && own(JOBS, p[0]) && JOBS[p[0]], dd = J && [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === p[2]); this.pick = dd ? { kind: p[0], J, d: dd, title: Card.text(p[1], 24) || J.name, reward: coNum(p[3], 0, 99999), hard: coNum(p[4], 1, 10), x: coNum(p[5], CITY.x0, CITY.x1), z: coNum(p[6], CITY.z0, CITY.z1) } : null;
+    if (!this.on) return; if (!Array.isArray(d)) { this.reset(); if (G.state === 'hall') this.draw(); return; } const p = d[0], J = Array.isArray(p) && own(JOBS, p[0]) && JOBS[p[0]], dd = J && [...DISTRICTS, ...WARDS, ...KWARDS, ...FWARDS].find(q => q.id === p[2]); this.pick = dd ? { kind: p[0], J, d: dd, title: Card.text(p[1], 24) || J.name, reward: coNum(p[3], 0, 99999), hard: coNum(p[4], 1, 10), x: coNum(p[5], CITY.x0, CITY.x1), z: coNum(p[6], CITY.z0, CITY.z1) } : null;
     const me = this.ready.has(this.no), R = new Set((Array.isArray(d[1]) ? d[1] : []).filter(n => Number.isInteger(n)).slice(0, Coop.MAX)); if (performance.now() - (this.rT || 0) < 700) me ? R.add(this.no) : R.delete(this.no); this.ready = R; this.cd = coNum(d[2], 0, 4); if (this.pick && this.note?.startsWith('仲間に')) this.note = ''; if (G.state === 'hall') this.draw();
   },
   asked(d, m) {

@@ -18,9 +18,9 @@ const FACE = { n: [0, -1, Math.PI], s: [0, 1, 0], w: [-1, 0, -Math.PI / 2], e: [
 const City = {
   vents: [[2, -48], [8, -80], [-30, -60], [40, -64], [-62, 24], [58, 27], [4, 60], [-80, -10], [78, 40]],
   build(W, r) {
-    this.W = W; this.r = r; const t = W.touch; this.prefabs(W); this.prefabs2(W); this.initHoles(W); W.b.far = true; this.ground(W); this.roads(W, r);
+    this.W = W; this.r = r; const t = W.touch; this.prefabs(W); this.prefabs2(W); this.initHoles(W); this.fugyoPits(W); W.b.far = true; this.ground(W); this.roads(W, r);
     for (const l of this.lots()) l[1].call(this, W, r, l[0]);
-    this.bridge(W, -44, -72.4, -51.6, 1, -1); this.bridge(W, -30, 122.6, 137.6, -1, 1); this.bridge(W, 62, 78.4, 93.6, -1, -1); this.subway(W, r); W.b.far = true; this.viaduct(W, r); W.b.far = true; this.shore(W, r); this.gates(W, r); this.edges(W, r); this.yami(W); this.kyoku(W); W.b.far = false;
+    this.bridge(W, -44, -72.4, -51.6, 1, -1); this.bridge(W, -30, 122.6, 137.6, -1, 1); this.bridge(W, 62, 78.4, 93.6, -1, -1); this.subway(W, r); W.b.far = true; this.viaduct(W, r); W.b.far = true; this.shore(W, r); this.gates(W, r); this.edges(W, r); this.yami(W); this.kyoku(W); this.slumParts(); this.underParts(); this.ruinParts(); this.sealParts(); this.fugyo(W); W.b.far = false;
   },
   // 区画と、その組み立て方
   lots() {

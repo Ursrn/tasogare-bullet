@@ -1,6 +1,6 @@
 // LINK≡ のアプリ：メッセージ、ニュース、連絡先、予定、キャラクター、ショップ、データベースの追加分
 // 台詞と記事は linkdata.js。もとからある記録（Hunter、Life、Roam、SHOPS など）を読み、同じ値を二重には持たない
-const lkPlain = t => t.replace(/^\w+\|/, ''), lkArea = id => [...DISTRICTS, ...WARDS, ...KWARDS].find(d => d.id === id), lkCity = ['黄昏市', '夕闇市', '極光市'];
+const lkPlain = t => t.replace(/^\w+\|/, ''), lkArea = id => [...DISTRICTS, ...WARDS, ...KWARDS, ...FWARDS].find(d => d.id === id), lkCity = ['黄昏市', '夕闇市', '極光市', '旧払暁市'];
 // 人の顔。描くのに少しかかるので、画面を出してから1人ずつ作る
 const Face = {
   of(k) { const u = Thumb.img['por_' + k + 'n']; if (u) return `<img src="${u}" alt="">`; clearTimeout(this.t); this.t = setTimeout(() => this.fill(), 40); return `<img data-por="${k}" alt="">`; },
@@ -77,7 +77,7 @@ const Press = {
   draw() {
     const C = ['事件', '地区', 'イベント', '噂', '世界'], L = [...this.L].reverse().filter(q => !this.cat || q.c === this.cat), q = L.find(q => q.id === this.cur) || L[0]; $('ntabs').innerHTML = `<button data-c="" aria-pressed="${!this.cat}">すべて</button>` + C.map(c => `<button data-c="${c}" aria-pressed="${c === this.cat}">${c}</button>`).join(''); if (q && !q.r) q.r = 1; if (q) Link.read(p => p.app === 'news' && p.k === q.id);
     $('nflash').innerHTML = `<b>黄昏通信</b><span>${Home.headline()}</span>`; $('nlist').innerHTML = L.map(p => `<button data-id="${p.id}" aria-pressed="${p === q}" class="c${C.indexOf(p.c)}"><i>${p.c}</i><b>${p.t}</b><small>${p.w}　${Link.stamp(p.a)}</small>${p.r ? '' : '<em>新着</em>'}</button>`).join('') || '<p class="none0">この分類の記事は、まだありません。</p>';
-    const d = q && (lkArea(q.p) || [...DISTRICTS, ...WARDS, ...KWARDS].find(d => d.name === q.w && !['yami', 'kyoku'].includes(d.id)) || { 黄昏市: lkArea('central'), 夕闇市: WARDS[0], 極光市: KWARDS[0] }[q.w]); $('nbody').className = q ? 'c' + C.indexOf(q.c) : ''; $('nbody').innerHTML = q ? `<div class="nh"><i>${q.c}</i><span>${q.w}　${Link.stamp(q.a)}</span></div><h3>${q.t}</h3><p>${q.b}</p>${d ? `<button data-map="${d.id}">${d.name}を地図で見る</button>` : ''}` : ''; $('nbody').scrollTop = 0;
+    const d = q && (lkArea(q.p) || [...DISTRICTS, ...WARDS, ...KWARDS, ...FWARDS].find(d => d.name === q.w && !['yami', 'kyoku', 'fugyo'].includes(d.id)) || { 黄昏市: lkArea('central'), 夕闇市: WARDS[0], 極光市: KWARDS[0], 旧払暁市: FWARDS[0] }[q.w]); $('nbody').className = q ? 'c' + C.indexOf(q.c) : ''; $('nbody').innerHTML = q ? `<div class="nh"><i>${q.c}</i><span>${q.w}　${Link.stamp(q.a)}</span></div><h3>${q.t}</h3><p>${q.b}</p>${d ? `<button data-map="${d.id}">${d.name}を地図で見る</button>` : ''}` : ''; $('nbody').scrollTop = 0;
   },
   init() { $('ntabs').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { this.cat = b.dataset.c; this.draw(); } }; $('nlist').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { this.cur = b.dataset.id; const y = $('nlist').scrollTop; this.draw(); $('nlist').scrollTop = y; Hunter.save(); } }; $('nbody').onclick = e => { const b = e.target.closest('[data-map]'); if (b) Link.launch('map', b.dataset.map); }; },
 };
@@ -161,7 +161,7 @@ const Bazaar = {
 // ---- データベースに足す見出し。もとの4つ（人物、賞金首、情報、記録）は hub.js が描く ----
 const DBX = {
   tabs: [['dist', '地区'], ['fac', '施設'], ['foe', '敵'], ['world', '世界']],
-  dists() { return [...DISTRICTS.filter(d => d.id !== 'yami' && d.id !== 'kyoku'), ...WARDS, ...KWARDS]; },
+  dists() { return [...DISTRICTS.filter(d => !['yami', 'kyoku', 'fugyo'].includes(d.id)), ...WARDS, ...KWARDS, ...FWARDS]; },
   rows(t) {
     if (t === 'dist') return this.dists().map(d => ({ id: d.id, ok: Life.n('v_' + d.id), n: d.name, s: d.en, d, no: 'まだ訪れていない' }));
     if (t === 'fac') return Home.sites().map((p, i) => ({ id: 'f' + i, ok: Life.n('v_' + p.d), n: p.name, s: lkArea(p.d)?.name || '', p, no: 'まだ見つけていない' }));

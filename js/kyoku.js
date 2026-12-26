@@ -8,7 +8,7 @@ const KWARDS = [
   { id: 'cult', name: '文芸区', en: 'ARTS DISTRICT', x0: 208, z0: -168, x1: 272, z1: 86, danger: 1, lab: [276, 12], at: [269, -38, Math.PI / 2], t: '美術館と歌劇場のある地区。黄昏市から門をくぐると、最初に音楽が聞こえてくる。' },
   { id: 'mare', name: '水際テラス', en: 'WATERSIDE', x0: 208, z0: 86, x1: 520, z1: 146, danger: 1, lab: [360, 114], at: [272, 133, Math.PI], t: '海ぞいの散歩道と水族館。夜は対岸の灯りが、水の上でゆっくり揺れる。' },
 ];
-const KYOKU_X = 208, inKyoku = x => x > KYOKU_X, cityOf = x => inYami(x) ? 1 : inKyoku(x) ? 2 : 0;
+const KYOKU_X = 208, inKyoku = x => x > KYOKU_X && x < 600, cityOf = x => inYami(x) ? 1 : inKyoku(x) ? 2 : inFugyo(x) ? 3 : 0; // 0 黄昏市、1 夕闇市、2 極光市、3 旧払暁市
 const kwardAt = (x, z) => inKyoku(x) ? KWARDS.find(w => x >= w.x0 && x < w.x1 && z >= w.z0 && z < w.z1) || KWARDS[0] : null;
 DISTRICTS.push({ id: 'kyoku', name: '極光市', en: 'KYOKKO', x0: KYOKU_X, z0: -168, x1: 520, z1: 146, foes: 0, danger: 1 });
 ROADS.v.push({ c: 272, w: 12, a: -168, b: 135, y: 2 }, { c: 360, w: 14, a: -106, b: -62, y: 2 }, { c: 360, w: 14, a: 25.25, b: 135, y: 2 }, { c: 448, w: 12, a: -168, b: 135, y: 2 });
