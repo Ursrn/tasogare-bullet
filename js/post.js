@@ -19,11 +19,11 @@ const Toon = {
       if(wz<75.){vec2 f=fract(wp)*cs;vec3 q=vec3((step(0.,wt.x)*cs.x-f.x)/(abs(wt.x)<1e-3?(wt.x<0.?-1e-3:1e-3):wt.x),(step(0.,wt.y)*cs.y-f.y)/(abs(wt.y)<1e-3?(wt.y<0.?-1e-3:1e-3):wt.y),3.6/wn);float m=min(q.x,min(q.y,q.z));vec3 e=vec3(f+wt*m,wn*m);float s=m==q.y?(wt.y>0.?1.25+.9*step(abs(fract(e.z*.8)-.5),.14):.45):m==q.z?(.82-.4*step(e.y,.7+fract(h1*13.)*1.3)*step(fract(h1*5.),abs(fract(e.x*.7+h1)-.5)*2.)):.62;s*=mix(1.2,.7,e.z/3.6);if(h1>.72)s=.72+.08*sin(f.x*26.);room*=mix(s,1.,smoothstep(45.,75.,wz));}}}diffuseColor*=vec4(tx.rgb,1.);`,
   // o.flat: 模様をどれだけ平らに塗るか(0-1)、o.rim: 縁の光、o.extra: 色への追加処理、o.cool: 黒や灰色が夕日で茶色くならない強さ
   // o.kd: 材質の種類（'v' なら頂点ごと）、o.refl: 空の映り込み、o.win: 窓の幅、o.lamp: 近くの灯りを受ける強さ
-  mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, cool = 0, extra = '', vary = '', uniforms = {}, key = '', kd = -1, refl = 0, win = 0, lamp = 1, last = '', ...o } = {}) {
+  mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, cool = 0, extra = '', vary = '', uniforms = {}, key = '', kd = -1, refl = 0, win = 0, lamp = 1, last = '', vs, ...o } = {}) {
     const m = new THREE.MeshToonMaterial({ vertexColors: true, map: map || null, emissiveMap: emissiveMap || null, gradientMap: this.ramp(), ...o }), v = kd === 'v', chr = v || kd >= 0; this.all.add(m); m.addEventListener('dispose', () => this.all.delete(m));
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, Gfx.U, uniforms); const lo = Gfx.q < 1;
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${v ? 'attribute float kd;varying float vKd;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${v ? 'vKd=kd;' : ''}\nvWp=position;vWn=normal;`).replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec3 vWn;${v ? 'attribute float kd;varying float vKd;' : ''}${vs?.[0] || ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${v ? 'vKd=kd;' : ''}${vs?.[1] || ''}\nvWp=position;vWn=normal;`).replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define LO ${lo ? 1 : 0}\nvarying vec3 vWp;varying vec3 vWn;${v ? 'varying float vKd;' : ''}${vary}\n${Gfx.glsl()}`)
         .replace('#include <map_fragment>', map ? (win && !lo ? this.WIN(win) : `vec4 tx=mix(texture2D(map,vMapUv),textureLod(map,vMapUv,7.),${flat.toFixed(2)});${win ? 'tx.a=1.;' : ''}diffuseColor*=tx;`) : '')
         .replace('#include <color_fragment>', `#include <color_fragment>\n${extra}`)
@@ -37,7 +37,7 @@ const Toon = {
           ${refl && !lo ? `{float F=${refl.toFixed(2)}*(.1+.9*pow(rm,3.));outgoingLight=mix(outgoingLight,gSky(reflect(-wV,wN)),F);}` : ''}
           ${win && !lo ? `if(gl>.5){float F=.16+.84*pow(1.-wn,3.);outgoingLight+=gSky(reflect(wd,vWn))*F*(1.-.6*min(1.,dot(totalEmissiveRadiance,vec3(.4))));}` : ''}${last}}\n#include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => ['toon', key, flat, rim, spec, cool, kd, refl, win, lamp, !!map, Gfx.q].join(); return m;
+    m.customProgramCacheKey = () => ['toon', key, flat, rim, spec, cool, kd, refl, win, lamp, !!map, !!m.bumpMap, Gfx.q].join(); return m;
   },
 };
 const Post = {
