@@ -12,15 +12,15 @@ const FM = {
   get no() { const v = G.opt.fm; return Number.isInteger(v) && v >= 0 && v < 4 ? v : 0; }, get st() { return this.ST[this.no]; },
   get song() { const s = this.st; return s && s.L[(this.i[this.no] || 0) % 2]; },
   len(name) { return this.SONG[name.slice(3)]?.[1]; },
-  start() { this.on = true; document.body.classList.add('driving'); this.sounds(); this.tune(); },
+  start() { this.on = true; document.body.classList.add('driving'); this.tune(); },
   stop() { if (!this.on) return; this.on = false; document.body.classList.remove('driving'); Drive.pd = {}; for (const b of document.querySelectorAll('.dv')) b.classList.remove('on'); Music.tune(null); },
   // 局を替える、または次の曲へ。hush: 雑音を鳴らさない
-  tune(hush) { const s = this.st; this.t = 0; this.say = 0; if (s && !hush) Sound.play('fmtune', { vol: .4 }); Music.tune(s ? 'fm_' + this.song : null); if (s && !hush) this.talk(1); this.draw(); },
-  next() { G.opt.fm = (this.no + 1) % 4; G.save(); if (!this.st) Sound.play('fmoff', { vol: .4 }); this.tune(); },
+  tune(hush) { this.sounds(); const s = this.st; this.t = 0; this.say = 0; if (s && !hush) Sound.play('fmtune', { vol: .4 }); Music.tune(s ? 'fm_' + this.song : null); if (s && !hush) this.talk(1); this.draw(); },
+  next() { this.sounds(); G.opt.fm = (this.no + 1) % 4; G.save(); if (!this.st) Sound.play('fmoff', { vol: .4 }); this.tune(); },
   // DJのひとこと。局を合わせた直後は、局の名前から
   talk(first) { const k = this.no, T = this.st.T; let j = first && !this.n[k] ? 0 : 1 + ((this.n[k] || 0) + (Math.random() * 3 | 0)) % (T.length - 1); if (j === this.last) j = 1 + j % (T.length - 1); this.last = j; this.n[k] = (this.n[k] || 0) + 1; this.line = T[j]; this.say = 2.6 + T[j].length * .09; },
   tick(dt) {
-    if (!this.on) return; const s = this.st; if (!s) return; if (this.say > 0 && (this.say -= dt) <= 0) this.draw(); if (Music.cur?.name !== 'fm_' + this.song) return;
+    if (!this.on) return; this.sounds(); const s = this.st; if (!s) return; if (this.say > 0 && (this.say -= dt) <= 0) this.draw(); if (Music.cur?.name !== 'fm_' + this.song) return;
     if ((this.t += dt) > this.SONG[this.song][1] * 2) { this.i[this.no] = (this.i[this.no] || 0) + 1; Sound.play('fmtune', { vol: .22 }); this.tune(1); this.talk(); this.draw(); }
   },
   draw() { const e = $('fm'), s = this.st, dj = s && this.say > 0; e.style.setProperty('--c', s ? s.c : '#8a90a8'); e.classList.toggle('off', !s); e.innerHTML = s ? `<b class="num">${s.f}</b><span><i>${dj ? s.dj : s.name}</i><u>${dj ? this.line : '♪ ' + this.SONG[this.song][0]}</u></span>` : '<b class="num">OFF</b><span><i>ラジオ</i><u>押すと局が替わります</u></span>'; e.classList.toggle('dj', !!dj); },
