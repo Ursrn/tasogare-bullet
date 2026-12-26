@@ -18,7 +18,7 @@ function initGunMats(env) {
 }
 const K = { gm: 0x4a4860, dk: 0x17131f, st: 0xc9cbe0, blk: 0x2f2c40, tan: 0xff4a78, od: 0x4b4b35, brass: 0xc79a45, glove: 0x37304a, pad: 0x4c4466, sleeve: 0x2c2c4c, wd: 0x1d1b20, slide: 0xc4c7ce, shell: 0xc02848 };
 // 色を差し替えて銃を組み立てる
-function buildGun(slot, item = {}, fit) { const old = { ...K }; Object.assign(K, item.pal); try { if (!fit) return Models[slot](item.opt || {}); if (fit.ammo) K.shell = PARTS.ammo[fit.ammo].c; return Parts.dress(Models[slot]({ ...item.opt, ns: !!fit.scope, sup: !fit.muzzle && item.opt?.sup }), slot, fit); } finally { Object.assign(K, old); } }
+function buildGun(slot, item = {}, fit) { const old = { ...K }; Object.assign(K, item.pal); const mk = o => { const m = Models[slot](o); return item.orn ? Star.dress(m, item) : m; }; try { if (!fit) return mk(item.opt || {}); if (fit.ammo) K.shell = PARTS.ammo[fit.ammo].c; return Parts.dress(mk({ ...item.opt, ns: !!fit.scope, sup: !fit.muzzle && item.opt?.sup }), slot, fit); } finally { Object.assign(K, old); } }
 
 function addRail(b, z0, z1, y, w = .021) {
   b.add('metal', Box(w * .75, .004, Math.abs(z1 - z0)), xf(0, y - .003, (z0 + z1) / 2), K.gm);
@@ -274,12 +274,12 @@ class Arsenal {
   startReload() { const w = this.cur; if (this.reloading || this.swapTo || w.ammo >= w.mag || !w.left) return; this.rEmpty = w.ammo === 0; this.rDur = this.rEmpty && w.reloadE || w.reload; this.reloading = this.rDur; this.rStage = 0; if (w.tube) this.reloading = this.rDur += .25; }
   spread() { const w = this.cur; return lerp(w.hip * (1 + G.moveAmt * .8 + (G.player.air ? 1.2 : 0)) * (G.player.crouch > .5 ? .7 : 1), w.ads, smooth(.4, 1, this.ads)) + this.bloom * lerp(1, .35, this.ads); }
   tryFire(pressed) {
-    const w = this.cur;
+    let w = this.cur;
     if (this.swapTo || this.draw > .12 || this.throwT > 0) return;
     if (this.reloading) { if (w.tube && w.ammo && pressed) this.reloading = 0; return; }
     if (this.cool > 0 || (!w.auto && !pressed && !(G.touch && this.cool <= 0))) return;
     if (!w.ammo) { if (pressed) { Sound.play('dry', { vol: .6 }); this.startReload(); } return; }
-    w.ammo--; this.cool = 60 / w.rpm; this.shots = this.since < .25 ? this.shots + 1 : 0; this.since = 0;
+    w.ammo--; this.cool = 60 / w.rpm / Star.rate(w); this.shots = this.since < .25 ? this.shots + 1 : 0; this.since = 0; w = Star.round(w, this.shots); // ★5の特性で弾が変わることがある
     const s = this.spread(); if (w.boom) G.launch(s, w); else for (let i = 0; i < (w.pellets || 1); i++) G.bullet(s, w, i);
     // 反動：視点の跳ね上がり + 銃本体のばね
     const a = lerp(1, .78, this.ads) * (G.player.crouch > .5 ? .8 : 1), n = this.shots;
@@ -289,7 +289,7 @@ class Arsenal {
     this.bloom = Math.min(this.bloom + w.bloom, .03); this.boltT = 0; this.flashT = .055;
     const f = w.m.flash; f.visible = true; f.rotation.z = rand(6.28); f.scale.setScalar(w.flash * rand(.75, 1.2)); this.light.position.copy(w.m.muzzle).applyMatrix4(w.m.g.matrixWorld);
     Sound.play(w.snd, w.hush ? { vol: .42, rev: .12, rate: 1.22 } : { vol: .95, rev: .5 }); G.muzzle(w);
-    if (w.kind === 'shotgun') Sound.play('pump', { delay: Math.min(.32, 24 / w.rpm), vol: .75 }); if (w.kind === 'sniper') Sound.play('bolt', { delay: .42, vol: .9 }); if (w.boom) Sound.play('swap', { delay: .3, vol: .5 });
+    if (w.kind === 'shotgun') Sound.play('pump', { delay: Math.min(.32, 24 / w.rpm), vol: .75 }); if (this.cur.kind === 'sniper') Sound.play('bolt', { delay: .42, vol: .9 }); if (w.boom) Sound.play('swap', { delay: .3, vol: .5 });
   }
   // リロードの手と弾倉の動き
   pose(dt) {

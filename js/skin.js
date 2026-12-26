@@ -1,13 +1,13 @@
 // 主人公のスキン。形はそのままに、服、仮面、マントの色と飾りを替える。性能は変わらない
-// ramp: 服の [いちばん暗い所, 暗い布, 中間, 明るい所] の色、glow: 光る線、acc: 差し色、mark: 仮面の模様、add: 飾りの部品
+// ramp: 服の [いちばん暗い所, 暗い布, 中間, 明るい所] の色、glow: 光る線、acc: 差し色、mark: 仮面の模様、add: 飾りの部品、pose: 待機モーションの説明（動きは idle.js）
 const SKINS = [
   { id: 'k_base', star: 0, name: 'いつもの一着', note: '黒いフードに水色の光。街でいちばん見慣れた姿。' },
-  { id: 'k_snow', star: 4, name: '夜明けの白', note: '夜勤明けの空の色。汚れが目立つので、撃たれないことが前提。', ramp: [0x3c4658, 0xb9c4d6, 0xe2e8f2, 0xffffff], glow: 0xffb84a, acc: 0xffb84a, mark: 0x2a3a5c, plate: 0xf4f7fc },
-  { id: 'k_guren', star: 4, name: '紅蓮', note: '火事場から出てきた、と噂されている。火元は本人だとも。', ramp: [0x1c0808, 0x7a1420, 0xb83020, 0xffc890], glow: 0xff8a1a, acc: 0xffd040, mark: 0xffd84a, plate: 0x3a0c12, add: 'horn' },
-  { id: 'k_sakura', star: 4, name: '花筏', note: '川を流れる桜の帯。背中の一枚だけ、いつも散らない。', ramp: [0x4a2a44, 0xd87a9e, 0xf4b4c8, 0xfff4f6], glow: 0xff5a9a, acc: 0x7ac08a, mark: 0xe03a74, plate: 0xfff0f4, add: 'flower' },
-  { id: 'k_neko', star: 4, name: '夜の黒猫', note: '足音がしない。ただし、鈴の音はする。', ramp: [0x08060e, 0x1c1628, 0x3a2c54, 0xb89af0], glow: 0xb45aff, acc: 0xffd040, mark: 0xb88aff, plate: 0x120e1c, add: 'cat' },
-  { id: 'k_kikou', star: 5, name: '機巧・零式', note: '黄昏製作所の試作品。歯車は飾りだと、工場長は目をそらした。', ramp: [0x10181c, 0x2c5a58, 0xb0843a, 0xffe2a0], glow: 0x4affd0, acc: 0xffb020, mark: 0x4affd0, plate: 0x8a6424, add: 'gear' },
-  { id: 'k_ou', star: 5, name: '黄昏の王', note: '日が沈むあいだだけ、この街には王がいる。', ramp: [0x140820, 0x3a1a5c, 0xc08a24, 0xffe9b0], glow: 0xffb020, acc: 0xff3f68, mark: 0xffc840, plate: 0x24103c, add: 'crown' },
+  { id: 'k_snow', pose: '右肩の汚れを払い、朝の空気を深く吸いこむ。', star: 4, name: '夜明けの白', note: '夜勤明けの空の色。汚れが目立つので、撃たれないことが前提。', ramp: [0x3c4658, 0xb9c4d6, 0xe2e8f2, 0xffffff], glow: 0xffb84a, acc: 0xffb84a, mark: 0x2a3a5c, plate: 0xf4f7fc },
+  { id: 'k_guren', pose: '手のひらに火を灯し、見つめて、握りつぶす。', star: 4, name: '紅蓮', note: '火事場から出てきた、と噂されている。火元は本人だとも。', ramp: [0x1c0808, 0x7a1420, 0xb83020, 0xffc890], glow: 0xff8a1a, acc: 0xffd040, mark: 0xffd84a, plate: 0x3a0c12, add: 'horn' },
+  { id: 'k_sakura', pose: '落ちてきた花びらを受け、風に乗せて送り出す。', star: 4, name: '花筏', note: '川を流れる桜の帯。背中の一枚だけ、いつも散らない。', ramp: [0x4a2a44, 0xd87a9e, 0xf4b4c8, 0xfff4f6], glow: 0xff5a9a, acc: 0x7ac08a, mark: 0xe03a74, plate: 0xfff0f4, add: 'flower' },
+  { id: 'k_neko', pose: '手で顔を洗い、両腕を上げて背すじを伸ばす。', star: 4, name: '夜の黒猫', note: '足音がしない。ただし、鈴の音はする。', ramp: [0x08060e, 0x1c1628, 0x3a2c54, 0xb89af0], glow: 0xb45aff, acc: 0xffd040, mark: 0xb88aff, plate: 0x120e1c, add: 'cat' },
+  { id: 'k_kikou', pose: '時計のように、きざみながら腕と首を回す。', star: 5, name: '機巧・零式', note: '黄昏製作所の試作品。歯車は飾りだと、工場長は目をそらした。', ramp: [0x10181c, 0x2c5a58, 0xb0843a, 0xffe2a0], glow: 0x4affd0, acc: 0xffb020, mark: 0x4affd0, plate: 0x8a6424, add: 'gear' },
+  { id: 'k_ou', pose: '外套をひるがえし、夕日の光を胸に集める。', star: 5, name: '黄昏の王', note: '日が沈むあいだだけ、この街には王がいる。', ramp: [0x140820, 0x3a1a5c, 0xc08a24, 0xffe9b0], glow: 0xffb020, acc: 0xff3f68, mark: 0xffc840, plate: 0x24103c, add: 'crown' },
 ];
 for (const k of SKINS) { k.slot = 'skin'; ITEM[k.id] = k; }
 const SKINPULL = { cost: 5000, rate5: .2 };
@@ -43,8 +43,8 @@ const Skin = {
   // 使い終わった形と絵を片づける。共用のものは、次に描くときに自動で送り直される
   // 主人公の材質は1着ごとに作るので、材質と元の絵（1枚4MB）まで手放す。残すと、着替えや絵を描くたびにメモリが減って落ちる
   free(r) {
-    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && k !== Coop.g?.skin) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
-    r.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; const own = m.userData.hero; for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) own && !keep.has(m[k]) ? drop(m[k]) : m[k].dispose(); if (own) m.dispose(); } });
+    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && k !== Coop.g?.skin && k !== Fitting.k?.id) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
+    r.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; const own = m.userData.hero; for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) own && !keep.has(m[k]) ? drop(m[k]) : m[k].dispose(); if (own) m.dispose(); } });
   },
   rebuild() {
     const S = G.scene, o = Hero.root, b = G.body, p = o.position.clone(), y = o.rotation.y, v = o.visible, it = Hero.item; S.remove(o, b.root); Hero.item = null; const n = Hero.build(); n.root.position.copy(p); n.root.rotation.y = y; n.root.visible = v; S.add(n.root); if (it) n.hold(it); G.hunter = n; const w = b.byaw; G.body = new Walker(); S.add(G.body.root); G.body.reset(w); this.free(o); b.guns = {}; b.hold.clear(); this.free(b.root);
@@ -58,7 +58,9 @@ const Skin = {
   lazy(k) { if (Thumb.img['sk_' + k.id]) return `<img src="${this.img(k)}" alt="">`; clearTimeout(this.lt); this.lt = setTimeout(() => this.fill(), 60); return `<img data-skin="${k.id}" alt="">`; },
   fill() { if (!G.menu()) return; const e = document.querySelector('[data-skin]'); if (!e) return; const id = e.dataset.skin, u = this.img(ITEM[id]); for (const q of document.querySelectorAll(`[data-skin="${id}"]`)) { q.src = u; q.removeAttribute('data-skin'); } this.lt = setTimeout(() => this.fill(), Gfx.lite ? 220 : 30); },
   // ---- 専用ガチャ。持っているものは出ないので、回すたびに必ず新しい1着になる ----
-  left() { return SKINS.filter(k => k.star && !k.shop && !this.has(k.id)); },
+  left() { return this.all().filter(k => !this.has(k.id)); },
+  // 仕立屋の夜の品ぞろえ。店で買う服は入らない
+  all() { return SKINS.filter(k => k.star && !k.shop); },
   odds() { const L = this.left(), a = L.filter(k => k.star === 5), b = L.filter(k => k.star === 4), p = !a.length ? 0 : !b.length ? 1 : SKINPULL.rate5; return { 5: p, 4: 1 - p, a, b }; },
   pull(rnd = Math.random) { const s = Hunter.s, o = this.odds(); if (!(o.a.length + o.b.length) || s.money < SKINPULL.cost) return null; s.money -= SKINPULL.cost; const L = rnd() < o[5] ? o.a : o.b, it = L[Math.min(L.length - 1, rnd() * L.length | 0)]; s.skins[it.id] = 1; Hunter.save(); return [{ it, isNew: true, lv: 1, back: 0 }]; },
   // ---- 装備画面の「見た目」 ----

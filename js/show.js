@@ -56,9 +56,14 @@ const Show = {
   },
   // 大当たりの名乗り。星がひとつずつ灯り、名前と絵が滑りこむ
   cut(r, next) {
-    const { it, isNew, lv } = r, e = $('gcut'); this.nx = next; this.ct = performance.now(); e.className = `s${it.star}`; e.innerHTML = `<div class="ray"></div><div class="band"></div><div class="im">${Thumb.of(it)}</div><div class="tx"><p class="ss">${'★'.repeat(it.star).split('').map((s, i) => `<i style="animation-delay:${.35 + i * .13}s">${s}</i>`).join('')}</p><h3 style="--n:${Math.max(6, it.name.length)}">${it.name}</h3><p class="k">${slotTag(it)}${isNew ? '<b>初入手</b>' : `<b>Lv.${lv}</b>`}</p><p class="nt">${it.note}</p></div><small>タップで次へ</small>`; e.hidden = false;
+    const { it, isNew, lv } = r, e = $('gcut'); if (CUTS[it.id]) return this.cut5(r, next); this.nx = next; this.ct = performance.now(); e.className = `s${it.star}`; e.innerHTML = `<div class="ray"></div><div class="band"></div><div class="im">${Thumb.of(it)}</div><div class="tx"><p class="ss">${'★'.repeat(it.star).split('').map((s, i) => `<i style="animation-delay:${.35 + i * .13}s">${s}</i>`).join('')}</p><h3 style="--n:${Math.max(6, it.name.length)}">${it.name}</h3><p class="k">${slotTag(it)}${isNew ? '<b>初入手</b>' : `<b>Lv.${lv}</b>`}</p><p class="nt">${it.note}</p></div><small>タップで次へ</small>`; e.hidden = false;
     Sound.play('down', { vol: .8 }); Sound.play(it.star === 5 ? 'grand' : 'promo', { vol: .8 }); for (let i = 0; i < it.star; i++) Sound.play('lamp', { vol: .55, delay: .35 + i * .13, rate: 1 + i * .12 });
   },
-  closeCut() { if (performance.now() - this.ct < 700) return; $('gcut').hidden = true; const n = this.nx; this.nx = null; n?.(); },
+  // ★5の銃の専用カットイン。前半で組み上がり、後半で名乗る（Spin.stepCut が合図を出す）
+  cut5(r, next) {
+    const { it, isNew, lv } = r, e = $('gcut'), C = CUTS[it.id]; this.nx = next; this.ct = performance.now(); e.className = 'star5'; e.style.cssText = Market.art(C); e.innerHTML = `<div class="ray"></div><svg class="mo" viewBox="0 0 100 100" aria-hidden="true"><path d="${C.mo}"/></svg><b class="bg" aria-hidden="true" style="--n:${C.en.length}">${C.en}</b><div class="im"></div><div class="fl"></div><div class="tx"><p class="ss">★★★★★</p><h3 style="--n:${Math.max(4, it.name.length)}">${it.name}</h3><div class="wd"><p class="k">${slotTag(it)}${isNew ? '<b>初入手</b>' : `<b>Lv.${lv}</b>`}${it.trait ? `<i>${it.trait[0]}</i>` : ''}</p><p class="nt">${it.note}</p></div></div><small>タップで次へ</small>`;
+    e.hidden = false; Sound.play('rise', { vol: .7 }); Spin.playCut(e.querySelector('.im'), it);
+  },
+  closeCut() { if (performance.now() - this.ct < 700) return; const q = Spin.cut; if (q) { if (q.t < Spin.T) { q.t = Spin.T; this.ct = performance.now(); return; } Spin.stop(); $('gcut').style.cssText = ''; } $('gcut').hidden = true; const n = this.nx; this.nx = null; n?.(); },
   init() { $('show2').onclick = e => { if (e.target.id === 'gskip') { this.big = this.beat = this.off = 0; return this.end(); } this.tap(); }; $('gcut').onclick = () => this.closeCut(); },
 };

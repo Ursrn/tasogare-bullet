@@ -70,19 +70,32 @@ const Range = {
 
   // ---- 出入り ----
   // f: 着いてからすること（友達の部屋に入るなど）
-  enter(f) {
+  enter(f, quiet) {
     if (this.on || G.fading) return; if (Roam.locked() || (Roam.job && Roam.job.limit)) { G.feed(Roam.job?.limit ? '急ぎの仕事を終えてから' : 'いまは戦いの最中だ'); return Sound.play('dry', { vol: .5 }); } Sound.play('creak', { vol: .5 });
     G.fade(() => {
       if (G.state !== 'play' || Roam.locked()) return; this.build(); Offer.hide(); const w = G.gun.w; this.kept = { nade: G.nadeN, a: Object.fromEntries(G.gun.order.map(k => [k, [Hunter.s.equip[k], w[k].ammo, w[k].left]])) }; Roam.place({ x: this.X, y: this.Y, z: this.S - 1.6, yaw: 0 }); G.player.v.set(0, 0, 0); G.enemies.forEach(e => { e.tip.visible = false; }); this.foes = G.enemies; G.enemies = this.pool; Aim.t = null; Aim.i = 0;
-      this.on = true; Parts.trial = {}; this.g.visible = true; this.veil(false); G.safe = false; document.body.classList.remove('safe'); document.body.classList.add('ranging'); const z = $('zone'); z.textContent = '射撃場'; z.classList.remove('hot'); this.free(); Life.stat('range'); this.say(pick(RGSAY.hi), 1); f?.();
+      this.on = true; Parts.trial = {}; this.g.visible = true; this.veil(false); G.safe = false; document.body.classList.remove('safe'); document.body.classList.add('ranging'); const z = $('zone'); z.textContent = '射撃場'; z.classList.remove('hot'); this.free(); if (!quiet) { Life.stat('range'); this.say(pick(RGSAY.hi), 1); } f?.();
     });
   },
   come() { Home.street = false; Roam.back(); this.enter(); }, // 会話や店の画面から
-  leave() { if (!this.on || G.fading) return; Sound.play('creak', { vol: .5 }); G.fade(() => this.out()); },
-  out() { if (!this.on) return; this.quit(); Roam.place({ x: this.DOOR.x + .3, z: this.DOOR.z, yaw: -Math.PI / 2 }); Roam.zone(0); },
+  leave() { if (!this.on || G.fading) return; Sound.play('creak', { vol: .5 }); G.fade(() => this.trying ? this.home() : this.out()); },
+  // ---- ガチャ画面からの試し撃ち。持っていない銃も撃てる。終わると元いた場所へ戻り、ガチャ画面を開き直す ----
+  demo(id) {
+    if (G.fading || Link.busy) return; const no = t => { Sound.play('dry', { vol: .5 }); Link.say(t); }, P = G.player; if (Link.mid) return no('依頼の途中です。終わってから試せます。'); if (G.rider) return no('乗り物を降りてから試せます。'); if (!this.on && (Roam.locked() || Roam.job?.limit)) return no(Roam.job?.limit ? '急ぎの仕事を終えてから試せます。' : 'いまは戦いの最中です。落ち着いてから試せます。'); if (this.course) return no('種目の途中です。終わってから試せます。');
+    const was = this.on, at = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, in: Enter.id }, go = () => { const it = ITEM[id], E = Hunter.s.equip, k = GUNS.find(q => E[q] === id) || GUNS.find(q => ITEM[E[q]].slot === it.slot) || 'w1'; this.unwall(); this.trying = { id, at, stay: was ? { ...this.lent } : null }; this.lent = E[k] === id ? {} : { [k]: { id, was: E[k] } }; this.arm(k); this.set6(it); G.banner(it.name, it.trait ? it.trait[1].split('。')[0] : KINDS[it.slot]); document.body.classList.add('trying'); Enter.last = 'range'; Enter.away = 0; };
+    Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; if (was) go(); else this.enter(go, 1);
+  },
+  // 特性がわかりやすいように、的を近くに集めて置く。壁を抜く銃のときは、板の後ろにも立てる
+  set6(it) {
+    this.zero(); this.pool.forEach((m, i) => { const [d, x, mv] = [[7.5, -1.7], [9, 1.5], [11, -.3], [17, 3.4], [30, -2.4], [14, 0, 1.8]][i]; m.set({ x: this.X + x, z: this.L - d, face: this.bad[i % 3], mv, hp: 111 }); });
+    if (!it.d?.wall) return; const x = this.X - .2, z = this.L - 6.2, b = new Builder(); b.add('wood', Box(5.4, 1.25, .14), xf(x, this.Y + .625, z), new THREE.Color(0xa8764a).multiplyScalar(2)); for (const s of [-1, 0, 1]) b.add('metal', Box(.1, 1.36, .2), xf(x + s * 2.6, this.Y + .68, z), 0x4a4858); this.wall = { m: b.group(World.mats, 1), b: World.solid(x - 2.7, this.Y, z - .07, x + 2.7, this.Y + 1.25, z + .07, 'wood') }; this.g.add(this.wall.m);
+  },
+  unwall() { document.body.classList.remove('trying'); if (!this.wall) return; this.g.remove(this.wall.m); this.wall.m.traverse(o => o.geometry?.dispose()); World.unsolid(this.wall.b); this.wall = null; },
+  home() { const D = this.trying, open = () => { Home.street = true; Market.show(D.id); Home.gacha(); }; if (D.stay) { this.unwall(); this.trying = null; this.lent = D.stay; this.arm(); this.free(); return open(); } this.quit(); Roam.place(D.at); Enter.id = D.at.in; Roam.zone(0); open(); },
+  out() { if (!this.on) return; const D = this.trying; this.quit(); Roam.place(D && !D.stay ? D.at : { x: this.DOOR.x + .3, z: this.DOOR.z, yaw: -Math.PI / 2 }); Roam.zone(0); },
   // 射撃場を片づけて、弾と銃を入る前に戻す。別の場所へ移るときや、依頼に出るときにも呼ばれる
   quit() {
-    if (!this.on) return; this.on = false; this.course = null; G.enemies = this.foes; Aim.t = null; Aim.i = 0; this.g.visible = false; this.veil(true); for (const n of G.nades) G.scene.remove(n.m); G.nades = []; G.fuse = []; Aim.ready(false); this.lent = {}; Parts.trial = null; G.input.ads = G.input.fire = false; $('ba').classList.remove('on'); this.arm(); const K = this.kept; for (const k in K.a) if (K.a[k][0] === Hunter.s.equip[k]) { G.gun.w[k].ammo = Math.min(G.gun.w[k].mag, K.a[k][1]); G.gun.w[k].left = Math.min(G.gun.w[k].res, K.a[k][2]); } G.nadeN = K.nade; document.body.classList.remove('ranging'); $('rgh').hidden = true; Roam.armed = null; Roam.show(null); FX.clear(); Dmg.clear();
+    if (!this.on) return; this.unwall(); this.trying = null; this.on = false; this.course = null; G.enemies = this.foes; Aim.t = null; Aim.i = 0; this.g.visible = false; this.veil(true); for (const n of G.nades) G.scene.remove(n.m); G.nades = []; G.fuse = []; Aim.ready(false); this.lent = {}; Parts.trial = null; G.input.ads = G.input.fire = false; $('ba').classList.remove('on'); this.arm(); const K = this.kept; for (const k in K.a) if (K.a[k][0] === Hunter.s.equip[k]) { G.gun.w[k].ammo = Math.min(G.gun.w[k].mag, K.a[k][1]); G.gun.w[k].left = Math.min(G.gun.w[k].res, K.a[k][2]); } G.nadeN = K.nade; document.body.classList.remove('ranging'); $('rgh').hidden = true; Roam.armed = null; Roam.show(null); FX.clear(); Dmg.clear();
   },
   // 射撃場にいる間は、下の街を描かない
   veil(on) { for (const c of World.chunks) c.g.visible = false; for (const k in World.prefabs) for (const m of World.prefabs[k].meshes) m.visible = false; World.last = null; if (on) World.cull(G.camera, true); },
@@ -97,10 +110,10 @@ const Range = {
   // ---- 進行 ----
   zero() { this.n0 = G.shotsN; this.h0 = G.hits; this.hd = 0; },
   free() { this.course = null; this.zero(); this.pool.forEach((m, i) => { const [d, x, mv] = [[8, -4.5], [16, 3.6], [28, -2.2], [48, 1.6], [12, 0, 1.6], [22, 0, 2.6]][i]; m.set({ x: this.X + x, z: this.L - d, face: this.bad[i % 3], mv, hp: 90 + 7 * 3 }); }); Aim.ready(false); },
-  start(k) { if (Coop.on) { Sound.play('dry', { vol: .5 }); this.tab = 'pal'; return this.draw(); } const c = COURSES[k]; Home.street = false; Roam.back(); this.zero(); for (const m of this.pool) m.off(); Object.assign(this, { course: k, t: -3.4, tick3: 4, shown: 0, done: 0, down: 0, pt: 0, pals: 0, wait: 0, fx: null }); Aim.ready(false); G.gun.supply(1); for (const q in G.gun.w) { const w = G.gun.w[q]; w.ammo = w.mag; } G.banner(c.name, `的は${c.n}枚`); this.say(pick(RGSAY.go), 1); },
+  start(k) { if (Coop.on) { Sound.play('dry', { vol: .5 }); this.tab = 'pal'; return this.draw(); } const c = COURSES[k]; Home.street = false; Roam.back(); this.zero(); for (const m of this.pool) m.off(); this.unwall(); this.trying = null; Object.assign(this, { course: k, t: -3.4, tick3: 4, shown: 0, done: 0, down: 0, pt: 0, pals: 0, wait: 0, fx: null }); Aim.ready(false); G.gun.supply(1); for (const q in G.gun.w) { const w = G.gun.w[q]; w.ammo = w.mag; } G.banner(c.name, `的は${c.n}枚`); this.say(pick(RGSAY.go), 1); },
   // リツは店を開けている間だけ、上から声をかける
   say(t, pr) { if (Folk.open('gunshop')) Radio.push('ritsu', t, pr); },
-  spots() { const P = G.player.p, n = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r; if (n(this.X + 6.4, -41.4, 2)) return this.course ? { id: 'rgstop', act: 'rgstop', label: 'この種目をやめる' } : { id: 'rgmenu', act: 'rgmenu', label: '種目と銃を選ぶ' }; if (n(this.X, this.S - .6, 1.7)) return { id: 'rgout', act: 'rgout', label: '店へ戻る' }; return null; },
+  spots() { const P = G.player.p, n = (x, z, r) => Math.hypot(P.x - x, P.z - z) < r; if (n(this.X + 6.4, -41.4, 2)) return this.course ? { id: 'rgstop', act: 'rgstop', label: 'この種目をやめる' } : { id: 'rgmenu', act: 'rgmenu', label: '種目と銃を選ぶ' }; if (n(this.X, this.S - .6, 1.7)) return { id: 'rgout', act: 'rgout', label: this.trying ? 'ガチャへ戻る' : '店へ戻る' }; return this.trying ? { id: 'rgdemo', act: 'rgout', label: 'ガチャへ戻る' } : null; },
   tick(dt) {
     Enter.tick(dt); Radio.tick(dt); Roam.show(this.spots()); Music.play(this.course ? 'battle' : 'shop'); G.wave = 0; for (const k in G.gun.w) { const w = G.gun.w[k]; w.left = w.res; } G.nadeN = this.course ? 0 : 3; if (this.course) this.run(dt); this.hud();
   },
@@ -122,7 +135,7 @@ const Range = {
     const k = this.course, c = COURSES[k], a = this.acc(), bonus = this.down ? Math.round(a * 20 * c.n) : 0, pt = this.pt + bonus, r = this.rank(k, pt), old = this.hi(k); this.res = { k, pt, r, a, bonus, down: this.down, hd: this.hd, pals: this.pals, old, best: pt > old }; if (pt > old) { Life.s.stat['rg_' + k] = pt; Life.check(); } Hunter.save(); this.free(); this.tab = 'result'; this.open('result'); Sound.play(r === 'S' || pt > old ? 'rare' : 'coin', { vol: .5 }); this.say(pick(RGSAY[r]), 2);
   },
   hud() {
-    const n = G.shotsN - this.n0, c = COURSES[this.course], t = c ? `<b>${c.name}</b><span>的 <i class="num">${Math.min(this.shown, c.n)}/${c.n}</i></span><span><i class="num">${this.pt.toLocaleString()}</i> 点</span><span>命中 <i class="num">${Math.round(this.acc() * 100)}%</i></span>` : `<b>自由練習</b><span>撃った <i class="num">${n}</i> 発</span><span>命中 <i class="num">${Math.round(this.acc() * 100)}%</i></span><span>頭 <i class="num">${this.hd}</i></span>`; if (t !== this.ht) { this.ht = t; $('rgh').innerHTML = t; } $('rgh').hidden = false;
+    const n = G.shotsN - this.n0, c = COURSES[this.course], t = c ? `<b>${c.name}</b><span>的 <i class="num">${Math.min(this.shown, c.n)}/${c.n}</i></span><span><i class="num">${this.pt.toLocaleString()}</i> 点</span><span>命中 <i class="num">${Math.round(this.acc() * 100)}%</i></span>` : `<b>${this.trying ? `試し撃ち　${ITEM[this.trying.id].name}` : '自由練習'}</b><span>撃った <i class="num">${n}</i> 発</span><span>命中 <i class="num">${Math.round(this.acc() * 100)}%</i></span><span>頭 <i class="num">${this.hd}</i></span>`; if (t !== this.ht) { this.ht = t; $('rgh').innerHTML = t; } $('rgh').hidden = false;
   },
 
   // ---- 受付の画面 ----
@@ -145,11 +158,11 @@ class Mark {
   }
   get alive() { return this.live && this.k > .7; }
   get vis() { return this.sight && !this.pal; } set vis(v) { this.sight = v; } // 客には照準アシストを効かせない
-  set(o) { Object.assign(this, { pal: false, vx: 0, mv: 0, life: 0, t: 0, n: 0, rest: 0, sight: false }, o); this.x0 = o.x; this.maxHp = o.hp; this.p.set(o.x, Range.Y, o.z); this.card.material = o.face; this.live = true; this.root.visible = true; this.pose(); }
+  set(o) { Object.assign(this, { pal: false, vx: 0, mv: 0, life: 0, t: 0, n: 0, rest: 0, sight: false, ox: 0, oz: 0, tug: 0 }, o); this.x0 = o.x; this.maxHp = o.hp; this.p.set(o.x, Range.Y, o.z); this.card.material = o.face; this.live = true; this.root.visible = true; this.pose(); }
   off() { this.live = false; this.rest = 0; }
   pose() { const p = this.p, a = (1 - this.k) * -1.5; this.root.position.copy(p); this.arm.rotation.x = a; const at = (v, y) => v.set(p.x, p.y + .05 + y * Math.cos(a), p.z + y * Math.sin(a)); at(this.headP, 1.55); at(this.chestP, .97); at(this.hipP, .6); }
   update(dt) {
-    if (!this.root.visible) return; this.k = this.live ? Math.min(1, this.k + dt * 6) : Math.max(0, this.k - dt * 5); this.t += dt; if (this.vx) { this.p.x += this.vx * dt; } else if (this.mv) this.p.x = this.x0 + Math.sin((this.mt = (this.mt || 0) + dt * this.mv / 5.5)) * 5.5;
+    if (!this.root.visible) return; this.k = this.live ? Math.min(1, this.k + dt * 6) : Math.max(0, this.k - dt * 5); this.t += dt; this.p.x -= this.ox; this.p.z -= this.oz; if ((this.tug -= dt) < 0) { this.ox = damp(this.ox, 0, 3, dt); this.oz = damp(this.oz, 0, 3, dt); } if (this.vx) { this.p.x += this.vx * dt; } else if (this.mv) this.p.x = this.x0 + Math.sin((this.mt = (this.mt || 0) + dt * this.mv / 5.5)) * 5.5; this.p.x += this.ox; this.p.z += this.oz;
     if (this.live && this.life && this.t > this.life) this.off(); if (!this.live && this.k <= 0) { if (this.rest > 0 && (this.rest -= dt) <= 0) { this.live = true; this.hp = this.maxHp; this.n = 0; } else if (!this.rest) this.root.visible = false; } this.pose();
   }
   // 弾の判定。的の面と交わる点が、頭、中心、体のどこかを見る
@@ -157,8 +170,10 @@ class Mark {
   take(n, part, kind) {
     if (!this.alive) return; const z = part === 'head' ? 'head' : kind && this.zone === 'core' ? 'core' : 'body', hd = z === 'head'; this.hp -= n; this.n++; const dead = this.hp <= 0, m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = dead ? 'kill' : 'on'; if (G.time !== G.hitS || dead) { G.hitS = G.time; Sound.play(dead ? 'mark2' : 'mark', { vol: .55 }); Sound.play('stone', { vol: .6, pos: this.p, ref: 14, rate: hd ? 1.9 : 1.5 }); }
     if (Range.course) { if (this.pal) { Dmg.hit(this, 100, { guard: true, kind }); this.off(); return Range.foul(); } const s = Range.score(this, z); Dmg.hit(this, s, { head: hd, kind }); return this.off(); }
-    Coop.mark(this, n, dead); Dmg.hit(this, n, { head: hd, kill: dead, kind }); if (hd) Range.hd++; if (dead) { G.feed(`${Math.round(Range.L - this.p.z)}m　${this.n}回当てて倒した`); this.live = false; this.rest = 1.6; }
+    Coop.mark(this, n, dead); Dmg.hit(this, n, { head: hd, kill: dead, kind }); if (hd) Range.hd++; if (dead) { G.feed(`${Math.round(Range.L - this.p.z)}m　${this.n}回当てて倒した`); this.live = false; this.rest = 1.6; Star.kill(this); }
   }
+  // 渦に引かれて、台ごとずれる。しばらくすると元の位置へ戻る
+  tow(x, z) { this.ox += x; this.oz += z; this.p.x += x; this.p.z += z; this.tug = 1.2; this.pose(); }
 }
 Object.assign(Roam.DO, { rgin: () => Range.enter(), rgout: () => Range.leave(), rgmenu: () => Range.open(), rgstop: () => { Range.free(); G.feed('種目をやめた'); } });
 Object.assign(Roam.ACT, { rgin: COURSES.far.ic, rgmenu: 'M5 5h14v14H5zM8 9h8M8 12h8M8 15h5', rgout: Roam.ACT.quit, rgstop: Roam.ACT.quit });
