@@ -8,6 +8,7 @@ const Star = {
   rate(w) { return w.rush ? 1 + w.rush * this.rush / 20 : 1; },
   // これから出る1発。特別な弾のときだけ、性能を写して書きかえる（w.ammo は撃ったあとの残り）
   round(w, shots) {
+    if (w.slash && Slash.n >= w.slash.n) Slash.cut(w);
     if (w.last && !w.ammo) return { ...w, dmg: w.dmg * w.last, pierce: 1, kind: 'sniper', snd: 'sniper', hush: 0, flash: .6, kick: w.kick * 2.6, back: 3.6, arm: { ...ARMS.sniper, ...this.GOLD } };
     if (w.hot && shots >= w.hot) return { ...w, burn: Math.max(w.burn || 0, .5), arm: { ...ARMS.lmg, ...this.FIRE } }; return w;
   },
@@ -26,7 +27,7 @@ const Star = {
   // ---- 当たったとき ----
   hit(w, e, p, d) {
     if (w.rush && this.at !== G.time) { this.at = G.time; this.rush = Math.min(20, this.rush + 1); this.rushT = 1.2; }
-    if (!w.hop) return; const seen = new Set([e]); let from = e.alive ? e.chestP : p, L = 7.5;
+    if (w.slash) Slash.add(w); if (!w.hop) return; const seen = new Set([e]); let from = e.alive ? e.chestP : p, L = 7.5;
     for (let k = 0; k < w.hop; k++) {
       let to = null, l = L; for (const q of G.enemies) { if (!q.alive || q.pal || seen.has(q)) continue; const r = q.chestP.distanceTo(from); if (r < l && World.los(from, q.chestP)) { l = r; to = q; } } if (!to) return;
       const D = to.chestP.clone().sub(from).normalize(), end = to.chestP.clone(); FX.streak.tracer(from, end, w.arm.c); FX.pops.add(end, POP.star2, .8, .12, [.8, 2.2, 2]); G.damage(to, w.dmg * .6, D, 'body', w.kind); Parts.hit(w, to, w.dmg * .6, D); seen.add(to); from = end;
@@ -55,14 +56,14 @@ const Star = {
   },
   // ---- 毎フレーム ----
   tick(dt) {
-    const g = G.gun, w = g.cur; if (!w) return; if (this.cw !== w) { this.cw = w; this.rush = 0; } if ((this.rushT -= dt) < 0 && this.rush) this.rush = Math.max(0, this.rush - dt * 16);
+    const g = G.gun, w = g.cur; if (!w) return; if (this.cw !== w) { this.cw = w; this.rush = 0; Slash.n = 0; } Slash.tick(dt); if ((this.rushT -= dt) < 0 && this.rush) this.rush = Math.max(0, this.rush - dt * 16);
     // 朧月でのぞいている間は、壁の向こうの敵にも頭の上の印が付く
     if (w.wall && g.ads > .6 && !G.safe) { const f = new V3(0, 0, -1).applyQuaternion(G.camera.quaternion), c = G.camera.position, q = new V3(); for (const e of G.enemies) if (e.alive && !e.mark) { const l = q.copy(e.chestP).sub(c).length(); if (l < 80 && q.dot(f) / l > .94) e.shown = Math.max(e.shown || 0, .15); } }
     this.gauge(w, g);
   },
   // 弾数の下の細い帯。特性のたまり具合を見せる
   gauge(w, g) {
-    const k = w.rush ? this.rush / 20 : w.hot ? g.since < .3 ? Math.min(1, g.shots / w.hot) : 0 : w.last ? w.ammo === 1 ? 1 : 0 : -1, t = k < 0 ? '' : `${Math.round(k * 25)}`; if (t === this.gt) return; this.gt = t; const e = $('wtr'); e.hidden = k < 0; e.classList.toggle('max', k >= .99); e.firstElementChild.style.width = k * 100 + '%';
+    const k = w.slash ? Math.min(1, Slash.n / w.slash.n) : w.rush ? this.rush / 20 : w.hot ? g.since < .3 ? Math.min(1, g.shots / w.hot) : 0 : w.last ? w.ammo === 1 ? 1 : 0 : -1, t = k < 0 ? '' : `${Math.round(k * 25)}`; if (t === this.gt) return; this.gt = t; const e = $('wtr'); e.hidden = k < 0; e.classList.toggle('max', k >= .99); e.firstElementChild.style.width = k * 100 + '%';
   },
 
   // ---- 新しい7丁だけの飾り。銃のモデルに足す ----

@@ -47,7 +47,7 @@ const G = {
   // 描く大きさを変える。同じ大きさなら、画面のメモリを取り直さない
   fit(w, h, k) { const c = this.R.domElement, z = `${w},${h},${k}`; if (z === this.fz && c.width === Math.floor(w * k)) return; this.fz = z; this.R.setDrawingBufferSize(w, h, k); Post.size(w, h, k); },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range', 'hall'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range', 'hall', 'forge'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
@@ -105,10 +105,10 @@ const G = {
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
   go(s) {
     if (Link.is(s) && !Roam.on && !Link.mid) { this.boot = true; Roam.start(true); this.boot = false; this.tick(.016); } // 依頼の結果から端末を開くときは、先に街へ戻る
-    if (s !== 'play') Motor.hush(); if (s !== this.state) { VA.close(); DOS.close(); } if (s !== 'gacha') Spin.stop(); if (!['gacha', 'personnel'].includes(s)) Fitting.stop(); const was = this.state, lk = Link.is(s), hold = lk; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
+    if (s !== 'play') Motor.hush(); if (s !== this.state) { VA.close(); DOS.close(); } if (!['gacha', 'forge'].includes(s)) Spin.stop(); if (!['gacha', 'personnel'].includes(s)) Fitting.stop(); const was = this.state, lk = Link.is(s), hold = lk; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
     if (was !== s && !lk && !Link.closing && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
     $('quit').textContent = Roam.on ? 'LINK≡を開く' : '依頼をやめる'; $('plink').hidden = Roam.on; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu() && !hold; if (this.menu() && !hold) { Folk.hide(); this.body.root.visible = false; }
-    document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' || Coop.place ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home');
+    document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' || s === 'forge' || Coop.place ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home');
     this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); Link.went(was, s);
   },
   sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) { Music.play('battle'); Link.on('mission', m); } this.play(); },
@@ -156,8 +156,9 @@ const G = {
   hitBarrel(b, n) { if (b.dead) return; b.hp -= n; if (b.hp <= 0) { b.dead = true; Coop.cast('ba', World.barrels.indexOf(b)); this.later(rand(.05, .16), () => { b.g.visible = false; World.unsolid(b.b); this.explode(new V3(b.x, .3, b.z)); }); } },
   // foe: 敵や相手の爆発。敵には当たらない。'pal' なら自分にも当たらない。echo: 相手の端末で起きた爆発の写し
   explode(p, w, foe, echo) {
-    const dm = w ? w.dmg : 260, R = w ? 5.6 * (w.blast || 1) : 7.5; FX.explode(p, !!w); const P = this.player, d = P.eye.distanceTo(p); this.shake(clamp(1.5 - d / 18, 0, 1)); if (d < 9) Sound.deafen(); const S = w ? 4.6 : 6.5; if (d < S && foe !== 'pal' && World.los(P.eye, p.clone().setY(Math.max(1, p.y)))) this.hurt((1 - d / S) * (foe ? 46 : w ? 60 : 95), p); if (foe || echo) return;
-    for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < R + 1 && e.shp > 0) Foes.chip(e, 170); if (q < R && World.los(e.chestP, p.clone().setY(Math.max(.9, p.y)))) { const n = (1 - q / R * .8) * dm, D = e.p.clone().sub(p); this.damage(e, n, D, 'body', w && 'launcher'); if (w) Parts.hit(w, e, n, D); } }
+    const dm = w ? w.dmg : 260, R = w ? 5.6 * (w.blast || 1) : 7.5; FX.explode(p, !!w); const P = this.player, d = P.eye.distanceTo(p); this.shake(clamp(1.5 - d / 18, 0, 1)); if (d < 9) Sound.deafen(); const S = w ? 4.6 : 6.5; if (d < S && foe !== 'pal' && World.los(P.eye, p.clone().setY(Math.max(1, p.y)))) this.hurt((1 - d / S) * (foe ? 46 : w ? 60 : 95), p); if (foe || echo) return; let struck = false;
+    for (const e of this.enemies) if (e.alive) { const q = e.chestP.distanceTo(p); if (q < R + 1 && e.shp > 0) Foes.chip(e, 170); if (q < R && World.los(e.chestP, p.clone().setY(Math.max(.9, p.y)))) { const n = (1 - q / R * .8) * dm, D = e.p.clone().sub(p); struck ||= !e.pal; this.damage(e, n, D, 'body', w && 'launcher'); if (w) Parts.hit(w, e, n, D); } }
+    if (struck && w?.slash) Slash.add(w);
     for (const b of World.barrels) if (!b.dead && Math.hypot(b.x - p.x, b.z - p.z) < 5) this.hitBarrel(b, 99);
   },
   throwNade() {
