@@ -35,6 +35,15 @@ const ITEMS = [
   { id: 'p3', slot: 'pistol', star: 5, name: '明星', note: '引き金を引く間、撃ち続ける金の一丁。', d: { cal: 'フルオート', dmg: 38, rpm: 820, auto: true, mag: 30, res: 210, kick: .011, up: 1.4, speed: 1.12 }, pal: { slide: 0xffb820, blk: 0x401838, gm: 0x6a2848 }, opt: { mag: 1, comp: 1, glow: 0xff6a20 } },
   { id: 'p4', slot: 'pistol', star: 4, name: '野分', note: '消音器がわりの重い先端。撃っても騒ぎになりにくい。', d: { cal: '消音セミオート', dmg: 46, rpm: 460, mag: 17, res: 119, flash: .1, kick: .013 }, pal: { slide: 0x3a4a5a, blk: 0x1c2028, gm: 0x50606e }, opt: { comp: 1 } },
 
+  // 撃ち方の変わる★5。trait は名前と説明、効き目は star5.js、orn は銃だけの飾り
+  { id: 'r6', slot: 'rifle', star: 5, name: '韋駄天', note: '一発ごとに、足音が追いついてくる。', trait: ['加速', '当て続けるほど連射が速くなる。最大で約2倍。外すと少し落ちる。'], d: { cal: '加速フルオート', dmg: 35, rpm: 620, mag: 42, res: 252, hip: .021, kick: .0088, side: .0036, rush: .95, arm: { ...ARMS.rifle, c: [.8, 3.4, 5.4], c2: [3, 5, 6] } }, pal: { tan: 0x18b8e8, blk: 0x1a2444, gm: 0x3a4a7a }, opt: { short: 1, glow: 0x50e8ff }, orn: 'wing' },
+  { id: 'n4', slot: 'sniper', star: 5, name: '朧月', note: '雲がかかっても、月はそこにある。', trait: ['壁抜き', '薄い壁や車を2枚まで撃ち抜く。のぞいている間は、壁の向こうの敵にも印が付く。'], d: { cal: '徹甲ボルトアクション', dmg: 225, head: 3.2, rpm: 52, mag: 6, res: 36, flash: .55, wall: 2, arm: { ...ARMS.sniper, c: [2.4, 3, 5.4], c2: [3, 3.6, 6] } }, pal: { tan: 0xd8dcf4, blk: 0x20264a, gm: 0x4a5488 }, opt: { heavy: 1, glow: 0xb8c8ff }, orn: 'moon' },
+  { id: 'm4', slot: 'smg', star: 5, name: '千鳥', note: '一羽が飛ぶと、みんな飛ぶ。', trait: ['跳ね撃ち', '当たった弾が、近くの敵へ2回まで跳ねる。跳ねた弾の威力は6割。'], d: { cal: '跳弾フルオート', dmg: 25, rpm: 1000, mag: 42, res: 294, hip: .017, hop: 2, arm: { ...ARMS.smg, c: [.8, 5, 3], c2: [2.4, 6, 4] } }, pal: { tan: 0x28d0a0, blk: 0x14343a, gm: 0x2c5a5c }, opt: { glow: 0x70ffc8 }, orn: 'bird' },
+  { id: 'l4', slot: 'lmg', star: 5, name: '野火', note: '最初はただの火の粉だった。', trait: ['着火', '20発撃ち続けると弾が燃えだし、当てた敵を3秒燃やす。撃つのをやめると冷める。'], d: { cal: '焼夷軽機関銃', dmg: 41, rpm: 700, mag: 120, res: 360, kick: .011, hot: 20 }, pal: { tan: 0xe04818, blk: 0x2a1410, gm: 0x5a3028 }, opt: { glow: 0xff7a18 }, orn: 'fire' },
+  { id: 'k3', slot: 'launcher', star: 5, name: '渦潮', note: '寄せて、寄せて、それから返す。', trait: ['渦', '着弾した所が渦を巻き、まわり8mの敵を吸い寄せてから爆発する。大型ボスは動かない。'], d: { cal: '渦流てき弾', dmg: 190, mag: 5, res: 15, rpm: 78, reload: .74, pull: 8, arm: { ...ARMS.launcher, c: [.8, 2.6, 6], c2: [1.4, 4, 7] } }, pal: { tan: 0x1870d8, blk: 0x101c3c, gm: 0x2c4478, shell: 0x50d8ff }, opt: { glow: 0x40b8ff }, orn: 'swirl' },
+  { id: 's5', slot: 'shotgun', star: 5, name: '春雷', note: '寝ている虫も、敵も、まとめて起こす。', trait: ['衝撃波', '近くで倒すと、まわり6mへ衝撃波が走る。敵を押しのけてダメージを与える。'], d: { dmg: 20, pellets: 10, rpm: 86, mag: 8, res: 48, hip: .036, ads: .027, flash: .55, wave: 150, arm: { ...ARMS.shotgun, c: [6, 5.2, 1.4], c2: [2.4, 4.6, 7] } }, pal: { wd: 0x3a2a78, gm: 0x4a4680, shell: 0xffe040 }, opt: { shroud: 0xffd030, glow: 0xffe860 }, orn: 'bolt' },
+  { id: 'p5', slot: 'pistol', star: 5, name: '切り札', note: '最後まで取っておいた人が勝つ。', trait: ['最後の1発', '弾倉の最後の1発だけ、威力が6倍になって敵を貫く。'], d: { cal: '切り札つきセミオート', dmg: 42, rpm: 400, mag: 8, res: 72, kick: .016, reload: 1.5, reloadE: 1.75, last: 6 }, pal: { slide: 0xf4f0f4, blk: 0xa01030, gm: 0x3a2030 }, opt: { glow: 0xffc840 }, orn: 'card' },
+
   { id: 'a5', slot: 'armor', star: 3, name: '作業用つなぎ', note: '動きやすく、破れにくい。', fx: { speed: .03, dr: .05 }, col: '#3a7a8a' },
   { id: 'a6', slot: 'armor', star: 4, name: '夜走りのブルゾン', note: '背中の刺しゅうは、読めないほど細かい。', fx: { hp: 20, speed: .06 }, col: '#c0305a' },
   { id: 'a7', slot: 'armor', star: 5, name: '夕闇の鎧装', note: '闇市で一度だけ値がついた、黒い防護服。', fx: { hp: 70, dr: .1 }, col: '#6a3aa0' },
@@ -91,12 +100,14 @@ const TUNE = {
   grip: { name: '安定グリップ', text: '反動が減る。動きは少し重くなる', cost: 350, fn: w => { w.kick *= .76; w.side *= .76; w.speed = (w.speed || 1) * .95; } },
 };
 const PULL = { one: 300, ten: 2700, rate: { 3: .79, 4: .18, 5: .03 }, pity: 50, maxLv: 5, back: { 3: 60, 4: 200, 5: 1000 } };
+// 欠片（フラグメント）：武器と装備のガチャを1回引くごとにたまり、好きな★5と交換できる
+const FRAG = { per: 1, cost: 100, max: 99999 };
 const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [15000, '腕利き'], [35000, '凄腕'], [80000, '黄昏の伝説']];
 
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, miss5: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, pulls: 0, frag: 0, miss5: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh() }; },
   load() {
     this.s = this.fresh(); let t = null, o; try { t = localStorage.getItem(this.KEY); } catch (e) { return; } if (t === null) return;
     // 読めないときは上書きで消えないように控えを残し、新しく始める
@@ -105,7 +116,7 @@ const Hunter = {
   read(o) {
     const s = this.s;
     const num = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
-    s.money = num(o.money); s.total = num(o.total); s.since5 = num(o.since5); s.pulls = num(o.pulls); s.how = !!o.how;
+    s.money = num(o.money); s.total = num(o.total); s.since5 = num(o.since5); s.pulls = num(o.pulls); s.frag = Math.min(num(o.frag), FRAG.max); s.how = !!o.how;
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
     for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
@@ -136,7 +147,7 @@ const Hunter = {
   // 1回分の抽選。atLeast: 10連の最後の1枠で★4以上を保証するときに使う
   roll(atLeast = 3, rnd = Math.random) {
     const s = this.s; let star; if (s.since5 + 1 >= PULL.pity) star = 5; else { const q = rnd(); star = q < PULL.rate[5] ? 5 : q < PULL.rate[5] + PULL.rate[4] ? 4 : 3; } star = Math.max(star, atLeast);
-    s.since5 = star === 5 ? 0 : s.since5 + 1; s.pulls++;
+    s.since5 = star === 5 ? 0 : s.since5 + 1; s.pulls++; s.frag = Math.min(FRAG.max, s.frag + FRAG.per);
     const pool = ITEMS.filter(i => i.star === star), it = Market.choose(pool, star, rnd) || pool[Math.min(pool.length - 1, rnd() * pool.length | 0)], had = s.owned[it.id] || 0, r = { it, isNew: !had, lv: had + 1, back: 0 };
     if (had >= PULL.maxLv) { r.lv = had; r.back = PULL.back[star]; s.money += r.back; } else s.owned[it.id] = had + 1; return r;
   },
@@ -145,6 +156,8 @@ const Hunter = {
     const cost = n === 10 ? PULL.ten : PULL.one; if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
     for (let i = 0; i < n; i++) out.push(this.roll(n === 10 && i === 9 && !out.some(r => r.it.star >= 4) ? 4 : 3, rnd)); this.save(); return out;
   },
+  // 欠片で★5をもらう。持っていれば強化が1つ進む。確定までの回数は変わらない
+  trade(id) { const s = this.s, it = ITEM[id], had = s.owned[id] || 0; if (it?.star !== 5 || !(isGun(it) || it.fx) || had >= PULL.maxLv || s.frag < FRAG.cost) return null; s.frag -= FRAG.cost; s.owned[id] = had + 1; this.save(); return { it, isNew: !had, lv: had + 1, back: 0 }; },
   // 達成した仕事。事務所で報告すると報酬を受け取れる。たまるのは3件まで
   DUE: 3, packed() { return this.s.due.length >= this.DUE; },
   owe(t, n, w = '', h = 0) { this.s.due.push({ t, n, w, h }); Link.on('due'); this.save(); },
