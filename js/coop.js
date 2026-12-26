@@ -21,7 +21,7 @@ class Pal {
   get P() { return this.g.q.player; }
   // 自分と同じ場所（街どうし、射撃場どうし、集会所どうし）にいて、通信も届いているか
   get near() { return Coop.on && !!this.info.t && this.info.place === Coop.place && performance.now() - this.heard < 2500; }
-  dress(card) { this.card = card; if (this.g?.skin !== card.k) { const o = this.g; this.g = Coop.body(card.k); if (o) Coop.scrap(o); } this.g.root.visible = false; this.seen = false; this.plate.innerHTML = `${Card.view(card)}<s><i></i></s><em></em>`; this.ps = this.hs = null; }
+  dress(card) { this.card = card; const o = this.g; if (o?.skin !== card.k) { this.g = Coop.body(card.k); if (o) Coop.scrap(o); } if (this.g !== o || !this.buf.length) { this.g.root.visible = false; this.seen = false; } this.plate.innerHTML = `${Card.view(card)}<s><i></i></s><em></em>`; this.ps = this.hs = null; }
   fresh() { this.info = {}; this.buf = []; this.todo = []; this.off = null; this.gp = null; this.heard = performance.now(); }
   gone() { this.plate.remove(); this.g.root.visible = false; if (this.car?.g) G.scene.remove(this.car.g); if (PalRide.m === this) PalRide.leave(); }
 
