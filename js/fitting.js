@@ -12,7 +12,7 @@ const Fitting = {
   mount(host, k) {
     if (!host) return this.stop(); if (this.k !== k || !this.on) { this.free(); this.k = k; this.yaw = .32; this.vy = 0; this.t = 0; [this.W, this.H] = k.slot === 'bike' ? [400, 300] : [300, 400]; } this.host = host; const c = this.cv, s = Gfx.lite ? 1 : 2; if (c.width !== this.W * s || c.height !== this.H * s) { c.width = this.W * s; c.height = this.H * s; } c.style.opacity = this.m ? 1 : 0; host.append(c); host.classList.toggle('live', !!this.m); if (this.m) this.draw(0); if (!this.on) { this.on = true; this.last = 0; this.lost = 0; requestAnimationFrame(n => this.loop(n)); }
   },
-  free() { const m = this.m; this.m = null; this.k = null; this.S = null; this.host?.classList.remove('live'); if (!m || m.bike) return; m.guns = {}; m.hold.clear(); Skin.free(m.root); },
+  free() { const m = this.m; this.m = null; this.k = null; this.S = null; this.host?.classList.remove('live'); if (!m) return; if (m.bike) return m.free(); m.guns = {}; m.hold.clear(); Skin.free(m.root); },
   stop() { if (!this.on && !this.m) return; this.on = false; this.free(); this.host = null; this.grab = null; if (this._c) { this._c.width = this._c.height = 0; this._c.remove(); } if (Link.is(G.state)) Thumb.back(); },
   loop(n) {
     if (!this.on) return; requestAnimationFrame(q => this.loop(q)); if (!this.host?.isConnected || !this.host.offsetParent) { if (++this.lost > 20) this.stop(); return; } this.lost = 0; if (document.hidden || !Link.solid || !$('reveal').hidden) { this.last = 0; return; }

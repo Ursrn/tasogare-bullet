@@ -1,6 +1,6 @@
 // バイク：車より速く、小回りがきき、屋外ならどこでも足もとに呼べる。戦闘区域にも乗って入れる
-// 見た目だけが違い、速さは全部同じ。動かし方は Drive（車と共用）。乗っている物は車とバイクのどちらか1台
-// 見た目を足すとき：BIKES に1行（star が出やすさ）、Car.shape に同じ id の形、seat に乗る姿勢
+// どれも車より速い。NEW VEHICLE COLLECTION の6台は速さ、加速、小回りが少しずつ違い、ほかは全部同じ。動かし方は Drive（車と共用）。乗っている物は車とバイクのどちらか1台
+// 車種を足すとき：BIKES に1行（star が出やすさ、mk が会社）、Car.shape に同じ id の形、seat に乗る姿勢。それだけでガチャとガレージに並ぶ。走りのくせと音を変えるなら moto.js の RIDE にも1行
 const BIKES = [
   { id: 'b_tsubame', star: 0, name: 'つばめ', note: '配達でおなじみの小さな一台。鍵は最初から預けてある。', col: 0x3a8ac8, seat: { hip: [.86, .22], hand: [.31, 1.03, -.42], foot: [.2, .3, -.02], lean: .1 } },
   { id: 'b_yodaka', star: 4, name: '夜鷹', note: '飾りをぜんぶ外した、まっすぐな一台。夜道に単眼がともる。', col: 0x2a50b8, seat: { hip: [.9, .22], hand: [.35, 1.02, -.42], foot: [.22, .36, .12], lean: .38 } },
@@ -13,17 +13,35 @@ const BIKES = [
   { id: 'b_gourai', star: 5, name: '剛雷', note: '後ろの太い輪が、路面をつかんで離さない。青信号のたびに、街が縮む。', col: 0x8a1226, seat: { hip: [.8, .38], hand: [.33, .98, -.26], foot: [.24, .38, -.16], lean: .24 } },
   { id: 'b_shiden', star: 5, name: '紫電', note: 'むき出しの骨に、紫の稲妻。曲がり角のほうが、先によけてくれる。', col: 0x6a2ce8, seat: { hip: [.98, .32], hand: [.32, .98, -.36], foot: [.21, .44, .28], lean: .5 } },
   { id: 'b_hakuji', star: 5, name: '白磁', note: '音のしない白い弧。磨いた器のように、街の灯りを映して走る。', col: 0xf0f3fa, seat: { hip: [.84, .4], hand: [.28, .86, -.34], foot: [.23, .36, .26], lean: .68 } },
-  { id: 'b_tenshou', star: 6, name: '天翔', hover: 1, note: '車輪を忘れてきた一台。地面から拳ひとつ、空のほうへ走る。', col: 0x1c2048, seat: { hip: [.92, .32], hand: [.28, .9, -.4], foot: [.24, .44, .3], lean: .78 } },
-  { id: 'b_gokuya', star: 6, name: '極夜零式', note: '車輪の中には、何もない。光の輪だけが、夜を切っていく。', col: 0x12141f, seat: { hip: [.84, .38], hand: [.28, .82, -.42], foot: [.22, .36, .3], lean: .9 } },
+  // NEW VEHICLE COLLECTION。形と固有の動きは vehicles.js、走りのくせと音は moto.js の RIDE
+  { id: 'v_skyline', star: 3, name: 'SKYLINE', mk: 'kyo', cat: '都市型スクーター', top: 34, acc: 22, grip: 1.9, note: '極光市で信号を待てば、となりに一台はいる。静かで、軽くて、困らせない。', col: 0xf2f5fa, seat: { hip: [.8, .36], hand: [.3, 1.04, -.36], foot: [.13, .3, -.18], lean: .03 } },
+  { id: 'v_nightmare', star: 3, name: 'NIGHTMARE', mk: 'hya', cat: '異形ストリート', top: 37, acc: 24, grip: 1.85, note: '左と右で、刃の数が合わない。作った人は「合っている」と言い張っている。', col: 0x120e1a, seat: { hip: [.88, .36], hand: [.26, .78, -.42], foot: [.22, .42, .36], lean: .98 } },
+  { id: 'v_ogre', star: 4, name: 'RAGING OGRE', mk: 'fut', cat: '軍用重装甲', top: 35, acc: 17, grip: 1.45, note: '旧払暁市の封鎖線を、開けさせるのではなく、通り抜けるために作られた。', col: 0x1e2024, seat: { hip: [1.08, .34], hand: [.43, 1.21, -.34], foot: [.31, .4, -.1], lean: .12 } },
+  { id: 'v_chronos', star: 4, name: 'CHRONOS', mk: 'shi', cat: 'レトロフューチャー', top: 36, acc: 20, grip: 1.6, note: '百年前の美しさを、百年後の部品で組み直した。時計だけは、わざと遅らせてある。', col: 0x6a0f22, seat: { hip: [.87, .36], hand: [.28, .91, -.42], foot: [.25, .38, .2], lean: .58 } },
+  { id: 'v_drift', star: 4, name: 'DRIFT ZERO', mk: 'mit', cat: '三輪スポーツ', top: 36, acc: 21, grip: 2, note: '前に二輪、後ろに一輪。滑っているのか、曲がっているのか、乗っている本人だけが知っている。', col: 0x1a1b20, seat: { hip: [.76, .32], hand: [.31, .92, -.34], foot: [.26, .38, -.06], lean: .36 } },
+  { id: 'v_zenith', star: 6, name: 'ZENITH DRIVE', mk: 'noc', cat: '反重力ホバーバイク', top: 39, acc: 25, grip: 1.8, hover: 1, note: '落ちる力を、進む力に書きかえる。タイヤ跡を残さない、世界でただ一台の試作機。', col: 0xd2dae8, seat: { hip: [.91, .3], hand: [.26, .88, -.36], foot: [.28, .46, .34], lean: .78 } },
 ];
-for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: 36, acc: 21, grip: 1.75 }; }
+// 作っている会社。mark は紋章（100×100）
+const MAKERS = {
+  tas: { name: '黄昏発動機', en: 'TASOGARE MOTORS', mark: 'M14 62h72M24 74h52M36 86h28M22 50a28 28 0 0 1 56 0' },
+  kyo: { name: '極光モビリティ', en: 'KYOKKO MOBILITY', mark: 'M10 70Q30 14 50 46T90 24M10 84Q34 40 54 62T90 44' },
+  fut: { name: '払暁重工', en: 'FUTSUGYO HEAVY WORKS', mark: 'M50 8l36 20v44L50 92 14 72V28zM32 38h36v24H32zM50 8v30M50 62v30' },
+  shi: { name: '時雨発動機', en: 'SHIGURE CLASSICS', mark: 'M50 10a40 40 0 1 0 .1 0M50 22v28l20 12M22 50h8M70 50h8' },
+  noc: { name: '星辰重力研究所', en: 'SEISHIN GRAVITICS', mark: 'M50 22a28 28 0 1 0 .1 0M6 58Q50 92 94 42Q50 74 6 58zM50 40v20M40 50h20' },
+  hya: { name: '百鬼工房', en: 'HYAKKI WORKS', mark: 'M16 12l18 26 16-12 16 12 18-26-8 50-26 28-26-28zM34 52l12 6M66 52l-12 6' },
+  mit: { name: '三叉レーシング', en: 'MITSUMATA RACING', mark: 'M50 92V44M50 56L20 34V10M50 56l30-22V10M50 44V8M36 92h28' },
+  too: { name: '遠峰ツーリング', en: 'TOMINE TOURING', mark: 'M6 82l30-54 16 26 10-16 32 44zM36 28l-8 26 10-6 8 8' },
+};
+{ const L = { b_tsubame: ['tas', '配達用'], b_yodaka: ['tas', 'ネイキッド'], b_ponta: ['tas', 'スクーター'], b_yamaarashi: ['too', 'オフロード'], b_hayabusa: ['tas', 'スーパースポーツ'], b_kurogane: ['fut', 'クルーザー'], b_ginrou: ['shi', 'カフェレーサー'], b_enrai: ['too', 'アドベンチャー'], b_gourai: ['fut', 'パワークルーザー'], b_shiden: ['hya', 'ストリート'], b_hakuji: ['kyo', '電動スポーツ'] }; for (const k of BIKES) if (L[k.id]) [k.mk, k.cat] = L[k.id]; }
+const RANK = { 0: 'STANDARD', 3: 'R', 4: 'SR', 5: 'SSR', 6: '特別SSR' };
+for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: k.top || 36, acc: k.acc || 21, grip: k.grip || 1.75 }; }
 // frag: かぶったときにもらえる欠片
-const BIKEPULL = { cost: 25000, rate: { 4: .72, 5: .23, 6: .05 }, frag: { 4: 20, 5: 50, 6: 100 } };
+const BIKEPULL = { cost: 25000, rate: { 3: .4, 4: .32, 5: .23, 6: .05 }, frag: { 3: 10, 4: 20, 5: 50, 6: 100 }, log: 50 };
 
 {
   const K = 0x17161b, M = 0xc4c8d2, D = 0x3a3c46, RZ = Math.PI / 2;
   // 車輪。fat: 太さ、sp: 輻の数
-  const wheel = (A, z, r, fat = .07, sp = 5, rim = M) => { A('cloth', new THREE.TorusGeometry(r - fat, fat, Lite.on ? 6 : 10, Lite.seg(26)).rotateY(RZ), xf(0, r, z), K); A('metal', new THREE.TorusGeometry(r - fat * 1.9, .018, 6, Lite.seg(24)).rotateY(RZ), xf(0, r, z), rim); A('metal', Cyl(.05, .05, .14, 10).rotateZ(RZ), xf(0, r, z), D); for (let i = 0; i < sp; i++) A('metal', Box(.03, (r - fat * 1.7) * 2, .022), xf(0, r, z, i / sp * Math.PI, 0, 0), rim); };
+  const wheel = (A, z, r, fat = .07, sp = 5, rim = M) => A.on(z < 0 ? 'fw' : 'rw', [0, r, z], () => { A('cloth', new THREE.TorusGeometry(r - fat, fat, Lite.on ? 6 : 10, Lite.seg(26)).rotateY(RZ), xf(0, r, z), K); A('metal', new THREE.TorusGeometry(r - fat * 1.9, .018, 6, Lite.seg(24)).rotateY(RZ), xf(0, r, z), rim); A('metal', Cyl(.05, .05, .14, 10).rotateZ(RZ), xf(0, r, z), D); for (let i = 0; i < sp; i++) A('metal', Box(.03, (r - fat * 1.7) * 2, .022), xf(0, r, z, i / sp * Math.PI, 0, 0), rim); });
   const disc = (A, z, r) => { for (const s of [-1, 1]) A('metal', Cyl(r, r, .008, 18).rotateZ(RZ), xf(s * .078, .31, z), 0x9a9ea8); };
   // 前の足。a: 上端、b: 車軸
   const fork = (A, a, b, w = .1, c = M) => { for (const s of [-1, 1]) A('metal', limb([s * w, a[0], a[1]], [s * w, b[0], b[1]], .026, .032, 8), null, c); A('metal', Box(w * 2 + .07, .04, .09), xf(0, a[0] - .02, a[1]), D); };
@@ -97,23 +115,6 @@ const BIKEPULL = { cost: 25000, rate: { 4: .72, 5: .23, 6: .05 }, frag: { 4: 20,
       for (const s of [-1, 1]) { const q = [[-1.02, .74], [-.62, .92], [-.34, .95], [-.04, .84], [.24, .72], [.5, .72], [.8, .83], [1.1, .8]]; for (let i = 0; i + 1 < q.length; i++) A('lit', limb([s * .137, q[i][1], q[i][0]], [s * .137, q[i + 1][1], q[i + 1][0]], .008, .008, 5), null, B); A('metal', limb([s * .1, .7, -.6], [s * .1, r, -.8], .03, .03, 8), null, 0x242a38); A('metal', limb([s * .11, .5, .2], [s * .1, r, .76], .035, .03, 8), null, 0x242a38); A('lit', Box(.006, .1, .1), xf(s * .145, .56, -.12, .5), B); }
       A('cloth', profZ([[.12, .82], [.2, .84], [.46, .81], [.62, .87], [.6, .8], [.44, .74], [.2, .76]], .23, .02), null, 0x242a38); A('lit', Box(.2, .02, .03), xf(0, .66, -1.13), 0xf4faff); A('lit', Box(.22, .018, .03), xf(0, .84, 1.17), 0xff2050); bar(A, [.28, .86, -.34], .92, -.46, 0x242a38); A('lit', Box(.16, .015, .4), xf(0, .27, -.02), B); pegs(A, .36, .26);
     },
-    b_tenshou(A) { // 車輪のない、浮いて走る一台
-      const Au = 0xe8b848, C = 0x38e8ff, P = 0xff40c0; A('*metal', profZ([[-1.5, .6], [-1.1, .8], [-.7, .98], [-.4, 1.04], [-.1, .96], [.14, .84], [.5, .84], [.86, 1.02], [1.16, 1.14], [1, .84], [.7, .6], [.4, .42], [-.3, .36], [-.7, .5], [-1.1, .58]], .3, .06)); A('glass', profZ([[-.96, .88], [-.66, 1.18], [-.48, 1.2], [-.44, 1.02]], .2, .03), null, 0x102838); A('metal', profZ([[-1.52, .61], [-1.1, .83], [-.7, 1.01], [-.7, .97], [-1.1, .78]], .1, .01), null, Au); A('cloth', profZ([[.08, .89], [.14, .91], [.5, .91], [.56, .97], [.54, .85], [.14, .82]], .23, .02), null, K);
-      for (const s of [-1, 1]) {
-        A('metal', profZ([[-1.42, .3], [-1.3, .46], [-.8, .62], [-.3, .6], [-.4, .46], [-.9, .34]], .05, .012), xf(s * .24, 0, 0, 0, 0, s * .12), Au); A('*metal', profZ([[-1.3, .34], [-1.2, .43], [-.8, .56], [-.4, .55], [-.9, .4]], .066, .012), xf(s * .25, 0, 0, 0, 0, s * .12)); A('lit', limb([s * .2, .32, -1.36], [s * .25, .49, -.44], .012, .012, 5), null, C);
-        A('metal', CylZ(.1, .14, .52, 18), xf(s * .25, .6, .72), 0x343a54); for (const z of [.52, .72, .92]) A('metal', new THREE.TorusGeometry(.128, .017, 6, 20), xf(s * .25, .6, z), Au); A('lit', Cyl(.105, .105, .02, 18).rotateX(RZ), xf(s * .25, .6, .99), C); A('lit', new THREE.ConeGeometry(.075, .34, 14).rotateX(RZ), xf(s * .25, .6, 1.16), C);
-        A('*metal', profZ([[.36, 0], [.62, .06], [1.24, .5], [1.02, .1], [.86, 0]], .03, .008), xf(s * .3, .68, 0, 0, 0, s * -.75)); A('lit', limb([s * .345, .74, .66], [s * .625, 1.02, 1.2], .011, .011, 5), null, P);
-        const q = [[-1.3, .72], [-.7, .87], [-.3, .84], [.1, .7], [.56, .76], [1.02, 1.04]]; for (let i = 0; i + 1 < q.length; i++) A('lit', limb([s * .155, q[i][1], q[i][0]], [s * .155, q[i + 1][1], q[i + 1][0]], .01, .01, 5), null, i < 3 ? C : P);
-      }
-      for (const z of [-.86, .5]) { A('metal', Cyl(.24, .19, .07, 24), xf(0, .31, z), 0x343a54); A('metal', new THREE.TorusGeometry(.235, .02, 6, 26).rotateX(RZ), xf(0, .33, z), Au); A('lit', new THREE.TorusGeometry(.17, .024, 6, 26).rotateX(RZ), xf(0, .27, z), C); A('metal', limb([0, .34, z], [0, .56, z + .08], .06, .08, 10), null, D); }
-      A('lit', Box(.2, .022, .04), xf(0, .635, -1.4), 0xf0ffff); A('lit', Box(.2, .025, .03), xf(0, 1.11, 1.13), P); A('metal', new THREE.OctahedronGeometry(.07), xf(0, 1.02, -.24, 0, 0, 0, .7, .5, 1.6), Au); bar(A, [.28, .9, -.4], .94, -.52, K); pegs(A, .44, .3);
-    },
-    b_gokuya(A, r = .36) {
-      for (const [z, c] of [[-.78, 0x40f0d0], [.74, 0xa868ff]]) { A('cloth', new THREE.TorusGeometry(r - .055, .055, 10, Lite.seg(32)).rotateY(RZ), xf(0, r, z), K); for (const s of [-1, 1]) A('lit', new THREE.TorusGeometry(r - .1, .016, 6, Lite.seg(32)).rotateY(RZ), xf(s * .045, r, z), c); A('metal', new THREE.TorusGeometry(r - .13, .02, 6, Lite.seg(28)).rotateY(RZ), xf(0, r, z), 0x5a6078); }
-      for (const s of [-1, 1]) { A('*metal', profZ([[-.98, .3], [-.94, .52], [-.62, .74], [-.36, .7], [-.5, .56], [-.8, .46], [-.86, .3]], .045, .01), xf(s * .105, 0, 0)); A('*metal', profZ([[.1, .36], [.1, .52], [.5, .62], [.88, .5], [.94, .3], [.84, .3], [.76, .42], [.46, .48]], .045, .01), xf(s * .12, 0, 0)); }
-      A('*metal', profZ([[-1.02, .7], [-.72, .94], [-.4, .98], [-.1, .9], [.16, .74], [.5, .78], [.98, 1], [1.02, .96], [.7, .66], [.4, .54], [.3, .28], [-.24, .24], [-.42, .46], [-.6, .66]], .3, .05)); A('glass', profZ([[-.84, .88], [-.6, 1.08], [-.42, 1.08], [-.42, .96]], .2, .03), null, 0x0c1020); A('cloth', profZ([[.08, .82], [.2, .79], [.52, .83], [.5, .77], [.14, .72]], .22, .02), null, K);
-      for (const s of [-1, 1]) { for (const [L, c] of [[[[-.96, .71], [-.5, .84], [-.1, .8], [.2, .64]], 0x40f0d0], [[[-.36, .42], [0, .34], [.3, .4], [.62, .64], [.98, .95]], 0xa868ff]]) for (let i = 0; i + 1 < L.length; i++) A('lit', limb([s * .156, L[i][1], L[i][0]], [s * .156, L[i + 1][1], L[i + 1][0]], .011, .011, 5), null, c); } A('lit', Box(.24, .03, .03), xf(0, .735, -1.02), 0xe0fff8); A('lit', Box(.22, .025, .03), xf(0, .99, 1.01), 0xff2060); bar(A, [.28, .82, -.42], .86, -.5, K); pegs(A, .36, .3);
-    },
   });
 }
 
@@ -135,22 +136,23 @@ const Bike = {
   },
   // 主人公や友達を、バイクにまたがらせる。傾きは車体に合わせる
   seat(w, c, dt, look = 0) {
-    const Q = ITEM[c.kind].seat, B = w.bones, k = BONE, R = c.g.rotation, v = Math.abs(c.v || 0), wx = Hero.W, wy = Hero.H, F = new V3(0, 0, 1), at = (x, y, z) => new V3(x / wx, y / wy, -z / wx), tuck = Q.lean + clamp(v / 36, 0, 1) * .16, bob = Math.sin(G.time * 23) * .004 * clamp(v / 12, 0, 1);
-    w.root.visible = true; w.hold.visible = false; w.root.position.copy(c.g.position); w.root.rotation.set(-R.x, R.y + Math.PI, -R.z, 'YXZ'); const h = at(0, Q.hip[0] + bob, Q.hip[1]); B[0].position.copy(h); B[0].rotation.set(tuck * .6 - .1, 0, 0); B[1].position.set(0, h.y + .085, h.z + tuck * .03); B[1].rotation.set(tuck, 0, 0); B[k.head].position.set(0, .5, .012); B[k.head].rotation.set(-tuck * .85, clamp(-look, -.7, .7), 0);
-    const inv = B[1].quaternion.clone().invert(), AL = .28 * Hero.AL; for (const [u, f, s] of [[k.uar, k.far, -1], [k.ual, k.fal, 1]]) ik(B[u], B[f], new V3(s * .228, .392, 0), at(s * Q.hand[0], Q.hand[1] + .03, Q.hand[2] + .03).sub(B[1].position).applyQuaternion(inv), AL, AL, new V3(s * .9, -.7, -.4), F);
+    const Q = ITEM[c.kind].seat, B = w.bones, k = BONE, R = c.g.rotation, v = Math.abs(c.v || 0), wx = Hero.W, wy = Hero.H, F = new V3(0, 0, 1), at = (x, y, z) => new V3(x / wx, y / wy, -z / wx), tuck = Q.lean + clamp(v / 36, 0, 1) * (RIDE[c.kind]?.tuck ?? .16), rg = c.g.rig, dip = rg?.sus.position.y || 0, sw = rg?.sa || 0, bob = Math.sin(G.time * 23) * .004 * clamp(v / 12, 0, 1);
+    w.root.visible = true; w.hold.visible = false; w.root.position.copy(c.g.position); w.root.rotation.set(-R.x, R.y + Math.PI, -R.z, 'YXZ'); const h = at(0, Q.hip[0] + bob + dip, Q.hip[1]); B[0].position.copy(h); B[0].rotation.set(tuck * .6 - .1, 0, 0); B[1].position.set(0, h.y + .085, h.z + tuck * .03); B[1].rotation.set(tuck, 0, 0); B[k.head].position.set(0, .5, .012); B[k.head].rotation.set(-tuck * .85, clamp(-look, -.7, .7), 0);
+    const inv = B[1].quaternion.clone().invert(), AL = .28 * Hero.AL; for (const [u, f, s] of [[k.uar, k.far, -1], [k.ual, k.fal, 1]]) ik(B[u], B[f], new V3(s * .228, .392, 0), at(s * Q.hand[0], Q.hand[1] + .03 + dip, Q.hand[2] + .03 - s * Q.hand[0] * sw).sub(B[1].position).applyQuaternion(inv), AL, AL, new V3(s * .9, -.7, -.4), F);
     for (const [t, l, f, s] of [[k.thl, k.shl, k.ftl, 1], [k.thr, k.shr, k.ftr, -1]]) { const q = ik(B[t], B[l], new V3(s * .092, h.y - .025, h.z), at(s * Q.foot[0], Q.foot[1] + .1, Q.foot[2] + .04), .44, .42, new V3(s * .35, .3, 1), F); B[f].position.set(0, -.42, 0); B[f].quaternion.copy(q).invert(); }
     w.byaw = w.yaw = R.y + Math.PI; w.sp = damp(w.sp, clamp(v / 26, 0, 1.15), 5, dt); w.spd = 0; w.up = 0; w.low = .5; w.leanX = tuck; w.lag = damp(w.lag, clamp(-R.z, -.5, .5), 6, dt); w.air = w.sl = 0; w.root.updateMatrixWorld(true); for (const q of w.cloths) q.wave(G.time); if (w.dress.any) w.dress.tick(G.time, w, w.scale0());
   },
-  // ガチャの画面で回して見せる形（Fitting が使う）
-  model(k) { const root = new THREE.Group(), g = Car.make(k.id, k.col); g.position.y = .02; root.add(g); return { root, bike: 1, turn(a) { root.rotation.y = a - 2.3; }, tick() {} }; },
+  // 画面の中で回して見せる形（Fitting が使う）
+  model(k) { const root = new THREE.Group(), g = Car.make(k.id, k.col), h = RIDE[k.id]?.hover || 0; root.add(g); return { root, bike: 1, g, turn(a) { root.rotation.y = a - 2.3; }, tick(dt) { g.rig.tick(dt, { on: 1 }); g.position.y = .02 + (h ? h + Math.sin(g.rig.t * 1.5) * .035 : 0); }, free() { g.rig.free(); } }; },
 
-  // ---- 専用ガチャ。持っているものも出る。かぶったら欠片をもらえる ----
+  // ---- 専用ガチャ。持っているものも出る。かぶったら欠片をもらえる。BIKES に足した車種は、そのまま並ぶ ----
   all() { return BIKES.filter(k => k.star); }, left() { return this.all().filter(k => !this.has(k.id)); },
-  odds() { return [6, 5, 4].map(n => ({ n, p: BIKEPULL.rate[n], L: this.all().filter(k => k.star === n) })); },
-  // 支払いと結果を先に保存するので、演出の途中で閉じても失われない
-  pull(rnd = Math.random) {
-    const s = Hunter.s; if (s.money < BIKEPULL.cost) return null; s.money -= BIKEPULL.cost; let q = rnd(); const o = this.odds(), { L } = o.find(g => (q -= g.p) < 0) || o[2], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? BIKEPULL.frag[it.star] : 0;
-    s.frag = Math.min(FRAG.max, s.frag + frag); s.life.bikes[it.id] = 1; Hunter.save(); return [{ it, isNew: !had, lv: 1, back: 0, frag }];
+  odds() { return [6, 5, 4, 3].map(n => ({ n, p: BIKEPULL.rate[n], L: this.all().filter(k => k.star === n) })); },
+  // n 回ぶんをまとめて決める。支払いと結果を先に保存するので、演出を飛ばしても途中で閉じても変わらない
+  pull(n = 1, rnd = Math.random) {
+    const s = Hunter.s, cost = BIKEPULL.cost * n; if (s.money < cost) return null; s.money -= cost; const o = this.odds(), out = [];
+    for (let i = 0; i < n; i++) { let q = rnd(); const { L } = o.find(g => (q -= g.p) < 0) || o[3], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? BIKEPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.life.bikes[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
+    const g = s.life.blog ||= []; g.unshift(...out.map(r => [r.it.id, Date.now(), r.isNew ? 1 : 0]).reverse()); g.length = Math.min(g.length, BIKEPULL.log); Hunter.save(); return out;
   },
 };
 const RAD90 = Math.PI / 2;

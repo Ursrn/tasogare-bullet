@@ -23,7 +23,7 @@ class Pal {
   get near() { return Coop.on && !!this.info.t && this.info.place === Coop.place && performance.now() - this.heard < 2500; }
   dress(card) { this.card = card; const o = this.g; if (o?.skin !== card.k) { this.g = Coop.body(card.k); if (o) Coop.scrap(o); } if (this.g !== o || !this.buf.length) { this.g.root.visible = false; this.seen = false; } this.plate.innerHTML = `${Card.view(card)}<s><i></i></s><em></em>`; this.ps = this.hs = null; }
   fresh() { this.info = {}; this.buf = []; this.todo = []; this.off = null; this.gp = null; this.heard = performance.now(); }
-  gone() { this.plate.remove(); this.g.root.visible = false; if (this.car?.g) G.scene.remove(this.car.g); if (PalRide.m === this) PalRide.leave(); }
+  gone() { this.plate.remove(); this.g.root.visible = false; if (this.car?.g) { G.scene.remove(this.car.g); Rig.drop(this.car.g.rig); this.car.g.rig?.free(); } if (PalRide.m === this) PalRide.leave(); }
 
   // ---- 受けとる ----
   // 相手の時計とのずれを、いちばん早く届いた便を手がかりに決める
@@ -58,7 +58,7 @@ class Pal {
   }
   // 相手の車。止めてある車も、そばにいれば見える
   wheel(a, b, k, late, turn, here, dt) {
-    const q = b.k || a.k; if (!q || !here) { if (this.car) this.car.g.visible = false; return; } const p = a.k || q, c = this.car ||= {}; if (c.kind !== q.kind) { if (c.g) G.scene.remove(c.g); c.kind = q.kind; c.g = Car.make(q.kind, CARS[q.kind].col); G.scene.add(c.g); } const o = Math.hypot(p.x - q.x, p.z - q.z) > 12 ? q : p; c.yaw = turn(o.yaw, q.yaw); c.v = lerp(o.v, q.v, k); c.x = lerp(o.x, q.x, k) - Math.sin(c.yaw) * c.v * late; c.z = lerp(o.z, q.z, k) - Math.cos(c.yaw) * c.v * late; c.y = q.y; c.g.visible = true; c.g.position.set(c.x, c.y, c.z); const two = CARS[c.kind].two, w = c.yaw - (c.yw ?? c.yaw); c.yw = c.yaw; c.roll = two && dt ? damp(c.roll || 0, clamp(Math.atan2(Math.sin(w), Math.cos(w)) / dt * .4, -.62, .62), 5, dt) : 0; c.g.rotation.set(0, c.yaw, c.roll, 'YXZ');
+    const q = b.k || a.k; if (!q || !here) { if (this.car) this.car.g.visible = false; return; } const p = a.k || q, c = this.car ||= {}; if (c.kind !== q.kind) { if (c.g) { G.scene.remove(c.g); Rig.drop(c.g.rig); c.g.rig?.free(); } c.kind = q.kind; c.g = Car.make(q.kind, CARS[q.kind].col); G.scene.add(c.g); } const o = Math.hypot(p.x - q.x, p.z - q.z) > 12 ? q : p; c.yaw = turn(o.yaw, q.yaw); c.v = lerp(o.v, q.v, k); c.x = lerp(o.x, q.x, k) - Math.sin(c.yaw) * c.v * late; c.z = lerp(o.z, q.z, k) - Math.cos(c.yaw) * c.v * late; c.y = q.y; c.g.visible = true; c.g.position.set(c.x, c.y + Drive.lift(c), c.z); const two = CARS[c.kind].two, w = c.yaw - (c.yw ?? c.yaw); c.yw = c.yaw; c.roll = two && dt ? damp(c.roll || 0, clamp(Math.atan2(Math.sin(w), Math.cos(w)) / dt * .4, -RIDE[c.kind].lean, RIDE[c.kind].lean), 5, dt) : 0; c.g.rotation.set(0, c.yaw, c.roll, 'YXZ'); if (two && dt) { const R = c.g.rig, on = this.info.drive; R.tick(dt, { v: c.v, on, th: on && c.v > R.v + .02 ? .8 : 0, st: clamp(-c.roll * 1.4, -1, 1), lean: c.roll }); Rig.fx(R, dt, { glow: FX.glow, dust: FX.dust, streak: FX.streak }); }
   }
   label(P, note, here) {
     const C = G.camera, v = (this.v ||= new V3()).set(P.p.x, P.p.y + (this.info.ride ? 2.4 : lerp(2.12, 1.6, Math.max(P.crouch, P.slide ? 1 : 0))), P.p.z), D = C.position.distanceTo(v); v.project(C); const e = this.plate, on = here && Math.abs(P.p.y - G.player.p.y) < 7 && !(G.rider === PalRide) && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.2; e.hidden = !on; if (!on) return; if (note !== this.ps) { this.ps = note; e.lastChild.textContent = note; e.lastChild.hidden = !note; }
