@@ -1,22 +1,23 @@
-// 運転中のラジオ：3つの局と、車とバイクの操作ボタン（アクセル、ブレーキ、ドリフト）、ワンタップの呼び出し
+// 運転中のラジオ：4つの局と、車とバイクの操作ボタン（アクセル、ブレーキ、ドリフト）、ワンタップの呼び出し
 // 曲は tools/bgm.js の fm_*。1曲を2周流し、合間にDJがひとこと話して次の曲へ移る
 const FM = {
   ST: [
+    { f: '77.0', name: '重低音アンダーグラウンド', dj: 'DJ ゴウ', c: '#ff3048', L: ['d1', 'd2', 'd3'], T: ['77.0、重低音アンダーグラウンド。急がなくていい。重くいけ。', '窓が震えてる？ 正常だ。', '速さじゃない。腹に来るかどうかだ。', '首が勝手に動いたら、それがテンポだ。', '近くの犬が吠えてる。ノッてる証拠だな。', '次のやつは低いぞ。奥歯、噛んどけ。'] },
     { f: '80.6', name: 'ミッドナイト湾岸', dj: 'DJ ヨル', c: '#5ad1ff', L: ['a1', 'a2'], T: ['80.6、ミッドナイト湾岸。眠れない人のほうが、道はよく知ってる。', '窓、少しだけ開けて。この曲は、夜風を入れて完成なので。', 'リクエスト、橋の上から。「帰りたくない」だって。じゃあ、もう一曲。', '高速の灯りって、等間隔でしょ。あれ、リズムなんだよね。', '信号待ちのあなた。青になるまで、聴いてていいよ。', '目的地は聞かない。着いたら、曲が終わっちゃうから。'] },
     { f: '91.3', name: '爆音ガレージ', dj: 'DJ ボルト', c: '#ff7a3a', L: ['b1', 'b2'], T: ['91.3、爆音ガレージ！ ボリュームは、近所に謝れるところまでだ！', 'エンジンとドラム、どっちが鳴ってるか分からなくなったら合格！', 'スピーカーから煙？ それは仕様だ。続けるぞ！', '整備中のやつも手を止めろ。いや、止めるな。リズムで締めろ！', 'おい、いま聴いてるお前。前を見ろ。曲は耳で聴け。', '次の曲は、赤信号で聴くと損をする。止まるなとは言ってない！'] },
     { f: '87.9', name: 'ネオン・オーバードライブ', dj: 'DJ ミライ', c: '#ff5ac8', L: ['c1', 'c2'], T: ['87.9、ネオン・オーバードライブ！ 極光市のてっぺんから、全速でお届け！', '心拍数、上がってる？ こっちはもう、曲より速い！', 'ただいま上空、異常なし！ 地上、だいぶ異常あり！', 'サビ、来るよ。つかまって！', 'ドリフトしながら聴いてる人、手拍子は心の中でお願いしまーす！', '重力オフの準備はいい？ シートベルトは、オンのままで！'] },
   ],
-  SONG: { a1: ['ネオンの向こう岸', 60 / 112 * 96], a2: ['湾岸ゼロ時', 60 / 128 * 96], b1: ['鉄と火花', 60 / 172 * 96], b2: ['青になるまで', 60 / 144 * 96], c1: ['極光ブースト', 60 / 156 * 96], c2: ['重力オフ', 60 / 138 * 96] },
+  SONG: { a1: ['ネオンの向こう岸', 60 / 112 * 96], a2: ['湾岸ゼロ時', 60 / 128 * 96], b1: ['鉄と火花', 60 / 172 * 96], b2: ['青になるまで', 60 / 144 * 96], c1: ['極光ブースト', 60 / 156 * 96], c2: ['重力オフ', 60 / 138 * 96], d1: ['鬼の巣', 60 / 124 * 96], d2: ['地鳴り', 60 / 120 * 96], d3: ['鉄馬乱舞', 60 / 104 * 96] },
   on: false, i: {}, n: {}, t: 0,
-  // いま合わせている局。3 は切
-  get no() { const v = G.opt.fm; return Number.isInteger(v) && v >= 0 && v < 4 ? v : 0; }, get st() { return this.ST[this.no]; },
-  get song() { const s = this.st; return s && s.L[(this.i[this.no] || 0) % 2]; },
+  // いま合わせている局。ST の数と同じ番号は切
+  get no() { const v = G.opt.fm; return Number.isInteger(v) && v >= 0 && v <= this.ST.length ? v : 0; }, get st() { return this.ST[this.no]; },
+  get song() { const s = this.st; return s && s.L[(this.i[this.no] || 0) % s.L.length]; },
   len(name) { return this.SONG[name.slice(3)]?.[1]; },
   start() { this.on = true; document.body.classList.add('driving'); this.tune(); },
   stop() { if (!this.on) return; this.on = false; document.body.classList.remove('driving'); Drive.pd = {}; for (const b of document.querySelectorAll('.dv')) b.classList.remove('on'); Music.tune(null); },
   // 局を替える、または次の曲へ。hush: 雑音を鳴らさない
   tune(hush) { this.sounds(); const s = this.st; this.t = 0; this.say = 0; if (s && !hush) Sound.play('fmtune', { vol: .4 }); Music.tune(s ? 'fm_' + this.song : null); if (s && !hush) this.talk(1); this.draw(); },
-  next() { this.sounds(); G.opt.fm = (this.no + 1) % 4; G.save(); if (!this.st) Sound.play('fmoff', { vol: .4 }); this.tune(); },
+  next() { this.sounds(); G.opt.fm = (this.no + 1) % (this.ST.length + 1); G.save(); if (!this.st) Sound.play('fmoff', { vol: .4 }); this.tune(); },
   // DJのひとこと。局を合わせた直後は、局の名前から
   talk(first) { const k = this.no, T = this.st.T; let j = first && !this.n[k] ? 0 : 1 + ((this.n[k] || 0) + (Math.random() * 3 | 0)) % (T.length - 1); if (j === this.last) j = 1 + j % (T.length - 1); this.last = j; this.n[k] = (this.n[k] || 0) + 1; this.line = T[j]; this.say = 2.6 + T[j].length * .09; },
   tick(dt) {
