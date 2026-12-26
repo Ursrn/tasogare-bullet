@@ -55,3 +55,10 @@
 /* 回避ボタン。下の点は残りの回数 */
 #bd{right:100px;bottom:158px;width:60px;height:60px;border-color:#7fe3ff;background:conic-gradient(rgba(60,190,255,.42) var(--p),rgba(24,16,32,.4) 0)}#bd svg{width:32px;height:32px;margin-top:-8px}#bd.on{background:rgba(127,227,255,.7)}#bd.wait svg{opacity:.35}#bdn{position:absolute;left:0;right:0;bottom:7px;text-align:center;font-size:8px;line-height:1;letter-spacing:.25em;text-indent:.25em;color:#bff1ff;pointer-events:none}
 body:not(.touch)[data-s=play]:not(.safe):not(.riding):not(.scoping) #bd{display:grid;right:auto;left:312px;bottom:16px;width:48px;height:48px;translate:var(--sl) calc(-1*var(--sb))}body:not(.touch) #bd svg{width:25px;height:25px}body:not(.touch) #bd::after{content:"X";position:absolute;right:-7px;bottom:-5px;min-width:18px;background:var(--ink);font-size:13px;font-weight:900;line-height:18px;text-align:center}
+/* スマホ横画面の右側。親指のまわりは5つだけにし、残りは下の1列へ。リロードは弾の数に重ねる */
+.touch:not(.tall) :is(#bs,#bq,#bn,#bh){bottom:0;width:48px;height:48px}.touch:not(.tall) #bs{right:200px}.touch:not(.tall) #bq{right:254px}.touch:not(.tall) #bn{right:308px}.touch:not(.tall) #bh{right:362px}
+.touch:not(.tall) #br{right:418px;bottom:0;width:102px;height:50px;border-radius:12px;background:none;border-color:rgba(246,241,245,.35);place-items:start end;padding:4px}.touch:not(.tall) #br svg{width:15px;height:15px;opacity:.85}
+.touch:not(.tall) :is(#hp,#arm,#wbar){left:auto;margin:0;translate:calc(-1*var(--sr)) calc(-1*var(--sb))}.touch:not(.tall) #hp{right:530px;bottom:8px}.touch:not(.tall) #arm{right:418px;bottom:4px;width:96px;white-space:nowrap}
+.touch:not(.tall) #wbar{right:418px;width:232px;bottom:58px}.touch:not(.tall) #ammo{font-size:40px}.touch:not(.tall) #arm p{position:absolute;left:-136px;bottom:80px}
+/* 幅のせまいスマホでは、体力を弾の数の上に重ねる */
+@container (max-width:880px){.touch:not(.tall) #hp{right:418px;width:102px;bottom:56px}.touch:not(.tall) #wbar{width:auto;right:auto;left:calc(100% - 520px);bottom:104px}.touch:not(.tall) #arm p{left:0;bottom:126px}}
