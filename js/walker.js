@@ -11,7 +11,7 @@ class Walker extends Enemy {
     }, 0xffffff, 0xffffff, Hero.capeTex())]; B[k.chest].add(...this.cloths); this.up = this.low = 0; this.root.visible = false; this.root.scale.set(Hero.W, Hero.H, Hero.W); this.pose(); this.reset(0);
   }
   arm(w) { // 手に持つ銃を、いま使っている武器に合わせる
-    if (this.w === w.m) return; this.w = w.m; let g = this.guns[w.name]; if (!g) { g = this.guns[w.name] = new THREE.Group(); g.parts = []; const hide = new Set([w.m.hand, w.m.rh, w.m.flash, w.m.shell]), mv = new Set([w.m.mag, w.m.bolt, w.m.pump]); for (const c of w.m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); if (mv.has(c)) g.parts.push([c, q]); } g.scale.setScalar(1.06); } this.hold.clear(); this.hold.add(g); this.gm = g;
+    if (this.w === w.m) return; this.w = w.m; let g = this.guns[w.m.key]; if (!g) { g = this.guns[w.m.key] = new THREE.Group(); g.parts = []; const hide = new Set([w.m.hand, w.m.rh, w.m.flash, w.m.shell]), mv = new Set([w.m.mag, w.m.bolt, w.m.pump]); for (const c of w.m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); if (mv.has(c)) g.parts.push([c, q]); } g.scale.setScalar(1.06); } this.hold.clear(); this.hold.add(g); this.gm = g;
   }
   reset(yaw) { this.byaw = yaw; this.ph = 0; this.spd = 0; this.hip = 0; this.dir = 0; this.vx = this.vz = 0; for (const s of [this.lx, this.lz, this.ld, this.fx, this.fz]) s.x = s.v = 0; this.air = this.sl = this.dead = this.w0 = this.tw = 0; }
   // 撃たれた向きへ、上体をはじく

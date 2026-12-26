@@ -171,7 +171,7 @@ const Roam = {
       cache: () => { if (this.caches[s.id] > G.time) return G.feed('いまは空だ'); this.caches[s.id] = G.time + 150; G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); Sound.play('magin', { vol: .8 }); G.feed('弾薬を補給'); } })[s.act]?.(); this.DO[s.act]?.(s);
   },
   back() { // メニューから街へ戻る。装備を替えていたら持ちなおす
-    const e = JSON.stringify([Hunter.s.equip, Life.s.tune]); if (G.loaded !== e) { const k = G.player.hp / G.maxHp; G.mods = Hunter.mods(); G.maxHp = 100 + G.mods.hp + (this.full > 0 ? 25 : 0) + (this.plate > 0 ? 40 : 0); G.player.hp = G.maxHp * k; G.gun.load(G.mods); G.gun.reset(); } G.play(); Skin.radio();
+    const e = JSON.stringify([Hunter.s.equip, Life.s.tune, Life.s.parts.fit]); if (G.loaded !== e) { const k = G.player.hp / G.maxHp; G.mods = Hunter.mods(); G.maxHp = 100 + G.mods.hp + (this.full > 0 ? 25 : 0) + (this.plate > 0 ? 40 : 0); G.player.hp = G.maxHp * k; G.gun.load(G.mods); G.gun.reset(); } G.play(); Skin.radio();
   },
   sleep(t) { Life.until(t); Link.on('sleep'); Env.set(Life.look(), 'clear', true); Env.wleft = 100; G.player.hp = G.maxHp; G.gun.supply(1); G.nadeN = Math.max(G.nadeN, 3 + G.mods.nade); this.board(); Folk.shift(true); this.keep(); Home.street = false; this.back(); G.banner(TIMES[t].name, 'よく休んだ。体力と弾薬は満タン'); },
   // ---- 地図 ----
