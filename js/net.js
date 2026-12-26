@@ -8,9 +8,11 @@ const Net = {
   // 文字を打っている間は、画面の大きさを変えない（キーボードで縦横の判定が変わるため）
   typing() { return !!document.activeElement?.matches?.('input[type=text]'); },
   // 名札が変わったら、つながっている相手へ送り直す
-  changed() { clearTimeout(this.ct); this.ct = setTimeout(() => { Coop.hello(); Pals.tellAll(); }, 500); },
+  changed() { this.seen = JSON.stringify(Card.mine()); clearTimeout(this.ct); this.ct = setTimeout(() => { Coop.hello(); Pals.tellAll(); }, 500); },
+  // スキン、レベル、格は遊んでいる途中でも変わる。1秒ごとに見くらべて、違っていたら送る
+  watch() { if (this.seats.size && JSON.stringify(Card.mine()) !== this.seen) this.changed(); },
   init() {
-    document.addEventListener('focusout', e => { if (e.target.matches?.('input[type=text]')) setTimeout(() => { if (this.typing()) return; scrollTo(0, 0); G.resize(); }, 120); });
+    setInterval(() => this.watch(), 1000); document.addEventListener('focusout', e => { if (e.target.matches?.('input[type=text]')) setTimeout(() => { if (this.typing()) return; scrollTo(0, 0); G.resize(); }, 120); });
     // 端末を閉じていた間に切れた接続は、戻ったときに作り直す
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidAt = Date.now(); else if (this.hidAt && Date.now() - this.hidAt > 15000) for (const s of this.seats) s.again(); });
     addEventListener('online', () => { for (const s of this.seats) s.again(); }); Card.init(); Pals.init(); Coop.init();
