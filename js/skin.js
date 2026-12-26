@@ -48,7 +48,7 @@ const Skin = {
     r.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; const own = m.userData.hero; for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) own && !keep.has(m[k]) ? drop(m[k]) : m[k].dispose(); if (own) m.dispose(); } });
   },
   rebuild() {
-    const S = G.scene, o = Hero.root, b = G.body, p = o.position.clone(), y = o.rotation.y, v = o.visible, it = Hero.item; S.remove(o, b.root); Hero.item = null; const n = Hero.build(); n.root.position.copy(p); n.root.rotation.y = y; n.root.visible = v; S.add(n.root); if (it) n.hold(it); G.hunter = n; const w = b.byaw; G.body = new Walker(); S.add(G.body.root); G.body.reset(w); this.free(o); b.guns = {}; b.hold.clear(); this.free(b.root);
+    const S = G.scene, o = Hero.root, b = G.body, p = o.position.clone(), y = o.rotation.y, v = o.visible, it = Hero.item; S.remove(o, b.root); Hero.item = null; const n = Hero.build(); n.root.position.copy(p); n.root.rotation.y = y; n.root.visible = v; S.add(n.root); if (it) n.hold(Hunter.hero()); G.hunter = n; const w = b.byaw; G.body = new Walker(); S.add(G.body.root); G.body.reset(w); this.free(o); b.guns = {}; b.hold.clear(); this.free(b.root);
   },
   // 着た姿の絵
   img(k) {
