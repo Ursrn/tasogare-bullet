@@ -67,7 +67,7 @@ const Shop = {
   talk(id) { return ['買い物をする', null, { do: () => Talk.end(() => this.open(id)), tag: '店' }]; },
   draw() {
     const s = SHOPS[this.id]; this.list = s.list(); Home.purse(); $('shopname').innerHTML = `<i>${s.en}</i>${s.name}`; $('keeper').innerHTML = `${s.who ? `<img src="${Folk.portrait(s.who, this.mood)}" alt=""><b>${CAST[s.who].name}</b>` : `<div class="vend">${Ico.svg(Ico.drink)}</div><b>${s.name}</b>`}<p role="status">${this.line}</p>${(s.links || []).map(([t], i) => `<button data-l="${i}">${t}</button>`).join('')}`; $('shop').style.setProperty('--c', s.who ? CAST[s.who].col : s.col);
-    $('wares').innerHTML = this.list.map((w, i) => { const no = w.can?.() || '', poor = !no && Hunter.s.money < w.price; return `<article class="ware ${no ? 'out' : ''} ${this.last === w.name ? 'got' : ''}"><div class="wic">${w.art ? w.art() : Ico.svg(Ico[w.ic])}</div><div class="wtx"><h3>${w.name}${w.tag ? `<small>${w.tag}</small>` : ''}</h3><p>${w.text}</p></div><button data-w="${i}" class="go ${poor ? 'poor' : ''}" ${no ? 'disabled' : ''}>${no ? `<small>${no}</small>` : w.view ? '<small>くわしく見る</small>' : `<span class="num">${yen(w.price)}</span><small>${poor ? 'お金が足りない' : '買う'}</small>`}</button></article>`; }).join('');
+    $('wares').innerHTML = (s.top?.() || '') + this.list.map((w, i) => { const no = w.can?.() || '', poor = !no && Hunter.s.money < w.price; return `<article class="ware ${no ? 'out' : ''} ${this.last === w.name ? 'got' : ''}"><div class="wic">${w.art ? w.art() : Ico.svg(Ico[w.ic])}</div><div class="wtx"><h3>${w.name}${w.tag ? `<small>${w.tag}</small>` : ''}</h3><p>${w.text}</p></div><button data-w="${i}" class="go ${poor ? 'poor' : ''}" ${no ? 'disabled' : ''}>${no ? `<small>${no}</small>` : w.view ? '<small>くわしく見る</small>' : `<span class="num">${yen(w.price)}</span><small>${poor ? 'お金が足りない' : '買う'}</small>`}</button></article>`; }).join('');
   },
   // 支払って受け取る。LINK≡ のショップからも使う
   pay(w) { Hunter.s.money -= w.price; const t = w.buy(); Hunter.save(); Sound.play('coin', { vol: .7 }); return t; },
@@ -77,7 +77,7 @@ const Shop = {
   },
   // 展示品の詳しい説明
   spec(w) { const e = $('wspec'); e.innerHTML = `<div><div class="wic">${Ico.svg(Ico[w.ic])}</div><h3>${w.name}</h3><p>${w.text}</p><ul>${w.view.map(t => { const [a, ...b] = t.split('　'); return `<li><b>${a}</b>${b.join('　')}</li>`; }).join('')}</ul><button class="go">閉じる</button></div>`; e.hidden = false; e.onclick = v => { if (v.target === e || v.target.closest('button')) { e.hidden = true; Sound.ui('uiBack'); } }; Sound.ui('uiGo'); Life.stat('look'); },
-  init() { $('wares').onclick = e => { const b = e.target.closest('[data-w]'); if (b) this.buy(+b.dataset.w); }; $('keeper').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { this.via = this.id; SHOPS[this.id].links[b.dataset.l][1](); } }; },
+  init() { $('wares').onclick = e => { if (e.target.closest('[data-forge]')) return Atelier.open(); const b = e.target.closest('[data-w]'); if (b) this.buy(+b.dataset.w); }; $('keeper').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { this.via = this.id; SHOPS[this.id].links[b.dataset.l][1](); } }; },
   // 改造やガチャから店へ戻る
   back() { if (!this.via) return false; const id = this.via; this.via = null; this.id = id; this.draw(); G.go('shop'); return true; },
 };
