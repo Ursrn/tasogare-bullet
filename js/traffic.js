@@ -19,7 +19,7 @@ const Car = {
   make(id, col) {
     const k = id + col, S = this.geo[k] ||= (() => { const b = new Builder(); this.shape[id]((m, g, q, c) => { const l = m === 'lit'; b.add(l ? 'lit' : 'metal', g, q, m[0] === '*' ? col : c); }); return { m: b.geometry('metal', .5), l: b.geometry('lit', 1) }; })(), g = new THREE.Group(), a = new THREE.Mesh(S.m, World.mats.metal), l = new THREE.Mesh(S.l, World.mats.lit); a.castShadow = a.receiveShadow = true; g.add(a, l); return g;
   },
-  icon(id) { return Thumb.img['car_' + id] ||= (() => { const S = Thumb.stage(), g = this.make(id, CARS[id].col); g.rotation.y = CARS[id].two ? -2.1 : -2.5; S.add(g); return Thumb.shoot(240, 180, a => { const c = new THREE.PerspectiveCamera(24, a, .1, 60); const two = CARS[id].two; two ? c.position.set(0, 1.4, 5) : c.position.set(0, 3.4, 11.4); c.lookAt(0, two ? .6 : .7, 0); Post.render(G.R, S, c); }); })(); },
+  icon(id) { return Thumb.img['car_' + id] ||= (() => { const S = Thumb.stage(), g = this.make(id, CARS[id].col); g.rotation.y = CARS[id].two ? -2.1 : -2.5; S.add(g); return Thumb.shoot(240, 180, a => { const c = new THREE.PerspectiveCamera(24, a, .1, 60); const two = CARS[id].two; two ? c.position.set(0, 1.4, ITEM[id].hover ? 6.4 : 5) : c.position.set(0, 3.4, 11.4); c.lookAt(0, two ? .6 : .7, 0); Post.render(G.R, S, c); }); })(); },
 };
 const Traffic = {
   cars: [], segs: null, t: 0, COL: [['std', 0xf4f4f8], ['std', 0x2a3a6a], ['van', 0xf0f2f4], ['std', 0xc83248], ['lux', 0x1a1c26], ['std', 0x8a94a4], ['van', 0x4a7ab0], ['std', 0x3a8a7a], ['sport', 0xf0b428], ['std', 0xf0b428]],

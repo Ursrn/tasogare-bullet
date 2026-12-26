@@ -11,7 +11,7 @@ const Drive = {
     if (G.rider === this) return; if (!Traffic.segs) Traffic.build(); const P = G.player.p; let b = null, bs = 1e9; for (const s of Traffic.segs) { const o = s.r.w / 2 - 1.2 - s.r.w * .21, w = (s.ver ? s.d : -s.d) * o; for (let i = 4; i < s.p.length - 4; i += 3) { const [x0, z0] = s.p[i], x = s.ver ? x0 + w : x0, z = s.ver ? z0 : z0 + w, d = Math.hypot(x - P.x, z - P.z), yaw = Math.atan2(s.p[i][0] - s.p[i + 1][0], s.p[i][1] - s.p[i + 1][1]); if (d < 5 || d > bs) continue; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), [X, Z] = [0, 4.5, 9].every(k => Traffic.free(x + fx * k, z + fz * k, yaw, .98, 2.35)) ? [x, z] : [x0, z0]; if (Traffic.cars.some(c => c.on && Math.hypot(c.x - X, c.z - Z) < 7)) continue; bs = d; b = { x: X, z: Z, yaw }; } }
     if (!b) return; this.two = false; const c = this.mesh(); Object.assign(c, b, { v: 0, y: 0 }); this.set(); if (quiet) return; Roam.pin = { x: c.x, z: c.z, name: '自分の車' }; G.feed(`${CARS[c.kind].name}を${Math.round(bs)}m先に回した`); Sound.play('horn', { vol: .25 });
   },
-  set() { const c = this.car; c.g.position.set(c.x, c.y, c.z); c.g.rotation.set(0, c.yaw, 0); },
+  set() { const c = this.car; c.g.position.set(c.x, c.y + this.lift(c), c.z); c.g.rotation.set(0, c.yaw, 0); },
   near(P) { const c = this.car; return c && c.g.visible && (G.safe || Heat.on || c.two) && P.y < 1 && Math.hypot(P.x - c.x, P.z - c.z) < (c.two ? 2.4 : 3.4) ? { id: 'car' + c.kind, act: 'car', label: `${CARS[c.kind].name}に乗る` } : null; },
   // その場所が戦闘区域に近いか
   hot(x, z) { if (Heat.car || this.car?.two) return false; const j = Roam.job; return TURF.some(t => Math.hypot(t.x - x, t.z - z) < t.r + 14) || (j && j.stage === 'on' && Math.hypot(j.x - x, j.z - z) < 84); },
@@ -42,6 +42,8 @@ const Drive = {
       } if (!hit) return wall;
     } return wall;
   },
+  // 浮いているバイクの上下
+  lift(c) { return ITEM[c.kind]?.hover ? .07 + Math.sin(G.time * 2.4) * .03 : 0; },
   // 前に人がいれば止まる（1）。前の車には、ゆっくり近づくだけにする（2）
   block() {
     const c = this.car, S = this.size(c.kind), far = 3.2 + c.v * .42, side = S.r + .42, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), man = (x, z) => (x - c.x) * fx + (z - c.z) * fz > S.l * .6 && Traffic.ahead(c, x, z, far, side); for (const p of [...Object.values(Folk.cast), ...Folk.crowd, ...(Guard.list || [])]) if (!p.off && !p.inn && p.root.visible && p.y0 < 1 && man(p.p.x, p.p.z)) return 1;
@@ -61,12 +63,12 @@ const Drive = {
     }
     // すき間にはさまって進めないときは、当たりを少しずつ細くして抜けさせる
     const was = c.v; if (wall) this.tc = .5; this.sq = clamp((this.sq || 0) + (this.tc > 0 && Math.abs(th) > .2 && Math.abs(c.v) < 1.6 ? 1.4 : -.7) * dt, 0, 1); if (Math.abs(go) < Math.abs(c.v * dt) * .9) { c.v = damp(c.v, go / Math.max(dt, .001), wall > .8 ? 14 : 6, dt); if (Math.abs(was) > 7 && wall > .7 && !(this.bump > G.time)) { this.bump = G.time + 1; Sound.play('wall', { vol: .5 }); G.trauma = Math.min(.5, G.trauma + .3); } }
-    Heat.ram(c); c.y = damp(c.y, clamp(World.floor(c.x, c.z, c.y + .3), 0, .35), 10, dt); c.g.position.set(c.x, c.y, c.z); const lean = this.st * clamp(c.v / (c.two ? 14 : 20), 0, 1) * (c.two ? -.62 : .045); c.g.rotation.set(damp(c.g.rotation.x, clamp((c.two ? th * .06 * (1 - clamp(c.v / 20, 0, 1)) : th * .03) - (b ? .04 : 0), -.05, .06), 6, dt), c.yaw, damp(c.g.rotation.z, lean, c.two ? 7 : 6, dt)); Life.s.stat.km = Life.n('km') + Math.abs(go) / 1000; if (Life.n('km') >= 5 && !Life.flag('f_drv')) Life.check();
+    Heat.ram(c); c.y = damp(c.y, clamp(World.floor(c.x, c.z, c.y + .3), 0, .35), 10, dt); c.g.position.set(c.x, c.y + this.lift(c), c.z); const lean = this.st * clamp(c.v / (c.two ? 14 : 20), 0, 1) * (c.two ? -.62 : .045); c.g.rotation.set(damp(c.g.rotation.x, clamp((c.two ? th * .06 * (1 - clamp(c.v / 20, 0, 1)) : th * .03) - (b ? .04 : 0), -.05, .06), 6, dt), c.yaw, damp(c.g.rotation.z, lean, c.two ? 7 : 6, dt)); Life.s.stat.km = Life.n('km') + Math.abs(go) / 1000; if (Life.n('km') >= 5 && !Life.flag('f_drv')) Life.check();
     P.p.set(c.x, c.y, c.z); P.v.set(0, 0, 0); P.yaw = c.yaw; P.pitch = 0; P.eye.set(c.x, c.y + 1.3, c.z); P.sprint = 0; G.moveAmt = 0; G.body.root.visible = false; if (c.two) Bike.seat(G.body, c, dt, this.st * .6);
     if ((this.eng -= dt) < 0 && Math.abs(c.v) > 1) { this.eng = c.two ? .5 : .72; Sound.play('car', { vol: .16 + Math.abs(c.v) * .006, rate: c.two ? 1.3 + Math.abs(c.v) * .04 : .75 + Math.abs(c.v) * .035 }); } G.set('spd', `${Math.round(Math.abs(c.v) * 3.6)}`);
     // 後ろから追うカメラ。視点を動かすと見まわせて、少しすると戻る
     this.oy -= lx; this.op = clamp(this.op + ly, -.05, .9); if (Math.abs(lx) + Math.abs(ly) > .0005) this.oT = 1.4; else if ((this.oT -= dt) < 0 && Math.abs(c.v) > 1) { this.oy = damp(this.oy, 0, 2.6, dt); this.op = damp(this.op, .2, 2, dt); } const w = c.yaw + (c.v < -1 ? 0 : 0) - this.cy; this.cy += Math.atan2(Math.sin(w), Math.cos(w)) * (1 - Math.exp(-dt * 4.6)); const a = this.cy + this.oy, h = Math.cos(this.op), D = new V3(Math.sin(a) * h, Math.sin(this.op) + .06, Math.cos(a) * h).normalize(), at = new V3(c.x, c.y + 1.55, c.z), far = S.far + clamp(c.v, 0, 30) * .05, hit = World.ray(at, D, far + .3), d = hit ? Math.max(1.4, hit.t - .3) : far; this.cd = d < this.cd ? d : damp(this.cd, d, 4, dt); C.position.copy(at).addScaledVector(D, this.cd); C.position.y = Math.max(C.position.y, .4); at.y += .25; C.lookAt(at); C.fov = damp(C.fov, 62 + clamp(c.v, 0, 30) * .5, 5, dt); P.yaw = Math.atan2(C.position.x - at.x, C.position.z - at.z);
   },
-  tick() { const c = this.car; if (!c) return; const d = Math.hypot(c.x - G.player.p.x, c.z - G.player.p.z); c.g.visible = d < 140; },
+  tick() { const c = this.car; if (!c) return; const d = Math.hypot(c.x - G.player.p.x, c.z - G.player.p.z); c.g.visible = d < 140; if (G.rider !== this) c.g.position.y = c.y + this.lift(c); },
   wares() { return Object.entries(CARS).filter(([, c]) => !c.two).map(([k, c]) => { const own = !c.price || Life.s.cars[k], now = (CARS[Life.s.car] ? Life.s.car : 'std') === k; return { mail: 1, name: c.name, text: c.text, tag: now ? '乗っている車' : own ? '持っている' : `最高 ${Math.round(c.top * 3.6)}km/h`, price: own ? 0 : c.price, art: () => `<img src="${Car.icon(k)}" alt="" class="f">`, can: () => now && 'いまの車', buy: () => { if (!own) Life.stat('cars'); Life.s.cars[k] = 1; Life.s.car = k; if (this.two && this.car) ; else if (this.car) { this.mesh(); this.set(); } else if (Roam.on) this.call(true); return own ? `今日からまた${c.name}だな。いい選択だ。` : `${c.name}の鍵だ。大事にしてやってくれ。`; } }; }); },
 };
