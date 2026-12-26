@@ -26,11 +26,11 @@ const Duo = {
 
   // ---- 始まりと終わり ----
   begin() {
-    this.hits = []; this.last = null; this.cars0 = null; Buddy.hide(); Quarrel.stop(); if (this.host) { this.tSt = this.tEn = 0; return; }
+    Heat.reset(); this.hits = []; this.last = null; this.cars0 = null; Buddy.hide(); Quarrel.stop(); if (this.host) { this.tSt = this.tEn = 0; return; }
     if (Roam.job) { this.stash = Hunter.s.job; Roam.drop(); if (this.stash) G.feed('受けていた仕事は、部屋を出ると再開できる'); } Offer.hide(); this.wipe();
   },
   end() {
-    Pair.alone(); this.asked = null; this.hits = []; this.down = 0; if (G.rider === PalRide) PalRide.leave(); if (this.last === null && !this.stash) return; this.last = null; this.wipe(); if (Roam.job?.mir) Roam.drop(); Env.wleft = Math.min(Env.wleft, 60); if (this.cars0) { this.cars0 = null; Traffic.fill(); }
+    Pair.alone(); if (this.last !== null) Heat.reset(); this.asked = null; this.hits = []; this.down = 0; if (G.rider === PalRide) PalRide.leave(); if (this.last === null && !this.stash) return; this.last = null; this.wipe(); if (Roam.job?.mir) Roam.drop(); Env.wleft = Math.min(Env.wleft, 60); if (this.cars0) { this.cars0 = null; Traffic.fill(); }
     const o = this.stash; this.stash = null; if (o && Roam.on && !Roam.job) { Hunter.s.job = o; Roam.resume(o); if (Roam.job) G.feed('受けていた仕事に戻った'); }
   },
   wipe() { Arena.clear(); Haz.clear(); for (const t of TURF) t.live = false; for (const e of this.foes() || []) { e.alive = false; e.root.visible = false; e.job = false; e.net = null; if (e.tip) e.tip.visible = false; } },
@@ -50,7 +50,7 @@ const Duo = {
     const L = []; G.enemies.forEach((e, i) => { if (e.titan || !e.root.visible) return; const f = (e.alive ? 1 : 0) | (e.calm ? 2 : 0) | (e.see ? 4 : 0) | (e.aim > .5 ? 8 : 0) | (e.job ? 16 : 0) | (e.goal ? 32 : 0) | (e.flee ? 64 : 0) | (e.duo ? 128 : 0) | (e.crT ? 256 : 0); L.push([i, e.gen || 0, e.boss ? 'b' + e.boss.geo : e.T.id, f, coRnd(e.p.x), coRnd(e.p.z), coRnd(e.yaw), Math.round(e.hp), Math.round(e.maxHp || e.hp), Math.round(e.shp), coRnd(e.aimP), coRnd(e.chg || 0), e.base ?? 0]); });
     if (L.length || this.any) this.send('en', L); this.any = L.length; const t = Titan.now; if (t?.root.visible) this.send('ti', [t.titan, t.gen || 0, t.alive ? 1 : 0, coRnd(t.p.x), coRnd(t.y), coRnd(t.p.z), coRnd(t.alt), coRnd(t.yaw), Math.round(t.hp), Math.round(t.maxHp), coRnd(t.stag), coRnd(t.downT), t.phs, coRnd(t.walk), coRnd(t.look), t.state === 'enter' ? 1 : 0, t.whirl > 0 ? 1 : 0, ...DUOPO.map(k => coRnd(t.po2[k])), coRnd(t.po.hit)]);
   },
-  status() { const j = Roam.job; this.send('st', { c: Range.on ? 0 : 1, m: coRnd(Life.s.min), w: DUOW.indexOf(Env.weather), g: TURF.map(t => t.live ? 1 : 0), j: j ? this.pack(j) : null }); },
+  status() { const j = Roam.job; this.send('st', { c: Range.on ? 0 : 1, m: coRnd(Life.s.min), w: DUOW.indexOf(Env.weather), g: TURF.map(t => t.live ? 1 : 0), j: j ? this.pack(j) : null, h: Heat.pack() }); },
   pack(j) {
     j.duo ||= ++this.no; const n = v => Number.isFinite(v) ? coRnd(v) : undefined, o = { id: j.duo, k: j.kind, d: j.d.id, t: j.title, f: j.boss?.name, st: j.stage, pr: j.pre, tt: j.tt, sg: j.saga }; for (const k of this.NUM) o[k] = n(j[k]); if (j.to) o.to = [n(j.to.x), n(j.to.z)]; if (j.at) o.at = [n(j.at.x), n(j.at.z)]; if (j.kind === 'defuse' && j.pts) o.p = j.pts.map(q => [n(q.x), n(q.z), q.ok ? 1 : 0, n(q.k || 0)]); if (j.kind === 'probe' && j.stage === 'on') o.c = (Roam.clue || []).map(q => [n(q.x), n(q.z), q.m.visible ? 1 : 0]);
     const p = j.p; if (p && ['escort', 'probe', 'rescue'].includes(j.kind) && j.stage !== 'go') o.a = [p.id || '', n(p.p.x), n(p.p.z), n(p.yaw), n(p.crouch), p.post === 'fear' ? 1 : 0, p.mute ? 1 : 0]; if (Pair.is(j)) o.e = Pair.pack(j); return o;
@@ -70,7 +70,7 @@ const Duo = {
   on: {
     st(d) {
       if (!Duo.guest || !d || typeof d !== 'object') return; const first = !Duo.last; Duo.last = d; Duo.hostIn = !!d.c; const s = Life.s, m = coNum(d.m, 0, 1439.99), w = DUOW[d.w] || 'clear', q = ((m - s.min + 2160) % 1440) - 720, ph = Life.phase(); if (Math.abs(q) > 3) s.min = m; if (Life.look() !== Env.time || w !== Env.weather) { Env.set(Life.look(), w, first || Math.abs(q) > 40); if (!first) Env.said = 0; } Env.wleft = 999; if (Life.phase() !== ph) Folk.shift();
-      TURF.forEach((t, i) => { t.live = !!d.g?.[i]; }); if (!d.c) for (const e of Duo.foes()) if (e.root.visible) { e.alive = false; e.root.visible = false; } Duo.read(d.j);
+      TURF.forEach((t, i) => { t.live = !!d.g?.[i]; }); if (!d.c) for (const e of Duo.foes()) if (e.root.visible) { e.alive = false; e.root.visible = false; } Duo.read(d.j); Heat.read(d.h);
     },
     en(d) { if (!Duo.guest || !Array.isArray(d)) return; const F = Duo.foes(), seen = new Set(); for (const q of d.slice(0, 12)) { const e = Array.isArray(q) && F[q[0] | 0]; if (e && !e.titan && !e.mark) { seen.add(e); Duo.put(e, q); } } for (const e of F) if (!e.titan && !seen.has(e) && e.root.visible) { e.alive = false; e.root.visible = false; Foes.off(e); } },
     ti(d) { if (Duo.guest && !Range.on && Array.isArray(d) && own(TITANS, d[0])) Duo.putT(Titan.get(d[0]), d); },
@@ -81,7 +81,7 @@ const Duo = {
     bn(d) { if (!Duo.guest || !Array.isArray(d)) return; const a = Card.text(d[1], 40), b = Card.text(d[2], 60); if (d[0] === 'b') G.banner(a, b); if (d[0] === 'f') G.feed(a); if (d[0] === 'r' && own(CAST, a)) Radio.push(a, Card.text(d[2], 110), 3); },
     fx(L) { if (Duo.guest && Array.isArray(L) && !Range.on) for (const d of L.slice(0, 120)) if (Array.isArray(d)) Duo.play(d); },
     jo(d) {
-      if (!Duo.guest || !Array.isArray(d)) return; if (d[0] === 'turf') { const t = TURF[d[1] | 0], q = t && districtAt(t.x, t.z); if (q) Roam.swept(t, q); return; } const j = Roam.job; if (!j?.mir) return; const a = Duo.asked?.duo === j.duo || (Duo.asked?.kind === j.kind && Math.hypot(Duo.asked.x - j.x0, Duo.asked.z - j.z0) < 2) ? Duo.asked : null; Duo.asked = null; j.mir = 0; if (a) { j.story = a.story; j.info = a.info; j.id = a.id; j.reward = a.reward; }
+      if (!Duo.guest || !Array.isArray(d)) return; if (d[0] === 'turf') { const t = TURF[d[1] | 0], q = t && districtAt(t.x, t.z); if (q) Roam.swept(t, q); return; } if (d[0] === 'heat') return Heat.take(d[1]); const j = Roam.job; if (!j?.mir) return; const a = Duo.asked?.duo === j.duo || (Duo.asked?.kind === j.kind && Math.hypot(Duo.asked.x - j.x0, Duo.asked.z - j.z0) < 2) ? Duo.asked : null; Duo.asked = null; j.mir = 0; if (a) { j.story = a.story; j.info = a.info; j.id = a.id; j.reward = a.reward; }
       if (d[0] === 'done') Roam.done(); if (d[0] === 'fail') Roam.fail(Card.text(d[1], 30)); if (d[0] === 'won') Saga.won(Saga.make(j.saga - 1, !Duo.step(j.saga - 1)));
     },
     // 親が受けとる
@@ -172,18 +172,18 @@ const Duo = {
   // ---- 倒れたとき ----
   // 相手が立っていれば、少しして相手のそばで立ち上がる。2人とも倒れたら失敗。true: まだ待つ
   fell() {
-    const j = Roam.job; if (!Coop.on || !j || j.stage === 'go' || !Coop.near || Coop.info.busy) return false; if (Coop.info.hp <= 0) { if (this.host) { Roam.fail('2人とも倒れた'); return false; } return G.deadT < 7; } const b = this.pal(); if (!b) return false; if (!this.down) { this.down = 1; G.banner('倒れた', `まもなく${Coop.card.n}のそばで立ち上がる`); } if (G.deadT < 5.5) return true;
+    const j = Roam.job; if (!Coop.on || !(Heat.on || (j && j.stage !== 'go')) || !Coop.near || Coop.info.busy) return false; if (Coop.info.hp <= 0) { if (this.host) { if (!Heat.on) Roam.fail('2人とも倒れた'); return false; } return G.deadT < 7; } const b = this.pal(); if (!b) return false; if (!this.down) { this.down = 1; G.banner('倒れた', `まもなく${Coop.card.n}のそばで立ち上がる`); } if (G.deadT < 5.5) return true;
     let q = null; for (let i = 0; i < 24 && !q; i++) { const a = i * 2.4, r = 1.2 + i * .14, x = b.p.x + Math.sin(a) * r, z = b.p.z + Math.cos(a) * r; if (!World.grid[World.cell(x, z)] && Arena.has({ x, z }, .8)) q = { x, z }; } q ||= { x: b.p.x, z: b.p.z }; const P = G.player; this.down = 0; P.p.set(q.x, World.floor(q.x, q.z, b.p.y + .4), q.z); P.v.set(0, 0, 0); P.vy = 0; P.air = false; P.climb = null; P.crT = 0; P.hp = G.maxHp * .6; P.hurtT = 0; Dodge.safe = 1.5; Dodge.hit = true; G.deadT = 0; G.gun.ads = 0; G.gun.supply(.25); G.body.reset(P.yaw + Math.PI); G.cd = undefined; G.release(); G.state = 'play'; document.body.dataset.s = 'play'; G.crBtn(); if (!G.touch) G.lock(); Sound.play('rise', { vol: .5 }); FX.pops.add(P.p, POP.puffring, 4, .5, [.8, 2.4, 1.8], { ring: 1, flat: 1 }); G.banner('立ち上がった', `${Coop.card.n}がつないだ`); return true;
   },
 };
 // 相手が運転する車に乗る
 const PalRide = {
   act: { id: 'leave2', act: 'leave', label: '車を降りる' },
-  near(P) { const c = Coop.car; return Coop.on && c?.g.visible && Coop.info.drive && G.safe && P.y < 1.2 && c.v < 3 && Math.hypot(P.x - c.x, P.z - c.z) < 3.8 ? { id: 'palcar', act: 'palcar', label: `${Coop.card.n}の車に乗る` } : null; },
+  near(P) { const c = Coop.car; return Coop.on && c?.g.visible && Coop.info.drive && (G.safe || Heat.on) && P.y < 1.2 && c.v < 3 && Math.hypot(P.x - c.x, P.z - c.z) < 3.8 ? { id: 'palcar', act: 'palcar', label: `${Coop.card.n}の車に乗る` } : null; },
   enter() { if (!Coop.car || G.rider || !Coop.info.drive) return; const P = G.player; G.rider = this; P.v.set(0, 0, 0); P.crT = P.crouch = 0; this.oy = 0; this.op = .2; this.cy = Coop.car.yaw; this.cd = 3; document.body.classList.add('riding'); $('spd').hidden = false; Sound.play('door', { vol: .6 }); },
   leave(force) { if (G.rider !== this) return; const c = Coop.car, P = G.player; G.rider = null; document.body.classList.remove('riding'); $('spd').hidden = true; if (force) return; const x = c.x + Math.cos(c.yaw) * 1.8, z = c.z - Math.sin(c.yaw) * 1.8, q = !World.grid[World.cell(x, z)] ? { x, z } : World.pos(World.near(World.cell(x, z))); P.p.set(q.x, World.floor(q.x, q.z, .4), q.z); P.v.set(0, 0, 0); P.vy = 0; P.air = false; P.yaw = c.yaw; P.pitch = 0; G.cd = undefined; G.body.reset(c.yaw + Math.PI); Sound.play('door', { vol: .5 }); Roam.keepT = 0; },
   move(dt, lx, ly) {
-    const c = Coop.car, P = G.player, C = G.camera; if (!Coop.on || !Coop.info.drive || !G.safe) return this.leave(); P.p.set(c.x, 0, c.z); P.v.set(0, 0, 0); P.yaw = c.yaw; P.pitch = 0; P.eye.set(c.x, 1.3, c.z); P.sprint = 0; G.moveAmt = 0; G.body.root.visible = false; G.set('spd', `${Math.round(Math.abs(c.v) * 3.6)}`); this.oy -= lx; this.op = clamp(this.op + ly, -.05, .9); const w = c.yaw - this.cy; this.cy += Math.atan2(Math.sin(w), Math.cos(w)) * (1 - Math.exp(-dt * 4));
+    const c = Coop.car, P = G.player, C = G.camera; if (!Coop.on || !Coop.info.drive || !(G.safe || Heat.car)) return this.leave(); P.p.set(c.x, 0, c.z); P.v.set(0, 0, 0); P.yaw = c.yaw; P.pitch = 0; P.eye.set(c.x, 1.3, c.z); P.sprint = 0; G.moveAmt = 0; G.body.root.visible = false; G.set('spd', `${Math.round(Math.abs(c.v) * 3.6)}`); this.oy -= lx; this.op = clamp(this.op + ly, -.05, .9); const w = c.yaw - this.cy; this.cy += Math.atan2(Math.sin(w), Math.cos(w)) * (1 - Math.exp(-dt * 4));
     const a = this.cy + this.oy, h = Math.cos(this.op), D = new V3(Math.sin(a) * h, Math.sin(this.op) + .06, Math.cos(a) * h).normalize(), at = new V3(c.x, 1.55, c.z), hit = World.ray(at, D, 6.9), d = hit ? Math.max(1.4, hit.t - .3) : 6.6; this.cd = d < this.cd ? d : damp(this.cd, d, 4, dt); C.position.copy(at).addScaledVector(D, this.cd); C.position.y = Math.max(C.position.y, .4); at.y += .25; C.lookAt(at); C.fov = damp(C.fov, 64, 5, dt); P.yaw = Math.atan2(C.position.x - at.x, C.position.z - at.z);
   },
 };
