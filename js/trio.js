@@ -2,9 +2,9 @@
 // tri: 3つの灯を同時にともす。fort: 3つの発電機を手分けして守る。shell: 3つの装置を同時に止めて、大物の殻を割る
 const J3 = { tri: '三つの灯', fort: '三方の守り', shell: '三重の殻' };
 Object.assign(JOBS, {
-  tri: { name: J3.tri, tab: 'trio', cls: 'rush', pay: 1150, up: 130, n: 0, max: 5, text: d => `${d}の消えた灯台を、もう一度ともす。離れた3つの輪に、3人が同時に立つ。それを3回。`, goal: '3つの輪に同時に立つ' },
-  fort: { name: J3.fort, tab: 'trio', cls: 'survive', pay: 1250, up: 130, n: 0, max: 6, text: d => `停電した${d}で、3つの発電機を90秒守る。1つでも止まれば失敗。ひとり1か所、危ない所へは助けに。`, goal: '3つの発電機を90秒守る' },
-  shell: { name: J3.shell, tab: 'trio', cls: 'boss', pay: 1500, up: 150, n: 0, max: 4, text: d => `${d}に、弾の通らない殻をまとった大物。離れた3つの装置を同時に止めると、しばらく殻が消える。`, goal: '殻を割って、大物を倒す' },
+  tri: { name: J3.tri, tab: 'trio', mul: 4, cls: 'rush', pay: 1150, up: 130, n: 0, max: 5, text: d => `${d}の消えた灯台を、もう一度ともす。離れた3つの輪に、3人が同時に立つ。それを3回。`, goal: '3つの輪に同時に立つ' },
+  fort: { name: J3.fort, tab: 'trio', mul: 4, cls: 'survive', pay: 1250, up: 130, n: 0, max: 6, text: d => `停電した${d}で、3つの発電機を90秒守る。1つでも止まれば失敗。ひとり1か所、危ない所へは助けに。`, goal: '3つの発電機を90秒守る' },
+  shell: { name: J3.shell, tab: 'trio', mul: 4, cls: 'boss', pay: 1500, up: 150, n: 0, max: 4, text: d => `${d}に、弾の通らない殻をまとった大物。離れた3つの装置を同時に止めると、しばらく殻が消える。`, goal: '殻を割って、大物を倒す' },
 });
 TABS.splice(TABS.findIndex(t => t[0] === 'pair') + 1, 0, ['trio', '3人']);
 Object.assign(MINATO.kind, {
