@@ -45,7 +45,7 @@ const furnWare = id => ({ mail: 1, name: FURN[id].name, text: FURN[id].text, tag
 const gunWare = i => ({ mail: 1, name: i.name, text: i.note, tag: KINDS[i.slot], price: 1200, art: () => Thumb.lazy(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
 // hi: 迎える言葉、ty: 買ったとき、no: お金が足りないとき、links: ほかの画面への入口
 const SHOPS = {
-  gunshop: { name: '武器店 鉄火', en: 'GUNSMITH', who: 'ritsu', hi: ['何にする？', '油の匂いがいい。いい日だよ。', 'どれも私が試し撃ちした。値切りはなし。'], ty: 'まいど。装備で持ち替えられるよ。', no: 'お金が足りない。うちは現金だけ。', list: () => [...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).map(gunWare), WARE.nade1], links: [['改造を頼む', () => { Home.slot = G.gun.cur.id; Home.sel = null; Home.gear(); }], ['調達（ガチャ）', () => Home.gacha()]] },
+  gunshop: { name: '武器店 鉄火', en: 'GUNSMITH', who: 'ritsu', hi: ['何にする？', '油の匂いがいい。いい日だよ。', 'どれも私が試し撃ちした。値切りはなし。'], ty: 'まいど。装備で持ち替えられるよ。', no: 'お金が足りない。うちは現金だけ。', list: () => [...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).map(gunWare), WARE.nade1], links: [['改造を頼む', () => Parts.open(Hunter.s.equip[G.gun.cur.id], 1)], ['調達（ガチャ）', () => Home.gacha()]] },
   store: { name: '24H STORE', en: 'CONVENIENCE', who: 'aoi', hi: ['いらっしゃいませー。', '弾はおにぎりの隣です。', '深夜のお客さん、最近みんな早足なんです。'], ty: 'ありがとうございましたー。', no: 'お会計、足りないみたいです。', list: () => [WARE.supply, WARE.med, WARE.nade1] },
   ramen: { name: 'ラーメン 一番星', en: 'RAMEN', who: 'tome', hi: ['はい、いらっしゃい！', '今日のスープはいい出来だよ。昨日もだけどね。'], ty: 'はいよ、お待ち！　汁まで飲んでいきな。', no: 'お代が足りないねえ。稼いでおいで。', list: () => [WARE.ramen, WARE.gyoza] },
   bar: { name: 'BAR MIDNIGHT', en: 'BAR', who: 'shion', hi: ['今夜は静かです。静かな夜ほど、よく聞こえます。', 'グラスの割れる音はお断りです。'], ty: 'ごゆっくり、どうぞ。', no: 'お代が少々足りないようです。', list: () => [WARE.dusk, WARE.rumor] },

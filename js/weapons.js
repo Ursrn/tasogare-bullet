@@ -18,7 +18,7 @@ function initGunMats(env) {
 }
 const K = { gm: 0x4a4860, dk: 0x17131f, st: 0xc9cbe0, blk: 0x2f2c40, tan: 0xff4a78, od: 0x4b4b35, brass: 0xc79a45, glove: 0x37304a, pad: 0x4c4466, sleeve: 0x2c2c4c, wd: 0x1d1b20, slide: 0xc4c7ce, shell: 0xc02848 };
 // 色を差し替えて銃を組み立てる
-function buildGun(slot, item = {}) { const old = { ...K }; Object.assign(K, item.pal); try { return Models[slot](item.opt || {}); } finally { Object.assign(K, old); } }
+function buildGun(slot, item = {}, fit) { const old = { ...K }; Object.assign(K, item.pal); try { if (!fit) return Models[slot](item.opt || {}); if (fit.ammo) K.shell = PARTS.ammo[fit.ammo].c; return Parts.dress(Models[slot]({ ...item.opt, ns: !!fit.scope, sup: !fit.muzzle && item.opt?.sup }), slot, fit); } finally { Object.assign(K, old); } }
 
 function addRail(b, z0, z1, y, w = .021) {
   b.add('metal', Box(w * .75, .004, Math.abs(z1 - z0)), xf(0, y - .003, (z0 + z1) / 2), K.gm);
@@ -92,19 +92,20 @@ const Models = {
     b.add('metal', limb([-.0175, -.024, .034], [-.019, -.021, .05], .0028), null, K.st); b.add('metal', Cyl(.005, .005, .036, 12).rotateZ(Math.PI / 2), xf(0, -.0245, .034), K.gm);
     b.add('metal', Box(.036, .012, .009), xf(0, -.028, -.036), K.gm); b.add('metal', prof([[.03, -.03], [.05, -.018], [.05, -.036]], .035, .001), null, K.gm);
     // ドットサイト
+    const oy = .066; if (!o.ns) {
     b.add('metal', rbox(.026, .016, .042, .003), xf(0, .037, -.02), K.gm); b.add('metal', rbox(.04, .007, .03, .002), xf(0, .031, -.02), K.gm); b.add('metal', Cyl(.0045, .0045, .007, 6).rotateZ(Math.PI / 2), xf(.021, .032, -.02), K.gm);
-    const oy = .066, sc = [];
     b.add('metal', new THREE.LatheGeometry([[.0184, -.022], [.02, -.022], [.0206, -.019], [.0206, -.013], [.0198, -.011], [.0198, .011], [.0206, .013], [.0206, .019], [.02, .022], [.0184, .022], [.0184, -.022]].map(p => new THREE.Vector2(...p)), 36).rotateX(Math.PI / 2), xf(0, oy, -.02), 0x0e0e10);
     b.add('metal', Cyl(.006, .006, .008, 14), xf(0, oy + .0225, -.022), K.gm); b.add('metal', Cyl(.006, .006, .008, 14).rotateZ(Math.PI / 2), xf(.0225, oy, -.022), K.gm); b.add('metal', Cyl(.008, .008, .007, 16).rotateZ(Math.PI / 2), xf(-.022, oy, -.024), K.gm);
+    }
     if (o.sup) { b.add('metal', CylZ(.0195, .0195, .17, 18), xf(0, 0, -.625), K.gm); b.add('metal', CylZ(.0205, .0205, .012, 18), xf(0, 0, -.55), K.tan); b.add('metal', CylZ(.0205, .0205, .008, 18), xf(0, 0, -.7), K.tan); b.add('poly', CylZ(.008, .008, .002, 12), xf(0, 0, -.711), K.dk); }
     if (o.long) { b.add('metal', CylZ(.0095, .0105, .17, 14), xf(0, 0, -.62), K.gm); b.add('metal', rbox(.03, .026, .05, .005), xf(0, 0, -.72), K.tan); for (const s of [-1, 1]) for (const z of [-.71, -.73]) b.add('poly', Box(.002, .014, .008), xf(s * .0152, 0, z), K.dk); }
     if (o.short) { b.add('poly', rbox(.024, .075, .03, .008), xf(0, -.062, -.37, .15), K.blk); b.add('metal', CylZ(.017, .02, .06, 8), xf(0, 0, -.55), K.tan); }
-    if (o.scope) { b.add('metal', new THREE.LatheGeometry([[.0186, -.03], [.0206, -.03], [.0206, -.1], [.029, -.13], [.029, -.17], [.0268, -.17], [.0268, -.13], [.0186, -.1], [.0186, -.03]].map(p => new THREE.Vector2(...p)), 32).rotateX(Math.PI / 2), xf(0, .066, 0), K.gm); b.add('metal', rbox(.016, .03, .02, .003), xf(0, .038, -.11), K.gm); }
+    if (o.scope && !o.ns) { b.add('metal', new THREE.LatheGeometry([[.0186, -.03], [.0206, -.03], [.0206, -.1], [.029, -.13], [.029, -.17], [.0268, -.17], [.0268, -.13], [.0186, -.1], [.0186, -.03]].map(p => new THREE.Vector2(...p)), 32).rotateX(Math.PI / 2), xf(0, .066, 0), K.gm); b.add('metal', rbox(.016, .03, .02, .003), xf(0, .038, -.11), K.gm); }
     if (o.glow) for (const s of [-1, 1]) { b.add('glow', Box(.003, .005, .25), xf(s * .0262, .011, -.265), o.glow); b.add('glow', Box(.002, .004, .11), xf(s * .0182, .015, .02), o.glow); }
     const rb = new Builder(); rightHand(rb, -.036, .032); const rh = rb.group(GunMats, 26);
     g.add(b.group(GunMats, 26), rh);
-    const lens = new THREE.Mesh(new THREE.CircleGeometry(.0186, 24), new THREE.MeshPhysicalMaterial({ color: 0x3a5560, transparent: true, opacity: .13, roughness: .05, metalness: .2, depthWrite: false })); lens.position.set(0, oy, -.048); g.add(lens);
-    const dot = new THREE.Mesh(new THREE.CircleGeometry(.00062, 14), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); dot.material.color.setRGB(1, .03, .02); dot.position.set(0, oy, -.047); g.add(dot);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(.0186, 24), new THREE.MeshPhysicalMaterial({ color: 0x3a5560, transparent: true, opacity: .13, roughness: .05, metalness: .2, depthWrite: false })); lens.position.set(0, oy, -.048); if (!o.ns) g.add(lens);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(.00062, 14), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); dot.material.color.setRGB(1, .03, .02); dot.position.set(0, oy, -.047); if (!o.ns) g.add(dot);
     const mb = new Builder();
     mb.add('poly', prof([[.106, -.05], [.108, -.09], [.115, -.135], [.128, -.182], [.134, -.2], [.074, -.213], [.064, -.18], [.053, -.135], [.049, -.09], [.049, -.05]], .0235, .003), null, K.blk);
     for (let i = 0; i < 5; i++) mb.add('poly', Box(.0245, .0035, .05), xf(0, -.095 - i * .021, -.081 - i * .0044 - i * i * .0006, -.13 - i * .035), 0x101011);
@@ -178,11 +179,11 @@ const Models = {
     chain(b, 'metal', [[0, -.042, -.04], [0, -.066, -.034], [0, -.068, .008], [0, -.044, .016]], .0028, K.gm, 6); chain(b, 'metal', [[0, -.04, -.012], [0, -.05, -.014], [0, -.06, -.02]], .0026, K.st, 6);
     for (const q of [-1, 1]) { b.add('metal', limb([q * .012, -.03, -.27], [q * .02, -.05, -.42], .0045), null, K.st); b.add('poly', rbox(.012, .012, .03, .004), xf(q * .021, -.052, -.43), K.dk); }
     // 大きなスコープ
-    const oy = .078; b.add('metal', new THREE.LatheGeometry([[.0186, .1], [.0225, .1], [.0225, .05], [.0165, .025], [.0165, -.09], [.0275, -.135], [.0275, -.2], [.0245, -.2], [.0245, -.135], [.014, -.09], [.014, .025], [.0186, .05], [.0186, .1]].map(p => new THREE.Vector2(p[0], -p[1])), 30).rotateX(-Math.PI / 2), xf(0, oy, -.02), K.dk);
-    for (const z of [.01, -.085]) { b.add('metal', CylZ(.0195, .0195, .018, 16), xf(0, oy, z - .02), K.gm); b.add('metal', rbox(.02, .034, .016, .003), xf(0, .05, z - .02), K.gm); } b.add('metal', Cyl(.009, .009, .016, 14), xf(0, oy + .022, -.045), K.gm); b.add('metal', Cyl(.009, .009, .016, 14).rotateZ(Math.PI / 2), xf(.022, oy, -.045), K.gm); b.add('metal', CylZ(.0282, .0282, .012, 24), xf(0, oy, -.208), K.tan);
+    const oy = .078; if (!o.ns) { b.add('metal', new THREE.LatheGeometry([[.0186, .1], [.0225, .1], [.0225, .05], [.0165, .025], [.0165, -.09], [.0275, -.135], [.0275, -.2], [.0245, -.2], [.0245, -.135], [.014, -.09], [.014, .025], [.0186, .05], [.0186, .1]].map(p => new THREE.Vector2(p[0], -p[1])), 30).rotateX(-Math.PI / 2), xf(0, oy, -.02), K.dk);
+    for (const z of [.01, -.085]) { b.add('metal', CylZ(.0195, .0195, .018, 16), xf(0, oy, z - .02), K.gm); b.add('metal', rbox(.02, .034, .016, .003), xf(0, .05, z - .02), K.gm); } b.add('metal', Cyl(.009, .009, .016, 14), xf(0, oy + .022, -.045), K.gm); b.add('metal', Cyl(.009, .009, .016, 14).rotateZ(Math.PI / 2), xf(.022, oy, -.045), K.gm); b.add('metal', CylZ(.0282, .0282, .012, 24), xf(0, oy, -.208), K.tan); }
     if (o.sup) { b.add('metal', CylZ(.021, .021, .2, 18), xf(0, .003, -.9), K.gm); b.add('metal', CylZ(.022, .022, .012, 18), xf(0, .003, -.81), K.tan); }
     if (o.glow) for (const q of [-1, 1]) { b.add('glow', Box(.003, .005, .36), xf(q * .0195, -.022, -.13), o.glow); b.add('glow', Box(.002, .004, .16), xf(q * .0178, .008, .02), o.glow); }
-    const rb = new Builder(); rightHand(rb, -.036, .032); const rh = rb.group(GunMats, 26); g.add(b.group(GunMats, 26), rh); const lens = new THREE.Mesh(new THREE.CircleGeometry(.0245, 24), new THREE.MeshBasicMaterial({ color: 0x2a6a8a, transparent: true, opacity: .8, side: THREE.DoubleSide })); lens.position.set(0, oy, -.215); g.add(lens);
+    const rb = new Builder(); rightHand(rb, -.036, .032); const rh = rb.group(GunMats, 26); g.add(b.group(GunMats, 26), rh); const lens = new THREE.Mesh(new THREE.CircleGeometry(.0245, 24), new THREE.MeshBasicMaterial({ color: 0x2a6a8a, transparent: true, opacity: .8, side: THREE.DoubleSide })); lens.position.set(0, oy, -.215); if (!o.ns) g.add(lens);
     const mb = new Builder(); mb.add('poly', prof([[.02, -.045], [.022, -.105], [.03, -.112], [.09, -.108], [.092, -.045]], .024, .003), null, K.dk); mb.add('metal', limb([0, -.044, -.04], [0, -.044, -.082], .0052), null, K.brass); const mag = mb.group(GunMats, 26); g.add(mag);
     const bb = new Builder(); bb.add('metal', CylZ(.0085, .0085, .1, 14), xf(.006, .008, .06), K.st); bb.add('metal', limb([.012, .006, .075], [.045, -.012, .085], .0042), null, K.st); bb.add('metal', new THREE.SphereGeometry(.0095, 12, 10), xf(.048, -.014, .086), K.dk); const bolt = bb.group(GunMats, 26); g.add(bolt);
     const hand = leftHand(.028); hand.position.set(0, -.012, -.23); g.add(hand);
@@ -196,7 +197,7 @@ const Models = {
     chain(b, 'metal', [[0, -.036, -.045], [0, -.062, -.038], [0, -.064, .008], [0, -.04, .016]], .003, K.gm, 6); chain(b, 'metal', [[0, -.034, -.012], [0, -.045, -.014], [0, -.055, -.02]], .0026, K.st, 6);
     b.add('metal', CylZ(.0125, .0125, .12, 16), xf(0, .002, -.255), K.gm); b.add('metal', CylZ(.017, .017, .05, 8), xf(0, .002, -.31, 0, 0, Math.PI / 8), K.tan); b.add('poly', CylZ(.0072, .0072, .002, 12), xf(0, .002, -.336), K.dk); b.add('poly', rbox(.03, .07, .036, .008), xf(0, -.062, -.165, .12), K.tan);
     for (const q of [-1, 1]) { for (let i = 0; i < 4; i++) b.add('poly', Box(.002, .012, .02), xf(q * .0203, -.004, -.1 - i * .027, .3), K.dk); b.add('metal', limb([q * .015, .008, .09], [q * .015, .004, .27], .0045), null, K.st); } b.add('metal', rbox(.04, .012, .012, .003), xf(0, .006, .1), K.gm); b.add('poly', rbox(.036, .1, .018, .006), xf(0, -.03, .275), K.dk);
-    b.add('metal', rbox(.03, .028, .03, .004), xf(0, .058, -.03), K.gm); b.add('poly', Box(.022, .019, .034), xf(0, .061, -.03), K.dk);
+    if (!o.ns) { b.add('metal', rbox(.03, .028, .03, .004), xf(0, .058, -.03), K.gm); b.add('poly', Box(.022, .019, .034), xf(0, .061, -.03), K.dk); }
     if (o.sup) { b.add('metal', CylZ(.02, .02, .15, 18), xf(0, .002, -.41), K.gm); b.add('metal', CylZ(.0212, .0212, .01, 18), xf(0, .002, -.345), K.tan); }
     if (o.glow) for (const q of [-1, 1]) { b.add('glow', Box(.002, .004, .2), xf(q * .0204, .014, -.06), o.glow); b.add('glow', Box(.002, .004, .1), xf(q * .0204, -.021, -.04), o.glow); }
     const rb = new Builder(); rightHand(rb, -.036, .032); const rh = rb.group(GunMats, 26); g.add(b.group(GunMats, 26), rh);
@@ -213,7 +214,7 @@ const Models = {
     b.add('metal', Cyl(.026, .026, .26, 10, true).rotateX(-Math.PI / 2), xf(0, .004, -.29), K.gm); for (let i = 0; i < 6; i++) for (let a = 0; a < 6; a++) b.add('poly', Box(.009, .003, .026), xf(Math.sin(a * 1.047) * .0256, .004 + Math.cos(a * 1.047) * .0256, -.19 - i * .04, 0, 0, -a * 1.047), K.dk);
     b.add('metal', CylZ(.0125, .0135, .34, 16), xf(0, .004, -.5), K.gm); b.add('metal', CylZ(.021, .016, .075, 14), xf(0, .004, -.69), K.tan); b.add('poly', CylZ(.0095, .0095, .002, 12), xf(0, .004, -.7285), K.dk);
     chain(b, 'metal', [[0, .052, -.12], [0, .085, -.13], [0, .088, -.2], [0, .04, -.215]], .0058, K.blk, 8); for (const q of [-1, 1]) { b.add('metal', limb([q * .01, -.02, -.44], [q * .03, -.036, -.27], .0052), null, K.st); b.add('poly', rbox(.014, .012, .03, .004), xf(q * .031, -.038, -.255), K.dk); }
-    chain(b, 'metal', [[0, -.046, -.04], [0, -.07, -.034], [0, -.072, .008], [0, -.048, .016]], .003, K.gm, 6); chain(b, 'metal', [[0, -.044, -.012], [0, -.054, -.014], [0, -.063, -.02]], .0028, K.st, 6); b.add('metal', rbox(.03, .024, .036, .004), xf(0, .072, 0), K.gm); b.add('poly', Box(.022, .016, .04), xf(0, .075, 0), K.dk);
+    chain(b, 'metal', [[0, -.046, -.04], [0, -.07, -.034], [0, -.072, .008], [0, -.048, .016]], .003, K.gm, 6); chain(b, 'metal', [[0, -.044, -.012], [0, -.054, -.014], [0, -.063, -.02]], .0028, K.st, 6); if (!o.ns) { b.add('metal', rbox(.03, .024, .036, .004), xf(0, .072, 0), K.gm); b.add('poly', Box(.022, .016, .04), xf(0, .075, 0), K.dk); }
     if (o.glow) for (const q of [-1, 1]) { b.add('glow', Box(.002, .005, .2), xf(q * .0235, .018, -.02), o.glow); b.add('glow', Box(.003, .004, .24), xf(q * .0262, .004, -.29), o.glow); }
     const rb = new Builder(); rightHand(rb, -.038, .032); const rh = rb.group(GunMats, 26); g.add(b.group(GunMats, 26), rh);
     const mb = new Builder(); mb.add('poly', rbox(.075, .1, .1, .008), xf(-.022, -.095, -.075), K.blk); mb.add('metal', rbox(.079, .014, .104, .003), xf(-.022, -.05, -.075), K.tan); mb.add('poly', Box(.05, .05, .002), xf(-.022, -.1, -.126), K.dk); for (let i = 0; i < 5; i++) mb.add('metal', CylZ(.0052, .0052, .044, 8), xf(-.044 + i * .009, -.038 + i * .016, -.07), K.brass); const mag = mb.group(GunMats, 26); g.add(mag);
@@ -228,7 +229,7 @@ const Models = {
     b.add('metal', CylZ(.0275, .0275, .25, 20), xf(0, .02, -.29), K.gm); b.add('metal', CylZ(.032, .032, .03, 20), xf(0, .02, -.405), K.tan); b.add('metal', CylZ(.032, .032, .014, 20), xf(0, .02, -.18), K.tan); b.add('poly', CylZ(.0215, .0215, .002, 20), xf(0, .02, -.4215), K.dk);
     b.add('poly', rbox(.034, .08, .036, .008), xf(0, -.045, -.29, .1), K.blk); b.add('poly', rbox(.04, .018, .13, .006), xf(0, -.012, -.28), K.blk);
     b.add('poly', prof([[-.042, -.032], [-.008, -.032], [-.014, -.055], [-.026, -.09], [-.044, -.136], [-.084, -.128], [-.068, -.075], [-.06, -.036]], .032, .006), null, K.blk); b.add('metal', CylZ(.013, .013, .17, 14), xf(0, .008, .165), K.gm); b.add('poly', prof([[-.2, .024], [-.3, .024], [-.31, -.1], [-.29, -.106], [-.235, -.03], [-.2, -.012]], .036, .006), null, K.tan); b.add('poly', prof([[-.306, .024], [-.322, .018], [-.33, -.1], [-.31, -.108]], .036, .004), null, K.dk);
-    chain(b, 'metal', [[0, -.04, -.04], [0, -.064, -.034], [0, -.066, .008], [0, -.042, .016]], .003, K.gm, 6); chain(b, 'metal', [[0, -.036, -.012], [0, -.047, -.014], [0, -.057, -.02]], .0028, K.st, 6); b.add('metal', rbox(.02, .03, .008, .002), xf(0, .074, -.1), K.gm); b.add('poly', Box(.012, .02, .01), xf(0, .076, -.1), K.dk);
+    chain(b, 'metal', [[0, -.04, -.04], [0, -.064, -.034], [0, -.066, .008], [0, -.042, .016]], .003, K.gm, 6); chain(b, 'metal', [[0, -.036, -.012], [0, -.047, -.014], [0, -.057, -.02]], .0028, K.st, 6); if (!o.ns) { b.add('metal', rbox(.02, .03, .008, .002), xf(0, .074, -.1), K.gm); b.add('poly', Box(.012, .02, .01), xf(0, .076, -.1), K.dk); }
     if (o.glow) for (const q of [-1, 1]) b.add('glow', Box(.003, .006, .19), xf(q * .0275, .03, -.29), o.glow);
     const rb = new Builder(); rightHand(rb, -.036, .032); const rh = rb.group(GunMats, 26); g.add(b.group(GunMats, 26), rh);
     const bb = new Builder(); bb.add('metal', CylZ(.047, .047, .13, 24), xf(0, 0, 0), K.tan); for (let i = 0; i < 6; i++) { const x = Math.sin(i * 1.047) * .03, y = Math.cos(i * 1.047) * .03; bb.add('poly', CylZ(.0125, .0125, .134, 14), xf(x, y, 0), K.dk); bb.add('metal', CylZ(.0105, .0105, .137, 12), xf(x, y, 0), K.brass); bb.add('metal', CylZ(.0085, .0085, .132, 8), xf(Math.sin(i * 1.047 + .52) * .047, Math.cos(i * 1.047 + .52) * .047, 0), K.gm); } const bolt = bb.group(GunMats, 26); bolt.position.set(0, -.004, -.08); g.add(bolt);
@@ -252,9 +253,9 @@ class Arsenal {
     this.order = ['w1', 'w2', 'w3'];
     this.sz = new Spring(260, 21); this.sx = new Spring(240, 19); this.sy = new Spring(230, 18); this.sr = new Spring(200, 15);
   }
-  // 銃のモデルは使うときに一度だけ作る
-  model(it) {
-    if (this.models[it.id]) return this.models[it.id]; const m = this.models[it.id] = buildGun(it.slot, it); m.g.visible = false; m.flash = flashMesh(this.ft); m.flash.position.copy(m.muzzle); m.g.add(m.flash); this.holder.add(m.g); return m;
+  // 銃のモデルは、部品の組み合わせごとに、使うときに一度だけ作る。bare: 改造していない姿（店の壁や、友達の銃）
+  model(it, bare) {
+    const k = bare ? it.id : Parts.key(it); if (this.models[k]) return this.models[k]; const m = this.models[k] = buildGun(it.slot, it, k === it.id ? null : Parts.fit(it.id)); m.key = k; m.g.visible = false; m.flash = flashMesh(this.ft); m.flash.position.copy(m.muzzle); m.g.add(m.flash); this.holder.add(m.g); return m;
   }
   // 出撃時に、選んだ武器と装備の効果を反映する
   load(mods) {
@@ -287,7 +288,7 @@ class Arsenal {
     this.sz.v += w.back * 1.05 * lerp(1, .75, this.ads); this.sx.v += w.up * 1.6 * q; this.sy.v += rand(-.6, .6) * w.up * q; this.sr.v += rand(-1, 1) * w.up * 1.7 * q;
     this.bloom = Math.min(this.bloom + w.bloom, .03); this.boltT = 0; this.flashT = .055;
     const f = w.m.flash; f.visible = true; f.rotation.z = rand(6.28); f.scale.setScalar(w.flash * rand(.75, 1.2)); this.light.position.copy(w.m.muzzle).applyMatrix4(w.m.g.matrixWorld);
-    Sound.play(w.snd, { vol: .95, rev: .5 }); G.muzzle(w);
+    Sound.play(w.snd, w.hush ? { vol: .42, rev: .12, rate: 1.22 } : { vol: .95, rev: .5 }); G.muzzle(w);
     if (w.kind === 'shotgun') Sound.play('pump', { delay: Math.min(.32, 24 / w.rpm), vol: .75 }); if (w.kind === 'sniper') Sound.play('bolt', { delay: .42, vol: .9 }); if (w.boom) Sound.play('swap', { delay: .3, vol: .5 });
   }
   // リロードの手と弾倉の動き
@@ -331,7 +332,7 @@ class Arsenal {
       else { const n = Math.min(w.mag - w.ammo, w.left); w.ammo += n; w.left -= n; }
     }
     const canAds = !this.reloading && !this.swapTo && this.throwT <= 0 && P.sprint < .5;
-    this.ads = clamp(this.ads + (G.input.ads && canAds ? 1 : -1) * dt / (w.kind === 'pistol' ? .14 : w.scope ? .28 : .2), 0, 1); const A = this.ads * this.ads * (3 - 2 * this.ads);
+    this.ads = clamp(this.ads + (G.input.ads && canAds ? 1 : -1) * dt / (w.aim || (w.kind === 'pistol' ? .14 : w.scope ? .28 : .2)), 0, 1); const A = this.ads * this.ads * (3 - 2 * this.ads);
     // 視点反動の回復
     const rec = this.since > .13 ? 7 : .9; this.recP = damp(this.recP, 0, rec, dt); this.recY = damp(this.recY, 0, rec, dt);
     this.curP = damp(this.curP, this.recP, 38, dt); this.curY = damp(this.curY, this.recY, 38, dt);

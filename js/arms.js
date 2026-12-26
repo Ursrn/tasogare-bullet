@@ -11,7 +11,7 @@ const ARMS = {
 };
 const Arms = {
   heat: 0, ghosts: [], gi: 0,
-  of(w) { return ARMS[w?.kind] || ARMS.rifle; },
+  of(w) { return w?.arm || ARMS[w?.kind] || ARMS.rifle; },
   // ---- 発射 ----
   muzzle(w, p, f) {
     const A = this.of(w), k = w.kind, n = G.gun.shots, Q = FX.pops, S = FX.streak, tp = G.opt.tps, at = (d, u = 0) => p.clone().addScaledVector(f, d).add(new V3(0, u, 0)), side = new V3(-f.z, 0, f.x), glow = (s, c, life = .055) => tp && FX.glow.emit({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, r: c[0], gC: c[1], b: c[2], a: 1, s0: w.flash * s, s1: w.flash * s * .45, life, fin: 999 }), spray = (m, v, w0, life, c) => { for (let i = 0; i < m; i++) S.spark(p, f.clone().multiplyScalar(rand(v * .4, v)).add(new V3(rand(-w0, w0), rand(-w0 * .4, w0), rand(-w0, w0))), rand(life * .4, life), c); };
@@ -65,7 +65,7 @@ const Arms = {
     else if (k === 'rifle') go(5, 8, 3, A.c, .28);
   },
   // 飛んでいる榴弾の尾
-  trail(n, dt) { const v = n.v; FX.streak.spark(n.p, new V3(-v.x * .12 + rand(-1.4, 1.4), rand(-.5, 1.4), -v.z * .12 + rand(-1.4, 1.4)), rand(.2, .45), ARMS.launcher.c2); this.wisp(n.p, new V3(rand(-.3, .3), .3, rand(-.3, .3)), .55); if ((n.rt = (n.rt || 0) - dt) < 0) { n.rt = .06; FX.pops.add(n.p, POP.ring, .7, .24, [1.3, .95, 2.1], { ring: 1 }); } },
+  trail(n, dt) { const v = n.v; FX.streak.spark(n.p, new V3(-v.x * .12 + rand(-1.4, 1.4), rand(-.5, 1.4), -v.z * .12 + rand(-1.4, 1.4)), rand(.2, .45), this.of(n.hot).c2); this.wisp(n.p, new V3(rand(-.3, .3), .3, rand(-.3, .3)), .55); if ((n.rt = (n.rt || 0) - dt) < 0) { n.rt = .06; FX.pops.add(n.p, POP.ring, .7, .24, [1.3, .95, 2.1], { ring: 1 }); } },
   // ---- 残像 ----
   init() {
     this.gm = c => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { col: { value: new THREE.Color(...c) }, a: { value: 0 } },
