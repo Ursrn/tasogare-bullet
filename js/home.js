@@ -64,7 +64,7 @@ const Home = {
   // 表示を回しているあいだは指の向きと画面の向きが食い違うので、スクロールを自前で動かす
   drag() {
     let d = null, block = 0; const box = e => { for (let n = e.target; n && n.id !== 'app'; n = n.parentElement) { const s = getComputedStyle(n), x = /auto|scroll/.test(s.overflowX) && n.scrollWidth > n.clientWidth + 1, y = /auto|scroll/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1; if (x || y) return n; } };
-    addEventListener('pointerdown', e => { d = null; if (!G.rot || e.pointerType === 'mouse' || G.state === 'play' || e.target.closest('input')) return; const n = box(e); if (n) { const p = G.pt(e); d = { n, id: e.pointerId, x: p.x, y: p.y, vx: 0, vy: 0, t: e.timeStamp }; } });
+    addEventListener('pointerdown', e => { d = null; if (!G.rot || e.pointerType === 'mouse' || (G.state === 'play' && !e.target.closest('.panel')) || e.target.closest('input')) return; const n = box(e); if (n) { const p = G.pt(e); d = { n, id: e.pointerId, x: p.x, y: p.y, vx: 0, vy: 0, t: e.timeStamp }; } });
     addEventListener('pointermove', e => {
       if (!d || d.id !== e.pointerId || d.end) return; const p = G.pt(e), x = p.x - d.x, y = p.y - d.y; if (!d.on && Math.hypot(x, y) < 8) return; d.on = true; const dt = Math.max(1, e.timeStamp - d.t); d.vx = lerp(d.vx, x / dt, .5); d.vy = lerp(d.vy, y / dt, .5); d.n.scrollLeft -= x; d.n.scrollTop -= y; d.x = p.x; d.y = p.y; d.t = e.timeStamp;
     });
@@ -78,7 +78,11 @@ const Home = {
   // 街の中から開いた画面は街へ、それ以外はホームへ戻る
   back() { if (Parts.shut()) return; const lk = Link.is(G.state); if (lk && Link.pop()) return; if (Shop.back()) return; if (G.state === 'deco') Deco.close(); if (Roam.on && this.street) { if (lk) return Link.close(); this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { if (slot === 'skin') return Object.keys(Hunter.s.skins || {}).filter(i => !Hunter.s.seen[i]); return Object.keys(Hunter.s.owned).filter(i => ITEM[i]?.star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
-  how(then) { $('how').hidden = false; $('howok').onclick = () => { $('how').hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; $('howok').focus({ preventScroll: true }); },
+  // 初回は短い案内で、どこをタップしても進む。LINK≡から開いたときは全文を出し、ボタンで閉じる
+  how(then) {
+    const e = $('how'), first = !Hunter.s.how, t0 = performance.now(), go = () => { e.onclick = null; e.hidden = true; Hunter.s.how = true; Hunter.save(); then?.(); }; e.hidden = false; e.classList.toggle('first', first); $('howok').textContent = first ? 'タップしてはじめる' : '閉じる'; e.querySelector('.hf').scrollTop = 0;
+    e.onclick = q => { if (q.target.closest('#bkhow') || performance.now() - t0 < 350) return; if (first || q.target.closest('#howok')) go(); }; $('howok').focus({ preventScroll: true });
+  },
   start(m) { if (Link.deny()) return; if (Coop.on) { Sound.play('dry', { vol: .5 }); return Link.say('この依頼は1人用です。友達とは「物語」やほかの依頼で遊べます。'); } const go = () => G.sortie(m); Hunter.s.how ? go() : this.how(go); },
 
   // ---- ガチャ ----
@@ -86,24 +90,26 @@ const Home = {
     this.purse(); Market.draw();
     G.go('gacha');
   },
+  // 全部そろったあとのスキンのガチャは、1回ごとに警告を出し、もう一度押したら回す
+  warn() { this.sure = true; Sound.ui('uiTap'); if ($('reveal').hidden) { $('pullmsg').textContent = '全部そろっています。引いても、かぶりだけです。'; $('pull1').querySelector('b').textContent = 'それでも引く'; $('pull1').classList.add('sure'); } else { $('rvfrag').textContent = '全部そろっています。引いても、かぶりだけです。'; $('rvagain').textContent = `それでも引く　${yen(SKINPULL.cost)}`; } },
   pull(n) {
-    if (Market.tab === 'frag') return Market.trade(); const sk = Market.tab === 'skin', cost = sk ? SKINPULL.cost : n === 10 ? PULL.ten : PULL.one, out = sk ? Skin.pull() : Hunter.pull(n); if (!out) { if (sk && !Skin.left().length) { $('rvagain').textContent = '全部そろいました'; return; } const need = cost - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
-    Spin.stop(); Fitting.stop(); this.last = n; this.purse(); $('rvfrag').textContent = sk ? '' : `欠片 +${n * FRAG.per}　いま ${Hunter.s.frag.toLocaleString()} 個`; const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = sk && !Skin.left().length ? '全部そろいました' : `もう${n}${sk ? '着' : '回'}　${yen(cost)}`;
-    $('cards').innerHTML = out.map(({ it, isNew, lv, back }) => `<button class="card s${it.star}" data-i="${it.id}" data-star="${it.star}" aria-label="伏せたカード"><span class="bk"></span><span class="fr"><i class="st">${stars(it.star)}</i><span class="art">${Thumb.of(it)}</span><b>${it.name}</b><small>${isNew ? `${slotTag(it)}・新` : back ? `+${yen(back)}` : `Lv.${lv}に強化`}</small><em></em></span></button>`).join('');
+    if (Market.tab === 'frag') return Market.trade(); const sk = Market.tab === 'skin'; if (sk && !Skin.left().length && Hunter.s.money >= SKINPULL.cost && !this.sure) return this.warn(); this.sure = false; const cost = sk ? SKINPULL.cost : n === 10 ? PULL.ten : PULL.one, out = sk ? Skin.pull() : Hunter.pull(n); if (!out) { const need = cost - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
+    Spin.stop(); Fitting.stop(); this.last = n; this.purse(); const fr = sk ? out[0].frag : n * FRAG.per; $('rvfrag').textContent = !fr ? '' : `欠片 +${fr}　いま ${Hunter.s.frag.toLocaleString()} 個`; const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = `もう${n}${sk ? '着' : '回'}　${yen(cost)}`;
+    $('cards').innerHTML = out.map(({ it, isNew, lv, back }) => `<button class="card s${it.star}" data-i="${it.id}" data-star="${it.star}" aria-label="伏せたカード"><span class="bk"></span><span class="fr"><i class="st">${stars(it.star)}</i><span class="art">${Thumb.of(it)}</span><b>${it.name}</b><small>${isNew ? `${slotTag(it)}・新` : sk ? `かぶり・欠片 +${fr}個` : back ? `+${yen(back)}` : `Lv.${lv}に強化`}</small><em></em></span></button>`).join('');
     this.out = out; if (G.opt.fxs) { R.classList.remove('shut'); R.classList.add('wait'); return Show.play(out, () => { R.classList.remove('wait'); R.classList.add('opened'); this.auto(0); }); }
     Sound.play('swap', { vol: .7 }); $('case').focus({ preventScroll: true });
   },
   open() {
-    const R = $('reveal'); if (!R.classList.contains('shut')) return; R.classList.remove('shut'); R.classList.add('opened'); Sound.play('magin', { vol: .8 }); Sound.play('down', { vol: .6 }); if (R.classList.contains('b5')) Sound.play('rare', { vol: .7, delay: .15 });
+    const R = $('reveal'); if (!R.classList.contains('shut')) return; R.classList.remove('shut'); R.classList.add('opened'); Sound.play('magin', { vol: .8 }); Sound.play('down', { vol: .6 }); if (R.classList.contains('b5') || R.classList.contains('b6')) Sound.play('rare', { vol: .7, delay: .15 });
     if (R.classList.contains('one')) setTimeout(() => { const c = $('cards').firstElementChild; if (c) this.flip(c); }, G.opt.fxs ? 420 : 0);
   },
   // 端から順にめくる。大当たりは手前で止めて、名乗りを挟む
   auto(i) {
     const L = [...$('cards').children], c = L[i], run = this.run = (this.run || 0) + (i ? 0 : 1); if (!c || $('reveal').hidden) return; const r = this.out[i], next = () => { if (this.run === run) setTimeout(() => { if (this.run === run) this.auto2(i + 1, run); }, r.it.star > 3 ? 260 : 130); }; if (c.classList.contains('up')) return next();
-    const big = r.it.star === 5 || (r.it.star === 4 && L.length === 1), open = () => { if (this.run !== run || c.classList.contains('up')) return next(); if (big) Show.cut(r, () => { this.flip(c, 1); next(); }); else { this.flip(c); next(); } }; if (r.it.star > 3) { c.classList.add('near'); Sound.play('heart', { vol: .9 }); setTimeout(open, r.it.star === 5 ? 800 : 350); } else open();
+    const big = r.it.star >= 5 || (r.it.star === 4 && L.length === 1), open = () => { if (this.run !== run || c.classList.contains('up')) return next(); if (big) Show.cut(r, () => { this.flip(c, 1); next(); }); else { this.flip(c); next(); } }; if (r.it.star > 3) { c.classList.add('near'); Sound.play('heart', { vol: .9 }); setTimeout(open, r.it.star === 6 ? 1300 : r.it.star === 5 ? 800 : 350); } else open();
   },
   auto2(i, run) { if (this.run === run) this.auto(i); },
-  flip(c, quiet) { if (c.classList.contains('up')) return; c.classList.add('up'); const it = ITEM[c.dataset.i]; c.setAttribute('aria-label', `${stars(it.star)} ${it.name}`); c.classList.remove('near'); Sound.play('flip', { vol: .8 }); if (quiet); else if (it.star === 5) Sound.play('rare', { vol: .7 }); else if (it.star === 4) Sound.play('coin', { vol: .5 }); this.marks(); if (![...$('cards').children].some(q => !q.classList.contains('up'))) $('reveal').classList.add('all'); },
+  flip(c, quiet) { if (c.classList.contains('up')) return; c.classList.add('up'); const it = ITEM[c.dataset.i]; c.setAttribute('aria-label', `${stars(it.star)} ${it.name}`); c.classList.remove('near'); Sound.play('flip', { vol: .8 }); if (quiet); else if (it.star >= 5) Sound.play('rare', { vol: .7 }); else if (it.star === 4) Sound.play('coin', { vol: .5 }); this.marks(); if (![...$('cards').children].some(q => !q.classList.contains('up'))) $('reveal').classList.add('all'); },
   marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const i = c.dataset.i, sk = ITEM[i].slot === 'skin', on = sk ? Skin.id === i : Object.values(e).includes(i); c.classList.toggle('on', on); c.querySelector('em').textContent = sk ? on ? '着用中' : 'タップで着替える' : on ? '装備中' : 'タップで装備'; } },
 
   // ---- 装備 ----

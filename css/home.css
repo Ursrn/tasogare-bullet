@@ -3,7 +3,7 @@
 [data-s=missions] #missions,[data-s=gacha] #gacha,[data-s=gear] #gear{display:flex}
 .scr{touch-action:pan-x pan-y}
 button:disabled{opacity:.55;cursor:default}
-.s3{--r:var(--cy)}.s4{--r:var(--vio)}.s5{--r:var(--sun)}.s0{--r:#b9aec6}
+.s3{--r:var(--cy)}.s4{--r:var(--vio)}.s5{--r:var(--sun)}.s6{--r:#ff2a48}.s0{--r:#b9aec6}
 .purse{font-size:26px;line-height:48px;padding:0 18px;background:var(--ink);color:var(--sun);transform:skewX(-9deg);white-space:nowrap}
 /* 共通の見出し */
 .sub{flex-direction:column;overflow:hidden;}
@@ -31,7 +31,7 @@ button{white-space:nowrap}.sub .back,#reveal .row button:not(.go),#over .row but
 /* 開封 */
 #reveal{position:absolute;inset:0;z-index:4;background:#170c22;overflow:auto;touch-action:pan-x pan-y;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:12px}
 #burst{position:absolute;inset:-30%;pointer-events:none;opacity:0;background:repeating-conic-gradient(var(--g,#35d0dc) 0 3deg,transparent 3deg 9deg);-webkit-mask:radial-gradient(circle,transparent 16%,#000 60%);mask:radial-gradient(circle,transparent 16%,#000 60%)}
-.b4{--g:#a987ff}.b5{--g:#ffb020}.opened #burst{opacity:.38;animation:br .5s ease-out}@keyframes br{from{transform:scale(.4);opacity:0}}
+.b4{--g:#a987ff}.b5{--g:#ffb020}.b6{--g:#ff2a48}.opened #burst{opacity:.38;animation:br .5s ease-out}@keyframes br{from{transform:scale(.4);opacity:0}}
 #case{background:none;display:none;flex-direction:column;align-items:center;gap:10px;height:auto;padding:12px;font-size:18px}.shut #case{display:flex}#case svg{width:min(290px,60cqw,62cqh);stroke:#0e0716;stroke-width:5;stroke-linejoin:round;animation:sk 1.1s infinite}
 #case .h{fill:none;stroke:#8a7a9c;stroke-width:9}#case .b{fill:#4a3a62}#case .l{stroke:var(--g,#35d0dc);stroke-width:6}#case .k{fill:var(--g,#35d0dc)}
 @keyframes sk{0%,60%,100%{transform:none}68%,84%{transform:rotate(-2.5deg)}76%,92%{transform:rotate(2.5deg)}}
@@ -60,7 +60,9 @@ button{white-space:nowrap}.sub .back,#reveal .row button:not(.go),#over .row but
 #over{justify-content:safe center;gap:14px}#over h2{font-size:clamp(38px,7cqw,70px);text-shadow:3px 3px 0 var(--ink)}#over.win h2{color:var(--sun)}#rsub{margin:0;font-weight:700}
 #pay{width:min(400px,100%)}#pay div{display:flex;justify-content:space-between;align-items:baseline;line-height:1.5}#pay b{font-size:21px}#pay .sum{margin-top:4px;padding:2px 12px;background:var(--sun);color:var(--pi);font-weight:900;transform:skewX(-9deg)}#pay .sum b{font-size:32px;line-height:1.3}
 #over .row{justify-content:center}#over .row .go{min-height:48px;padding:0 28px;font-size:18px}#over .row #rgacha.can{background:var(--sun);color:var(--pi)}
-#how{position:absolute;inset:0;z-index:6;overflow:auto;display:flex;background:rgba(22,12,30,.95);touch-action:pan-x pan-y}#how>div{margin:auto;padding:20px;max-width:620px}#how p{margin:12px 0}
+/* あそび方：ボタンは下に固定し、どの大きさの画面でも必ず見えるようにする。.first は初回の短い案内 */
+#how{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(12px + var(--st)) calc(20px + var(--sr)) calc(12px + var(--sb)) calc(20px + var(--sl));background:rgba(22,12,30,.95)}#how>*{width:min(620px,100%);margin:0}#how>h2{flex:none;font-size:26px;line-height:1.2}#how>div{flex:0 1 auto;min-height:0;overflow:auto;touch-action:pan-x pan-y}#how>h2{margin-top:auto}#how>footer{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-bottom:auto}#how footer button{min-height:48px}#how p{margin:0 0 12px}
+#how.first{cursor:pointer}#how.first .hf,#how:not(.first) .hq,#how:not(.first) #bkhow{display:none}.hq ul{margin:0 0 8px;padding:0;list-style:none}.hq li{padding:5px 0 5px 68px;line-height:1.5;border-bottom:1px solid rgba(255,255,255,.14)}.hq li>b{float:left;margin-left:-68px;color:var(--sun)}.touch .hq li.t,body:not(.touch) .hq li.k{display:block}.hq p{font-size:14px}#how .hq p{margin:0}@container (max-height:460px){#how{gap:6px}#how>h2{font-size:22px}.hq li{padding-top:3px;padding-bottom:3px}}
 #bossbar{position:absolute;left:50%;top:14px;width:min(34%,340px);margin-left:max(-17%,-170px);text-align:center;line-height:1.2;translate:0 var(--st)}#bossbar div{height:10px;margin-top:3px;background:rgba(10,5,16,.7)}#bossfill{display:block;height:100%;background:var(--hot);transform-origin:0 0}
 .tall #bossbar{top:210px;width:70%;margin-left:-35%}
 @container (max-height:460px){.sub header{padding:5px 14px}.sub header .back{min-height:44px}.purse{line-height:40px;font-size:23px}
