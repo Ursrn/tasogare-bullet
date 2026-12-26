@@ -71,7 +71,7 @@ const Link = {
   // アプリを開いたとき。メッセージとニュースは、中身を読んだときに既読にする
   seen(id) { if (id !== 'messages' && id !== 'news') this.read(q => q.app === id); },
   // 画面の上に出る知らせ。撃ち合い、会話、演出の最中は出さずに待つ
-  calm() { return (G.state === 'play' && !Roam.fight && $('bossbar').hidden && !Offer.cur && !$('dist').classList.contains('on') && !$('enter').classList.contains('on') && !$('banner').classList.contains('on') && (Roam.on || !this.mid) && Roam.on) || (this.is(G.state) && !this.busy && $('reveal').hidden && $('how').hidden); },
+  calm() { return !Fz.key && ((G.state === 'play' && !Roam.fight && $('bossbar').hidden && !Offer.cur && !$('dist').classList.contains('on') && !$('enter').classList.contains('on') && !$('banner').classList.contains('on') && (Roam.on || !this.mid) && Roam.on) || (this.is(G.state) && !this.busy && $('reveal').hidden && $('how').hidden)); },
   tickPop() {
     const now = performance.now(); if (this.cur) { if (now > this.popT || !this.calm()) this.hidePop(); return; } if (!this.pops.length || now < this.cool || !this.calm()) return; const q = this.cur = this.pops.shift(); if (q.r) { this.cur = null; return; }
     const e = $('lkpop'); e.innerHTML = `${lkIcon(q.app)}<span><b>${q.t}</b><small>${q.s}</small></span>`; e.hidden = false; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); this.popT = now + (this.is(G.state) ? 2400 : 4200); Sound.play('lkNote', { vol: .4 });
@@ -98,7 +98,7 @@ const Link = {
   },
 
   // ---- アプリの起動と移動 ----
-  locked(id) { if (!this.mid || !APPS[id]?.mid) return false; this.say('依頼中は使えません。終わってから開いてください。'); Sound.play('dry', { vol: .4 }); return true; },
+  locked(id) { if (Fz.cut(id || '-')) return true; if (!this.mid || !APPS[id]?.mid) return false; this.say('依頼中は使えません。終わってから開いてください。'); Sound.play('dry', { vol: .4 }); return true; },
   // 出撃中の依頼を捨ててしまう操作を止める
   deny() { if (!this.mid) return false; this.say('いまは依頼の途中です。閉じると、続きから再開できます。'); Sound.play('dry', { vol: .4 }); return true; },
   launch(id, arg, el) {
@@ -124,7 +124,7 @@ const Link = {
   // ---- 端末の表示 ----
   // 電池は最後に休んでからの時間で減る。0にはならない
   bat() { return clamp(Math.round(100 - (this.now() - (this.s.chg || this.now() - 240)) / 18), 6, 100); },
-  net() { const P = G.player.p, y = Roam.on ? cityOf(P.x) : cityOf(Roam.at.x), low = Roam.on && P.y < -2; return low ? ['地下回線', 2] : y === 1 ? ['圏外ぎみ', 1] : y === 2 ? ['KYOKKO 5G', 4] : ['TASOGARE', City.here ? 3 : 4]; },
+  net() { if (Fz.out) return ['SIGNAL LOST', 0]; const P = G.player.p, y = Roam.on ? cityOf(P.x) : cityOf(Roam.at.x), low = Roam.on && P.y < -2; return low ? ['地下回線', 2] : y === 1 ? ['圏外ぎみ', 1] : y === 2 ? ['KYOKKO 5G', 4] : ['TASOGARE', City.here ? 3 : 4]; },
   bars(n) { return `<i class="sig">${[1, 2, 3, 4].map(k => `<u class="${k <= n ? 'on' : ''}" style="height:${k * 25}%"></u>`).join('')}</i>`; },
   cell(n) { return `<i class="cell ${n < 20 ? 'low' : ''}"><u style="width:${n}%"></u></i>`; },
   draw() {
@@ -135,9 +135,9 @@ const Link = {
     $('lkclock').innerHTML = `<b class="num">${c}</b><span>${L.day}日目　${TIMES[Life.phase()].name}・${W}</span><small>${Hunter.rank()}　評判 Lv.${Life.level()}</small>`;
     const card = m ? ['依頼中', m.name, G.progress() || goalText(m), 'request'] : j ? ['受注中', j.title, Roam.goal(), 'map'] : due.length ? ['報告待ち', `${due.length}件　${yen(due.reduce((a, d) => a + d.n, 0))}`, '事務所で報酬を受け取る', 'request'] : nx ? ['次の依頼', nx.name, yen(nx.reward), 'request'] : ['依頼', `街の仕事 ${Roam.list.length}件`, '掲示板を見る', 'request'];
     $('lkjob').innerHTML = `<i>${card[0]}</i><b>${card[1]}</b><span>${card[2]}</span>`; $('lkjob').dataset.app = card[3]; $('lkjob').classList.toggle('on', !!(m || j || due.length));
-    const nw = Press.top(); $('lknews').innerHTML = `<i>NEWS</i><span>${nw.t}</span>`; $('lkwarn').hidden = !hot && !m; $('lkwarn').textContent = m ? '依頼中：装備、調達、ショップは使えません' : '交戦中：移動と受注はできません';
+    const nw = Press.top(); $('lknews').innerHTML = `<i>NEWS</i><span>${nw.t}</span>`; const fo = !m && !hot && Fz.out; $('lkwarn').hidden = !hot && !m && !fo; $('lkwarn').classList.toggle('fo', fo); $('lkwarn').innerHTML = fo ? Fz.SIG.map(q => `<b>${q[0]}</b>`).join('') : m ? '依頼中：装備、調達、ショップは使えません' : '交戦中：移動と受注はできません';
     $('toCity').innerHTML = `<i>${{ roam: 'BACK TO STREET', mid: 'RESUME' }[this.host]}</i><b>${{ roam: '街へ戻る', mid: '依頼に戻る' }[this.host]}</b>`;
-    const ic = k => { const q = this.badge(k), a = APPS[k], off = this.mid && a.mid; return `<button data-app="${k}" class="app ${off ? 'off' : ''}" aria-label="${a.name} ${a.jp}${q ? ` 新着${q}件` : ''}">${lkIcon(k)}<b>${a.name}</b><small>${a.jp}</small>${q ? `<em class="num">${q > 9 ? '9+' : q}</em>` : ''}${off ? '<s></s>' : ''}</button>`; };
+    const ic = k => { const q = this.badge(k), a = APPS[k], off = (this.mid && a.mid) || (Fz.out && Fz.NET.includes(k)); return `<button data-app="${k}" class="app ${off ? 'off' : ''}" aria-label="${a.name} ${a.jp}${q ? ` 新着${q}件` : ''}">${lkIcon(k)}<b>${a.name}</b><small>${a.jp}</small>${q ? `<em class="num">${q > 9 ? '9+' : q}</em>` : ''}${off ? '<s></s>' : ''}</button>`; };
     $('lkapps').innerHTML = Object.keys(APPS).filter(k => !DOCK.includes(k)).map(ic).join(''); $('lkdock').innerHTML = DOCK.map(ic).join(''); Wall.run();
   },
 
@@ -168,7 +168,7 @@ const Link = {
   due(quiet) { const L = Hunter.s.due; if (L.length) this.note('request', '報酬を受け取れます', `${L.length}件　${yen(L.reduce((a, d) => a + d.n, 0))}。事務所で報告してください`, { k: 'due', one: 1, quiet }); },
 
   // ---- 街で起きたことを受け取る。メッセージ、ニュース、予定へ回す ----
-  tick(dt) { if ((this.tk = (this.tk || 0) - dt) > 0) return; this.tk = 2; const j = Roam.job; if (j && j.stage === 'on' && !j.intel) { j.intel = 1; Mail.intel(j); } Cal.sync(); Mail.tick(); },
+  tick(dt) { if ((this.tk = (this.tk || 0) - dt) > 0) return; this.tk = 2; if (Fz.key) return; const j = Roam.job; if (j && j.stage === 'on' && !j.intel) { j.intel = 1; Mail.intel(j); } Cal.sync(); Mail.tick(); },
   on(k, a, b) {
     if (k === 'take') Mail.brief(a); if (k === 'done') { Press.job(a); Mail.done(a); } if (k === 'fail') Mail.fail(a, b); if (k === 'due') this.due(); if (k === 'report') { this.read(q => q.app === 'request' && q.k === 'due'); Mail.paid(a, b); }
     if (k === 'phase') { Press.daily(); Mail.shops(); } if (k === 'meet') this.meet(a); if (k === 'turf') Press.turf(a); if (k === 'level') { this.note('profile', `評判が Lv.${a} に上がりました`, 'プロフィールで確認できます'); Cal.level(a); } if (k === 'feat') this.note('profile', `実績「${a.name}」を達成`, a.text); if (k === 'sleep') this.s.chg = this.now(); if (k === 'mission') Mail.sortie(a); if (k === 'cleared') { Press.mission(a); }

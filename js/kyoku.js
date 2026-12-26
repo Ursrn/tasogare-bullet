@@ -8,7 +8,7 @@ const KWARDS = [
   { id: 'cult', name: '文芸区', en: 'ARTS DISTRICT', x0: 208, z0: -168, x1: 272, z1: 86, danger: 1, lab: [276, 12], at: [269, -38, Math.PI / 2], t: '美術館と歌劇場のある地区。黄昏市から門をくぐると、最初に音楽が聞こえてくる。' },
   { id: 'mare', name: '水際テラス', en: 'WATERSIDE', x0: 208, z0: 86, x1: 520, z1: 146, danger: 1, lab: [360, 114], at: [272, 133, Math.PI], t: '海ぞいの散歩道と水族館。夜は対岸の灯りが、水の上でゆっくり揺れる。' },
 ];
-const KYOKU_X = 208, inKyoku = x => x > KYOKU_X, cityOf = x => inYami(x) ? 1 : inKyoku(x) ? 2 : 0;
+const KYOKU_X = 208, inKyoku = x => x > KYOKU_X && x < 600, cityOf = x => inYami(x) ? 1 : inKyoku(x) ? 2 : inFugyo(x) ? 3 : 0; // 0 黄昏市、1 夕闇市、2 極光市、3 旧払暁市
 const kwardAt = (x, z) => inKyoku(x) ? KWARDS.find(w => x >= w.x0 && x < w.x1 && z >= w.z0 && z < w.z1) || KWARDS[0] : null;
 DISTRICTS.push({ id: 'kyoku', name: '極光市', en: 'KYOKKO', x0: KYOKU_X, z0: -168, x1: 520, z1: 146, foes: 0, danger: 1 });
 ROADS.v.push({ c: 272, w: 12, a: -168, b: 135, y: 2 }, { c: 360, w: 14, a: -106, b: -62, y: 2 }, { c: 360, w: 14, a: 25.25, b: 135, y: 2 }, { c: 448, w: 12, a: -168, b: 135, y: 2 });
@@ -170,6 +170,6 @@ Object.assign(City, {
   // 街の端。北と東の摩天楼、東の道の先
   kedge(W, r) {
     const add = (x, z, w, h) => { W.b.add('tower', Box(w, h, w), xf(x, h / 2, z), pick2(r, [0xc4d4ea, 0xa8c0de, 0xd8dce8, 0x90a8c8])); W.b.add('lit', Box(w + .1, .2, w + .1), xf(x, h - 1.5, z), pick2(r, [0x40f0c0, 0x50b0ff, 0xa070ff, 0xf0f4ff])); W.b.add('lit', Box(.7, .7, .7), xf(x, h + .8, z), 0xff2030); }; for (let x = 254; x < 560; x += 21) for (const k of [0, 1]) add(x + r() * 6, -188 - k * 34 - r() * 8, 14 + r() * 7, 36 + k * 30 + r() * 40); for (let z = -160; z < 134; z += 21) for (const k of [0, 1]) add(537 + k * 32 + r() * 6, z + r() * 6, 14 + r() * 7, 34 + k * 26 + r() * 40); for (let i = 0; i < 14; i++) { const h = 16 + r() * 40; W.b.add('tower', Box(14 + r() * 8, h, 12), xf(290 + i * 22, h / 2 - 1, 335 + r() * 20), 0xa8b8d0); }
-    W.b.add('plaster', Box(1, 4.4, 314), xf(519.5, 2.2, -11), 0xe4e8f0); W.b.add('lit', Box(.06, .1, 314), xf(518.96, 3.8, -11), 0x40f0c0); W.solid(518.8, 0, -168, 520, 4.6, 146, 'concrete').far = 1; for (const x of [272, 448]) { W.b.add('plaster', Box(14, 4.4, 1), xf(x, 2.2, -167.4), 0xe4e8f0); W.solid(x - 7, 0, -168, x + 7, 4.6, -166.8, 'concrete').far = 1; } for (const h of ROADS.h) if (h.y === 2) W.sign(518.9, 2.6, h.c, -Math.PI / 2, 5, 1.25, 69);
+    W.b.add('plaster', Box(1, 4.4, 314), xf(519.5, 2.2, -11), 0xe4e8f0); W.b.add('lit', Box(.06, .1, 314), xf(518.96, 3.8, -11), 0x40f0c0); W.solid(518.8, 0, -168, 520, 4.6, 146, 'concrete').far = 1; for (const x of [272, 448]) { W.b.add('plaster', Box(14, 4.4, 1), xf(x, 2.2, -167.4), 0xe4e8f0); W.solid(x - 7, 0, -168, x + 7, 4.6, -166.8, 'concrete').far = 1; } for (const h of ROADS.h) if (h.y === 2) W.sign(518.9, h.c === 25.25 ? 4.1 : 2.6, h.c, -Math.PI / 2, 5, 1.25, 69);
   },
 });

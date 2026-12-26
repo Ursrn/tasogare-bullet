@@ -1,5 +1,5 @@
 // 街の土台：当たり判定、経路探索、広い街を軽く描く仕組みと、広場の組み立て（街全体の配置は city.js）
-const CITY = { x0: -400, x1: 520, z0: -168, z1: 146 };
+const CITY = { x0: -400, x1: 1220, z0: -168, z1: 146 }, RIM = 520; // RIM: 黄昏市、夕闇市、極光市の東の端。その先は旧払暁市（fugyo.js）
 // 近くは細かい部品、遠くは建物の形だけを、区画ごとにまとめて描く
 class CityBuilder {
   constructor() { this.m = new Map(); this.far = false; }
@@ -38,7 +38,9 @@ const World = {
     if (!hit) return null; const n = new V3(); n[['x', 'y', 'z'][ax]] = -Math.sign(d[['x', 'y', 'z'][ax]]); return { t: best, n, s: hit.s, b: hit };
   },
   los(a, b) { const d = b.clone().sub(a), l = d.length(); const h = this.ray(a, d.divideScalar(l), l); return !h || h.t > l - .1; },
-  floor(x, z, y) { let f = this.base(x, z); for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + .02 && b.y1 > f) f = b.y1; return x > 278 && z < -102 ? Term.ramp(x, z, y, f) : f; },
+  floor(x, z, y) { let f = this.base(x, z); for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + .02 && b.y1 > f) f = b.y1; return x > 278 && x < 520 && z < -102 ? Term.ramp(x, z, y, f) : f; },
+  // 掘り下げた所で、上に床もふたもない（車が落ちる）
+  low(x, z) { return this.base(x, z) < 0 && this.floor(x, z, .05) < -.05; },
   inside(x, y, z) { for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; },
   // 半径rの円柱を動かす
   move(p, dx, dz, r, h, step = .38) {
@@ -56,7 +58,7 @@ const World = {
     for (const b of this.boxes) if (b.y1 > .38 && b.y0 < 1.7) block(b.x0, b.z0, b.x1, b.z1); for (const p of this.pits) for (const o of p.open || []) block(o[0], o[1], o[2], o[3]);
     this.gS = new Float32Array(n * m); this.from = new Int32Array(n * m); this.seen = new Int32Array(n * m); this.run = 0;
     // 出撃地点から到達できるマスだけを使う
-    const ok = new Uint8Array(n * m), q = [this.cell(0, 30)]; ok[q[0]] = 1; while (q.length) { const c = q.pop(); for (const d of [1, -1, n, -n]) { const e = c + d; if (e >= 0 && e < n * m && Math.abs((e % n) - (c % n)) < 2 && !g[e] && !ok[e]) { ok[e] = 1; q.push(e); } } } this.freeN = 0; for (let i = 0; i < n * m; i++) if (ok[i]) this.freeN++; else g[i] = 1;
+    const ok = new Uint8Array(n * m), q = [[0, 30], ...Fug.seeds].map(p => this.cell(p[0], p[1])); for (const c of q) ok[c] = 1; while (q.length) { const c = q.pop(); for (const d of [1, -1, n, -n]) { const e = c + d; if (e >= 0 && e < n * m && Math.abs((e % n) - (c % n)) < 2 && !g[e] && !ok[e]) { ok[e] = 1; q.push(e); } } } this.freeN = 0; for (let i = 0; i < n * m; i++) if (ok[i]) this.freeN++; else g[i] = 1;
   },
   cell(x, z) { return clamp(z - CITY.z0 | 0, 0, this.NZ - 1) * this.N + clamp(x - CITY.x0 | 0, 0, this.N - 1); },
   pos(c) { return { x: c % this.N + CITY.x0 + .5, z: (c / this.N | 0) + CITY.z0 + .5 }; },
@@ -87,8 +89,9 @@ const World = {
   stamp(name, x, y, z, ry = 0, col = 0xffffff, sx = 1, sy = 1, sz = 1) { const P = this.prefabs[name], k = Math.floor(x / 24) + ',' + Math.floor(z / 24), c = new THREE.Color(col); let a = P.cells.get(k); if (!a) P.cells.set(k, a = []); a.push({ m: xf(x, y, z, 0, ry, 0, sx, sy, sz).elements, c: [c.r, c.g, c.b] }); P.total++; },
   // 視点の近くにあって、画面に入りうるものだけを残す
   cull(cam, force) {
-    const p = cam.position, e = cam.matrixWorld.elements, L = this.last ||= { x: 1e9, z: 0, a: 0, b: 0 }; if (!force && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) < 1.2 && e[8] * L.a + e[10] * L.b > .993) return; L.x = p.x; L.z = p.z; const l = Math.hypot(e[8], e[10]) || 1; L.a = e[8] / l; L.b = e[10] / l;
-    const q = this.quality ?? 1; for (const c of this.chunks) { const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - c.s / 2; c.g.visible = d < c.r * (c.far ? this.reach ?? 1 : q); }
+    const p = cam.position, e = cam.matrixWorld.elements, L = this.last ||= { x: 1e9, z: 0, a: 0, b: 0 }; if (!force && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) + Math.abs(p.y - (L.y ?? p.y)) < 1.2 && e[8] * L.a + e[10] * L.b > .993) return; L.x = p.x; L.z = p.z; L.y = p.y; const l = Math.hypot(e[8], e[10]) || 1; L.a = e[8] / l; L.b = e[10] / l;
+    const q = this.quality ?? 1, east = inFugyo(p.x); for (const c of this.chunks) { if (inFugyo(c.x) !== east || (east && Fug.veil(c, p))) { c.g.visible = false; continue; } // 旧払暁市と、ほかの街は同時に描かない
+      const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - c.s / 2; c.g.visible = d < c.r * (c.far ? this.reach ?? 1 : q); }
     const F = this.fr ||= new THREE.Frustum(), M = this.fm ||= new THREE.Matrix4(), S = this.fs ||= new THREE.Sphere(); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, this.fv ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, this.fv.copy(cam.matrixWorld).invert())); S.radius = 27; S.center.y = 4;
     const ci = Math.floor(p.x / 24), cj = Math.floor(p.z / 24), vis = []; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const x = (ci + i + .5) * 24, z = (cj + j + .5) * 24, d = Math.hypot(x - p.x, z - p.z); if (d > 180) continue; S.center.x = x; S.center.z = z; if (d < 36 || F.intersectsSphere(S)) vis.push([d - 12, (ci + i) + ',' + (cj + j)]); } vis.sort((a, b) => a[0] - b[0]);
     for (const k in this.prefabs) { const P = this.prefabs[k], A = P.at.array, C = P.ct.array, R = P.r * q; let n = 0; for (const [d, key] of vis) { if (d > R) break; const a = P.cells.get(key); if (a) for (const o of a) { if (n >= P.cap) break; A.set(o.m, n * 16); C.set(o.c, n * 3); n++; } } P.at.needsUpdate = P.ct.needsUpdate = true; P.at.updateRange = { offset: 0, count: Math.max(16, n * 16) }; for (const m of P.meshes) { m.count = n; m.visible = n > 0; } }
@@ -230,7 +233,7 @@ const World = {
     const sm = this.signM = new THREE.MeshBasicMaterial({ map: Tex.signs() }), gm = this.glowM = new THREE.MeshBasicMaterial({ map: Tex.glow(), vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2 }); sm.map.anisotropy = 4; sm.color.setScalar(1.35);
     // 看板：ふちまで灯りがまわり、古いものは時々またたく
     sm.onBeforeCompile = s => { s.uniforms.gTime = Gfx.U.gTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;uniform float gTime;').replace('#include <map_fragment>', `#include <map_fragment>\n{float id=floor(vMapUv.y*36.)+floor(vMapUv.x*8.)*7.+floor((vWp.x+vWp.z)*.06)*13.,r=fract(sin(id*78.2)*43758.5),l=dot(diffuseColor.rgb,vec3(.3,.55,.15)),s=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));float f=r>.86?1.-.5*step(.93,fract(sin(floor(gTime*11.)*12.9+id)*437.5))*step(.5,sin(gTime*.7+id)):.97+.03*sin(gTime*2.+id);diffuseColor.rgb*=f*(.86+.5*smoothstep(.35,.9,s)*l+.16*l);}`); };
-    for (const o of this.flats.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (o.t === 'gl') g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(g, o.t === 'gl' ? gm : sm); if (o.t === 'gl') m.renderOrder = 2; m.matrixAutoUpdate = false; scene.add(m); this.chunks.push({ g: m, x: o.x, z: o.z, s: 72, r: o.t === 'gl' ? 70 : 170, far: o.t !== 'gl' }); } this.flats = null;
+    for (const o of this.flats.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (o.t === 'gl') g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); const m = new THREE.Mesh(g, o.t === 'gl' ? gm : o.t === 'fs' ? Fug.signM : sm); if (o.t === 'gl') m.renderOrder = 2; m.matrixAutoUpdate = false; scene.add(m); this.chunks.push({ g: m, x: o.x, z: o.z, s: 72, r: o.t === 'gl' ? 70 : 170, far: o.t !== 'gl' }); } this.flats = null;
     this.vents = [[3.4, 7.5], [7.4, -14], [-14, 26.6], [16, 22], [-6, -20], ...City.vents].map(([x, z]) => { const m = new THREE.Mesh(Cyl(.36, .36, .02, 20), M.glass.clone()); m.material = this.mats.lit.clone(); m.material.vertexColors = false; m.material.color.set(0x2a2438); m.position.set(x, .03, z); scene.add(m); return { x, z }; });
     this.resetBarrels(); this.buildNav();
   },
