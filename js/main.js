@@ -105,7 +105,7 @@ const G = {
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
   go(s) {
     if (Link.is(s) && !Roam.on && !Link.mid) { this.boot = true; Roam.start(true); this.boot = false; this.tick(.016); } // 依頼の結果から端末を開くときは、先に街へ戻る
-    if (s !== 'gacha') Spin.stop(); const was = this.state, lk = Link.is(s), hold = lk; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
+    if (s !== 'gacha') Spin.stop(); if (!['gacha', 'personnel'].includes(s)) Fitting.stop(); const was = this.state, lk = Link.is(s), hold = lk; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
     if (was !== s && !lk && !Link.closing && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
     $('quit').textContent = Roam.on ? 'LINK≡を開く' : '依頼をやめる'; $('plink').hidden = Roam.on; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu() && !hold; if (this.menu() && !hold) { Folk.hide(); this.body.root.visible = false; }
     document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' || Range.on ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on && Env.gloom ? 'yami' : 'home');

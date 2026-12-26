@@ -9,7 +9,7 @@ const Thumb = {
     try { draw(w / h); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, C.width, C.height); g.drawImage(R.domElement, 0, 0, C.width, C.height); } finally { Gfx.studio(K); u.cut.value = 0; [u.speed.value, u.hit.value] = o; }
   },
   // 画面の大きさを元に戻す。端末の画面で隠れている間は、何枚か続けて描けるように少し待つ
-  back() { clearTimeout(this.bt); if (!Link.solid) return G.resize(); this.off = 1; if (Spin.on) return; /* 立体の表示が同じ大きさで描き続ける */ this.bt = setTimeout(() => { if (this.off && !Spin.on) G.resize(); }, 600); },
+  back() { clearTimeout(this.bt); if (!Link.solid) return G.resize(); this.off = 1; if (Spin.on || Fitting.on) return; /* 立体の表示が同じ大きさで描き続ける */ this.bt = setTimeout(() => { if (this.off && !Spin.on && !Fitting.on) G.resize(); }, 600); },
   stage() { const S = new THREE.Scene(), L = new THREE.DirectionalLight(0xffe0c8, 3.6); L.position.set(3, 4, 2.5); S.add(L, new THREE.HemisphereLight(0xd8d0ff, 0xc890a8, 2.6)); return S; },
   gun(it) {
     const k = Parts.key(it); if (this.img[k]) return this.img[k]; const A = G.gun, had = A.models[k], m = A.model(it), g = m.g, S = this.stage(), hid = [m.hand, m.rh, m.flash, m.shell].filter(Boolean), vis = hid.map(o => o.visible), was = g.visible, q = g.rotation.clone();
@@ -56,7 +56,7 @@ const Home = {
     $('kinds').onclick = e => { const k = e.target.closest('[data-k]'); if (!k) return; this.kind = this.kind === k.dataset.k ? '' : k.dataset.k; this.sel = null; $('items').scrollTop = 0; Sound.ui('uiTab'); this.gear(); $('items').scrollTop = 0; };
     $('items').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { this.sel = b.dataset.i; this.gear(); } };
     $('detail').onclick = e => { if (e.target.closest('[data-bench]')) return Parts.open(this.sel || Hunter.s.equip[this.slot]); const b = e.target.closest('[data-eq]'); if (!b) return; if (b.dataset.eq === 'off') Hunter.unequip(this.slot); else Hunter.equip(b.dataset.eq, this.slot); Sound.play('bolt', { vol: .5 }); this.gear(); };
-    Show.init(); Spin.init();
+    Show.init(); Spin.init(); Fitting.init();
     $('cards').onclick = e => { const c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('up')) return this.flip(c); ITEM[c.dataset.i].slot === 'skin' ? Skin.wear(c.dataset.i, 1) : Hunter.equip(c.dataset.i); Sound.play('bolt', { vol: .5 }); this.marks(); };
     addEventListener('keydown', e => { if (e.code !== 'Escape' || !G.menu() || Show.on || !$('gcut').hidden) return; if (!$('how').hidden) { $('how').hidden = true; return; } if (!$('reveal').hidden) return; if (Link.is(G.state)) return Link.back(); if ($('opts').hidden) this.back(); });
     this.drag(); this.hub(); Report.init(); this.home(false);
@@ -88,7 +88,7 @@ const Home = {
   },
   pull(n) {
     if (Market.tab === 'frag') return Market.trade(); const sk = Market.tab === 'skin', cost = sk ? SKINPULL.cost : n === 10 ? PULL.ten : PULL.one, out = sk ? Skin.pull() : Hunter.pull(n); if (!out) { if (sk && !Skin.left().length) { $('rvagain').textContent = '全部そろいました'; return; } const need = cost - Hunter.s.money, t = `あと ${yen(need)} 足りません。依頼で稼ぎましょう。`; Sound.play('dry', { vol: .6 }); if ($('reveal').hidden) $('pullmsg').textContent = t; else $('rvagain').textContent = 'G が足りません'; return; }
-    Spin.stop(); this.last = n; this.purse(); $('rvfrag').textContent = sk ? '' : `欠片 +${n * FRAG.per}　いま ${Hunter.s.frag.toLocaleString()} 個`; const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = sk && !Skin.left().length ? '全部そろいました' : `もう${n}${sk ? '着' : '回'}　${yen(cost)}`;
+    Spin.stop(); Fitting.stop(); this.last = n; this.purse(); $('rvfrag').textContent = sk ? '' : `欠片 +${n * FRAG.per}　いま ${Hunter.s.frag.toLocaleString()} 個`; const R = $('reveal'), best = Math.max(...out.map(r => r.it.star)); R.className = `panel shut b${best} ${n > 1 ? 'ten' : 'one'}${G.opt.fxs ? '' : ' calm'}`; R.hidden = false; $('rvagain').textContent = sk && !Skin.left().length ? '全部そろいました' : `もう${n}${sk ? '着' : '回'}　${yen(cost)}`;
     $('cards').innerHTML = out.map(({ it, isNew, lv, back }) => `<button class="card s${it.star}" data-i="${it.id}" data-star="${it.star}" aria-label="伏せたカード"><span class="bk"></span><span class="fr"><i class="st">${stars(it.star)}</i><span class="art">${Thumb.of(it)}</span><b>${it.name}</b><small>${isNew ? `${slotTag(it)}・新` : back ? `+${yen(back)}` : `Lv.${lv}に強化`}</small><em></em></span></button>`).join('');
     this.out = out; if (G.opt.fxs) { R.classList.remove('shut'); R.classList.add('wait'); return Show.play(out, () => { R.classList.remove('wait'); R.classList.add('opened'); this.auto(0); }); }
     Sound.play('swap', { vol: .7 }); $('case').focus({ preventScroll: true });
