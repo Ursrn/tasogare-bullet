@@ -12,7 +12,7 @@ const FOES = {
 };
 const Foes = {
   thru: false, beams: [],
-  geo(n) { return Enemy.geo[n] ||= suitGeo(n); },
+  geo(n) { return Enemy.geo[n] ||= slim(suitGeo(n)); },
   // 遊ぶ前に少しずつ作っておく。作り終えたら false
   warm() { const n = [7, 8, 9, 10, 11, 12, 13, 14, 15].find(n => !Enemy.geo[n]); if (n) this.geo(n); return !!n; },
   // 仕事の危なさと場所に合わせて、敵の種類を選ぶ

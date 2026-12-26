@@ -41,7 +41,11 @@ const Skin = {
     if (!this.has(id) || id === this.id) return; const s = Hunter.s; s.skin = id; s.seen[id] = 1; s.skinSaw = {}; s.skinCh = (s.skinCh || 0) + 1; Hunter.save(); this.now = ITEM[id]; this.rebuild(); if (!quiet) Sound.play('bolt', { vol: .5 });
   },
   // 使い終わった形と絵を片づける。共用のものは、次に描くときに自動で送り直される
-  free(r) { r.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); for (const m of [o.material].flat()) for (const k of ['map', 'emissiveMap', 'alphaMap']) m?.[k]?.dispose(); }); for (const k in Hero.capes) if (k !== this.now.id) { Hero.capes[k].forEach(t => t.dispose()); delete Hero.capes[k]; } },
+  // 主人公の材質は1着ごとに作るので、材質と元の絵（1枚4MB）まで手放す。残すと、着替えや絵を描くたびにメモリが減って落ちる
+  free(r) {
+    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && k !== Coop.g?.skin) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
+    r.traverse(o => { if (!o.isMesh) return; o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; const own = m.userData.hero; for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) own && !keep.has(m[k]) ? drop(m[k]) : m[k].dispose(); if (own) m.dispose(); } });
+  },
   rebuild() {
     const S = G.scene, o = Hero.root, b = G.body, p = o.position.clone(), y = o.rotation.y, v = o.visible, it = Hero.item; S.remove(o, b.root); Hero.item = null; const n = Hero.build(); n.root.position.copy(p); n.root.rotation.y = y; n.root.visible = v; S.add(n.root); if (it) n.hold(it); G.hunter = n; const w = b.byaw; G.body = new Walker(); S.add(G.body.root); G.body.reset(w); this.free(o); b.guns = {}; b.hold.clear(); this.free(b.root);
   },
@@ -52,7 +56,7 @@ const Skin = {
   },
   // 重い絵なので、画面を出してから1枚ずつ描く
   lazy(k) { if (Thumb.img['sk_' + k.id]) return `<img src="${this.img(k)}" alt="">`; clearTimeout(this.lt); this.lt = setTimeout(() => this.fill(), 60); return `<img data-skin="${k.id}" alt="">`; },
-  fill() { const e = document.querySelector('[data-skin]'); if (!e) return; const id = e.dataset.skin, u = this.img(ITEM[id]); for (const q of document.querySelectorAll(`[data-skin="${id}"]`)) { q.src = u; q.removeAttribute('data-skin'); } this.lt = setTimeout(() => this.fill(), 30); },
+  fill() { if (!G.menu()) return; const e = document.querySelector('[data-skin]'); if (!e) return; const id = e.dataset.skin, u = this.img(ITEM[id]); for (const q of document.querySelectorAll(`[data-skin="${id}"]`)) { q.src = u; q.removeAttribute('data-skin'); } this.lt = setTimeout(() => this.fill(), Gfx.lite ? 220 : 30); },
   // ---- 専用ガチャ。持っているものは出ないので、回すたびに必ず新しい1着になる ----
   left() { return SKINS.filter(k => k.star && !k.shop && !this.has(k.id)); },
   odds() { const L = this.left(), a = L.filter(k => k.star === 5), b = L.filter(k => k.star === 4), p = !a.length ? 0 : !b.length ? 1 : SKINPULL.rate5; return { 5: p, 4: 1 - p, a, b }; },

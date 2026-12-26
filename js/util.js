@@ -17,6 +17,8 @@ function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = s
   return new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
 }
 
+// 面の向きは1つ4バイトで足りる。人や街の形の置き場所を小さくする
+const tiny = N => { const n = N.length / 3, q = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(clamp(N[i * 3 + k], -1, 1) * 127); return new THREE.BufferAttribute(q, 4, true); };
 // 部品を材質ごとにまとめて描画回数を減らす
 class Builder {
   constructor() { this.parts = {}; }
@@ -30,7 +32,7 @@ class Builder {
     const list = this.parts[mat]; let n = 0;
     for (const p of list) n += p.g.attributes.position.count;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2);
-    const KN = list.some(p => p.kd) && new Float32Array(n), SI = skinned && new Uint16Array(n * 4), SW = skinned && new Float32Array(n * 4);
+    const KN = list.some(p => p.kd) && new Float32Array(n), SI = skinned && new Uint8Array(n * 4), SW = skinned && new Uint8Array(n * 4);
     let o = 0;
     for (const { g, c, bone, kd } of list) {
       const p = g.attributes.position.array, k = g.attributes.normal.array, cnt = p.length / 3;
@@ -48,15 +50,15 @@ class Builder {
       }
       for (let i = 0; i < cnt; i++) {
         C[(o + i) * 3] = c.r; C[(o + i) * 3 + 1] = c.g; C[(o + i) * 3 + 2] = c.b;
-        if (skinned) { SI[(o + i) * 4] = bone; SW[(o + i) * 4] = 1; }
+        if (skinned) { SI[(o + i) * 4] = bone; SW[(o + i) * 4] = 255; }
       }
       if (KN) KN.fill(kd, o, o + cnt); o += cnt;
     }
     const r = new THREE.BufferGeometry();
-    r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    r.setAttribute('position', new THREE.BufferAttribute(P, 3)); r.setAttribute('normal', skinned ? tiny(N) : new THREE.BufferAttribute(N, 3));
     r.setAttribute('color', new THREE.BufferAttribute(C, 3)); r.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     if (KN) r.setAttribute('kd', new THREE.BufferAttribute(KN, 1));
-    if (skinned) { r.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); r.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4)); }
+    if (skinned) { r.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4)); r.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4, true)); }
     return r;
   }
   group(mats, uvScale = 1, shadow = false) {
@@ -66,24 +68,24 @@ class Builder {
   }
 }
 const Box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const Cyl = (r1, r2, h, s = 16, open = false) => new THREE.CylinderGeometry(r1, r2, h, s, 1, open);
+const Cyl = (r1, r2, h, s = 16, open = false) => new THREE.CylinderGeometry(r1, r2, h, Lite.seg(s), 1, open);
 // 前後方向（Z）に寝かせた円柱
 const CylZ = (r1, r2, h, s = 16, open = false) => Cyl(r1, r2, h, s, open).rotateX(-Math.PI / 2);
 // 側面図（前方, 高さ）を厚みwで押し出し、角を面取り
 function prof(pts, w, b = .002) {
   const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1])));
-  const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 6 });
+  const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * b, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: Lite.on ? 1 : 2, curveSegments: Lite.seg(6) });
   return g.translate(0, 0, -(w / 2 - b)).rotateY(Math.PI / 2);
 }
 function rbox(w, h, d, r = .02) {
   const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r;
   s.absarc(x, y, r, 0, Math.PI / 2); s.absarc(-x, y, r, Math.PI / 2, Math.PI); s.absarc(-x, -y, r, Math.PI, Math.PI * 1.5); s.absarc(x, -y, r, Math.PI * 1.5, Math.PI * 2);
   const b = Math.min(r, d / 2.2);
-  return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelThickness: b, bevelSize: b * .7, bevelOffset: -b * .7, bevelSegments: 2, curveSegments: 3 }).translate(0, 0, -(d / 2 - b));
+  return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelThickness: b, bevelSize: b * .7, bevelOffset: -b * .7, bevelSegments: Lite.on ? 1 : 2, curveSegments: Lite.on ? 1 : 3 }).translate(0, 0, -(d / 2 - b));
 }
 function limb(a, b, r1, r2 = r1, seg = 9) {
   const A = new V3(...a), B = new V3(...b), d = B.clone().sub(A), L = d.length();
-  const g = r1 === r2 ? new THREE.CapsuleGeometry(r1, L, 3, seg) : Cyl(r2, r1, L, seg);
+  const g = r1 === r2 ? new THREE.CapsuleGeometry(r1, L, Lite.on ? 2 : 3, Lite.seg(seg)) : Cyl(r2, r1, L, seg);
   return g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize()), new V3(1, 1, 1)));
 }
 
@@ -104,6 +106,7 @@ function dataTex(d, n, srgb) {
 }
 // f(u,v,o): o=[高さ,r,g,b,粗さ]
 function makeTex(n, str, f) {
+  n = Lite.px(n);
   const H = new Float32Array(n * n), M = new Uint8Array(n * n * 4), R = new Uint8Array(n * n * 4), N = new Uint8Array(n * n * 4), o = [0, 0, 0, 0, 1];
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) {
     f(x / n, y / n, o); H[i] = o[0]; const j = i * 4;
@@ -136,7 +139,7 @@ const Tex = {
   // 高層ビル：1枚16m四方、窓8列×5段。明かりは emissiveMap
   // k: 0=オフィス 1=雑居ビル 2=集合住宅
   tower(kind = 0) {
-    const n = 512, E = new Uint8Array(n * n * 4), S = kind * 13, t = makeTex(n, 3, (u, v, o) => {
+    const n = Lite.px(512), E = new Uint8Array(n * n * 4), S = kind * 13, t = makeTex(512, 3, (u, v, o) => {
       const x = u * [8, 5, 4][kind], y = v * 5, i = x | 0, j = y | 0, fx = x % 1, fy = y % 1, r = vnoise(i, j, 40, 7 + S), w = fbm(u, v, 8, 3, 9), cool = vnoise(i, j, 40, 11 + S) > .66; let c, k, on, dim = 1;
       if (kind === 0) { k = fx > .1 && fx < .9 && fy > .2 && fy < .88 && Math.abs(fx - .5) >= .025; c = k ? .1 : .5 + (w - .5) * .16; on = k && r > .64; }
       else if (kind === 1) { const wide = vnoise(j, 3, 40, 21) > .45, m = wide ? (fx * 2) % 1 : fx; k = fy > .34 && fy < .82 && (wide ? m > .06 && m < .94 : m > .22 && m < .78 && Math.abs(m - .5) > .02); const tile = Math.min(smooth(0, .12, (fy * 16) % 1), smooth(0, .08, (fx * 14 + (fy * 16 & 1) * .5) % 1)); c = k ? .1 : .5 + tile * .08 + (w - .5) * .2 - (fy < .05 ? .18 : 0); on = k && r > .5; }
@@ -227,7 +230,7 @@ const Tex = {
     }
     const t = dataTex(d, n); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   },
-  canvas(n, f, srgb = true) { const c = document.createElement('canvas'), [w, h] = [n].flat(); c.width = w; c.height = h || w; f(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; },
+  canvas(n, f, srgb = true) { const c = document.createElement('canvas'), [w, h] = [n].flat(); const k = Lite.on && w * (h || w) > 65536 ? .5 : 1, g = c.getContext('2d'); c.width = w * k; c.height = (h || w) * k; g.scale(k, k); f(g, n); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; },
   glow: () => Tex.canvas(64, (g, n) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); }),
   flash: () => Tex.canvas(256, (g, n) => { // 星形のマズルフラッシュ
     const r = seeded(5); g.translate(128, 128); const st = (k, a, b, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < k * 2; i++) { const l = i & 1 ? b : a * (.6 + r() * .4), t = i / k * Math.PI; g.lineTo(Math.cos(t) * l, Math.sin(t) * l); } g.fill(); };

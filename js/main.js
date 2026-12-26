@@ -18,7 +18,7 @@ const G = {
     const L = this.sun = new THREE.DirectionalLight(0xffc090, 4.4); S.add(this.hemi = new THREE.HemisphereLight(0xb0c0ff, 0xd8a090, 1.9)); L.castShadow = true; const q = this.shR = 27, n = this.touch ? 1536 : 2560; L.shadow.mapSize.set(n, n); Object.assign(L.shadow.camera, { left: -q, right: q, top: q, bottom: -q, near: 1, far: 170 }); L.shadow.bias = -.0006; L.shadow.normalBias = .035; S.add(L, L.target);
     Gfx.init(); FX.init(S, sun); Arms.init(); World.build(S, this.touch); Term.init(); TUI.init(); Env.init();
     S.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.envMapIntensity = 1.35; }); FX.blood.material.envMapIntensity = .35;
-    Enemy.geo = [0, 1, 2, 3, 4, 5].map(suitGeo); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, kd: 'v', key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); e.base = i % 3; this.enemies.push(e); S.add(e.root); }
+    Enemy.geo = [0, 1, 2, 3, 4, 5].map(n => slim(suitGeo(n))); const em = Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: 1, spec: 0, kd: 'v', key: 'foe' }); for (let i = 0; i < 7; i++) { const e = new Enemy(i % 3, em); e.base = i % 3; this.enemies.push(e); S.add(e.root); }
     const bs = this.bossE = new Enemy(3, em); bs.isBoss = true; this.enemies.push(bs); S.add(bs.root); Aim.init(S);
     // ホーム画面に立つ主人公
     const hu = this.hunter = Hero.build(); hu.root.position.set(5.2, 0, -3); hu.root.rotation.y = .3; S.add(hu.root);
@@ -42,8 +42,10 @@ const G = {
     if (this.touch && Net.typing()) return;
     const W = innerWidth, H = innerHeight, rot = this.rot = this.touch && this.opt.rotate && H > W, w = this.W = rot ? H : W, h = this.H = rot ? W : H, s = $('app').style;
     s.width = w + 'px'; s.height = h + 'px'; s.transform = rot ? `translateX(${W}px) rotate(90deg)` : 'none'; document.body.classList.toggle('tall', h > w); document.body.classList.toggle('rot', rot); document.body.classList.toggle('touch', this.touch);
-    this.R.setPixelRatio(this.pr); this.R.setSize(w, h, false); Post.size(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.held() && !Link.solid) this.render();
+    Thumb.off = 0; this.fit(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); if (this.held() && !Link.solid) this.render();
   },
+  // 描く大きさを変える。同じ大きさなら、画面のメモリを取り直さない
+  fit(w, h, k) { const c = this.R.domElement, z = `${w},${h},${k}`; if (z === this.fz && c.width === Math.floor(w * k)) return; this.fz = z; this.R.setDrawingBufferSize(w, h, k); Post.size(w, h, k); },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
   still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
@@ -95,7 +97,7 @@ const G = {
   ui() {
     const o = this.opt; $('sens').value = o.sens; $('vol').value = o.vol; $('bgm').value = o.bgm; Music.vol = o.bgm; Sound.vol = o.vol; $('auto').checked = o.auto; $('assist').checked = o.assist; $('oldaim').checked = o.oldAim; $('rotate').checked = o.rotate; $('gore').checked = o.blood; $('fxs').checked = o.fxs; $('dmgn').checked = o.dmg; $('hl').checked = o.mark; $('tps').checked = o.tps;
     const save = () => { Object.assign(o, { sens: +$('sens').value, vol: +$('vol').value, bgm: +$('bgm').value, auto: $('auto').checked, assist: $('assist').checked, oldAim: $('oldaim').checked, rotate: $('rotate').checked, blood: $('gore').checked, fxs: $('fxs').checked, dmg: $('dmgn').checked, mark: $('hl').checked, tps: $('tps').checked }); Sound.setVol(o.vol); Music.setVol(o.bgm); this.save(); this.resize(); }; for (const i of ['sens', 'vol', 'bgm', 'auto', 'assist', 'oldaim', 'rotate', 'gore', 'fxs', 'dmgn', 'hl', 'tps']) $(i).addEventListener('input', save);
-    const gq = () => { [...$('gfxq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === Gfx.q)); $('gfxt').textContent = Gfx.TEXT[Gfx.q]; }; [...$('gfxq').children].forEach((b, i) => { b.onclick = () => { Gfx.set(i); gq(); }; }); gq();
+    const gq = () => { [...$('gfxq').children].forEach((b, i) => b.setAttribute('aria-pressed', i === o.gfx + 1)); $('gfxt').textContent = Gfx.TEXT[o.gfx + 1]; $('gfxre').hidden = Gfx.lite === Lite.on; $('gfxrt').textContent = Gfx.lite ? 'いまは画面だけ軽くなっています。続きから始まります' : '小さくした絵を元に戻します。続きから始まります'; }; $('gfxre').lastElementChild.onclick = () => Lite.reload(); [...$('gfxq').children].forEach((b, i) => { b.onclick = () => { Gfx.set(i - 1); gq(); }; }); gq();
     $('again').onclick = () => this.sortie(this.mission); $('resume').onclick = () => this.play(); $('quit').onclick = () => Roam.on ? Link.open() : this.finish(false, true);
     for (const b of document.querySelectorAll('.optbtn')) b.onclick = () => { $('opts').hidden = false; }; $('optclose').onclick = () => { if (this.state === 'settings') return Link.back(); $('opts').hidden = true; };
     this.radar = $('radar').getContext('2d');
@@ -266,7 +268,7 @@ const G = {
     const s = (g.spread() / Math.tan(this.camera.fov * Math.PI / 360)) * this.H / 2 + 3 + g.sz.x * 60, X = $('cross'); X.style.setProperty('--s', s.toFixed(1) + 'px'); X.style.opacity = this.scoped ? 0 : clamp(1 - (this.opt.tps ? 0 : g.ads * 2.4) - P.sprint, 0, 1) * (g.reloading ? .25 : 1); for (const e of $('dirs').children) e.style.transform = `rotate(${(P.yaw - e._a + Math.PI)}rad)`;
     if ((this.rdT = (this.rdT || 0) - dt) < 0) { this.rdT = .05; const c = this.radar, n = 176, k = 4.1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, n); c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); c.fillStyle = 'rgba(20,12,28,.72)'; c.fillRect(0, 0, n, n); c.translate(88, 88); c.rotate(P.yaw); c.scale(k, k); c.translate(-P.p.x, -P.p.z); c.fillStyle = 'rgba(246,241,245,.5)'; World.near4(P.p.x - 22, P.p.z - 22, P.p.x + 22, P.p.z + 22, b => { if (b.y1 > P.p.y + .5 && b.y0 < P.p.y + 1.5) c.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); }); for (const e of this.enemies) if (e.alive && (e.shown > 0 || e.see)) { c.fillStyle = '#ff3f68'; c.beginPath(); c.arc(e.p.x, e.p.z, e.isBoss ? 2.1 : 1.25, 0, 7); c.fill(); } if (Buddy.out) { const q = Buddy.p.p; c.fillStyle = CAST[Buddy.cur].col; c.beginPath(); c.arc(q.x, q.z, 1.2, 0, 7); c.fill(); } Arena.draw(c); Coop.radar(c); if (Roam.on) { c.fillStyle = 'rgba(255,63,104,.3)'; for (const t of TURF) { c.beginPath(); c.arc(t.x, t.z, t.r, 0, 7); c.fill(); } c.fillStyle = '#fff'; for (const k in Folk.cast) { const q = Folk.cast[k]; if (!q.off && q.root.visible) { c.beginPath(); c.arc(q.p.x, q.p.z, .9, 0, 7); c.fill(); } } c.fillStyle = '#ffb020'; if (Drive.car) { const q = Drive.car; c.fillRect(q.x - 1.2, q.z - 1.2, 2.4, 2.4); } c.fillStyle = '#38ffd0'; for (const q of PLACES) { c.beginPath(); c.arc(q.x, q.z, 1.5, 0, 7); c.fill(); } const q = Roam.job || Roam.pin; if (q) { const dx = q.x - P.p.x, dz = q.z - P.p.z, l = Math.hypot(dx, dz), m = Math.min(1, 18.5 / l); c.fillStyle = Roam.job ? '#ffb020' : '#fff'; c.beginPath(); c.arc(P.p.x + dx * m, P.p.z + dz * m, 2, 0, 7); c.fill(); } } c.restore(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(88, 78); c.lineTo(95, 96); c.lineTo(88, 92); c.lineTo(81, 96); c.fill(); }
   },
-  render() { if (this.state === 'deco') return Deco.view(); const R = this.R; if (!Range.on) World.cull(this.camera); Term.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % (this.lean ? 3 : 2) === 0; } const g = (this.state === 'play' || this.state === 'pause' || this.state === 'dying') && !this.safe && !this.load && !this.rider; Post.render(R, this.scene, this.camera, g && !this.opt.tps && !this.scoped && this.gun.scene, this.gun.cam); },
+  render() { if (Thumb.off) this.resize(); Lite.feet(); if (this.state === 'deco') return Deco.view(); const R = this.R; if (!Range.on) World.cull(this.camera); Term.cull(this.camera); if (this.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = (this.fr = (this.fr || 0) + 1) % (this.lean ? 3 : 2) === 0; } const g = (this.state === 'play' || this.state === 'pause' || this.state === 'dying') && !this.safe && !this.load && !this.rider; Post.render(R, this.scene, this.camera, g && !this.opt.tps && !this.scoped && this.gun.scene, this.gun.cam); },
   // それでも重いときは、小物を描く距離、雨の映り込み、影の更新を減らす
   ease() { const n = this.lean = Math.min(3, (this.lean || 0) + 1); World.quality = Gfx.reach() * [1, .88, .76, .64][n]; if (n > 1) Post.dry = true; if (n === 2 && Gfx.q) Post.level(Gfx.q - 1); if (Env.cur) Env.apply(); World.last = null; },
   // 街で立ち止まっているとき。人や敵の絵の下ごしらえは、動いていないあいだに少しずつ進める
@@ -274,11 +276,12 @@ const G = {
   loop(t) {
     requestAnimationFrame(q => this.loop(q)); if ((this.state === 'home' && !Link.busy || this.idle()) && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.held()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
     // 重い端末では解像度を自動で下げて滑らかさを保つ
-    if (ms < 200) this.avg = lerp(this.avg || 16, ms, .04); if ((this.adT = (this.adT || 0) + 1) > 70) { this.adT = 0; const o = this.pr; if (this.avg > 23) this.pr = Math.max(.8, this.pr * .86); else if (this.avg < 17.4 && this.pr < this.prMax && !this.dropped) this.pr = Math.min(this.prMax, this.pr * 1.08); if (this.pr < o) this.drops = (this.drops || 0) + 1; if (this.drops > 2) this.dropped = true; if (this.pr < o) this.ease(); if (this.pr !== o) this.resize(); }
+    if (ms < 200) this.avg = lerp(this.avg || 16, ms, .04); if ((this.adT = (this.adT || 0) + 1) > 70) { this.adT = 0; const o = this.pr; if (this.avg > 23) this.pr = Math.max(Gfx.lite ? .6 : .8, this.pr * .86); else if (this.avg < 17.4 && this.pr < this.prMax && !this.dropped) this.pr = Math.min(this.prMax, this.pr * 1.08); if (this.pr < o) this.drops = (this.drops || 0) + 1; if (this.drops > 2) this.dropped = true; if (this.pr < o) this.ease(); if (this.pr !== o) this.resize(); }
   },
 };
 // 起動（読み込み表示を先に描いてから組み立てる）
-requestAnimationFrame(() => setTimeout(() => {
+requestAnimationFrame(() => setTimeout(() => { const go = () => {
   try { G.init(); if (!/notloop/.test(location.hash)) requestAnimationFrame(t => G.loop(t)); }
   catch (e) { console.error(e); bootFail(); }
+  }; Lite.fell ? Lite.ask(go) : go();
 }, 30));

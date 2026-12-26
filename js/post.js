@@ -92,14 +92,14 @@ const Post = {
         float A=(texture2D(ao,u+ap*vec2(.5,1.5)).r+texture2D(ao,u+ap*vec2(-1.5,.5)).r+texture2D(ao,u+ap*vec2(-.5,-1.5)).r+texture2D(ao,u+ap*vec2(1.5,-.5)).r)*.25;if(!g&&!sky&&cut<.5)c*=mix(mix(vec3(.4,.34,.52),vec3(1.),A),vec3(1.),smoothstep(.9,2.,lum(c))+smoothstep(50.,110.,D)*.7);
         if(!g&&!sky&&cut<.5&&abs(o.y-flo-.02)<.1&&D<70.)c=mirror(u,c,e,o);
         if(dof.y>.01&&!g&&cut<.5){float k=clamp((D-dof.x*1.25)/(dof.x*1.6+1.),0.,1.)*dof.y;if(sky)k=dof.y;if(k>.02){vec3 q=c;float n=1.,a0=h(dot(gl_FragCoord.xy,vec2(.071,.113)))*.6;for(int i=0;i<9;i++){float a=a0+float(i)*2.4,l=sqrt((float(i)+.7)/9.);vec2 p=u+vec2(cos(a),sin(a))*l*k*px*w*9.;float z2=texture2D(z,p).r,m=step(d-(1.-d)*.45,z2)*step(.02,z2);vec3 b=textureLod(t,p,1.6*k+.3).rgb;m*=1.+min(3.,lum(b))*.8;q+=b*m;n+=m;}c=mix(c,q/n,smoothstep(.02,.18,k));}}
-        #else
+        #elif LT<1
         vec3 a4=textureLod(t,u+px*vec2(.7,.35),0.).rgb+textureLod(t,u+px*vec2(-.35,.7),0.).rgb+textureLod(t,u+px*vec2(-.7,-.35),0.).rgb+textureLod(t,u+px*vec2(.35,-.7),0.).rgb;c=mix(c,a4*.25,.5);
         #endif
         // 遠くの物ほど、空と太陽の色に溶ける
         if(!g&&!sky&&aer>.001&&cut<.5){float a=(1.-exp(-max(D-32.,0.)*.0052*aer))*exp(-max(o.y,0.)*.012);vec3 hz=mix(H0,H1,dot(normalize(vw.xz+1e-4),normalize(sun.xz))*.5+.5)*.86+SC*pow(max(dot(vw,sun),0.),9.)*.3;c=mix(c,hz,a*.62);}
         #if Q>0
         vec3 bg=texture2D(bl,u).rgb;c+=bg*blm/(1.+max(bg.r,max(bg.g,bg.b))*.55);
-        #else
+        #elif LT<1
         vec3 b=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);b+=textureLod(t,u+o*px*7.,3.5).rgb+textureLod(t,u+o*px*22.,5.2).rgb;}b*=.125;c+=max(b-.5,0.)*.6*blm;
         #endif
         #if Q>1
@@ -118,7 +118,9 @@ const Post = {
     const q = this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; this.scene.add(q);
   },
   // 画質ごとに、映り込みの細かさと使う処理を替える
-  level(q) { this.q = q; this.mat.defines = { Q: q, SN: q > 1 ? 15 : 9, SG: q > 1 ? '1.36' : '1.62', SR: q > 1 ? '.5' : '.75' }; this.mat.needsUpdate = true; this.mA.defines.AN = q > 1 ? 10 : 6; this.mA.needsUpdate = true; },
+  level(q) {
+    const l = this.lite = Gfx.lite, f = l ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; if (this.rt.texture.minFilter !== f) { this.rt.texture.minFilter = f; this.rt.dispose(); } if (!q) for (const t of [...this.B, ...this.U2, this.ao]) t.setSize(4, 4); // 使わない下絵は片づける
+    this.q = q; this.mat.defines = { Q: q, LT: l ? 1 : 0, SN: q > 1 ? 15 : 9, SG: q > 1 ? '1.36' : '1.62', SR: q > 1 ? '.5' : '.75' }; this.mat.needsUpdate = true; this.mA.defines.AN = q > 1 ? 10 : 6; this.mA.needsUpdate = true; },
   size(w, h, pr) { const W = Math.max(2, w * pr | 0), H = Math.max(2, h * pr | 0); this.rt.setSize(W, H); const u = this.mat.uniforms; u.px.value.set(1 / W, 1 / H); u.w.value = Math.max(1, H / 620); u.asp.value = w / h; this.W = W; this.H = H; },
   // 決めの一瞬だけ2色になる。明滅が続かないよう間隔を空ける
   impact() { if (!G.opt.fxs || G.time - this.last < 1.6) return; this.last = G.time; this.hit = 1; },
@@ -137,8 +139,8 @@ const Post = {
     for (let i = 2; i >= 0; i--) { const f = i === 2 ? B[3] : A[i + 1], q = this.mU.uniforms; q.t.value = f.texture; q.b.value = B[i].texture; q.px.value.set(1 / f.width, 1 / f.height); q.k.value = .95; this.pass(R, this.mU, A[i], B[i].width, B[i].height); } this.quad.material = this.mat;
   },
   render(R, scene, cam, gun, gcam) {
-    const gl = this.gl, U = this.mat.uniforms, E = this.E, cut = U.cut.value > .5; R.setRenderTarget(this.rt); this.rt.texture.generateMipmaps = !gun; gl.depthRange(0, 1); R.clear(); R.render(scene, cam);
-    const a = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; if (gun) { this.rt.texture.generateMipmaps = true; gl.depthRange(0, .02); R.render(gun, gcam); gl.depthRange(0, 1); }
+    const gl = this.gl, U = this.mat.uniforms, E = this.E, cut = U.cut.value > .5; R.setRenderTarget(this.rt); this.rt.texture.generateMipmaps = !gun && !this.lite; gl.depthRange(0, 1); R.clear(); R.render(scene, cam);
+    const a = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; if (gun) { this.rt.texture.generateMipmaps = !this.lite; gl.depthRange(0, .02); R.render(gun, gcam); gl.depthRange(0, 1); }
     E.P.value.copy(cam.projectionMatrix); E.iP.value.copy(cam.projectionMatrixInverse); E.V.value.copy(cam.matrixWorldInverse); E.C.value.copy(cam.matrixWorld); if (this.q > 0) { if (!cut) { this.view(cam); this.extra(R); } } const b = U.blm.value; if (cut) U.blm.value = 0;
     R.setRenderTarget(null); R.render(this.scene, this.cam); R.shadowMap.autoUpdate = a; U.blm.value = b;
   },

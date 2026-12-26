@@ -74,7 +74,7 @@ const Arms = {
   },
   // 体の残像。いまの骨の向きを写しとって、その場に残す
   body(c, a = .5, life = .32) {
-    if (!G.opt.fxs || !G.opt.tps || Gfx.q < 1 || !G.body.root.visible) return; const src = G.body.mesh, g = this.pool ||= Array.from({ length: 5 }, () => { const B = src.skeleton.bones.map(() => new THREE.Bone()), m = new THREE.SkinnedMesh(src.geometry, this.gm([1, 1, 1])); m.bind(new THREE.Skeleton(B, src.skeleton.boneInverses), new THREE.Matrix4()); m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.renderOrder = 4; m.visible = false; G.scene.add(m); return m; }), m = g[this.gi = (this.gi + 1) % g.length];
+    if (!G.opt.fxs || !G.opt.tps || Gfx.q < 1 || !G.body.root.visible) return; const src = G.body.mesh, g = this.pool ||= Array.from({ length: 5 }, () => { const B = src.skeleton.bones.map(() => new THREE.Bone()), m = new THREE.SkinnedMesh(src.geometry, this.gm([1, 1, 1])); m.boundingSphere = src.boundingSphere; m.bind(new THREE.Skeleton(B, src.skeleton.boneInverses), new THREE.Matrix4()); m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.renderOrder = 4; m.visible = false; G.scene.add(m); return m; }), m = g[this.gi = (this.gi + 1) % g.length];
     m.geometry = src.geometry; src.skeleton.bones.forEach((b, i) => m.skeleton.bones[i].matrixWorld.copy(b.matrixWorld)); m.matrixWorld.copy(src.matrixWorld); m.bindMatrixInverse.copy(m.matrixWorld).invert(); m.material.uniforms.col.value.setRGB(...c); m.visible = true; this.add(m, a, life);
   },
   // 手に持つ武器の残像
