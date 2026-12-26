@@ -26,3 +26,6 @@ input[type=text]{user-select:text;-webkit-user-select:text;font:700 16px/1.2 "Ze
 .load :is(#bf,#bl,#ba,#bn,#br,#bs){opacity:.3}.load #cross{display:none}
 .poster button[data-pr]{background:#0d3b4a;color:#7fe9ff}
 @container (max-width:860px){.link #mtabs button{padding:0 9px!important;font-size:13px}.link #mtabs{gap:4px}}
+/* 一緒に受けた依頼：復帰できる残りの回数と、減った報酬。外れた人の画面には、戦いの棒を出さない */
+#lives{position:absolute;left:18px;top:132px;padding:5px 8px;display:flex;gap:7px;font-size:12px;font-weight:900;line-height:1;white-space:nowrap;background:rgba(10,5,16,.72);color:#eafffa;translate:var(--sl) var(--st);transform:skewX(-9deg);text-shadow:none}#lives[hidden]{display:none}#lives i{font-style:normal;color:#ffd27a}#lives.low{background:var(--hot);color:#1c0410}#lives.low i{color:#1c0410}
+.benched #bossbar,.benched #prog{display:none}

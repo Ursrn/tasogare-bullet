@@ -80,13 +80,13 @@ const Arena = {
   tick(dt) {
     const c = this.c, m = this.m; this.k = damp(this.k, c ? (this.shut ? 1 : .6) : 0, 5, dt); this.ask = Math.max(0, this.ask - dt); m.visible = this.k > .02 && !G.menu(); this.u.k.value = this.k; this.u.t.value += dt; this.u.e.value.copy(G.player.eye); if (!c) return;
     m.position.set(c.x, -.6, c.z); m.scale.set(c.r, 22, c.r); this.u.r.value = c.r; const l = this.d(G.player.p);
-    if (!this.shut && c.open && l < c.r - 1.6 && G.state === 'play' && G.player.p.y < 1 && this.inn(G.player.p)) { this.shut = true; Sound.play('bolt', { vol: .8 }); Sound.play('gate', { vol: .7 }); if (!Roam.job?.burst) G.banner('戦闘エリア', '赤い壁に触れると、依頼を中断できる'); }
+    if (!this.shut && !Duo.out && c.open && l < c.r - 1.6 && G.state === 'play' && G.player.p.y < 1 && this.inn(G.player.p)) { this.shut = true; Sound.play('bolt', { vol: .8 }); Sound.play('gate', { vol: .7 }); if (!Roam.job?.burst) G.banner('戦闘エリア', '赤い壁に触れると、依頼を中断できる'); }
     // 柵などを越えて、行き止まりの側に入りこんだら壁を開ける
     if (this.shut) { const P = G.player.p; if (P.y < .5 && !this.inn(P)) { if ((this.lost += dt) > 2.5) { this.lost = 0; this.shut = false; } } else this.lost = 0; }
     // 戦っているのに相手がずっと見えないときは、近くへ回り込ませる
-    if (this.shut && !Duo.guest) { const L = G.enemies.filter(e => e.alive && !e.calm && !e.flee); if (!L.length || L.some(e => e.vis || e.see)) this.dry = 0; else if ((this.dry += dt) > 18) { this.dry = 8; this.move(L.sort((a, b) => this.far(b) - this.far(a))[0]); } }
+    if ((this.shut || Duo.out) && !Duo.guest) { const L = G.enemies.filter(e => e.alive && !e.calm && !e.flee); if (!L.length || L.some(e => e.vis || e.see)) this.dry = 0; else if ((this.dry += dt) > 18) { this.dry = 8; this.move(L.sort((a, b) => this.far(b) - this.far(a))[0]); } }
     // 外や行き止まりに残った敵は、内側の見えない所へ回り込ませる
-    if (this.shut && !Duo.guest) for (const e of G.enemies) if (e.alive && !e.vis && (this.d(e.p) > c.r - .4 || !this.inn(e.p)) && (e.out = (e.out || 0) + dt) > 3) { e.out = 0; this.move(e); }
+    if ((this.shut || Duo.out) && !Duo.guest) for (const e of G.enemies) if (e.alive && !e.vis && (this.d(e.p) > c.r - .4 || !this.inn(e.p)) && (e.out = (e.out || 0) + dt) > 3) { e.out = 0; this.move(e); }
   },
   far(e) { return Math.hypot(e.p.x - G.player.p.x, e.p.z - G.player.p.z); },
   move(e) { if (e.titan) return e.hop(); const c = this.c, P = G.player.p; for (let i = 0; i < 40; i++) { const q = World.pos(World.around(i < 20 ? P.x : c.x, i < 20 ? P.z : c.z, i < 20 ? 32 : c.r - 3)); if (this.has(q) && Duo.dist(q) > 14 && (i > 34 || !World.los(new V3(q.x, 1.5, q.z), G.player.eye))) { e.p.set(q.x, 0, q.z); e.path = []; e.repath = 0; e.state = e.calm ? e.state : 'move'; if (e.home) { e.home.x = q.x; e.home.z = q.z; } return true; } } return false; },

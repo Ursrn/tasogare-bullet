@@ -20,10 +20,10 @@ const Pair = {
   S: null, panels: [], gone: 0, sw: '',
   is(j) { return j?.J.tab === 'pair' || j?.J.tab === 'trio'; }, need(j) { return j.J.tab === 'trio' ? 3 : 2; },
 
-  // ---- だれがどこにいるか。先頭が自分。倒れている人と、画面を開いている人は数えない ----
-  men() { const L = [], a = G.player; if (a.hp > 0 && G.state !== 'dying') L.push({ p: a.p, no: Coop.no }); for (const m of Duo.pals()) L.push({ p: m.P.p, no: m.no }); return L; },
+  // ---- だれがどこにいるか。先頭が自分。倒れている人、画面を開いている人、3回倒れて外れた人は数えない ----
+  men() { const L = [], a = G.player; if (a.hp > 0 && G.state !== 'dying' && !Duo.out) L.push({ p: a.p, no: Coop.no }); for (const m of Duo.pals()) if (!Duo.isOut(m)) L.push({ p: m.P.p, no: m.no }); return L; },
   // 現場の近くにいる人の数。倒れている人も数える
-  crew(j) { return [G.player.p, ...Coop.here.map(m => m.info)].filter(p => Math.hypot(p.x - j.x, p.z - j.z) < 130).length; },
+  crew(j) { return [...(Duo.out ? [] : [G.player.p]), ...Coop.here.filter(m => !Duo.isOut(m)).map(m => m.info)].filter(p => Math.hypot(p.x - j.x, p.z - j.z) < 130).length; },
   at(q, r) { return this.men().filter(m => Math.abs(m.p.y) < 1.2 && Math.hypot(m.p.x - q.x, m.p.z - q.z) < r); },
   L(q) { return { x: this.S.x + q.x, z: this.S.z + q.z }; },
   // 0: 外、1: 手前の部屋、2: 金庫室
@@ -37,8 +37,6 @@ const Pair = {
   deny(j) { if (!this.is(j) || Coop.size >= this.need(j)) return false; G.banner(`${this.need(j)}人${this.need(j) < 3 ? 'から' : 'そろって'}の依頼`, '「いっしょに遊ぶ」でつながると受けられる'); Sound.play('dry', { vol: .6 }); return true; },
   // 相手がいなくなったら、親の依頼は失敗にする（子の依頼は duo.js が片づける）
   alone() { const j = Roam.job; if (this.is(j) && !j.mir) Roam.fail('相手とのつながりが切れた'); },
-  // 人が抜けた。残りの人数で足りなければ失敗
-  short() { const j = Roam.job; if (this.is(j) && !j.mir && Coop.size < this.need(j)) Roam.fail('人数が足りなくなった'); },
   // 途中経過を、待たずに相手へ送る
   now() { Duo.tSt = 0; },
   wave(j, n) { j.left = (j.left || 0) + n; Roam.spT = Math.min(Roam.spT || 0, .6); Roam.alert(j, 60); },

@@ -149,7 +149,7 @@ const Coop = {
   leave(quiet) { const s = this.seat; if (!s) return; this.seat = null; s.leave(); this.clear(); for (const g of this.spare) this.scrap(g); this.spare = []; this.st = 'off'; this.code = ''; this.A = null; Diag.stop(); Pals.tellAll(); if (!quiet) this.show(); },
   // 相手のそばへ移る。相手が建物の上や地下にいるときは、最後に地上にいた場所へ
   visit(m = this.hm || this.L[0]) {
-    const o = m?.info; if (!this.on || !o || G.fading || G.rider) return; if (o.place === 1) { if (!Range.on) { Roam.fight = 0; Arena.clear(); Range.enter(); } return; } if (o.place === 2) return void (Hall.on || Hall.enter()); const q = Math.abs(o.y) < 1 && !o.in ? o : m.gp; if (!q) return G.banner('いまは移れない', '相手が地上に出ると移れる'); const c = World.cell(q.x + (this.no > 1 ? -1.6 : 1.6), q.z + 1.2), at = World.pos(World.grid[c] ? World.near(c) : c);
+    if (Duo.out) return G.banner('いまは移れない', '仲間の依頼が終わるまで待とう'); const o = m?.info; if (!this.on || !o || G.fading || G.rider) return; if (o.place === 1) { if (!Range.on) { Roam.fight = 0; Arena.clear(); Range.enter(); } return; } if (o.place === 2) return void (Hall.on || Hall.enter()); const q = Math.abs(o.y) < 1 && !o.in ? o : m.gp; if (!q) return G.banner('いまは移れない', '相手が地上に出ると移れる'); const c = World.cell(q.x + (this.no > 1 ? -1.6 : 1.6), q.z + 1.2), at = World.pos(World.grid[c] ? World.near(c) : c);
     G.fade(() => { if (!this.on) return; Range.out(); Hall.out(); Roam.arrive({ x: at.x, z: at.z, yaw: Math.atan2(at.x - q.x, at.z - q.z) }); G.banner(`${m.card.n}のそば`, '一緒に歩こう'); });
   },
 
