@@ -3,3 +3,4 @@
 #posters>.bands{--e:max(16px,4cqw);position:sticky;left:calc(-1*var(--e));z-index:3;flex:none;flex-direction:column;width:136px;height:calc(100% + 18px);margin:-4px 0 -14px calc(-1*var(--e));padding:4px 8px 14px 12px;background:#0b1433;box-shadow:8px 0 12px -6px rgba(0,6,30,.8)}#posters>.bands button{max-height:92px}#posters .pay small{font-size:14px}
 #hllist>.bands{grid-column:1/-1;flex-wrap:wrap}#hllist>.bands button{flex:1 0 92px}
 @container (max-aspect-ratio:1/1){#posters>.bands{width:112px;padding:4px 6px 14px}}
+#hllist .lk{background:#cbbcb0}#hllist .lk img{filter:grayscale(1) brightness(.6)}

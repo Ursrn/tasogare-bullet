@@ -112,7 +112,8 @@ const Book = {
   face(t) { const k = t.marks?.[0] || t.mix?.find(k => FOES[k].req) || t.mix?.find(k => k !== 'gun'); return t.b !== undefined ? BOOKBOSS[t.b].geo : FOES[k]?.geo ?? +t.id.slice(1) % 3; },
   make(t) { const d = [...DISTRICTS, ...WARDS].find(d => d.id === t.d), j = Roam.make(t.kind, d, false, { hard: 1, lv: 1, pay: 1, foe: BOOKBOSS[t.b] }); return j && this.fit(Object.assign(j, { id: t.id })); },
   // 見ている段階の依頼をそろえる。場所は、開いたときに決める
-  fill() { if (this.band === null) { const l = Life.level(), i = BANDS.findIndex(b => l <= b[2]); this.band = i < 0 ? BANDS.length - 1 : i; } const [, a, b] = BANDS[this.band], L = BOOK.filter(t => t.req >= a && t.req <= b); for (const t of L) if (!this.get(t.id) && Roam.job?.id !== t.id) { const j = this.make(t); if (j) this.list.push(j); } return L.map(t => this.get(t.id)).filter(Boolean); },
+  fill() { if (this.band === null) { const l = Life.level(), i = BANDS.findIndex(b => l <= b[2]); this.band = i < 0 ? BANDS.length - 1 : i; } const [, a, b] = BANDS[this.band]; return this.range(a, b); },
+  range(a, b) { const L = BOOK.filter(t => t.req >= a && t.req <= b); for (const t of L) if (!this.get(t.id) && Roam.job?.id !== t.id) { const j = this.make(t); if (j) this.list.push(j); } return L.map(t => this.get(t.id)).filter(Boolean); },
   get(id) { return this.list.find(j => j.id === id); },
   out(j) { this.list = this.list.filter(q => q !== j && q.id !== j.id); },
   n(id) { return Life.n('q_' + id); }, first(j) { return !!j.bk && !this.n(j.id); },
