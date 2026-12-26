@@ -86,12 +86,12 @@ const Hall = {
   // 街を貸している人から配る
   pack() { const j = this.on && this.pick; if (!this.on) return 0; return [j ? [j.kind, j.title, j.d.id, j.reward, j.hard, coRnd(j.x), coRnd(j.z)] : 0, [...this.ready], coRnd(this.cd)]; },
   read(d) {
-    if (!this.on) return; if (!Array.isArray(d)) { this.reset(); return; } const p = d[0], J = Array.isArray(p) && own(JOBS, p[0]) && JOBS[p[0]], dd = J && [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === p[2]); this.pick = dd ? { kind: p[0], J, d: dd, title: Card.text(p[1], 24) || J.name, reward: coNum(p[3], 0, 99999), hard: coNum(p[4], 1, 8), x: coNum(p[5], CITY.x0, CITY.x1), z: coNum(p[6], CITY.z0, CITY.z1) } : null;
-    const me = this.ready.has(this.no), R = new Set((Array.isArray(d[1]) ? d[1] : []).filter(n => Number.isInteger(n)).slice(0, Coop.MAX)); if (performance.now() - (this.rT || 0) < 700) me ? R.add(this.no) : R.delete(this.no); this.ready = R; this.cd = coNum(d[2], 0, 4); if (this.pick && this.note?.startsWith('仲間に')) this.note = '';
+    if (!this.on) return; if (!Array.isArray(d)) { this.reset(); if (G.state === 'hall') this.draw(); return; } const p = d[0], J = Array.isArray(p) && own(JOBS, p[0]) && JOBS[p[0]], dd = J && [...DISTRICTS, ...WARDS, ...KWARDS].find(q => q.id === p[2]); this.pick = dd ? { kind: p[0], J, d: dd, title: Card.text(p[1], 24) || J.name, reward: coNum(p[3], 0, 99999), hard: coNum(p[4], 1, 8), x: coNum(p[5], CITY.x0, CITY.x1), z: coNum(p[6], CITY.z0, CITY.z1) } : null;
+    const me = this.ready.has(this.no), R = new Set((Array.isArray(d[1]) ? d[1] : []).filter(n => Number.isInteger(n)).slice(0, Coop.MAX)); if (performance.now() - (this.rT || 0) < 700) me ? R.add(this.no) : R.delete(this.no); this.ready = R; this.cd = coNum(d[2], 0, 4); if (this.pick && this.note?.startsWith('仲間に')) this.note = ''; if (G.state === 'hall') this.draw();
   },
   asked(d, m) {
     if (Duo.guest) { if (m !== Coop.hm) return; if (d[1] === 'go' && this.on && !G.fading) this.ride({ x: coNum(d[2], CITY.x0, CITY.x1), z: coNum(d[3], CITY.z0, CITY.z1), yaw: coNum(d[4], -7, 7) }); if (d[1] === 'no') { this.note = ['街の持ち主が集会所に来ると、選べます。', 'いまは別の依頼を受けています。', 'この依頼は選べませんでした。', '人数が足りません。'][d[2]] || ''; Sound.play('dry', { vol: .5 }); this.draw(); } return; }
-    const no = k => Duo.send('ak', ['hall', 'no', k], m); if (d[1] === 'pick') { if (!this.on) return no(0); if (Roam.job) return no(1); const j = d[2] && typeof d[2] === 'object' ? Duo.job(d[2]) : 2; if (!j.kind) return no(j === 4 ? 3 : 2); j.J && this.set(j, m.card.n); } if (d[1] === 'ready' && this.on) { d[2] && this.pick ? this.ready.add(m.no) : this.ready.delete(m.no); Duo.tSt = 0; }
+    const no = k => Duo.send('ak', ['hall', 'no', k], m); if (d[1] === 'pick') { if (!this.on) return no(0); if (Roam.job) return no(1); const j = d[2] && typeof d[2] === 'object' ? Duo.job(d[2]) : 2; if (!j.kind) return no(j === 4 ? 3 : 2); j.J && this.set(j, m.card.n); } if (d[1] === 'ready' && this.on) { d[2] && this.pick ? this.ready.add(m.no) : this.ready.delete(m.no); Duo.tSt = 0; if (G.state === 'hall') this.draw(); }
   },
 
   // ---- 掲示板の画面 ----

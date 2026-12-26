@@ -93,10 +93,10 @@ const Trio = {
 
   // ---- 画面の案内。[文, 目印]。持ち場は、近い順に1人ずつ割りふる ----
   role(j, L) {
-    const P = G.player.p, A = q => Math.hypot(P.x - q.x, P.z - q.z), few = L.length < 2 ? '3人そろうのを待つ　' : ''; if (!j.pts) return ['', null];
-    if (j.kind === 'tri') { const q = j.pts.slice((j.got || 0) * 3, (j.got || 0) * 3 + 3), n = `灯 ${j.got || 0}/3　`, i = q.findIndex(p => A(p) < TRIOT.reach); if (i >= 0) return [n + (j.m.every(Boolean) ? 'そのまま離れない' : `あと${j.m.filter(v => !v).length}人を待つ`), null]; const k = Pair.share(q, L); return k < 0 ? [n + '輪に立つ人を守る', q[0]] : [`${n}${few}${TRIOC[k]}の輪に立つ`, q[k]]; }
-    if (j.kind === 'fort') { const w = j.hp3.indexOf(Math.min(...j.hp3)), k = Math.max(0, Pair.share(j.pts, L)), help = w !== k && j.hp3[w] < 35 && j.hp3[k] > 70, i = help ? w : k; return [j.pre3 > 0 ? `${TRIOC[k]}の発電機へ　あと${Math.ceil(j.pre3)}秒` : `${TRIOC[i]}の発電機を${help ? '助ける' : '守る'}　あと${Math.ceil((1 - j.k) * TRIOT.hold)}秒`, A(j.pts[i]) > 5 ? j.pts[i] : null]; }
-    if (!j.bar) return [`殻が割れた　いま撃て　あと${Math.ceil(j.open)}秒`, G.bossE.p]; const i = j.pts.findIndex(p => A(p) < TRIOT.reach), left = j.c3.filter(c => !(c > 0)).length; if (i >= 0) return [j.c3[i] > 0 ? `止めた　離れずに、あと${left}か所を待つ` : '装置を止めている', null]; const k = Pair.share(j.pts, L); return k < 0 ? ['装置に立つ人を守る', j.pts[0]] : [`${few}${TRIOC[k]}の装置の輪に立つ`, j.pts[k]];
+    const P = G.player.p, A = q => Math.hypot(P.x - q.x, P.z - q.z), few = L.length < 2; if (!j.pts) return ['', null];
+    if (j.kind === 'tri') { const q = j.pts.slice((j.got || 0) * 3, (j.got || 0) * 3 + 3), n = `灯 ${j.got || 0}/3　`, i = q.findIndex(p => A(p) < TRIOT.reach); if (i >= 0) return [n + (j.m.every(Boolean) ? 'そのまま離れない' : `あと${j.m.filter(v => !v).length}人を待つ`), null]; const k = Pair.share(q, L); return k < 0 ? [n + '輪に立つ人を守る', q[0]] : [few ? '3人そろうのを待つ' : `${n}${TRIOC[k]}の輪に立つ`, q[k]]; }
+    if (j.kind === 'fort') { const w = j.hp3.indexOf(Math.min(...j.hp3)), k = Math.max(0, Pair.share(j.pts, L)), help = w !== k && j.hp3[w] < 35 && j.hp3[k] > 70, i = help ? w : k; return [j.pre3 > 0 ? `${TRIOC[k]}の発電機へ　あと${Math.ceil(j.pre3)}秒` : `${TRIOC[i]}を${help ? '助ける' : '守る'}　あと${Math.ceil((1 - j.k) * TRIOT.hold)}秒`, A(j.pts[i]) > 5 ? j.pts[i] : null]; }
+    if (!j.bar) return [`いま撃て　あと${Math.ceil(j.open)}秒`, G.bossE.p]; const i = j.pts.findIndex(p => A(p) < TRIOT.reach), left = j.c3.filter(c => !(c > 0)).length; if (i >= 0) return [j.c3[i] > 0 ? `あと${left}か所を待つ` : '装置を止めている', null]; const k = Pair.share(j.pts, L); return k < 0 ? ['装置に立つ人を守る', j.pts[0]] : [few ? '3人そろうのを待つ' : `${TRIOC[k]}の装置の輪に立つ`, j.pts[k]];
   },
 };
 for (const k of ['tri', 'fort', 'shell']) { Quest[k] = (j, dt, D, mine) => Trio[k](j, dt, D, mine); Quest[k].own = 1; }

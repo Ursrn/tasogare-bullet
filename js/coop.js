@@ -149,7 +149,7 @@ const Coop = {
   leave(quiet) { const s = this.seat; if (!s) return; this.seat = null; s.leave(); this.clear(); for (const g of this.spare) this.scrap(g); this.spare = []; this.st = 'off'; this.code = ''; this.A = null; Diag.stop(); Pals.tellAll(); if (!quiet) this.show(); },
   // 相手のそばへ移る。相手が建物の上や地下にいるときは、最後に地上にいた場所へ
   visit(m = this.hm || this.L[0]) {
-    const o = m?.info; if (!this.on || !o || G.fading || G.rider) return; if (o.place === 1) { if (!Range.on) { Roam.fight = 0; Arena.clear(); Range.enter(); } return; } if (o.place === 2) return void (Hall.on || Hall.enter()); const q = Math.abs(o.y) < 1 && !o.in ? o : m.gp; if (!q) return G.banner('いまは移れない', '相手が地上に出ると移れる'); const c = World.cell(q.x + 1.6, q.z + 1.2), at = World.pos(World.grid[c] ? World.near(c) : c);
+    const o = m?.info; if (!this.on || !o || G.fading || G.rider) return; if (o.place === 1) { if (!Range.on) { Roam.fight = 0; Arena.clear(); Range.enter(); } return; } if (o.place === 2) return void (Hall.on || Hall.enter()); const q = Math.abs(o.y) < 1 && !o.in ? o : m.gp; if (!q) return G.banner('いまは移れない', '相手が地上に出ると移れる'); const c = World.cell(q.x + (this.no > 1 ? -1.6 : 1.6), q.z + 1.2), at = World.pos(World.grid[c] ? World.near(c) : c);
     G.fade(() => { if (!this.on) return; Range.out(); Hall.out(); Roam.arrive({ x: at.x, z: at.z, yaw: Math.atan2(at.x - q.x, at.z - q.z) }); G.banner(`${m.card.n}のそば`, '一緒に歩こう'); });
   },
 
@@ -172,7 +172,7 @@ const Coop = {
   // ---- 1フレーム ----
   tick(dt) {
     if (!this.on) return; const now = performance.now(); if (now - this.sent > 62) this.post(false); if (this.sh) { this.cast('sh', this.sh); this.sh = null; } if (this.host && Range.on && now > (this.phT || 0)) { this.phT = now + 1000; this.cast('ph', [4, 5].map(k => coRnd(Range.pool[k].mt || 0, 1000))); }
-    if (this.visit0 && this.hm?.info.t && G.state === 'play' && !G.fading) { this.visit0 = false; this.visit(); } for (const m of this.L) m.tick(dt, now);
+    if (this.visit0 && this.hm?.info.t && G.state === 'play' && !G.fading) { this.visit0 = false; this.visit(); } for (const m of this.L) { m.tick(dt, now); const p = m.info.place; if (p !== m.was) { if (p === 2 && m.was === 0 && !Hall.on) G.feed(`${m.card.n}が集会所に入った`); m.was = p; } }
   },
   // 小さな地図。離れているときは、ふちに方向だけを出す
   radar(c) { for (const m of this.here) m.radar(c); },
