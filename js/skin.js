@@ -10,8 +10,8 @@ const SKINS = [
   { id: 'k_ou', pose: '外套をひるがえし、夕日の光を胸に集める。', star: 5, name: '黄昏の王', note: '日が沈むあいだだけ、この街には王がいる。', ramp: [0x140820, 0x3a1a5c, 0xc08a24, 0xffe9b0], glow: 0xffb020, acc: 0xff3f68, mark: 0xffc840, plate: 0x24103c, add: 'crown' },
 ];
 for (const k of SKINS) { k.slot = 'skin'; ITEM[k.id] = k; }
-// back: かぶったときに戻る G
-const SKINPULL = { cost: 5000, rate: { 4: .8, 5: .195, 6: .005 }, back: { 4: 500, 5: 1000, 6: 10000 } };
+// frag: かぶったときにもらえる欠片
+const SKINPULL = { cost: 5000, rate: { 4: .8, 5: .195, 6: .005 }, frag: { 4: 3, 5: 10, 6: 50 } };
 const Skin = {
   now: SKINS[0],
   // 元の色を、明るさを手がかりにスキンの色へ置きかえる
@@ -58,14 +58,14 @@ const Skin = {
   // 重い絵なので、画面を出してから1枚ずつ描く
   lazy(k) { if (Thumb.img['sk_' + k.id]) return `<img src="${this.img(k)}" alt="">`; clearTimeout(this.lt); this.lt = setTimeout(() => this.fill(), 60); return `<img data-skin="${k.id}" alt="">`; },
   fill() { if (!G.menu()) return; const e = document.querySelector('[data-skin]'); if (!e) return; const id = e.dataset.skin, u = this.img(ITEM[id]); for (const q of document.querySelectorAll(`[data-skin="${id}"]`)) { q.src = u; q.removeAttribute('data-skin'); } this.lt = setTimeout(() => this.fill(), Gfx.lite ? 220 : 30); },
-  // ---- 専用ガチャ。持っているものも出る。かぶったら G が少し戻る。全部そろったら回せない ----
+  // ---- 専用ガチャ。持っているものも出る。かぶったら欠片を少しもらえる。全部そろっても回せる（Home.pull が先に警告を出す） ----
   left() { return this.all().filter(k => !this.has(k.id)); },
   // 仕立屋の夜の品ぞろえ。店で買う服は入らない
   all() { return SKINS.filter(k => k.star && !k.shop); },
   odds() { return [6, 5, 4].map(n => ({ n, p: SKINPULL.rate[n], L: this.all().filter(k => k.star === n) })); },
   pull(rnd = Math.random) {
-    const s = Hunter.s; if (!this.left().length || s.money < SKINPULL.cost) return null; s.money -= SKINPULL.cost; let q = rnd(); const o = this.odds(), { L } = o.find(g => (q -= g.p) < 0) || o[2], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), back = had ? SKINPULL.back[it.star] : 0;
-    s.money += back; s.skins[it.id] = 1; Hunter.save(); return [{ it, isNew: !had, lv: 1, back }];
+    const s = Hunter.s; if (s.money < SKINPULL.cost) return null; s.money -= SKINPULL.cost; let q = rnd(); const o = this.odds(), { L } = o.find(g => (q -= g.p) < 0) || o[2], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? SKINPULL.frag[it.star] : 0;
+    s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; Hunter.save(); return [{ it, isNew: !had, lv: 1, back: 0, frag }];
   },
   // ---- 装備画面の「見た目」 ----
   gear() {
