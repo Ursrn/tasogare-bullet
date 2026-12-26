@@ -14,9 +14,9 @@ const Gfx = {
   },
   PUD: 'float gPud(sampler2D t,vec2 x,float w){float n=texture2D(t,x*.027).r*.72+texture2D(t,x*.13).g*.28;return smoothstep(mix(.622,.47,w),mix(.646,.56,w),n);}',
   // ---- 設定 ----
-  init() { const o = G.opt; if (![-1, 0, 1, 2].includes(o.gfx)) o.gfx = G.touch ? 1 : 2; this.pick(o.gfx); },
+  init() { Auto.reset(); const o = G.opt; if (![-1, 0, 1, 2].includes(o.gfx)) o.gfx = G.touch ? 1 : 2; this.pick(o.gfx); },
   pick(q) { this.lite = q < 0; this.q = Math.max(0, q); }, // 超軽量は、低負荷からさらに削ったもの
-  set(q) { G.opt.gfx = q; this.pick(q); G.lean = 0; G.drops = 0; G.dropped = false; G.avg = 16; this.apply(); G.save(); },
+  set(q) { G.opt.gfx = q; this.pick(q); Auto.reset(); Wall.slow = 0; this.apply(); G.save(); },
   // いまの画質を、材質、影、解像度へ反映する
   apply() {
     const q = this.q, R = G.R, t = G.touch; for (const m of Toon.all) m.needsUpdate = true; Post.dry = false; Post.level(q); G.sun.castShadow = !this.lite;
