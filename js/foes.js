@@ -14,23 +14,23 @@ const Foes = {
   thru: false, beams: [],
   geo(n) { return Enemy.geo[n] ||= slim(suitGeo(n)); },
   // 遊ぶ前に少しずつ作っておく。作り終えたら false
-  warm() { const n = [7, 8, 9, 10, 11, 12, 13, 14, 15].find(n => !Enemy.geo[n]); if (n) this.geo(n); return !!n; },
+  warm() { const n = [7, 8, 9, 10, 11, 12, 13, 14, 15, ...(Lite.on ? [] : Object.values(FOES).filter(t => t.req && Life.level() >= t.req).map(t => t.geo))].find(n => !Enemy.geo[n]); if (n) this.geo(n); return !!n; },
   // 仕事の危なさと場所に合わせて、敵の種類を選ぶ
   pick(lv) {
     const M = Roam.job?.mix || G.mission?.mix, on = k => G.enemies.filter(e => e.alive && e.T?.id === k).length; if (M) { const L = M.filter(k => !FOES[k].max || on(k) < FOES[k].max); return FOES[pick(L.length ? L : ['gun'])]; }
-    if (Math.random() > clamp(.1 + lv * .06, .16, .68)) return GUNNER; const L = Object.values(FOES).filter(t => t.from && t.from <= lv && (!t.max || on(t.id) < t.max)); return L.length ? pick(L) : GUNNER;
+    if (Math.random() > clamp(.1 + lv * .06, .16, .68)) return GUNNER; const L = Object.values(FOES).filter(t => t.from && t.from <= lv && (!t.req || Life.level() >= t.req) && (!t.max || on(t.id) < t.max)); return L.length ? pick(L) : GUNNER;
   },
   dress(e, wave) {
     const T = e.T = e.boss ? { ...GUNNER, ...FOES[e.boss.type || 'gun'], name: e.boss.name, hp: 1, armor: 0, max: 0, own: 0, far: 0, shield: 0, burst: GUNNER.burst, acc: 1.05, dmg: 1, ...(e.boss.T || {}) } : e.want ? FOES[e.want] : this.pick(wave); e.want = null; e.goal = false;
     e.mesh.geometry = this.geo(e.boss ? e.boss.geo : T.geo ?? e.base ?? 0); if (!e.boss) { e.hp *= T.hp; } e.root.scale.setScalar(e.boss ? 1.12 : T.scale || 1); e.dashT = 0; e.dcd = rand(1, 2); e.chg = 0; e.ncd = rand(2, 4); e.shp = 0; this.off(e);
-    if (T.shield) { e.shp = 230 + wave * 14; this.shield(e); }
+    if (T.shield) { e.shp = (230 + wave * 14) * (T.shk || 1); this.shield(e); } if (!e.boss) e.maxHp = e.hp;
   },
   // ---- 盾 ----
   shield(e) {
     if (!e.sh) { const b = new Builder(); b.add('m', rbox(.62, 1.24, .035, .05), null, 0x3f78c0); b.add('m', rbox(.52, .2, .05, .02), xf(0, .4, 0), 0xb8e4ff); b.add('m', rbox(.66, .05, .06, .01), xf(0, .1, 0), 0xe8f2ff); b.add('m', rbox(.66, .05, .06, .01), xf(0, -.42, 0), 0xe8f2ff); b.add('m', rbox(.12, .3, .06, .02), xf(0, -.15, .01), 0xffd84a); e.sh = new THREE.Mesh(b.geometry('m', 1), Toon.mat({}, { key: 'shield' })); e.sh.position.set(.05, .06, .44); e.bones[BONE.chest].add(e.sh); }
-    e.sh.visible = true;
+    e.sh.visible = true; e.sh.scale.setScalar(e.T.shs || 1);
   },
-  off(e) { if (e.sh) e.sh.visible = false; e.shp = 0; if (e.beam) { e.beam.visible = false; e.beam = null; } },
+  off(e) { this.calm(e); if (e.sh) e.sh.visible = false; e.shp = 0; if (e.beam) { e.beam.visible = false; e.beam = null; } },
   plate(e, o, d, max) { // 弾が盾に当たるか。盾の面の上で調べる
     if (!e.sh?.visible) return null; const M = _m.copy(e.sh.matrixWorld).invert(), a = _x.copy(o).applyMatrix4(M), b = _y.copy(o).add(d).applyMatrix4(M).sub(a); if (b.z > -.05 || a.z < 0) return null; const t = -a.z / b.z, x = a.x + b.x * t, y = a.y + b.y * t; return t < max && Math.abs(x) < .33 && Math.abs(y) < .64 ? { t, part: 'shield' } : null;
   },
@@ -70,7 +70,7 @@ const Foes = {
   // 初めて見た種類は、ミナトが特徴と弱点を教える
   meet(e) { const T = e.T; if (!T.tip || e.boss) return; const S = Hunter.s.foes ||= {}; if (S[T.id]) return; S[T.id] = 1; Radio.push('minato', 'surprise|' + T.tip, 3); Hunter.save(); },
   tick(e, dt, dist, sp) {
-    const T = e.T; if (e.vis && !G.safe && T.tip && dist < 34) this.meet(e); if (T.dash) return this.dash(e, dt, sp); if (T.id === 'sniper' && T.own) { this.snipe(e, dt, dist, G.wave); if (e.chg > 0) return 0; } if (T.id === 'bomber' || T.toss) this.toss(e, dt, dist); return sp;
+    const T = e.T; if (e.vis && !G.safe && T.tip && dist < 34) this.meet(e); if (T.dash) { sp = this.dash(e, dt, sp); if (!T.go || e.dashT > 0) return sp; } if (T.go) return this[T.go](e, dt, dist, sp); if (T.id === 'sniper' && T.own) { this.snipe(e, dt, dist, G.wave); if (e.chg > 0) return 0; } if (T.id === 'bomber' || T.toss) this.toss(e, dt, dist); return sp;
   },
 };
 for (const k in FOES) FOES[k].act = (e, dt, dist, sp) => Foes.tick(e, dt, dist, sp);
