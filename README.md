@@ -195,6 +195,16 @@ python3 -m http.server 8000
 | 春雷 | ショットガン | 近くで倒すと、まわりへ衝撃波が走る |
 | 切り札 | ピストル | 弾倉の最後の1発だけ、威力が6倍になる |
 
+### BLACK DOSSIER（極秘名簿）
+
+仕立屋の夜とは別の品ぞろえと確率を持つ、裏社会の12着。「調達」の「極秘名簿」の札から引く。
+
+- ★6 GODFATHER、義侠。★5 ENFORCER、FIELD MARSHAL、IRONCLAD。★4 EXECUTOR、FIXER、BLACK OPS、AFTERBURN、BLACK MARKET、GHOST PROTOCOL、WASTED
+- 1回 5,000 G。★6 1%（1着0.5%）、★5 19%、★4 80%。天井はない。かぶると欠片（★4 3個、★5 10個、★6 50個）
+- 名簿では12着の試着、前・横・後ろ・顔の切り替え、専用の待機モーションの再生、着替えができる。キャラクターと装備の画面からも開ける
+- 演出は★4、★5、GODFATHER、義侠の4種類。結果は演出の前に保存するので、飛ばしても変わらない
+- 衣装を足すときは js/bdwear.js の DOSSIER に1行、Wear.sets、Wear.helms、Dress の「_名前」、js/bdidle.js の IDLES に足す。ガチャ、名簿、名札には自動で並ぶ
+
 ### セーブの引き継ぎ
 
 LINK≡ の SETTINGS（設定）の「セーブの引き継ぎ」で、進み具合の控えを取り、別の端末やブラウザで戻せます。登録、通信、料金はありません。
@@ -267,6 +277,8 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/moto.js` | 車両の可動部（Rig）、車種ごとの乗り味（RIDE）、エンジン音（Motor） |
 | `js/vehicles.js` | SKYLINE、NIGHTMARE、RAGING OGRE、CHRONOS、DRIFT ZERO、ZENITH DRIVE の形と走行エフェクト |
 | `js/acquire.js`、`css/acquire.css` | VEHICLE ACQUISITION（ガチャの演出、鑑賞、10連、履歴、ガレージ） |
+| `js/bdwear.js`、`js/bdidle.js` | BLACK DOSSIER の12着の表（DOSSIER）、形、布、絵柄と、専用の待機モーション |
+| `js/dossier.js`、`css/dossier.css` | BLACK DOSSIER の名簿（一覧、試着、着替え）、確率（DOSPULL）、抽選、演出 |
 | `js/fm.js`、`css/ride.css` | 運転中のラジオ（局、曲、DJ）、操作ボタン、ワンタップで乗る |
 | `js/heat.js` | 夕闇市の指名手配度、追っ手、逃げ切りの賭け金 |
 | `js/rail.js` | 駅と電車 |

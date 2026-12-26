@@ -168,8 +168,8 @@ class Dress {
   // 腰から下がる外套の裾。前が開き、脚の動きに合わせて分かれる
   skirt(H, { len = .74, r0 = .2, r1 = .33, a0 = .42, y0 = .1, tex = true, out = 0xffffff, inn = 0xffffff, nu = 34, nv = 11, fl = 1 } = {}) {
     if (Lite.on) { nu = 26; nv = 8; } const D = this, q = Hero.cloth(nu, nv, (u, v, t, o) => {
-      const S = D.S, I = D.I, s = S.sp, m = Math.min(1.2, s), l = v * hemAt(H, u), g = a0 + m * .5 * v + S.low * .5 * v, a = lerp(g, 6.2832 - g, u), back = (1 - Math.cos(a)) / 2, w = smooth(.02, 1, l), gu = (I.gu || 0) * fl, r = lerp(r0, r1 + s * .03 + gu * .06, w), F = Math.sin(t * (2 + s * 9 + gu * 4) - l * 4 + u * 11);
-      o.set(Math.sin(a) * r * (1 + .05 * Math.sin(u * 31) * w), y0 - l * len, Math.cos(a) * r * lerp(.8, .92, w)); o.z -= w * w * (.02 + .36 * m + gu * .26) * (.25 + .75 * back) - w * F * .014; o.y += w * w * (.2 * m + gu * .14 + S.up * .3 + S.low * .42) * (.3 + .7 * back); o.x += w * (S.lag * .35 * w + F * .016 * (.5 + m + gu) + (I.gx || 0) * fl * w * .3);
+      const S = D.S, I = D.I, s = S.sp, m = Math.min(1.2, s) * fl, up = S.up * fl, lo = S.low * fl, l = v * hemAt(H, u), g = a0 + m * .5 * v + lo * .5 * v, a = lerp(g, 6.2832 - g, u), back = (1 - Math.cos(a)) / 2, w = smooth(.02, 1, l), gu = (I.gu || 0) * fl, r = lerp(r0, r1 + s * .03 + gu * .06, w), F = Math.sin(t * (2 + s * 9 + gu * 4) - l * 4 + u * 11);
+      o.set(Math.sin(a) * r * (1 + .05 * Math.sin(u * 31) * w), y0 - l * len, Math.cos(a) * r * lerp(.8, .92, w)); o.z -= w * w * (.02 + .36 * m + gu * .26) * (.25 + .75 * back) - w * F * .014; o.y += w * w * (.2 * m + gu * .14 + up * .3 + lo * .42) * (.3 + .7 * back); o.x += w * (S.lag * .35 * w + F * .016 * (.5 + m + gu) + (I.gx || 0) * fl * w * .3);
     }, out, inn, tex ? this.map() : null, u => hemAt(H, u)); this.cloths.push(q); this.at(BONE.hips).add(q); return q;
   }
   // 細長い布。p: 付け根、w: 幅、len: 長さ、d: 流れる向き
