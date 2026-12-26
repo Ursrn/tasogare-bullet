@@ -32,7 +32,7 @@ const Heat = {
 
   // ---- ★が増える ----
   kill(e) {
-    if (Duo.guest || !Roam.on || Range.on || e.job || e.titan) return; if (!this.on && (!wardAt(e.p.x, e.p.z)?.hot || ['on', 'meet'].includes(Roam.job?.stage))) return;
+    if (Duo.guest || !Roam.on || Coop.place || e.job || e.titan) return; if (!this.on && (!wardAt(e.p.x, e.p.z)?.hot || ['on', 'meet'].includes(Roam.job?.stage))) return;
     if (this.is(e) && e.isBoss) { this.boss = 2; this.bonus += HUNTER5PAY; G.feed(`${HUNTER5.name}を倒した　賭け金 +${yen(HUNTER5PAY)}`); } this.pts++; this.coolT = 45; if (this.on) { this.hid = -6; this.spT = Math.min(this.spT, 2.5); } // 倒した直後は居場所が割れていて、次の追っ手も早い
     let n = this.star; while (n < 5 && this.pts >= HEAT[n + 1].pts) n++; if (n > this.star) { if (!this.on) this.begin(); this.star = n; this.spT = Math.min(this.spT, 1.5); this.up(); }
   },
@@ -44,7 +44,7 @@ const Heat = {
 
   // ---- 追っ手 ----
   // いま追われている人。夕闇市の中にいて、立っている人を先に選ぶ
-  prey() { const a = G.player, b = Duo.host && Duo.pal(), L = [a, b].filter(p => p && p.hp > 0); return L.find(p => inYami(p.p.x)) || L[0] || a; },
+  prey() { const a = G.player, L = [a, ...(Duo.host ? Duo.pals().map(m => m.P) : [])].filter(p => p && p.hp > 0); return L.find(p => inYami(p.p.x)) || L[0] || a; },
   // 追われる人から見えない、道のつながった場所。走って逃げる先へ回りこむ
   spot(P) {
     const ride = P === G.player && G.rider === Drive, v = ride ? Drive.car.v : 0, near = !this.found && !ride ? this.last : P.p, x = near.x + (ride ? -Math.sin(Drive.car.yaw) * v : P.v.x) * 3, z = near.z + (ride ? -Math.cos(Drive.car.yaw) * v : P.v.z) * 3, eye = new V3(P.p.x, P.p.y + 1.6, P.p.z);
@@ -84,7 +84,7 @@ const Heat = {
 
   // ---- 車 ----
   // 走っている車には当たりにくい
-  guard() { return this.on && this.riding ? lerp(.6, .25, clamp(Math.abs((G.rider === Drive ? Drive.car : Coop.car)?.v || 0) / 18, 0, 1)) : 1; },
+  guard() { return this.on && this.riding ? lerp(.6, .25, clamp(Math.abs((G.rider === Drive ? Drive.car : PalRide.car)?.v || 0) / 18, 0, 1)) : 1; },
   // 追っ手にぶつかると、横へはね飛ばしてひるませる。車も遅くなる
   ram(c) {
     if (!this.on || Duo.guest || Math.abs(c.v) < 4) return; const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw), bx = Math.sin(c.yaw), bz = Math.cos(c.yaw);
@@ -96,13 +96,13 @@ const Heat = {
   read(d) {
     if (!Array.isArray(d)) { this.out = 0; if (this.on) { this.clear(); Roam.zT = 0; } return; } if (this.out) return; const n = coNum(d[0], 1, 5) | 0, was = this.star; this.star = n; this.bonus = coNum(d[3], 0, HUNTER5PAY); this.bk = coNum(d[4], 0, 1); if (n > was) this.up(); this.lose = coNum(d[1], 0, 60); this.found = !!d[2];
   },
-  take(d) { if (!Array.isArray(d)) return; const n = coNum(d[0], 1, 5) | 0, b = coNum(d[1], 0, HUNTER5PAY), was = this.on; this.clear(); if (was && Coop.near) this.won(n, b); },
+  take(d) { if (!Array.isArray(d)) return; const n = coNum(d[0], 1, 5) | 0, b = coNum(d[1], 0, HUNTER5PAY), was = this.on; this.clear(); if (was && Coop.hm?.near) this.won(n, b); },
 
   // ---- 表示 ----
   goal() { return this.found ? this.riding ? '追っ手を振り切る' : '見えない所へ逃げる' : inYami(G.player.p.x) ? '見つからずに隠れる' : 'このまま離れる'; },
   hud() {
     let e = this.el; if (!e) { if (!this.on) return; e = this.el = document.createElement('div'); e.id = 'heat'; e.innerHTML = '<p><span>手配度</span><b></b><em class="num"></em></p><s><i></i></s>'; $('hud').append(e); }
-    const show = this.on && !Range.on; if (e.hidden === show) e.hidden = !show; document.body.classList.toggle('wanted', show); const bar = $('bossbar'), k = Duo.guest ? this.bk : this.boss === 1 && G.bossE.alive && this.is(G.bossE) ? G.bossE.hp / G.bossE.maxHp : 0, own = show && k > 0; if (own) { bar.hidden = false; $('bossname').textContent = HUNTER5.name; $('bossfill').style.transform = `scaleX(${clamp(k, 0, 1)})`; } else if (this.own) bar.hidden = true; this.own = own; if (!show) return document.body.classList.remove('wboss');
+    const show = this.on && !Coop.place; if (e.hidden === show) e.hidden = !show; document.body.classList.toggle('wanted', show); const bar = $('bossbar'), k = Duo.guest ? this.bk : this.boss === 1 && G.bossE.alive && this.is(G.bossE) ? G.bossE.hp / G.bossE.maxHp : 0, own = show && k > 0; if (own) { bar.hidden = false; $('bossname').textContent = HUNTER5.name; $('bossfill').style.transform = `scaleX(${clamp(k, 0, 1)})`; } else if (this.own) bar.hidden = true; this.own = own; if (!show) return document.body.classList.remove('wboss');
     e.classList.toggle('lost', !this.found); document.body.classList.toggle('wboss', own); const key = `${this.star} ${this.pay()}`; if (key !== this.key) { this.key = key; const p = e.firstChild; p.children[1].innerHTML = [1, 2, 3, 4, 5].map(i => `<i class="${i <= this.star ? 'f' : ''}">★</i>`).join(''); p.children[2].textContent = yen(this.pay()); }
     e.children[1].firstChild.style.transform = `scaleX(${clamp(this.lose / HEAT[this.star].need, 0, 1)})`;
   },

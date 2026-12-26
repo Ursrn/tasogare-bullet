@@ -1,6 +1,6 @@
 // オンラインの土台：端末どうしを直接つなぐ。登録の要らない公開の中継所（Nostr）で相手を探し、つながったあとは中継所を通らない
 // 使うときだけ部品（js/vendor/trystero.js）を読み込む。何も使っていない人は、どこにも接続しない
-const NETV = 4;
+const NETV = 5;
 const Net = {
   APP: 'ursrn.github.io/tasogare-bullet', relays: null, seats: new Set(), leaving: {},
   lib() { return this.wait ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'js/vendor/trystero.js'; s.onload = () => window.Trystero ? ok(window.Trystero) : ng(new Error('部品が空です')); s.onerror = () => ng(new Error('部品を読み込めません')); document.head.append(s); }).catch(e => { this.wait = null; throw e; }); },
@@ -48,7 +48,7 @@ const Diag = {
   steps() { const t = this.sec, seen = /^(peer-connect|handshake)/.test(this.code), lib = this.lib ? 1 : this.code === 'lib' ? -1 : 0, rel = this.relay ? 1 : lib > 0 && t > 12 ? -1 : 0; return [['通信の準備', lib], ['相手を探す中継所', rel], ['この回線で直接つなげるか', this.nat === 'ok' ? 1 : this.nat ? -1 : 0], ['相手が見つかる', seen ? 1 : rel > 0 && t > 30 ? -1 : 0], ['相手と直接つながる', seen ? -1 : 0]]; },
   why() {
     const S = this.steps(), s = k => S[k][1]; if (s(0) < 0) return '通信の準備ができませんでした。電波を確かめてください。自動でもう一度試します。'; if (s(1) < 0) return '相手を探す中継所につながりません。Wi-Fi や見守りフィルターが止めている可能性があります。別の回線で試してください。';
-    const net = { shut: 'この回線は、端末どうしの直接の通信を止めているようです。', vary: 'この回線は、直接の通信がつながりにくい種類のようです。', none: 'このブラウザでは、直接の通信が使えないようです。' }[this.nat] || ''; if (s(4) < 0) return `相手は見つかりましたが、直接つながりません。${net}2人とも同じ Wi-Fi にすると、つながりやすくなります。`; if (s(3) < 0) return `相手がまだ見つかりません。番号が同じか、相手もゲームを開いてこの画面で待っているかを確かめてください。${net}`; return net ? net + '同じ Wi-Fi にすると、つながりやすくなります。' : '';
+    const net = { shut: 'この回線は、端末どうしの直接の通信を止めているようです。', vary: 'この回線は、直接の通信がつながりにくい種類のようです。', none: 'このブラウザでは、直接の通信が使えないようです。' }[this.nat] || ''; if (s(4) < 0) return `相手は見つかりましたが、直接つながりません。${net}全員が同じ Wi-Fi にすると、つながりやすくなります。`; if (s(3) < 0) return `相手がまだ見つかりません。番号が同じか、相手もゲームを開いてこの画面で待っているかを確かめてください。${net}`; return net ? net + '同じ Wi-Fi にすると、つながりやすくなります。' : '';
   },
   tick() { this.relay = Math.max(this.relay, this.relays()); const k = JSON.stringify([this.steps(), this.why()]); if (k !== this.sw) { this.sw = k; Coop.show(); } },
   html() { const w = this.why(); return `<div class="cbig diag"><small>つながるまで</small><ul>${this.steps().map(([t, v]) => `<li class="${v > 0 ? 'ok' : v < 0 ? 'ng' : ''}"><b>${v > 0 ? '✓' : v < 0 ? '×' : '…'}</b>${t}</li>`).join('')}</ul>${w ? `<p class="cmsg" role="status">${w}</p>` : ''}<button data-co="copy">調べた結果をコピー</button></div>`; },
