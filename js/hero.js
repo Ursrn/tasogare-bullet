@@ -149,7 +149,7 @@ const Hero = {
   neon() { return this.nM ||= new THREE.MeshBasicMaterial({ vertexColors: true }); },
   // 装備中のメイン武器を持たせる
   hold(it) {
-    if (this.item === it) return; this.item = it; const m = G.gun.model(it), g = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); } g.position.set(0, .082, -.052); this.gunAt.clear(); this.gunAt.add(g);
+    const k = Parts.key(it); if (this.item === k) return; this.item = k; const m = G.gun.model(it), g = new THREE.Group(), hide = new Set([m.hand, m.rh, m.flash, m.shell]); for (const c of m.g.children) if (!hide.has(c)) { const q = c.clone(); q.traverse(o => { o.castShadow = true; }); g.add(q); } g.position.set(0, .082, -.052); this.gunAt.clear(); this.gunAt.add(g);
   },
   update(t) { for (const c of this.cloths) c.wave(t); const k = Math.sin(t * 1.5); this.body.position.y = k * .003; this.head.rotation.set(.05 + Math.sin(t * .8) * .02, Math.sin(t * .33) * .16 - .1, .05); },
 };

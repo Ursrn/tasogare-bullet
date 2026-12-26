@@ -4,7 +4,7 @@ const coNum = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0, coRnd = (v, 
 // 主人公の動きの仕組み（Walker）に、相手の動きと銃を渡して動かす
 class Guest extends Walker {
   constructor() {
-    super(); this.far = true; this.q = { player: { p: new V3(), v: new V3(), eye: new V3(), yaw: 0, pitch: 0, hp: 100, crouch: 0, sprint: 0, vy: 0, air: false, slide: 0, dodge: 0, sx: 0, sz: 0, dx: 0, dz: 0, lift: 0, climb: null }, gun: { cur: null, ads: 0, since: 9, reloading: 0, throwT: 0, curP: 0, sz: new Spring(260, 21), swapTo: null, draw: 0 }, input: { fire: false }, safe: false, state: 'play', deadT: 0 };
+    super(); this.far = true; this.q = { player: { p: new V3(), v: new V3(), eye: new V3(), yaw: 0, pitch: 0, hp: 100, crouch: 0, sprint: 0, vy: 0, air: false, slide: 0, dodge: 0, sx: 0, sz: 0, dx: 0, dz: 0, lift: 0, climb: null }, gun: { cur: null, ads: 0, since: 9, reloading: 0, throwT: 0, curP: 0, sz: new Spring(260, 21), swapTo: null, draw: 0 }, input: { fire: false }, safe: false, load: false, state: 'play', deadT: 0 };
   }
   // いまの姿のまま、相手のスキンで体を作る
   static make(id) { const now = Skin.now, head = Hero.head; try { Skin.now = ITEM[id]; Hero.head = Hero.makeHead(); const g = new Guest(); g.skin = id; return g; } finally { Skin.now = now; Hero.head = head; } }
@@ -77,7 +77,7 @@ const Coop = {
   markIn(d) { const m = Range.pool?.[d[1]], n = coNum(d[2], 0, 2000); if (!m) return; this.at(d[0], () => { if (!Range.on || Range.course || !m.live) return; m.hp -= n; if (d[3] || m.hp <= 0) { m.live = false; m.rest = 1.6; } Sound.play('stone', { vol: .4, pos: m.p, ref: 10, rate: 1.5 }); }); },
   // 横に動く的の位置を、どちらか片方の端末に合わせる
   phase(d) { if (this.host || !Range.on || Range.course) return; [4, 5].forEach((k, i) => { const m = Range.pool?.[k], v = coNum(d[i], 0, 1e7); if (m) m.mt = Math.abs((m.mt || 0) - v) > .5 ? v : lerp(m.mt || 0, v, .35); }); },
-  arm(it) { const w = this.arms[it.id]; if (w) return w; const src = G.gun.model(it); return this.arms[it.id] = { ...Hunter.weapon(it, 1), item: it.id, kind: it.slot, src, m: { ...src, hand: { position: src.handRest.clone() } } }; },
+  arm(it) { const w = this.arms[it.id]; if (w) return w; const src = G.gun.model(it, 1); return this.arms[it.id] = { ...Hunter.weapon(it, 1, 1), item: it.id, kind: it.slot, src, m: { ...src, hand: { position: src.handRest.clone() } } }; },
   // 相手の発射。光、音、軌跡、着弾を、相手の銃口から出す
   fire(it, E) {
     const g = this.g, w = this.arm(it), A = Arms.of(w); if (!g.root.visible) return; const h = g.w === w.m && g.hold.visible && g.hold.children[0], a = new V3(); if (h) { h.updateWorldMatrix(true, false); a.copy(w.m.muzzle).applyMatrix4(h.matrixWorld); } else a.copy(g.q.player.p).setY(g.q.player.p.y + 1.35); g.q.gun.since = 0; g.q.gun.sz.v += w.back * 1.05; const c = A.c2;

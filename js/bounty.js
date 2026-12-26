@@ -130,7 +130,7 @@ const Hunter = {
   hero() { const E = this.s.equip; return ITEM[E[GUNS.find(k => !['pistol', 'launcher'].includes(ITEM[E[k]].slot)) || 'w1']]; }, // ホームで主人公が構える一丁
   unequip(slot) { if (['armor', 'boots', 'gadget'].includes(slot)) { this.s.equip[slot] = null; this.save(); } },
   // 強化1段ごとに、武器の威力は6%、装備の効果は15%上がる
-  weapon(it, lv = this.s.owned[it.id] || 1) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); const t = TUNE[this.s.life?.tune[it.id]]; if (t) t.fn(w); return w; },
+  weapon(it, lv = this.s.owned[it.id] || 1, bare) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); if (bare) return w; const t = TUNE[Parts.tune(it.id)]; if (t) t.fn(w); return Parts.apply(w, it); },
   effects(it, lv = this.s.owned[it.id] || 1) { const r = {}; for (const k in it.fx) r[k] = it.fx[k] * (k === 'nade' ? 1 + (lv - 1) * .25 : 1 + .15 * (lv - 1)); return r; },
   mods() { const m = { hp: 0, dr: 0, speed: 0, jump: 0, ammo: 0, nade: 0, reload: 0, gold: 0, head: 0 }; for (const { id } of SLOTS) { const it = ITEM[this.s.equip[id]]; if (it?.fx) { const f = this.effects(it); for (const k in f) m[k] += f[k]; } } m.nade = Math.round(m.nade); return m; },
   // 1回分の抽選。atLeast: 10連の最後の1枠で★4以上を保証するときに使う
