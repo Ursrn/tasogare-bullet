@@ -218,9 +218,62 @@ const Compose = {
       }
       for (const p of [160, 320]) for (const [s, n, l] of mel) { k.lead(p + s, n, l, .42); if (p > 200) k.lead(p + s, n - 5, l, .2); }
     } },
+    // ---- Nightcore の局。速いテンポ、高い歌声風の主旋律、激しいキック。組み立ては Compose.night ----
+    // 閃光ラブコール：明るく切ない、4つ打ちのユーロ風
+    fm_n1: { bpm: 172, bars: 40, cut: 2, swing: 0, hi: 5, make(k) { Compose.night(k, { tr: 1, kind: 'euro',
+      V: 'a F C G a F C G', C: 'F G e a F G C E',
+      verse: [[0, 69, 2], [2, 69, 2], [4, 72, 2], [6, 71, 2], [8, 69, 4], [14, 67, 2], [16, 69, 4], [20, 72, 4], [24, 77, 2], [26, 76, 4], [32, 76, 2], [34, 76, 2], [36, 79, 2], [38, 76, 2], [40, 74, 4], [46, 72, 2], [48, 74, 6], [56, 71, 6], [64, 69, 2], [66, 69, 2], [68, 72, 2], [70, 74, 2], [72, 76, 4], [78, 74, 2], [80, 72, 4], [84, 69, 4], [88, 72, 2], [90, 74, 4], [96, 76, 3], [99, 79, 3], [102, 81, 2], [104, 79, 6], [112, 74, 4], [116, 76, 4], [120, 79, 4], [124, 83, 4]],
+      hook: [[0, 76, 2], [2, 77, 2], [4, 81, 3], [7, 79, 3], [10, 77, 2], [12, 76, 4], [16, 74, 2], [18, 76, 2], [20, 79, 3], [23, 77, 3], [26, 76, 2], [28, 74, 4], [32, 71, 2], [34, 74, 2], [36, 79, 3], [39, 83, 3], [42, 81, 2], [44, 79, 4], [48, 81, 6], [54, 79, 2], [56, 76, 6], [62, 74, 2], [64, 72, 2], [66, 76, 2], [68, 81, 3], [71, 84, 3], [74, 83, 2], [76, 81, 4], [80, 83, 3], [83, 81, 3], [86, 79, 2], [88, 74, 4], [92, 79, 2], [94, 81, 2], [96, 84, 4], [100, 83, 2], [102, 79, 4], [106, 76, 2], [108, 79, 4], [112, 80, 4], [116, 83, 4], [120, 88, 8]] }); } },
+    // 暴走エンジェル：歪んだギターと連打のキックで押すロック
+    fm_n2: { bpm: 178, bars: 40, cut: 2, swing: 0, hi: 5, make(k) { Compose.night(k, { tr: -3, kind: 'rock',
+      V: 'a G F E a G F E', C: 'a F C G a F G E',
+      verse: [[0, 69, 1.5], [2, 69, 1.5], [4, 69, 1.5], [6, 72, 2], [8, 71, 2], [10, 69, 2], [12, 64, 4], [16, 67, 1.5], [18, 67, 1.5], [20, 71, 2], [22, 74, 2], [24, 72, 2], [26, 71, 6], [32, 65, 2], [34, 69, 2], [36, 72, 3], [39, 71, 3], [42, 69, 6], [48, 68, 4], [52, 71, 4], [56, 76, 8], [64, 69, 1.5], [66, 69, 1.5], [68, 69, 1.5], [70, 72, 2], [72, 76, 2], [74, 74, 2], [76, 72, 4], [80, 71, 1.5], [82, 71, 1.5], [84, 74, 2], [86, 79, 2], [88, 76, 2], [90, 74, 6], [96, 72, 2], [98, 69, 2], [100, 72, 3], [103, 77, 3], [106, 76, 6], [112, 68, 2], [114, 71, 2], [116, 76, 4], [120, 80, 4], [124, 83, 4]],
+      hook: [[0, 81, 3], [3, 81, 3], [6, 79, 2], [8, 81, 4], [12, 76, 4], [16, 77, 3], [19, 77, 3], [22, 76, 2], [24, 72, 6], [30, 74, 2], [32, 76, 3], [35, 76, 3], [38, 79, 2], [40, 84, 4], [44, 83, 4], [48, 79, 3], [51, 83, 3], [54, 81, 2], [56, 79, 8], [64, 81, 3], [67, 84, 3], [70, 83, 2], [72, 81, 4], [76, 84, 4], [80, 86, 3], [83, 84, 3], [86, 81, 2], [88, 84, 6], [94, 83, 2], [96, 83, 4], [100, 79, 2], [102, 83, 4], [106, 86, 2], [108, 83, 4], [112, 80, 4], [116, 83, 4], [120, 86, 2], [122, 88, 6]] }); } },
+    // 深紅ノイズ：尾を引いて歪むキックの、暗いハードスタイル
+    fm_n3: { bpm: 165, bars: 40, cut: 2, swing: 0, hi: 5, make(k) { Compose.night(k, { tr: 0, kind: 'hard',
+      V: 'a F C G a F G E', C: 'a C G F a C G E',
+      verse: [[0, 72, 6], [6, 71, 2], [8, 69, 7], [16, 69, 6], [22, 72, 2], [24, 77, 7], [32, 76, 6], [38, 74, 2], [40, 72, 7], [48, 74, 7], [56, 71, 7], [64, 72, 3], [67, 74, 3], [70, 76, 2], [72, 81, 7], [80, 77, 6], [86, 76, 2], [88, 72, 7], [96, 74, 4], [100, 79, 4], [104, 83, 7], [112, 80, 6], [118, 83, 2], [120, 88, 7]],
+      hook: [[0, 76, 6], [6, 81, 2], [8, 79, 4], [12, 76, 4], [16, 79, 6], [22, 84, 2], [24, 83, 4], [28, 79, 4], [32, 74, 6], [38, 79, 2], [40, 81, 4], [44, 83, 4], [48, 84, 3], [51, 83, 3], [54, 81, 2], [56, 77, 7], [64, 76, 2], [66, 81, 2], [68, 84, 4], [72, 83, 2], [74, 81, 2], [76, 76, 4], [80, 79, 2], [82, 84, 2], [84, 88, 4], [88, 86, 2], [90, 84, 2], [92, 79, 4], [96, 83, 3], [99, 86, 3], [102, 83, 2], [104, 81, 4], [108, 79, 4], [112, 80, 3], [115, 83, 3], [118, 88, 9]] }); } },
   },
+  // Nightcore の組み立て（40小節）：歌い出し8、駆け上がり4、サビ16、静かになる4、最後のサビ8。V と C は歌い出しとサビの和音で、小文字が短調
+  night(k, S) {
+    const T = S.tr, H = { a: [45, [57, 60, 64]], F: [41, [57, 60, 65]], C: [48, [55, 60, 64]], G: [43, [55, 59, 62]], e: [40, [55, 59, 64]], E: [40, [56, 59, 64]] }, V = S.V.split(' '), C = S.C.split(' '), rock = S.kind === 'rock', hard = S.kind === 'hard';
+    for (let b = 0; b < 40; b++) {
+      const o = b * 16, up = b >= 8 && b < 12, calm = b >= 28 && b < 32, drop = b >= 12 && !calm, last = b >= 32, [r0, c0] = H[(drop ? C[(b - (last ? 32 : 12)) % 8] : up ? ['F', 'G', 'a', 'E'][b - 8] : calm ? ['F', 'G', 'a', 'E'][b - 28] : V[b])], r = r0 + T, c = c0.map(n => n + T), hi = [...c, c[1] + 12, c[2] + 12], end = b % 8 === 7;
+      if (b === 12 || b === 20 || b === 32 || b === 0) k.crash(o, .3);
+      if (drop) {
+        // サビ
+        for (const [s, l] of rock ? [[0, 2.6], [3, 2.6], [6, 1.8], [8, 2.6], [11, 2.6], [14, 1.8]] : [[0, 2], [3, 2], [6, 2], [8, 2], [11, 2], [14, 2]]) k.supers(o + s, [...c, c[0] + 12].map(n => n + 12), l, rock ? .026 : .052);
+        if (rock) { for (let i = 0; i < 16; i += 2) k.riff(o + i, r > 46 ? r - 12 : r, 1.9, 1, .9); for (let i = 0; i < 16; i += 2) k.ebass(o + i, r - 12, 1.8, .45); for (const s of b % 2 ? [0, 2, 3, 6, 8, 10, 11, 14, 15] : [0, 2, 6, 8, 10, 14]) k.rkick(o + s, s % 8 ? .72 : .95); for (const s of [4, 12]) k.rsnare(o + s, 1); for (let i = 0; i < 16; i += 2) k.hat(o + i, i % 4 ? .13 : .19, 1); }
+        else { for (const s of [0, 4, 8, 12]) hard ? k.hkick(o + s, .95, r > 45 ? r - 12 : r) : k.rkick(o + s, 1); if (hard && b % 4 === 3) for (const s of [14]) k.hkick(o + s, .8, r > 45 ? r - 12 : r); for (const s of [4, 12]) k.clap(o + s, 1.1); for (const s of [2, 6, 10, 14]) { k.hat(o + s, .42, 1); k.saw(o + s, r - 12, 1.7, .3); k.sub(o + s, r - 12 < 28 ? r : r - 12, 1.8, .4); if (!hard) k.saw(o + s + 1, r, .8, .16); } for (let i = 0; i < 16; i++) k.hat(o + i, .09, 0); }
+        for (let i = 0; i < 16; i++) k.pluck(o + i, hi[(i * 3 + b) % 5] + 12, .8, last ? .034 : .026);
+      } else if (up) {
+        k.pad(o, c, 16, .05); k.supers(o, c.map(n => n + 12), 15, .014 + (b - 8) * .005); const n = [4, 4, 2, 1][b - 8]; for (let i = 0; i < 16; i += n) { k.rsnare(o + i, .3 + (b - 8) * .1 + i * .008); if (n > 1) k.rkick(o + i, .8); } if (b === 10) k.rise(o, 32, .24);
+        for (const [s, d] of [[0, 12], [3, 12], [6, 15], [8, 12], [11, 12], [14, 19]]) if (b < 11 || s < 12) k.vox(o + s, 69 + T + (c0[1] - 60) + d - 5 - (d === 15 ? 3 : d === 19 ? 7 : 0), 1.3, .1, 'a');
+      } else if (calm) {
+        for (const s of [0, 6, 10]) c.forEach((n, i) => k.keys(o + s + i * .15, n + 12, 5, .24)); k.pad(o, c, 16, .09); k.ebass(o, r - 12, 14, .3); if (b >= 30) { for (let i = 0; i < 16; i += b === 31 ? 1 : 2) k.rsnare(o + i, .15 + (b - 30) * .15 + i * .02); } if (b === 30) k.rise(o, 32, .24);
+      } else {
+        // 歌い出し
+        for (let i = 0; i < 16; i += 2) k.keys(o + i, hi[[0, 2, 1, 3, 2, 4, 3, 1][i / 2]] + 12, 2, .1); k.pad(o, c, 16, .03); const go = b >= 4;
+        if (rock) { for (let i = 0; i < 16; i += 2) k.riff(o + i, r > 46 ? r - 12 : r, i % 8 ? .9 : 1.8, i % 8 ? 0 : 1, .8); for (const s of go ? [0, 3, 6, 8, 11, 14] : [0, 8]) k.rkick(o + s, .85); for (const s of [4, 12]) k.rsnare(o + s, .8); for (let i = 0; i < 16; i += 2) k.ebass(o + i, r - 12, 1.7, .42); } else { for (const s of go ? [0, 4, 8, 12] : [0, 8]) k.rkick(o + s, .8); if (go) for (const s of [4, 12]) k.clap(o + s, .45); for (const s of [2, 6, 10, 14]) k.saw(o + s, r - 12, 1.6, .2); }
+        for (let i = 0; i < 16; i += 2) k.hat(o + i, i % 4 ? .15 : .06, i % 4 === 2 && go);
+      }
+      if ((end || b === 27) && drop) for (const [s, n] of [[10, 57], [11, 55], [12, 52], [13, 50], [14, 47], [15, 45]]) { k.tom(o + s, n, .6); k.rsnare(o + s, .4); }
+    }
+    const W = 'aeoaiueaoi'; const sing = (p, L, v, x = 0) => L.forEach(([s, n, l], i) => k.vox(p + s, n + T + x, l * .96, v, W[(i * 7 + (i >> 2)) % 10], i && L[i - 1][0] + L[i - 1][2] >= s ? L[i - 1][1] + T + x : null));
+    sing(0, S.verse, .17); for (const p of [192, 320, 512]) { sing(p, S.hook, .19); for (const [s, n, l] of S.hook) k.leadS(p + s, n + T, l, p === 512 ? .075 : .055); if (p > 192) sing(p, S.hook, .06, -12); }
+    // 最後のサビは、和音の中の高さでもう1人が重なる
+    const C5 = S.C.split(' ').map(x => H[x][1]); sing(512, S.hook.map(([s, n, l]) => { const c = C5[s >> 4]; let m = n - 3; while (!c.some(q => (q - m) % 12 === 0)) m--; return [s, m, l]; }), .08);
+    sing(448, S.hook.slice(0, 40).filter(e => e[0] < 60), .15);
+  },
+  // 1曲を書き出す。cut を付けた長い曲は、その小節数ごとに分けて作り、余韻を重ねてつなぐ（一度に作ると音の数が多すぎて終わらない）
   async render(name) {
-    const S = this.songs[name], sr = 32000, st = 60 / S.bpm / 4, len = S.bars * 16 * st, OA = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OA(2, Math.ceil((len + 2) * sr), sr), hz = this.hz, at = s => (s + (s % 2 >= 1 ? S.swing * 2 : 0)) * st + .005;
+    const S = this.songs[name], sr = 32000, st = 60 / S.bpm / 4, n = Math.round(S.bars * 16 * st * sr), C = window.OfflineAudioContext || window.webkitOfflineAudioContext, o = new C(2, 1, sr).createBuffer(2, n, sr), cut = S.cut || S.bars;
+    for (let a = 0; a < S.bars; a += cut) { const p = await this.part(S, a, Math.min(cut, S.bars - a)), at = Math.round(a * 16 * st * sr); for (let h = 0; h < 2; h++) { const x = p.getChannelData(h), y = o.getChannelData(h); for (let i = 0; i < x.length; i++) y[(at + i) % n] += x[i]; } } // 最後の余韻は先頭へ重なり、継ぎ目がなくなる
+    return o;
+  },
+  async part(S, from, bars) {
+    const sr = 32000, st = 60 / S.bpm / 4, len = bars * 16 * st, OA = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new OA(2, Math.ceil((len + 2) * sr), sr), hz = this.hz, at = s => (s + (s % 2 >= 1 ? S.swing * 2 : 0)) * st + .005;
     const out = c.createDynamicsCompressor(); out.threshold.value = -12; out.ratio.value = 3; if (S.hi) { const e = c.createBiquadFilter(); e.type = 'highshelf'; e.frequency.value = 450; e.gain.value = S.hi; out.connect(e); e.connect(c.destination); } else out.connect(c.destination); /* hi: 中高音を持ち上げる量 */ const dry = c.createGain(); dry.connect(out);
     const ir = c.createBuffer(2, sr * 1.4, sr); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / sr * 4.5) * .5; } const rv = c.createConvolver(), rg = c.createGain(); rv.buffer = ir; rg.gain.value = .5; rv.connect(rg).connect(out);
     const nb = c.createBuffer(1, sr, sr), nd = nb.getChannelData(0); for (let i = 0; i < sr; i++) nd[i] = Math.random() * 2 - 1; const cv = new Float32Array(257); for (let i = 0; i < 257; i++) cv[i] = Math.tanh((i / 128 - 1) * 5);
@@ -239,6 +292,21 @@ const Compose = {
     const kb = c.createGain(), ks = c.createWaveShaper(), kc = new Float32Array(1025); kb.gain.value = .8; kb.connect(c.destination); for (let i = 0; i < 1025; i++) kc[i] = Math.tanh((i / 512 - 1) * 5 + .5) - Math.tanh(.5); ks.curve = kc; const kp = c.createBiquadFilter(), kg = c.createGain(); kp.type = 'lowpass'; kp.frequency.value = 1400; kg.gain.value = .85; ks.connect(kp).connect(kg).connect(kb);
     const thump = (t, v, top, end, len) => { duck(t, v); band.gain.setValueAtTime(1 - v * .5, t); band.gain.setTargetAtTime(1, t + .05, .05); const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(top, t); o.frequency.exponentialRampToValueAtTime(end * 1.5, t + .035); o.frequency.exponentialRampToValueAtTime(end, t + .12); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(v * .85, t + .09); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(ks); const q = c.createGain(); q.gain.value = .55; g.connect(q).connect(kb); o.start(t); o.stop(t + len + .02); noise(t, .025, v * .75, 'bandpass', 3200); noise(t, .05, v * .5, 'lowpass', 420); };
     const k = {
+      // 歌声に似せた音。のどの音にあたるのこぎり波を、母音ごとの3つの帯域に通す。from: 前の音から滑らせる
+      vox(s, n, l, v, w, from = null) {
+        const t = at(s), d = l * st, F = { a: [950, 1550, 3300], i: [380, 2900, 3700], u: [430, 1250, 3000], e: [620, 2450, 3400], o: [560, 1080, 3100] }[w];
+        for (const [pan, det] of [[-.35, -7], [.35, 8]]) {
+          const g = c.createGain(), p = c.createStereoPanner(), wt = c.createGain(), x = t + (pan > 0 ? .011 : 0); p.pan.value = pan; wt.gain.value = .4; g.gain.setValueAtTime(0, x); g.gain.linearRampToValueAtTime(v * 2.1, x + .018); g.gain.linearRampToValueAtTime(v * 1.65, x + d * .7); g.gain.linearRampToValueAtTime(0, x + d + .03); g.connect(p).connect(dry); p.connect(wt).connect(rv);
+          const o = c.createOscillator(), o2 = c.createOscillator(), vib = c.createOscillator(), vg = c.createGain(); o.type = 'sawtooth'; o2.type = 'triangle'; o.detune.value = det; for (const q of [o, o2]) { q.frequency.setValueAtTime(from === null ? hz(n) * .95 : hz(from), x); q.frequency.exponentialRampToValueAtTime(hz(n), x + .045); } vib.frequency.value = 6.3; vg.gain.setValueAtTime(0, x); vg.gain.setValueAtTime(0, x + .16); vg.gain.linearRampToValueAtTime(28, x + .4); vib.connect(vg); vg.connect(o.detune); vg.connect(o2.detune);
+          F.forEach((f, i) => { const b = c.createBiquadFilter(), m = c.createGain(); b.type = 'bandpass'; b.Q.value = [5, 9, 10][i]; b.frequency.setValueAtTime(f * [.7, 1.25, 1][i], x); b.frequency.exponentialRampToValueAtTime(Math.max(f, i ? 0 : hz(n) * 1.02), x + .06); m.gain.value = [1.5, 1.1, .8][i]; o.connect(b).connect(m).connect(g); }); const body = c.createGain(); body.gain.value = .35; o2.connect(body).connect(g);
+          for (const q of [o, o2, vib]) { q.start(x); q.stop(x + d + .05); }
+        }
+        noise(t, .035, v * .35, 'highpass', 5200, .2);
+      },
+      // 少しずつ音程のずれたのこぎり波を重ねた、広がる和音
+      supers(s, ns, l, v) { const t = at(s), d = l * st; for (const [pan, D] of [[-.7, [-19, -6, 9]], [.7, [-11, 5, 18]]]) { const g = env(t, .006, v * 2.1, d * .92, .035, band, .3, pan), h = c.createBiquadFilter(), f = lp(8000, .7, h); h.type = 'highpass'; h.frequency.value = 220; h.connect(g); f.frequency.setValueAtTime(9000, t); f.frequency.exponentialRampToValueAtTime(4200, t + d); for (const n of ns) for (const x of D) osc('sawtooth', hz(n), t, t + d + .2, f, x); } },
+      // 尾が和音の根音で歪んで鳴り続けるキック
+      hkick(s, v, n) { const t = at(s), d = st * 3.1, o = c.createOscillator(), g = c.createGain(); thump(t, v, 320, 52, .26); o.frequency.setValueAtTime(hz(n) * 1.6, t + .06); o.frequency.exponentialRampToValueAtTime(hz(n), t + .11); g.gain.setValueAtTime(0, t + .05); g.gain.linearRampToValueAtTime(v * .9, t + .08); g.gain.linearRampToValueAtTime(v * .35, t + d * .8); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g).connect(ks); o.start(t + .05); o.stop(t + d + .01); },
       // full: 1 は根音、5度、8度の和音。0 は短い刻み
       riff(s, n, l, full, v) { const t = at(s), d = l * st; for (const h of [0, 1]) { const x = t + h * .009 + Math.random() * .004; (full ? [0, 7, 12] : [0, 7]).forEach((i, j) => note(x + j * .003, n + i, d, v * (j ? .5 : .75), full ? 1 : 0, h, G[h])); } },
       // ブギーの2音：根音と、5度か6度か7度
@@ -271,8 +339,6 @@ const Compose = {
       pluck(s, n, l, v) { const t = at(s), d = l * st, f = lp(3800, 4, env(t, .003, v, d * .4, .06, dry, .5, s % 4 ? .45 : -.45)); f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(700, t + d); osc('square', hz(n), t, t + d + .3, f); },
       bell(s, n, l, v) { const t = at(s), g = env(t, .003, v, .1, .5, dry, .8); osc('sine', hz(n), t, t + 2, g); osc('sine', hz(n) * 2.76, t, t + 2, g); },
     };
-    S.make(k); const r = await new Promise((ok, ng) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, ng); });
-    // 最後の余韻を先頭へ重ねて、継ぎ目をなくす
-    const n = Math.round(len * sr), o = c.createBuffer(2, n, sr); for (let h = 0; h < 2; h++) { const a = r.getChannelData(h), b = o.getChannelData(h); b.set(a.subarray(0, n)); for (let i = n; i < a.length; i++) b[i - n] += a[i]; } return o;
+    const A = from * 16; for (const m in k) { const f = k[m]; k[m] = (s, ...a) => { if (s >= A && s < A + bars * 16) f(s - A, ...a); }; } S.make(k); return new Promise((ok, ng) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); p?.then?.(ok, ng); });
   },
 };
