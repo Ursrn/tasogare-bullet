@@ -34,6 +34,7 @@
 /* 縦持ちで画面を回しているときは、スクロールを Home.drag が動かす。端末のスクロールに指を取られないように止める */
 .rot #vaq,.rot #vaq *{touch-action:none}
 #vaq .vgar,#vaq .vlog{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.vact:has(:nth-child(5)){gap:6px}.vact:has(:nth-child(5)) button{padding:0 11px}@container (max-width:760px){.vact:has(:nth-child(5))~.vtool [data-c="2"]{display:none}} /* ガレージではボタンが5つ並ぶ。狭い画面は、なぞれば見える「背面」を外す */
 /* 改造（tune.js）。鑑賞の右側を、選ぶ欄にする */
 .vtn{width:47%;padding:12px var(--r2) 78px 34px;justify-content:flex-start;background:linear-gradient(90deg,transparent,rgba(8,10,18,.93) 9%)}.tnh{display:flex;align-items:baseline;gap:12px;margin:0;flex:none}.tnh b{font-size:20px;font-weight:900;white-space:nowrap}.tnh span{margin-left:auto;font-size:17px;color:#ffd84a}
 .vtn nav{display:flex;gap:4px;margin:6px 0 0;flex:none}.vtn nav button{flex:1;min-height:44px;padding:0;font-size:15px;border-radius:0;background:#1c2234;color:#c9d2ea}.vtn nav [aria-pressed=true]{background:#d7def2;color:#0a0d18}
