@@ -23,7 +23,7 @@ const Card = {
   // 称号は、賞金の通算で決まる「格」と、達成した実績の名前から選ぶ
   has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
   icon(c) { return `<span class="cic" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
-  view(c) { return `${this.icon(c)}<span class="cnm"><small>${this.title(c)}</small><b>${c.n}</b></span><i class="num">Lv.${c.l}</i>`; },
+  view(c) { return `${this.icon(c)}<span class="cnm"><small class="${Feat.cls(c.t)}">${this.title(c)}</small><b>${c.n}</b></span><i class="num">Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
   edit: false,
@@ -31,7 +31,7 @@ const Card = {
   form() {
     const s = this.s, T = [{ id: 'rank', name: Hunter.rank(), text: '通算の賞金で変わる、いまの格' }, ...FEATS.filter(f => this.has(f.id))], left = FEATS.length + 1 - T.length;
     return `<div class="ped"><label for="cname">名前<span>${this.MAX}文字まで</span></label><input id="cname" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${this.NAME}" value="${s.n}"><h4>アイコン</h4><div class="cis">${CARDICON.map(([n], i) => `<button data-ci="${i}" aria-label="${n}" aria-pressed="${i === s.i}">${this.icon({ i, c: s.c })}</button>`).join('')}</div><div class="ccs">${CARDCOL.map((c, i) => `<button data-cc="${i}" aria-label="色 ${i + 1}" aria-pressed="${i === s.c}" style="--c:${c}"></button>`).join('')}</div>
-      <h4>称号${left ? `<span>あと${left}個は、実績を達成すると選べます</span>` : ''}</h4><div class="cts">${T.map(f => `<button data-ct="${f.id}" aria-pressed="${f.id === (this.has(s.t) ? s.t : 'rank')}">${f.name}</button>`).join('')}</div></div>`;
+      <h4>称号${left ? `<span>あと${left}個は、実績を達成すると選べます</span>` : ''}</h4><div class="cts">${T.map(f => `<button data-ct="${f.id}" aria-pressed="${f.id === (this.has(s.t) ? s.t : 'rank')}">${f.r ? `<i>${FEATR[f.r]}</i>` : ''}${f.name}</button>`).join('')}</div></div>`;
   },
   // 名前の入力中は、欄を作り直さずに見本だけ替える
   put(k, v) { this.s[k] = v; Hunter.save(); $('mycard').innerHTML = this.view(this.mine()); Net.changed(); },
