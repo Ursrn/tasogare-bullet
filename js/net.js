@@ -1,6 +1,6 @@
 // オンラインの土台：端末どうしを直接つなぐ。登録の要らない公開の中継所（Nostr）で相手を探し、つながったあとは中継所を通らない
 // 使うときだけ部品（js/vendor/trystero.js）を読み込む。何も使っていない人は、どこにも接続しない
-const NETV = 22;
+const NETV = 23;
 // 中継所。1つが止まっても、ほかで見つけられるように多めに持つ。全員が同じ一覧を使うこと。先頭の5つは版18までと同じ
 // 送る回数の制限にかからないように、部屋ごとに6つずつ（先頭の5つから2つ、残りから4つ）へ散らす。どれを使うかは部屋の名前だけで決まるので、同じ部屋の人は必ず同じ中継所に集まる
 const RELAYS = ['nostr.overmind.lol', 'fanfares.nostr1.com', 'yabu.me', 'bucket.coracle.social', 'relay.guggero.org', 'relay.primal.net', 'relay.nostr.net', 'relay.snort.social', 'nostr-pub.wellorder.net', 'relay.nostr.com', 'nostr-01.yakihonne.com', 'nostr.data.haus'].map(h => 'wss://' + h);
@@ -30,7 +30,7 @@ const Net = {
     setInterval(() => this.watch(), 1000); document.addEventListener('focusout', e => { if (e.target.matches?.('input[type=text]')) setTimeout(() => { if (this.typing()) return; scrollTo(0, 0); G.resize(); }, 120); });
     // 端末を閉じていた間に切れた接続は、戻ったときに作り直す
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidAt = Date.now(); else if (this.hidAt && Date.now() - this.hidAt > 15000) this.wake(); });
-    addEventListener('online', () => this.wake()); Card.init(); Pals.init(); Coop.init();
+    addEventListener('online', () => this.wake()); Card.init(); Pals.init(); Board.init(); Coop.init();
   },
 };
 // 部屋の席。wait: 入るまで待つ時間（ミリ秒）。切れたらつなぎ直し、離れたら片づける。set(room): つないだ直後の準備、fail(code): うまくいかないとき
