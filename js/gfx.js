@@ -42,10 +42,11 @@ const Gfx = {
     if (!n) return; if ((this.lt = (this.lt || 0) - dt) < 0) {
       this.lt = .18; const L = [], ci = Math.floor(p.x / 16), cj = Math.floor(p.z / 16), e = G.camera.matrixWorld.elements, add = (o, y = 0) => { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d < 17) L.push([d - o.k * 2.5 + ((-dx * e[8] - dz * e[10]) < -2 ? 4 : 0), o]); };
       if (p.y > -1 && p.y < 3.4) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const o of this.cell.get((ci + i) + ',' + (cj + j)) || []) add(o);
+      if (Base.on) for (const o of Base.lampsOn()) add(o);
       if (Roam.on && Env.cur.glow > .4) for (const c of [...Traffic.cars, Drive.car]) if (c && (c.on || c === Drive.car && G.rider === Drive)) { const o = c.beam ||= { y: .7, r: 9, c: [1, .95, .82], k: 1.1 }; o.x = c.x - Math.sin(c.yaw) * 4; o.z = c.z - Math.cos(c.yaw) * 4; add(o); }
       L.sort((a, b) => a[0] - b[0]); const want = []; for (const [, o] of L) { if (want.length >= n) break; if (!want.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 3)) want.push(o); } this.want = want;
     }
-    const W = this.want || [], S = this.slot, k = clamp((Env.cur?.glow ?? 1) * .62, .03, 1) * (City.here?.light ? .25 : 1); for (let i = 0; i < n; i++) { const s = S[i] ||= { a: 0, o: null }, keep = s.o && W.includes(s.o); s.a = damp(s.a, keep ? 1 : 0, 6, dt); if (!keep && s.a < .04) { s.o = W.find(o => !S.some(q => q.o === o)) || null; s.a = 0; } const v = this.U.gLP.value[i], c = this.U.gLC.value[i]; if (s.o) { v.set(s.o.x, s.o.y, s.o.z, s.o.r); c.setRGB(...s.o.c).multiplyScalar(s.o.k * s.a * k * 1.15); } else c.setRGB(0, 0, 0); }
+    const W = this.want || [], S = this.slot, k = Base.on ? .6 : clamp((Env.cur?.glow ?? 1) * .62, .03, 1) * (City.here?.light ? .25 : 1); for (let i = 0; i < n; i++) { const s = S[i] ||= { a: 0, o: null }, keep = s.o && W.includes(s.o); s.a = damp(s.a, keep ? 1 : 0, 6, dt); if (!keep && s.a < .04) { s.o = W.find(o => !S.some(q => q.o === o)) || null; s.a = 0; } const v = this.U.gLP.value[i], c = this.U.gLC.value[i]; if (s.o) { v.set(s.o.x, s.o.y, s.o.z, s.o.r); c.setRGB(...s.o.c).multiplyScalar(s.o.k * s.a * k * 1.15); } else c.setRGB(0, 0, 0); }
   },
   // 空の色を材質へ渡す。Env.apply から呼ぶ
   sky(c) { const U = this.U; U.gT.value.copy(c.T); U.gA0.value.copy(c.A0); U.gA1.value.copy(c.A1); U.gH0.value.copy(c.H0); U.gH1.value.copy(c.H1); U.gSC.value.copy(c.SC); U.gSun.value.copy(c.dir); U.gRim.value.copy(c.sunC).multiplyScalar(.1 + c.sun * .055).lerp(c.A1, .35); U.gNeon.value.copy(c.neon); U.gWin.value = c.win; },

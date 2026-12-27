@@ -4,5 +4,5 @@
 #fsig.on{animation:fsg .5s steps(5)}#fsig.mini{padding:3px 9px;background:rgba(20,6,8,.6);border-left-width:2px}#fsig.mini b{font-size:13px;opacity:.9}
 @keyframes fsg{0%{opacity:0}30%{opacity:1}50%{opacity:.2}70%{opacity:1}85%{opacity:.5}100%{opacity:1}}
 body:not(.roam) #fsig{display:none}
-#mapside .go small{font:italic 800 16px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.04em;white-space:nowrap}
+#mapside .go small{font:italic 800 16px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.04em;}#mapside .go{line-height:1.25;padding-left:8px;padding-right:8px}#mapside .pl{line-height:1.35;padding-top:4px;padding-bottom:4px}#mapside [data-a=base]{white-space:normal}
 #lkwarn.fo b{display:block;font:italic 800 13px/1.35 "Barlow Condensed",sans-serif;letter-spacing:.06em;color:#ff7a66}
