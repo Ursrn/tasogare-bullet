@@ -24,7 +24,7 @@ const APPS = {
   map: { name: 'MAP', jp: '地区マップ', st: 'map', c: ['#28c8e0', '#1c5ad0'], open: a => { if (a) Home.dsel = a; Home.map(); } },
   messages: { name: 'MESSAGES', jp: 'メッセージ', st: 'messages', c: ['#30d8b0', '#147a9a'], open: a => Mail.open(a) },
   equipment: { name: 'EQUIPMENT', jp: '武器と装備', st: 'gear', mid: 1, c: ['#5a78ff', '#4a2cc0'], open: a => { if (a) { Home.slot = a; Home.sel = null; } Home.gear(); } },
-  profile: { name: 'PROFILE', jp: 'マイページ', st: 'profile', c: ['#38b0ff', '#3a48d8'], open: () => Home.profile() },
+  profile: { name: 'PROFILE', jp: 'マイページ', st: 'profile', c: ['#38b0ff', '#3a48d8'], open: a => Feat.open(a) },
   personnel: { name: 'PERSONNEL', jp: 'キャラクター', st: 'personnel', c: ['#8a7aff', '#4a2a9a'], open: a => Crew.open(a) },
   recruit: { name: 'RECRUIT', jp: '調達と募集', st: 'gacha', mid: 1, c: ['#b06aff', '#d0388a'], open: a => { if (a) Market.tab = a; Home.gacha(); } },
   market: { name: 'MARKET', jp: 'ショップ', st: 'market', mid: 1, c: ['#ffb43a', '#d05a3a'], open: a => Bazaar.open(a) },
@@ -171,7 +171,7 @@ const Link = {
   tick(dt) { if ((this.tk = (this.tk || 0) - dt) > 0) return; this.tk = 2; if (Fz.key) return; const j = Roam.job; if (j && j.stage === 'on' && !j.intel) { j.intel = 1; Mail.intel(j); } Cal.sync(); Mail.tick(); },
   on(k, a, b) {
     if (k === 'take') Mail.brief(a); if (k === 'done') { Press.job(a); Mail.done(a); } if (k === 'fail') Mail.fail(a, b); if (k === 'due') this.due(); if (k === 'report') { this.read(q => q.app === 'request' && q.k === 'due'); Mail.paid(a, b); }
-    if (k === 'phase') { Press.daily(); Mail.shops(); } if (k === 'meet') this.meet(a); if (k === 'turf') Press.turf(a); if (k === 'level') { this.note('profile', `評判が Lv.${a} に上がりました`, 'プロフィールで確認できます'); Cal.level(a); } if (k === 'feat') this.note('profile', `実績「${a.name}」を達成`, a.text); if (k === 'sleep') this.s.chg = this.now(); if (k === 'mission') Mail.sortie(a); if (k === 'cleared') { Press.mission(a); }
+    if (k === 'phase') { Press.daily(); Mail.shops(); } if (k === 'meet') this.meet(a); if (k === 'turf') Press.turf(a); if (k === 'level') { this.note('profile', `評判が Lv.${a} に上がりました`, 'プロフィールで確認できます'); Cal.level(a); } if (k === 'feat') this.note('profile', `実績「${a.name}」を達成`, a.text, { go: a.id }); if (k === 'sleep') this.s.chg = this.now(); if (k === 'mission') Mail.sortie(a); if (k === 'cleared') { Press.mission(a); }
   },
   meet(k) { const s = this.s; if (!CAST[k] || s.met[k]) return; s.met[k] = { d: Life.s.day, w: City.here?.name || areaAt(G.player.p.x, G.player.p.z).name }; this.note('contacts', `${CAST[k].name}を連絡先に登録しました`, CAST[k].org, { go: k }); },
 };
