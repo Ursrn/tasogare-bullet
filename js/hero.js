@@ -51,7 +51,7 @@ const Hero = {
     H(this.loft([R[0], R[1]], [0, -.03, -.3]), null, 0x3a3d4a); H(this.loft(R.slice(1), [0, -.03, -.03]), null, 0x2e313d); const e = R[4], T = []; for (let i = 0; i < 5; i++) T.push([e[i], e[i + 1], e[10 - i]], [e[i + 1], e[9 - i], e[10 - i]]); H(this.facet(T, [0, 0, 0]), null, 0x2e313d);
     const o = R[0].map(([x, y, z]) => [x * .985, y * .985, z - .004]), k = R[0].map(([x, y]) => [x * .72, y * .8, .012]); H(this.loft([o, k], [0, -.03, .6].map((v, i) => i < 2 ? v : v), true), null, 0x0b0d12); const C = []; for (let i = 0; i < k.length - 1; i++) C.push([k[i], k[i + 1], [0, -.03, .01]]); H(this.facet(C, [0, 0, -.5]), null, 0x07080c);
     } Skin.head((q, m, c) => h.add('m', q, m, c)); Wear.head(W, g, K);
-    const m = K.full ? BD.mat() : Toon.mat({}, { rim: .55, spec: 0, cool: .8, kd: 'v', key: 'hero' }); m.userData.hero = 1; g.add(h.group({ m }, 1)); return g;
+    const m = K.full ? BD.mat() : Toon.mat({}, { rim: .55, spec: 0, cool: .8, kd: 'v', key: 'hero' }); m.userData.hero = 1; g.add(h.group({ m }, 1)); Dye.on(g); return g;
   },
   // もとの色から材質を決める。着替えで色が変わっても、革は革、金具は金具のまま
   kind: kindOf([[0x22242d, KD.leather], [0x12141b, KD.leather], [0x0c0e14, KD.leather], [0x8d9099, KD.metal], [0x5a6478, KD.metal], [0x3d4555, KD.metal], [0x6d707b, KD.metal], [0xaab0bc, KD.gloss], [0xf0f2f6, KD.gloss], [0xf27a2e, KD.gloss]]),
@@ -145,7 +145,7 @@ const Hero = {
     const T = Skin.now.bare ? null : this.capeTex(); this.cloths = !T ? [] : [this.cloth(44, 18, (u, v, t, o) => {
       const l = v * this.tails(u), a = lerp(1.05, 5.23, u), back = (1 - Math.cos(a)) / 2, w = smooth(.12, 1, l), r = lerp(.255, .39, w), f = Math.sin(t * 2.2 - l * 5 + u * 9); o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w) + w * w * (.16 + .03 * Math.sin(t * 1.5)) + f * .02 * w, 1.45 - l * 1.2 - .045 * Math.abs(Math.sin(a)) * (1 - w) + w * w * (.05 + .03 * Math.sin(t * 1.9 + u * 6)), Math.cos(a) * r * lerp(.74, .8, w) - .02 - w * w * .1 * back + f * .018 * w);
     }, 0xffffff, 0xffffff, T)]; if (T) body.add(...this.cloths); const head = this.head = this.makeHead(); this.dress = new Dress(Skin.now, bn => { const o = new THREE.Group(); if (bn === k.head) { o.userData.dress = 1; head.add(o); return o; } o.matrixAutoUpdate = false; o.matrix.copy(at[bn]); body.add(o); return o; });
-    head.position.set(0, 1.668, .018); head.scale.setScalar(1.02); body.add(head); this.gunAt = new THREE.Group(); body.add(this.gunAt); const d = new V3(-.2, .97, .1).normalize(), y = new V3(.1, .1, -1); y.addScaledVector(d, -y.dot(d)).normalize(); const zz = d.clone().negate(), xx = new V3().crossVectors(y, zz); this.gunAt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, zz)); this.gunAt.position.set(-.262, 1.172, .248); root.scale.set(this.W, this.H, this.W); this.update(0); return this;
+    head.position.set(0, 1.668, .018); head.scale.setScalar(1.02); body.add(head); this.gunAt = new THREE.Group(); body.add(this.gunAt); const d = new V3(-.2, .97, .1).normalize(), y = new V3(.1, .1, -1); y.addScaledVector(d, -y.dot(d)).normalize(); const zz = d.clone().negate(), xx = new V3().crossVectors(y, zz); this.gunAt.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, y, zz)); this.gunAt.position.set(-.262, 1.172, .248); root.scale.set(this.W, this.H, this.W); Dye.on(root); this.update(0); return this;
   },
   calm: { sp: 0, lag: 0, up: 0, low: 0, leanX: 0 },
   neon() { return this.nM ||= new THREE.MeshBasicMaterial({ vertexColors: true }); },

@@ -44,7 +44,7 @@ const Skin = {
   // 使い終わった形と絵を片づける。共用のものは、次に描くときに自動で送り直される
   // 主人公の材質は1着ごとに作るので、材質と元の絵（1枚4MB）まで手放す。残すと、着替えや絵を描くたびにメモリが減って落ちる
   free(r) {
-    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && !Coop.skins().includes(k) && k !== Fitting.k?.id && k !== DOS.id) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
+    const C = Hero.capes || {}, drop = t => { t.dispose(); const c = t.image; if (c?.getContext) c.width = c.height = 0; }; for (const k in C) if (k !== this.now.id && !Coop.skins().includes(k) && k !== Fitting.k?.id && k !== DOS.id && !Iro.live.has(k)) { C[k].forEach(drop); delete C[k]; } const keep = new Set(Object.values(C).flat());
     r.traverse(o => { if (!o.isMesh) return; if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; const own = m.userData.hero; for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) own && !keep.has(m[k]) ? drop(m[k]) : m[k].dispose(); if (own) m.dispose(); } });
   },
   rebuild() {
@@ -70,7 +70,7 @@ const Skin = {
   },
   // ---- 装備画面の「見た目」 ----
   gear() {
-    const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[Home.sel] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = SKINS.map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${k === sel}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${k === this.now ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
+    const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[Home.sel] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = [...SKINS, ...Dye.own()].map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${k === sel}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${k === this.now ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
     $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3><p>${own ? sel.note : sel.lim ? this.lately(sel) : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.lim ? 'sklim' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
   },
   // 期間限定の衣装が、いつ手に入るか
