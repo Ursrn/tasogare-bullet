@@ -1,4 +1,4 @@
-// VEHICLE ACQUISITION：バイク専用ガチャの演出、結果の鑑賞、10連、履歴、ガレージ
+// VEHICLE ACQUISITION：バイク専用ガチャの演出、結果の鑑賞、10連、ガレージ（履歴は glog.js）
 // 結果は Bike.pull が先に決めて保存する。ここは見せるだけなので、飛ばしても閉じても中身は変わらない
 // 絵はゲームの描画器ひとつで描き、2Dの画面へ写す（Spin、Fitting と同じ）。車体は、いま見せている1台だけを作る
 const VA = {
@@ -17,7 +17,7 @@ const VA = {
     this.sure = false; const out = Bike.pull(n); if (!out) { Sound.play('dry', { vol: .6 }); return this.tell(`あと ${yen(cost - Hunter.s.money)} 足りません。依頼で稼ぎましょう。`); }
     this.busy = true; this.n = n; this.out = out; this.at = 0; Home.purse(); if (!again) this.open(); this.panel(''); Music.duck(true); this.set('load'); this.$('.vload').hidden = false;
     // 絵を1度出してから、重い支度をする
-    const go = () => { if (!this.on) return; this.sounds(); this.stage(); this.$('.vload').hidden = true; if (!G.opt.fxs) return this.finish(); n > 1 ? this.capsules() : this.show(out[0]); }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 20)));
+    const go = () => { if (!this.on) return; this.sounds(); this.stage(); this.$('.vload').hidden = true; const m = GLog.mode, top = out.reduce((a, r) => r.it.star > a.it.star ? r : a); if (m === 2 || (m && top.it.star < 5)) return this.finish(); n > 1 && !m ? this.capsules() : this.show(top); }; requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(go, 20)));
   },
   tell(t) { if (this.on) { const e = this.$('.vtell'); e.textContent = t; e.hidden = false; clearTimeout(this.tt); this.tt = setTimeout(() => { e.hidden = true; }, 3200); } else $('pullmsg').textContent = t; },
   // 演出の終わり。飛ばしたときもここへ来る
@@ -174,7 +174,6 @@ const VA = {
   garage(back) {
     if (back) this.gb = back; if (!this.on) this.open(); this.still2('garage'); const L = BIKES, now = Bike.id; this.panel(`<header><h2>GARAGE</h2><p>${Bike.all().filter(k => Bike.has(k.id)).length} / ${Bike.all().length} 台</p><button data-v="end">とじる</button></header><div class="vgar">${[...L].sort((a, b) => b.star - a.star).map(k => { const own = Bike.has(k.id); return `<button data-g="${k.id}" class="r${k.star} ${own ? '' : 'no'} ${k.id === now ? 'on' : ''}"><i>${RANK[k.star]}</i><em class="${own ? '' : 'd'}">${k.id === now ? '選択中' : own ? '所持' : '未所持'}</em>${this.im(k.id)}<b>${k.name}</b><small>${k.star ? stars(k.star) : '最初の一台'}</small><span>${MAKERS[k.mk].name}・${k.cat}</span></button>`; }).join('')}</div>`, 'full'); const g = this.$('.vgar'); g.scrollTop = this.gy || 0; g.onscroll = () => { this.gy = g.scrollTop; };
   },
-  log() { if (!this.on) this.open(); this.still2('info'); const L = Life.s.blog || [], d = t => { const q = new Date(t); return `${q.getMonth() + 1}/${q.getDate()} ${q.getHours()}:${String(q.getMinutes()).padStart(2, '0')}`; }; this.panel(`<header><h2>HISTORY</h2><p>最近の${BIKEPULL.log}件まで</p><button data-v="end">とじる</button></header><div class="vlog">${L.length ? L.map(([id, t, n]) => { const k = ITEM[id]; return `<p class="r${k.star}"><i>${RANK[k.star]}</i><b>${k.name}</b><small>${stars(k.star)}</small><em>${n ? 'NEW' : '重複'}</em><span class="num">${d(t)}</span></p>`; }).join('') : '<p class="none">まだ引いていません。</p>'}</div>`, 'full'); },
   act(a) {
     if (this.lock > performance.now()) return; const c = this.cur; Sound.ui(a === 'end' ? 'uiBack' : 'uiTap'); if (a === 'garage') return this.garage(); if (a === 'list') return this.list(); if (a === 'again') return this.pull(this.n); if (a === 'ride') { Bike.ride(c.it.id); return this.view(c, this.from); }
     if (a === 'draw') { this.close(); Market.tab = 'bike'; return Home.gacha(); } if (a === 'call') { Bike.ride(c.it.id, 1); this.close(); Home.street = false; if (Link.is(G.state)) Roam.back(); setTimeout(() => { if (G.state === 'play' && Bike.call()) setTimeout(() => { if (G.state === 'play' && !G.rider) Drive.enter(); }, 350); }, 60); return; }
