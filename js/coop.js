@@ -54,7 +54,7 @@ class Pal {
     Q.safe = I.safe; Q.state = I.down ? 'dying' : 'play'; Q.deadT = I.down ? Q.deadT + dt : 0; Q.input.fire = !!(c.f & 2); if (c.f & 64) { if (!this.kf) { Q.gun.knifeT = KNIFE.swing; Knife.sound(P.p); } this.kf = 1; } else this.kf = 0; Q.gun.ads = mix('ads'); Q.gun.reloading = c.f & 4 ? 1 : 0; Q.gun.swapTo = c.f & 32 ? 1 : null; Q.gun.cur = Coop.arm(ITEM[c.w]); const D = Math.hypot(P.p.x - G.player.p.x, P.p.z - G.player.p.z), here = this.near && D < 130, see = here && !I.ride; this.wheel(a, b, k, late, turn, here, dt); if (see && !this.seen) g.reset(P.yaw + Math.PI); this.seen = see; const E = G.camera.matrixWorld.elements, face = D < 7 || -(P.p.x - E[12]) * E[8] - (P.p.z - E[14]) * E[10] > -2; g.root.visible = see && face; this.acc = (this.acc || 0) + dt; // 後ろにいる人は描かない。遠い人は1フレームおきに動かす
     if (!see) this.acc = 0; else if (face && (D < 40 || (this.fr = !this.fr))) { g.tick(Math.min(this.acc, .1)); this.acc = 0; }
     if (here && I.drive && this.car?.g?.visible && CARS[this.car.kind].two) Bike.seat(g, this.car, dt);
-    this.label(P, now - this.heard > 2500 ? '通信が不安定' : c.f & 16 ? 'メニューを見ています' : I.down ? '倒れている' : D > 25 ? `${Math.round(D)}m` : '', here);
+    this.label(P, now - this.heard > 2500 ? '通信が不安定' : c.f & 16 ? 'メニューを見ています' : I.down ? '倒れている' : this.low && !I.safe && !Coop.place && D <= 25 ? '弾が少ない' : D > 25 ? `${Math.round(D)}m` : '', here);
   }
   // 相手の車。止めてある車も、そばにいれば見える
   wheel(a, b, k, late, turn, here, dt) {
