@@ -100,7 +100,7 @@ const VA = {
   script(r, v) {
     const b = r.it.star, id = r.it.id, R = this.R, c0 = b === 3 || v.shift || (b === 5 && !v.double) ? 3 : 4, c1 = b === 5 ? 5 : c0, K = this.k, S = (n, o) => Sound.play(n, o), by = n => R.mesh.filter(m => m.lay === n), L = [];
     const layers = [[0, .06], [1, .42], [2, .74], [3, 1.12]];
-    // 01 台座が現れ、輪が灯る。★5は、車体が少しでも見える前に、ここでカットインが入る
+    // 01 台座が現れ、輪が灯る。★5は、車体が少しでも見える前に、ここで警告が入る
     L.push({ p: 1, n: 'ACQUISITION START', d: b === 5 ? 1.35 : 1.7, in: () => { this.paint(v.alert ? 'red' : c0); Object.assign(K, { a: -.9, h: 3.9, d: 6.9, y: 1.4, f: 40, x: 0 }); this.c = { ...K }; Object.assign(K, { h: 1.9, d: 6.3, y: 1.2, a: -.3, f: 34 }); this.soft = 1.9; S('vaRing', { vol: .8 }); S('down', { vol: .6 }); if (v.alert) { this.warn('EMERGENCY SIGNAL', '高出力反応を検知', 1); S('vaAlarm', { vol: .5 }); } }, end: () => { this.$('.vwarn').hidden = true; this.paint(c0); } });
     if (b === 5) { if (v.double) L.push({ d: .6, in: () => { this.off = true; this.want = .85; this.say('……'); S('down', { vol: .5, rate: .7 }); }, end: () => this.say('') }); L.push(...this.crisis()); }
     if (v.logo) L.push({ p: 2, n: 'MANUFACTURER', d: 1.05, in: () => { const m = MAKERS[r.it.mk], e = this.$('.vlogo'); e.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="${m.mark}"/></svg><b>${m.en}</b>`; e.hidden = false; S('vaHolo', { vol: .5 }); }, end: () => { this.$('.vlogo').hidden = true; } });
@@ -118,8 +118,8 @@ const VA = {
     L.push(fire((v.reverse ? 3.6 : 2.5) + (id === 'v_ogre' ? .5 : 0)));
     L.push(this.result(r)); return L;
   },
-  // ★5：完全な暗転と一瞬の無音のあと、帯のカットイン。車体はまだ見せない
-  crisis() { return [{ d: .5, in: () => { this.want = 1; this.off = true; this.beam = this.scan = 0; } }, { p: 2, n: 'SSR DETECTED', d: 1.55, in: () => { this.want = 0; this.off = false; this.paint(5); const e = this.$('.vwarn'), c = this.$('.vcut'); e.className = 'vwarn ssr'; e.innerHTML = '<i></i><b>SSR</b><p>反応を検出!!</p><i></i>'; e.hidden = false; c.style.filter = 'hue-rotate(145deg)'; c.hidden = false; this.ringY = 2.2; Sound.play('vaSlash', { vol: .9 }); Sound.play('vaAlarm', { vol: .5, delay: .12 }); Sound.play('vaRumble', { vol: .8 }); Object.assign(this.k, { h: 1.2, d: 6.8, y: 1.2 }); this.sh = 1; Post.shock(new V3(0, 1, 0), 6, 1.1, .8); }, end: () => { this.$('.vwarn').hidden = this.$('.vcut').hidden = true; } }]; },
+  // ★5：完全な暗転、一瞬の無音、赤い警告、赤紫の輪。車体はまだ見せない
+  crisis() { return [{ d: .75, in: () => { this.want = 1; this.off = true; this.beam = this.scan = 0; Motor.stop(); } }, { p: 2, n: 'WARNING', d: 1.25, in: () => { this.want = 0; this.off = false; this.paint(5); this.warn('SSR CLASS', '最高ランクの車両反応', 0); this.ringY = 2.2; Sound.play('vaAlarm', { vol: .6 }); Sound.play('vaRumble', { vol: .8 }); this.beam = 1; Object.assign(this.k, { h: 1.2, d: 6.8, y: 1.2 }); this.sh = .8; }, end: () => { this.$('.vwarn').hidden = true; this.beam = 0; } }]; },
   warn(a, b, red) { const e = this.$('.vwarn'); e.className = `vwarn ${red ? 'red' : ''}`; e.innerHTML = `<i></i><b>${a}</b><p>${b}</p><i></i>`; e.hidden = false; },
   // 05 名前が出る
   result(r) { const b = r.it.star; return { p: 5, n: 'RESULT', d: b >= 5 ? 1.9 : 1.35, in: () => { this.name(r); Sound.play({ 3: 'vaR', 4: 'vaSR', 5: 'vaSSR', 6: 'vaZ' }[b], { vol: .85 }); this.jump({ a: -this.yaw - .95, h: .95, d: 4.6, y: .5, x: G.W > G.H ? -.19 : 0 }); Object.assign(this.k, { a: -this.yaw - .72, d: 4 * this.fit ** .7 }); this.soft = 1.6; }, end: () => { this.$('.vname').hidden = true; } }; },
