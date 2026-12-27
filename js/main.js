@@ -1,6 +1,8 @@
 // ゲーム本体：操作、プレイヤー、依頼の進行、HUD
 const $ = id => document.getElementById(id);
 const SAVE = 'dustfront.v1';
+// 街の上に重ねる画面。この中の指は、視点の操作に使わずそのまま届ける（スクロールできるように）
+const OVER = '.panel,#vaq,#dos,#tl';
 const G = {
   time: 0, state: 'home', mission: ENDLESS, mods: null, touch: matchMedia('(pointer:coarse)').matches, enemies: [], moveAmt: 0, trauma: 0, inSun: true,
   opt: { sens: 1, vol: .9, assist: true, oldAim: false, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, dmg: true, mark: true, signs: true, tps: true, bgm: .55, best: 0 },
@@ -53,10 +55,10 @@ const G = {
   bind() {
     const I = this.input, app = $('app'), look = new Map(); let stick = null;
     const TAPS = '[data-b],#act,#lkpop,#fresh,#offer [data-o]', over = (b, e) => { const r = b.getBoundingClientRect(), m = 6; return r.width > 0 && e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m; };
-    for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, e => { if (this.state === 'play' && !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
+    for (const t of ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, e => { if (this.state === 'play' && !e.target.closest(OVER)) e.preventDefault(); }, { passive: false });
     const setT = () => { if (!this.touch) { this.touch = true; this.resize(); } };
     app.addEventListener('pointerdown', e => {
-      Sound.init(); if (this.state !== 'play' || e.target.closest('.panel')) return; if (e.pointerType === 'touch') setT();
+      Sound.init(); if (this.state !== 'play' || e.target.closest(OVER)) return; if (e.pointerType === 'touch') setT();
       const btn = e.target.closest(TAPS); if (btn && e.pointerType !== 'mouse') { const now = ['fire', 'jump', 'dodge', 'knife', 'gas', 'brake', 'drift'].includes(btn.dataset.b); if (now) this.press(btn.dataset.b, true, btn); else btn.classList.add('dn'); look.set(e.pointerId, { ...this.pt(e), b: btn, act: btn.id === 'act' && Roam.act?.id, tap: !now, still: !btn.matches('#bf,#ba') }); /* tap: 離したときに効くボタン。still: 押している間は視点を動かさないボタン */ try { app.setPointerCapture(e.pointerId); } catch (x) {} return; }
       if (e.pointerType === 'mouse') { if (!document.pointerLockElement && !this.noLock) { this.lock(); } if (e.button === 0) { if (this.nadeOn) this.throwNade(); else I.fire = I.pressed = true; } if (e.button === 2) { if (this.nadeOn) Aim.ready(false); else I.ads = true; } this.drag = this.noLock; return; }
       const p = this.pt(e); try { app.setPointerCapture(e.pointerId); } catch (x) {}

@@ -64,7 +64,7 @@ const Home = {
   // 表示を回しているあいだは指の向きと画面の向きが食い違うので、スクロールを自前で動かす
   drag() {
     let d = null, block = 0; const box = e => { for (let n = e.target; n && n.id !== 'app'; n = n.parentElement) { const s = getComputedStyle(n), x = /auto|scroll/.test(s.overflowX) && n.scrollWidth > n.clientWidth + 1, y = /auto|scroll/.test(s.overflowY) && n.scrollHeight > n.clientHeight + 1; if (x || y) return n; } };
-    addEventListener('pointerdown', e => { d = null; if (!G.rot || e.pointerType === 'mouse' || (G.state === 'play' && !e.target.closest('.panel')) || e.target.closest('input')) return; const n = box(e); if (n) { const p = G.pt(e); d = { n, id: e.pointerId, x: p.x, y: p.y, vx: 0, vy: 0, t: e.timeStamp }; } });
+    addEventListener('pointerdown', e => { d = null; if (!G.rot || e.pointerType === 'mouse' || (G.state === 'play' && !e.target.closest(OVER)) || e.target.closest('input')) return; const n = box(e); if (n) { const p = G.pt(e); d = { n, id: e.pointerId, x: p.x, y: p.y, vx: 0, vy: 0, t: e.timeStamp }; } });
     addEventListener('pointermove', e => {
       if (!d || d.id !== e.pointerId || d.end) return; const p = G.pt(e), x = p.x - d.x, y = p.y - d.y; if (!d.on && Math.hypot(x, y) < 8) return; d.on = true; const dt = Math.max(1, e.timeStamp - d.t); d.vx = lerp(d.vx, x / dt, .5); d.vy = lerp(d.vy, y / dt, .5); d.n.scrollLeft -= x; d.n.scrollTop -= y; d.x = p.x; d.y = p.y; d.t = e.timeStamp;
     });
