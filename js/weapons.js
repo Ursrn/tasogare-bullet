@@ -259,12 +259,14 @@ class Arsenal {
   }
   // 出撃時に、選んだ武器と装備の効果を反映する
   load(mods) {
+    Ammo.back();
     if (this.cur) this.cur.m.g.visible = false; this.cur = null; this.swapTo = null;
-    for (const k of this.order) { const it = Range.gun(k), w = this.w[k] = { ...(Range.plain ? Hunter.weapon(it, 1, 1) : Hunter.weapon(it)), id: k, kind: it.slot, m: this.model(it, Range.plain) }; w.res = Math.round(w.res * (1 + mods.ammo)); w.reload *= 1 - mods.reload; if (w.reloadE) w.reloadE *= 1 - mods.reload; }
+    for (const k of this.order) { const it = Range.gun(k), w = this.w[k] = { ...(Range.plain ? Hunter.weapon(it, 1, 1) : Hunter.weapon(it)), id: k, kind: it.slot, m: this.model(it, Range.plain) }; w.res = Math.round(w.res * (1 + mods.ammo)); w.reload *= 1 - mods.reload; if (w.reloadE) w.reloadE *= 1 - mods.reload; Ammo.bind(w); }
+    Ammo.ready();
   }
-  supply(k) { for (const id in this.w) { const w = this.w[id]; w.left = Math.min(w.res, w.left + Math.ceil(w.res * k)); } }
+  supply(k) { Ammo.add(k); }
   reset() {
-    for (const k in this.w) { const w = this.w[k]; w.ammo = w.mag; w.left = w.res; }
+    Ammo.deal();
     this.ads = 0; this.cool = 0; this.bloom = 0; this.reloading = 0; this.boltT = 9; this.flashT = 0; this.shots = 0; this.swap = 0; this.recP = 0; this.recY = 0; this.curP = 0; this.curY = 0; this.since = 9; this.bob = 0; this.lx = this.ly = 0; this.sprint = 0; this.land = 0; this.throwT = 0;
     this.set('w1');
   }

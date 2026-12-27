@@ -116,7 +116,7 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, sinceL: 0, pulls: 0, frag: 0, miss5: 0, missD: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, sinceL: 0, pulls: 0, frag: 0, miss5: 0, missD: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh(), ammo: Ammo.read() }; },
   load() {
     this.s = this.fresh(); let t = null, o; try { t = localStorage.getItem(this.KEY); } catch (e) { return; } if (t === null) return;
     // 読めないときは上書きで消えないように控えを残し、新しく始める
@@ -129,7 +129,7 @@ const Hunter = {
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
     for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
-    s.mate = Buddy.load(o.mate); s.saga = Saga.load(o.saga); s.card = Card.load(o.card); s.net = Pals.load(o.net); // 相棒と物語、名札、フレンド
+    s.mate = Buddy.load(o.mate); s.saga = Saga.load(o.saga); s.card = Card.load(o.card); s.net = Pals.load(o.net); s.ammo = Ammo.read(o.ammo); // 相棒と物語、名札、フレンド
     // 前にいた場所と、受けていた仕事
     if (o.at && typeof o.at === 'object') s.at = { x: +o.at.x, z: +o.at.z, yaw: +o.at.yaw || 0 }; if (o.job && typeof o.job === 'object') { const j = s.job = { ...o.job }; for (const k in j) if (typeof j[k] === 'string') j[k] = j[k].replace(/[<>&]/g, '').slice(0, 200); }
     // スキン、ピックアップの確定、初めて会った敵、着替えたあとに会った人
@@ -139,7 +139,7 @@ const Hunter = {
     for (const { id } of SLOTS) { const e = q[id], it = ITEM[e]; if (!s.owned[e]) continue; if (!GUNS.includes(id)) { if (it.slot === id) s.equip[id] = e; } else if (isGun(it)) { const w = GUNS.find(k => k !== id && s.equip[k] === e); if (w) s.equip[w] = s.equip[id]; s.equip[id] = e; } }
     for (const d of Array.isArray(o.due) ? o.due.slice(0, 9) : []) if (d && typeof d.t === 'string' && num(d.n)) s.due.push({ t: d.t.slice(0, 40).replace(/[<>&]/g, ''), n: num(d.n), w: String(d.w || '').slice(0, 20).replace(/[<>&]/g, ''), h: clamp(num(d.h), 0, 5) });
   },
-  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
+  save() { Ammo.sync(); try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
   rank() { return RANKS.filter(r => this.s.total >= r[0]).pop()[1]; },
   earn(n) { this.s.money += n; this.s.total += n; },
   unlocked(m) { const i = MISSIONS.indexOf(m); return i <= 0 || !!this.s.cleared[MISSIONS[i - 1].id]; },
@@ -150,7 +150,7 @@ const Hunter = {
   hero() { const E = this.s.equip; return ITEM[E[GUNS.find(k => !['pistol', 'launcher'].includes(ITEM[E[k]].slot)) || 'w1']]; }, // ホームで主人公が構える一丁
   unequip(slot) { if (['armor', 'boots', 'gadget'].includes(slot)) { this.s.equip[slot] = null; this.save(); } },
   // 強化1段ごとに、武器の威力は6%、装備の効果は15%上がる
-  weapon(it, lv = this.s.owned[it.id] || 1, bare) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); if (bare) return w; const t = TUNE[Parts.tune(it.id)]; if (t) t.fn(w); return Parts.apply(w, it); },
+  weapon(it, lv = this.s.owned[it.id] || 1, bare) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); w.res = Math.max(w.mag, Math.round(w.res * AMMOT.carry)); if (bare) return w; const t = TUNE[Parts.tune(it.id)]; if (t) t.fn(w); return Parts.apply(w, it); },
   effects(it, lv = this.s.owned[it.id] || 1) { const r = {}; for (const k in it.fx) r[k] = it.fx[k] * (k === 'nade' ? 1 + (lv - 1) * .25 : 1 + .15 * (lv - 1)); return r; },
   mods() { const m = { hp: 0, dr: 0, speed: 0, jump: 0, ammo: 0, nade: 0, reload: 0, gold: 0, head: 0 }; for (const { id } of SLOTS) { const it = ITEM[this.s.equip[id]]; if (it?.fx) { const f = this.effects(it); for (const k in f) m[k] += f[k]; } } m.nade = Math.round(m.nade); return m; },
   // 1回分の抽選。atLeast: 10連の最後の1枠で★4以上を保証するときに使う

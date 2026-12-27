@@ -22,7 +22,6 @@ const Ico = {
 // can: 買えないときの理由を返す。buy: 手に入れたときに起きること。shut: 買うと街へ戻る
 const heal = () => { G.player.hp = G.maxHp; }, well = () => G.player.hp >= G.maxHp && '体力は満タン', onJob = () => Roam.job ? 'いまの仕事を終えてから' : Hunter.packed() && '先に事務所へ報告を';
 const WARE = {
-  supply: { name: '弾と救急セット', text: '弾薬、グレネード、体力をまとめて満タンにする。', price: 80, ic: 'ammo', can: () => { const P = G.player; if (P.hp < G.maxHp || G.nadeN < 3 + G.mods.nade) return ''; for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) return ''; } return 'もう満タン'; }, buy: () => { G.gun.supply(1); G.nadeN = Math.max(G.nadeN, 3 + G.mods.nade); heal(); } },
   med: { name: '救急セット', text: '傷をふさいで、体力を満タンにする。', price: 40, ic: 'med', can: well, buy: heal },
   nade1: { name: 'グレネード', text: '構えてから投げる爆弾。1つ補充する。最大8つまで持てる。', price: 50, ic: 'nade', can: () => G.nadeN >= 8 && 'これ以上持てない', buy: () => { G.nadeN++; } },
   nade3: { name: 'グレネード3つ', text: 'まとめ買いでお得。最大8つまで持てる。', price: 120, ic: 'nade', can: () => G.nadeN >= 6 && 'これ以上持てない', buy: () => { G.nadeN = Math.min(8, G.nadeN + 3); } },
@@ -38,24 +37,24 @@ const WARE = {
   blood: { name: '予備の血', text: '倒れる寸前に1度だけ効いて、体力50で踏みとどまる。', price: 280, ic: 'blood', can: () => Roam.saver && 'もう備えてある', buy: () => { Roam.saver = 1; } },
   map: { name: '密売人の地図', text: '賞金首の隠れ家に印がある。報酬は1.5倍。買うとすぐ仕事が始まる。', price: 100, ic: 'map', can: onJob, buy: () => { Roam.rumor(1); }, shut: 1 },
   tonic: { name: '気つけ薬', text: '5分間、撃たれてから体力が戻りはじめるまでの時間が半分になる。', price: 60, ic: 'pill', can: () => Roam.tonic > 0 && 'もう飲んでいる', buy: () => { Roam.tonic = 300; } },
-  parts: { name: '拾った弾薬箱', text: '車の荷台から出てきた弾。全部の銃の弾を満タンにする。', price: 45, ic: 'ammo', can: () => { for (const k in G.gun.w) { const w = G.gun.w[k]; if (w.left < w.res || w.ammo < w.mag) return ''; } return 'もう満タン'; }, buy: () => { G.gun.supply(1); } },
+  // 弾の品（supply、parts、pack）は、値段が残りの弾で変わるので ammo.js にある
 };
 // mail: LINK≡ のショップから届けてもらえる品
 const furnWare = id => ({ mail: 1, name: FURN[id].name, text: FURN[id].text, tag: Hunter.s.room.own[id] ? `持っている ${Hunter.s.room.own[id]}` : '家具', price: FURN[id].price, art: () => `<img src="${Deco.icon(id)}" alt="" class="f">`, can: () => Hunter.s.room.own[id] > 8 && 'もう十分ある', buy: () => Deco.buy(id) });
 const gunWare = i => ({ mail: 1, name: i.name, text: i.note, tag: KINDS[i.slot], price: 1200, art: () => Thumb.lazy(i), can: () => Hunter.s.owned[i.id] && '持っている', buy: () => { Hunter.s.owned[i.id] = 1; Life.stat('buy'); } });
 // hi: 迎える言葉、ty: 買ったとき、no: お金が足りないとき、links: ほかの画面への入口
 const SHOPS = {
-  gunshop: { name: '武器店 鉄火', en: 'GUNSMITH', who: 'ritsu', hi: ['何にする？', '油の匂いがいい。いい日だよ。', 'どれも私が試し撃ちした。値切りはなし。'], ty: 'まいど。装備で持ち替えられるよ。', no: 'お金が足りない。うちは現金だけ。', list: () => [...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).map(gunWare), WARE.nade1], links: [['改造を頼む', () => Parts.open(Hunter.s.equip[G.gun.cur.id], 1)], ['調達（ガチャ）', () => Home.gacha()]] },
-  store: { name: '24H STORE', en: 'CONVENIENCE', who: 'aoi', hi: ['いらっしゃいませー。', '弾はおにぎりの隣です。', '深夜のお客さん、最近みんな早足なんです。'], ty: 'ありがとうございましたー。', no: 'お会計、足りないみたいです。', list: () => [WARE.supply, WARE.med, WARE.nade1] },
+  gunshop: { name: '武器店 鉄火', en: 'GUNSMITH', who: 'ritsu', hi: ['何にする？', '油の匂いがいい。いい日だよ。', 'どれも私が試し撃ちした。値切りはなし。'], ty: 'まいど。装備で持ち替えられるよ。', no: 'お金が足りない。うちは現金だけ。', list: () => [...Ammo.shelf(), WARE.nade1, ...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).map(gunWare)], links: [['改造を頼む', () => Parts.open(Hunter.s.equip[G.gun.cur.id], 1)], ['調達（ガチャ）', () => Home.gacha()]] },
+  store: { name: '24H STORE', en: 'CONVENIENCE', who: 'aoi', hi: ['いらっしゃいませー。', '弾はおにぎりの隣です。', '深夜のお客さん、最近みんな早足なんです。'], ty: 'ありがとうございましたー。', no: 'お会計、足りないみたいです。', list: () => [WARE.supply, WARE.pack, WARE.med, WARE.nade1] },
   ramen: { name: 'ラーメン 一番星', en: 'RAMEN', who: 'tome', hi: ['はい、いらっしゃい！', '今日のスープはいい出来だよ。昨日もだけどね。'], ty: 'はいよ、お待ち！　汁まで飲んでいきな。', no: 'お代が足りないねえ。稼いでおいで。', list: () => [WARE.ramen, WARE.gyoza] },
   bar: { name: 'BAR MIDNIGHT', en: 'BAR', who: 'shion', hi: ['今夜は静かです。静かな夜ほど、よく聞こえます。', 'グラスの割れる音はお断りです。'], ty: 'ごゆっくり、どうぞ。', no: 'お代が少々足りないようです。', list: () => [WARE.dusk, WARE.rumor] },
   info: { name: '地下の情報屋', en: 'INFORMANT', who: 'nemu', hi: ['いま何時？　夜か。じゃあ、朝だね。', '枕、買い替えたい。だから値引きしない。'], ty: 'データベースに送っておいたよ。', no: 'お金、足りない。夢の中でなら売ってあげる。', list: () => [WARE.info, WARE.rumor] },
-  black: { name: '廃ビルの闇市場', en: 'NIGHT MARKET', who: 'bakuto', hi: ['夜は短い。早く選びな。', '今夜の客はあんたで三人目だ。'], ty: 'まいど。領収書は出ねえよ。', no: '金がねえなら客じゃねえ。', list: () => [WARE.plate, WARE.nade3, WARE.drink] },
+  black: { name: '廃ビルの闇市場', en: 'NIGHT MARKET', who: 'bakuto', hi: ['夜は短い。早く選びな。', '今夜の客はあんたで三人目だ。'], ty: 'まいど。領収書は出ねえよ。', no: '金がねえなら客じゃねえ。', list: () => [WARE.plate, WARE.pack, WARE.nade3, WARE.drink] },
   furn: { name: '家具 月の舟', en: 'FURNITURE', who: 'kiku', hi: ['ごゆっくり。座ってみても、かまいませんよ。', '置く場所を思い浮かべてから選ぶと、間違えません。'], ty: 'お届けしておきます。', no: 'お代が足りないようです。取り置きしておきますね。', list: () => ['sofa2', 'chair', 'low', 'chabu', 'kota', 'rug', 'rug2', 'lamp', 'plant', 'desk', 'tv', 'aqua', 'board', 'juke', 'arcade', 'bag', 'cat', 'sofa'].map(furnWare) },
   cafe: { name: '喫茶 夕凪', en: 'CAFE', who: 'natsume', hi: ['いらっしゃいませ。いつもの席、空いております。', '本日の豆は深煎りです。'], ty: 'お待たせいたしました。', no: 'お代は、また今度でも。……いえ、冗談です。', list: () => [WARE.coffee, WARE.cake] },
   pharm: { name: '薬局 白つめ草', en: 'PHARMACY', who: 'ichika', hi: ['お大事に、の前に。今日はどうしました？', '寝てます？　寝てないですよね。わかります。'], ty: 'お大事に！', no: 'お金が足りないです。水を飲んで寝るのは無料ですよ。', list: () => [WARE.med, WARE.tonic] },
   book: { name: '古書 よみさし', en: 'USED BOOKS', who: 'fumi', hi: ['……どうぞ。声は小さめで。', '街のことなら、三番目の棚に。'], ty: '続きが気になったら、また来てください。', no: '立ち読みでも、いいですけど。', list: () => [{ ...WARE.info, name: '余白の書きこみ', ic: 'book' }, furnWare('books'), furnWare('desk')] },
-  uradana: { name: '裏棚', en: 'BEHIND THE SHELF', who: 'karasu', hi: ['値札はない。言った額が値段だ。', '欲しい物は、もう出してある。'], ty: 'どこで買ったかは、忘れろ。', no: '金がないなら、時間も使わせるな。', list: () => [WARE.plate, WARE.nade3, WARE.drink, WARE.map, furnWare('moon'), furnWare('safe')] },
+  uradana: { name: '裏棚', en: 'BEHIND THE SHELF', who: 'karasu', hi: ['値札はない。言った額が値段だ。', '欲しい物は、もう出してある。'], ty: 'どこで買ったかは、忘れろ。', no: '金がないなら、時間も使わせるな。', list: () => [WARE.plate, WARE.pack, WARE.nade3, WARE.drink, WARE.map, furnWare('moon'), furnWare('safe')] },
   clinic: { name: '闇医院', en: 'BACK-ALLEY CLINIC', who: 'kuroe', hi: ['座れ。見せろ。', '血の跡をたどって来たのか。自分のだぞ、それ。'], ty: '無茶をするなとは言わない。戻ってこい。', no: '払える分だけ置いていけ。足りない分は、出直せ。', list: () => [WARE.blood, WARE.med, WARE.tonic] },
   akame: { name: '酒場 赤目', en: 'TAVERN', who: 'azami', hi: ['座りな。何にする。', '仮面のままで飲める杯もあるよ。'], ty: 'ゆっくりしていきな。', no: 'つけはきかないよ。横丁の決まりでね。', list: () => [{ ...WARE.dusk, name: '特製「赤目」', text: '喉が焼ける一杯。体力の上限が4分間 +25。' }, WARE.rumor] },
   garo: { name: 'ガロ解体', en: 'SCRAP & PARTS', who: 'garo', hi: ['踏むなよ、釘がある。', '掘り出し物だ。掘ったのは俺だがな。'], ty: 'まいど！　返品はばらして返すぞ。', no: '金が足りねえ。鉄でもいいぞ、持ってるならな。', list: () => [WARE.parts, WARE.nade1, furnWare('drumt'), furnWare('street')] },

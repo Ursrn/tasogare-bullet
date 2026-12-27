@@ -25,13 +25,13 @@ Object.assign(WARE, {
 const cheapGun = i => ({ ...gunWare(i), mail: 0, tag: '横流し品　' + KINDS[i.slot], price: 900 });
 Object.assign(SHOPS, {
   f_market: { name: '黒市場 底値', en: 'ROCK BOTTOM', who: 'sabina', hi: ['値段は聞かないで。あたしが決める。', '今日の荷は、昨日まで誰かの宝物だったやつよ。', '手に取ったら買うこと。それだけ守って。'], ty: 'まいど。どこで買ったかは、道で落としていきな。', no: '足りない。顔に書いてある。', list: () => [WARE.plate, WARE.nade3, WARE.drink, WARE.parts, furnWare('safe')] },
-  f_arms: { name: '銃砲 ネズミ花火', en: 'ILLEGAL ARMS', who: 'nezu', hi: ['見るだけなら、手は後ろで組め。', '番号は削ってある。番号のほうが、悪いことをするんでな。'], ty: '暴発は三回までなら保証する。', no: '金と指は、足りんと始まらん。', list: () => [WARE.parts, WARE.nade1, WARE.nade3, ...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).slice(0, 4).map(cheapGun)], links: [['改造を頼む', () => Parts.open(Hunter.s.equip[G.gun.cur.id], 1)]] },
+  f_arms: { name: '銃砲 ネズミ花火', en: 'ILLEGAL ARMS', who: 'nezu', hi: ['見るだけなら、手は後ろで組め。', '番号は削ってある。番号のほうが、悪いことをするんでな。'], ty: '暴発は三回までなら保証する。', no: '金と指は、足りんと始まらん。', list: () => [WARE.parts, WARE.pack, WARE.nade1, WARE.nade3, ...ITEMS.filter(i => i.star === 3 && WDEF[i.slot]).slice(0, 4).map(cheapGun)], links: [['改造を頼む', () => Parts.open(Hunter.s.equip[G.gun.cur.id], 1)]] },
   f_doc: { name: '縫い目医院', en: 'NO LICENSE', who: 'nui', hi: ['そこに座って。血は、床の溝のほうへ。', '名前は書かなくていいよ。偽名を考えるのも疲れるでしょ。'], ty: '抜糸は自分でね。みんなそうしてる。', no: 'つけは三人まで。いま四人いる。', list: () => [WARE.med, WARE.blood, WARE.tonic] },
   f_diner: { name: '食堂 あぶれ者', en: 'LEFTOVERS DINER', who: 'okuma', hi: ['おう、座れ。今日も闇なべだ。', '箸を持ったら、組の名前は忘れろ。'], ty: '熱いぞ。文句はうまいと言ってからだ。', no: '足りねえなら皿を洗え。冗談だ。……半分な。', list: () => [{ ...WARE.ramen, name: '闇なべ定食', text: '具の名前は聞かないこと。体力の上限が4分間 +25。', price: 40 }, { ...WARE.gyoza, name: '揚げパンの耳', text: '砂糖がたっぷり。体力を満タンにする。', price: 20 }, { ...WARE.coffee, name: '眠らせない茶', text: '三回煮出した濃いお茶。3分間、足が8%速くなる。', price: 30 }] },
   f_info: { name: '聞き耳', en: 'WIRETAP', who: 'mimi', hi: ['しーっ。いま、いいところ。……はい、どうぞ。', 'きみの足音、門のところから聞いてたよ。'], ty: 'この話、わたしから聞いたって言っていいよ。誰も信じないから。', no: '線の維持費って高いんだよ？', list: () => [WARE.ftip, WARE.info] },
   f_den: { name: '賭場 半ちらり', en: 'HALF GLIMPSE', who: 'chou', hi: ['いらっしゃいまし。まずは一杯、いかがです。', 'サイコロは、奥の卓で。'], ty: 'ごゆるりと。', no: 'お足が、少々。', list: () => [{ ...WARE.dusk, name: '濁り酒「半目」', text: '見えなくていい物が見えなくなる。体力の上限が4分間 +25。' }, WARE.drink] },
   f_junk: { name: 'クズハの廃品', en: 'SALVAGE', who: 'kuzu', hi: ['いらっしゃい。動くのは左、動かないのは右。真ん中は、たまに動く。', '値引き？　じゃあ、かわりに昨日の空の色を教えて。'], ty: '大事にしてやって。二回目の人生だから。', no: 'うーん、ネジ一本ぶんくらい足りないね。', list: () => [WARE.parts, WARE.med, WARE.nade1, furnWare('moon')] },
-  f_smug: { name: '荷捌き場', en: 'NO QUESTIONS', who: 'kata', hi: ['……受け取りか。違うなら、早くしろ。', '灯りは消せ。見られている。'], ty: '割れ物だ。中身は知らん。', no: '帰れ。', list: () => [WARE.plate, WARE.nade3, WARE.blood, WARE.map] },
+  f_smug: { name: '荷捌き場', en: 'NO QUESTIONS', who: 'kata', hi: ['……受け取りか。違うなら、早くしろ。', '灯りは消せ。見られている。'], ty: '割れ物だ。中身は知らん。', no: '帰れ。', list: () => [WARE.pack, WARE.plate, WARE.nade3, WARE.blood, WARE.map] },
 });
 
 // ---- 会話 ----

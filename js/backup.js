@@ -9,7 +9,7 @@ const Backup = {
   // 保存できない設定のブラウザでも控えを取れるように、いま使っている2つは手元の中身を入れる
   collect() {
     if (Roam.on) Roam.keep(); else Hunter.save(); const d = {}; try { for (const k of Object.keys(localStorage)) if (this.mine(k)) d[k] = localStorage.getItem(k); } catch (e) {}
-    d[Hunter.KEY] = JSON.stringify(Hunter.s); d[SAVE] = JSON.stringify(G.opt); return { v: this.V, at: Date.now(), d };
+    Ammo.sync(); d[Hunter.KEY] = JSON.stringify(Hunter.s); d[SAVE] = JSON.stringify(G.opt); return { v: this.V, at: Date.now(), d };
   },
   async pack(o) {
     let b = new TextEncoder().encode(JSON.stringify(o)), z = 'p'; if (window.CompressionStream) { b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z = 'z'; }

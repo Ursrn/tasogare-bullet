@@ -148,12 +148,12 @@ Object.assign(Quest, {
   // 連戦：全員倒すと、少し間をおいて次の波が来る
   waves(j, dt, D, mine) {
     const R = Roam, W = j.bk.wv; if (j.stage === 'go') { if (D > 60) return; Quest.open(R, j); j.got = 0; j.need = W.length; j.left = 0; j.gap = 1.4; return; } Quest.bar(j); if (this.away(j, dt, D)) return; if (mine.length || j.left > 0) return Quest.fill(R, j, mine, j.J.max, 28); if (j.got >= j.need) return R.done(); if ((j.gap -= dt) > 0) return;
-    j.got++; j.gap = 3.4; j.left = W[j.got - 1]; const last = j.got === j.need; if (j.got > 1) { G.gun.supply(.3); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); G.feed('弾薬を補給'); } G.banner(last ? '最後の波' : `第${j.got}波`, `敵 ${j.left + (last && j.boss ? 1 : 0)}人`); Sound.play('down', { vol: .7 }); this.band2(R, j, Math.min(j.J.max, j.left), 27); if (last && j.boss) R.tag(R.foe(j, 22, false, j.boss));
+    j.got++; j.gap = 3.4; j.left = W[j.got - 1]; const last = j.got === j.need; if (j.got > 1) { G.gun.supply(.15); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); G.feed('弾薬を少し補給'); } G.banner(last ? '最後の波' : `第${j.got}波`, `敵 ${j.left + (last && j.boss ? 1 : 0)}人`); Sound.play('down', { vol: .7 }); this.band2(R, j, Math.min(j.J.max, j.left), 27); if (last && j.boss) R.tag(R.foe(j, 22, false, j.boss));
   },
   // 籠城：時間まで倒れなければいい。敵はとぎれない
   stand(j, dt, D, mine) {
     const R = Roam; if (j.stage === 'go') { if (D > 60) return; Quest.open(R, j); j.gauge = 0; j.need = j.secs; return; } if (!j.live) { if (D < 12) { j.live = 1; j.left = 99; R.spT = 0; G.banner('籠城開始', `${j.secs}秒、生き残れ`); this.band2(R, j, 2, 27); } else this.away(j, dt, D); return; }
-    Quest.bar(j); j.gauge += dt; $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${clamp(j.gauge / j.secs, 0, 1)})`; const k = j.gauge / j.secs; Quest.fill(R, j, mine, Math.min(j.J.max, 2 + Math.floor(k * (j.J.max - 1))), 28); if (!j.amb && k > .5) { j.amb = 1; G.banner('あと半分', `残り ${Math.ceil(j.secs - j.gauge)}秒`); G.gun.supply(.3); G.feed('弾薬を補給'); } if (j.gauge >= j.secs) return R.done(); this.away(j, dt, D, 60);
+    Quest.bar(j); j.gauge += dt; $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${clamp(j.gauge / j.secs, 0, 1)})`; const k = j.gauge / j.secs; Quest.fill(R, j, mine, Math.min(j.J.max, 2 + Math.floor(k * (j.J.max - 1))), 28); if (!j.amb && k > .5) { j.amb = 1; G.banner('あと半分', `残り ${Math.ceil(j.secs - j.gauge)}秒`); G.gun.supply(.15); G.feed('弾薬を少し補給'); } if (j.gauge >= j.secs) return R.done(); this.away(j, dt, D, 60);
   },
   // 精密射撃：頭で倒した分だけ数える
   heads(j, dt, D, mine) {
@@ -165,7 +165,7 @@ Object.assign(Quest, {
   march(j, dt, D, mine) {
     const R = Roam, m = World.siteM, P = Duo.who(j); if (j.stage === 'go') { if (D > 74) return; Quest.open(R, j); j.got = 0; j.need = j.bk.pts; j.gauge = 0; j.left = 99; this.band2(R, j, Math.min(3, j.J.max), 9, true); m.position.set(j.x, .06, j.z); m.visible = true; return; }
     const inn = D < 7 && Math.abs(P.y) < 4.5; if (inn) { R.alert(P, 40); j.gauge += dt; } else j.gauge = Math.max(0, j.gauge - dt * .4); $('prog').hidden = false; $('prog').firstElementChild.style.transform = `scaleX(${clamp(j.gauge / j.secs, 0, 1)})`; m.material.color.setRGB(...(inn ? [.6, 2.4, 1.8] : [2.2, 1.3, .3])); if (inn && mine.some(e => !e.calm)) Quest.fill(R, j, mine, Math.min(j.J.max, 3 + j.got), 24);
-    if (j.gauge >= j.secs) { j.got++; j.gauge = 0; j.t = 0; if (j.got >= j.need) return R.done(); const q = R.spot(j.x, j.z, 32, 62) || R.spot(j.x, j.z, 18, 90); if (!q) return R.done(); j.x = q.x; j.z = q.z; m.position.set(j.x, .06, j.z); const n = Math.min(3, j.J.max - mine.length); this.band2(R, j, n, 9, true); G.gun.supply(.25); G.banner(`陣地を奪取 ${j.got}/${j.need}`, `次は ${R.far(j)}m 先`); Sound.play('coin', { vol: .6 }); Radio.say('more'); return; }
+    if (j.gauge >= j.secs) { j.got++; j.gauge = 0; j.t = 0; if (j.got >= j.need) return R.done(); const q = R.spot(j.x, j.z, 32, 62) || R.spot(j.x, j.z, 18, 90); if (!q) return R.done(); j.x = q.x; j.z = q.z; m.position.set(j.x, .06, j.z); const n = Math.min(3, j.J.max - mine.length); this.band2(R, j, n, 9, true); G.gun.supply(.15); G.banner(`陣地を奪取 ${j.got}/${j.need}`, `次は ${R.far(j)}m 先`); Sound.play('coin', { vol: .6 }); Radio.say('more'); return; }
     this.away(j, dt, D, 120);
   },
 });

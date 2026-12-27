@@ -69,7 +69,7 @@ Object.assign(Term, {
 });
 Object.assign(Roam.DO, {
   tlift: s => TUI.lift(s), tshop: s => Shop.open('t_' + s.shop), tinfo: () => TUI.open('map'), tatm: () => TUI.open('atm'), tsub: s => TUI.open('line', { from: s.stop }), tfit: () => { Home.slot = 'skin'; Home.sel = null; Home.street = true; Home.gear(); }, tboard: s => s.to ? Term.board(Term.lineOf(s.k).id, s.to) : TUI.open('line', { line: Term.lineOf(s.k).id }), tview: s => Term.scope(s), tsit: s => Term.rest(s),
-  tlocker: () => { if ((Roam.caches.tl || 0) > G.time) return G.feed('いまは空だ。しばらくすると補充される'); Roam.caches.tl = G.time + 150; G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); Sound.play('magin', { vol: .8 }); G.feed('預けておいた弾薬を受け取った'); },
+  tlocker: () => { if ((Roam.caches.tl || 0) > G.time) return G.feed('いまは空だ。しばらくすると補充される'); Roam.caches.tl = G.time + 300; G.gun.supply(.2); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 1); Sound.play('magin', { vol: .8 }); G.feed('預けておいた弾薬を受け取った'); },
   ttry: () => { const L = ['画面の角に指をすべらせると、小さな波紋が広がった。戻すと、波紋も戻った。', '重さを感じない。持っているのを忘れて、そのまま歩き出しそうになった。', '試し撮りの一枚。撮ったのは天井なのに、なぜか夕焼けに写っている。', '耳に当てると、店の音が消えた。外すと、店の音が少し懐かしくなった。']; const i = Life.s.heard.ttry = (Life.s.heard.ttry || 0) + 1; Sound.ui('uiTab'); G.muse(L[(i - 1) % L.length]); },
 });
 Object.assign(Roam.ACT, { tlift: Roam.ACT.lift, tshop: Roam.ACT.shop, tinfo: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 11v6M12 7v1', tatm: 'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6M6 9v6M18 9v6', tlocker: 'M5 3h14v18H5zM12 3v18M9 11v2M15 11v2', tfit: 'M12 8V6a2 2 0 1 1 2-2M12 8l9 7v2H3v-2z', ttry: 'M7 3h10v18H7zM11 18h2', tview: Roam.ACT.scope, tboard: Roam.ACT.train, tsub: Roam.ACT.train, tsit: 'M6 4v9h11v7M6 13v7M17 13V9' });
