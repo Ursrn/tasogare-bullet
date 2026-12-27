@@ -19,8 +19,8 @@ const Life = {
   flag(k) { return !!this.s.flags[k]; }, set(k, v = 1) { this.s.flags[k] = v; },
   log(t, p = 0) { this.s.log.push({ d: this.s.day, t, p }); if (this.s.log.length > 40) this.s.log.shift(); },
   learn(id) { if (this.s.info[id] || !INFO[id]) return false; this.s.info[id] = 1; this.s.news[id] = 1; this.stat('info'); if (Roam.on) G.feed(`情報を記録：${INFO[id].name}`); Hunter.save(); return true; },
-  // 実績
-  check() { if (this.chk) return; this.chk = 1; for (const a of FEATS) if (!this.s.flags['f_' + a.id] && this.val(a) >= a.n) { this.s.flags['f_' + a.id] = 1; Link.on('feat', a); if (G.state === 'play') { G.feed(`実績「${a.name}」`); Sound.play('coin', { vol: .5 }); } } this.chk = 0; },
+  // 実績。中身と知らせ方は feats.js
+  check() { if (this.chk) return; this.chk = 1; try { Feat.check(); } finally { this.chk = 0; } },
   val(a) { return a.f ? a.f() : this.n(a.k); },
 };
 const FEATS = [
