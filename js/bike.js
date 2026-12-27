@@ -26,6 +26,7 @@ const BIKES = [
   { id: 'v_regalia', big: 1.15, star: 5, name: 'REGALIA', mk: 'kyo', cat: '高級電動ツアラー', top: 136 / 3.6, acc: 20, grip: 1.8, note: '聞こえるのは、革のきしむ音だけ。着いた先で、だれもが扉を開けて待っている。', col: 0xd9b984, seat: { hip: [.88, .34], hand: [.35, 1.08, -.29], foot: [.26, .33, -.04], lean: .06 } },
   { id: 'v_ironclad', big: 1.15, star: 5, name: 'IRONCLAD', mk: 'fut', cat: '重装甲サバイバル', top: 35, acc: 19, grip: 1.65, note: '直せない故障は、起こさないと決めて作った。ねじの数だけ、帰ってきた夜がある。', col: 0x5c6238, seat: { hip: [1.08, .32], hand: [.41, 1.22, -.35], foot: [.26, .42, .12], lean: .1 } },
   { id: 'v_velvet', star: 5, name: 'VELVET', mk: 'shi', cat: 'クラシックレーサー', top: 132 / 3.6, acc: 21, grip: 1.88, note: '紫の骨に、象牙のタンク。速さを競うのをやめた夜から、いちばん美しくなった。', col: 0xf0e6cc, seat: { hip: [.9, .36], hand: [.28, .86, -.39], foot: [.22, .36, .24], lean: .72 } },
+  { id: 'v_pikes', star: 6, name: 'Multistrada V4 Pikes Peak', mk: 'duc', cat: 'スポーツ・クロスオーバー', top: 150 / 3.6, acc: 27, grip: 1.9, note: '雲より高い峠の名をもらった、赤い一台。通ったあとの道には、雲と市松の旗がのこる。', col: 0xd2101e, seat: { hip: [.92, .26], hand: [.39, 1.19, -.26], foot: [.22, .38, .14], lean: .2 } },
   { id: 'v_tombo', star: 4, name: '鉄蜻蛉', mk: 'tas', cat: '軽量ストリート', top: 124 / 3.6, acc: 24, grip: 1.95, note: '「てつとんぼ」と読む。大きな二つの目で、すき間ばかりを見つけてくる。', col: 0x4a4f5a, seat: { hip: [.92, .26], hand: [.35, 1.04, -.36], foot: [.21, .4, .14], lean: .3 } },
   { id: 'v_mistral', star: 4, name: 'MISTRAL', mk: 'too', cat: 'スポーツツアラー', top: 130 / 3.6, acc: 21, grip: 1.85, note: '北から吹く風の名前。朝に出れば、昼には海が三つ目になる。', col: 0xdde4ea, seat: { hip: [.92, .3], hand: [.3, 1.02, -.36], foot: [.22, .4, .2], lean: .4 } },
   { id: 'v_kraken', big: 1.2, star: 4, name: 'KRAKEN', mk: 'hya', cat: 'ロー＆ロング・ドラッグ', top: 127 / 3.6, acc: 25, grip: 1.6, note: '八本の管が、路面の下から音を引きずり出す。信号が青になる前に、息を止めること。', col: 0x12402c, seat: { hip: [.7, .42], hand: [.32, .8, -.38], foot: [.25, .34, -.34], lean: .5 } },
@@ -43,6 +44,7 @@ const MAKERS = {
   noc: { name: '星辰重力研究所', en: 'SEISHIN GRAVITICS', mark: 'M50 22a28 28 0 1 0 .1 0M6 58Q50 92 94 42Q50 74 6 58zM50 40v20M40 50h20' },
   hya: { name: '百鬼工房', en: 'HYAKKI WORKS', mark: 'M16 12l18 26 16-12 16 12 18-26-8 50-26 28-26-28zM34 52l12 6M66 52l-12 6' },
   mit: { name: '三叉レーシング', en: 'MITSUMATA RACING', mark: 'M50 92V44M50 56L20 34V10M50 56l30-22V10M50 44V8M36 92h28' },
+  duc: { name: 'ドゥカティ', en: 'DUCATI', mark: 'M8 84L38 26l14 26 10-16 30 48zM30 84l20-22-10-8 14-14M20 14h60' },
   too: { name: '遠峰ツーリング', en: 'TOMINE TOURING', mark: 'M6 82l30-54 16 26 10-16 32 44zM36 28l-8 26 10-6 8 8' },
 };
 { const L = { b_tsubame: ['tas', '配達用'], b_yodaka: ['tas', 'ネイキッド'], b_ponta: ['tas', 'スクーター'], b_yamaarashi: ['too', 'オフロード'], b_hayabusa: ['tas', 'スーパースポーツ'], b_kurogane: ['fut', 'クルーザー'], b_ginrou: ['shi', 'カフェレーサー'], b_enrai: ['too', 'アドベンチャー'], b_gourai: ['fut', 'パワークルーザー'], b_shiden: ['hya', 'ストリート'], b_hakuji: ['kyo', '電動スポーツ'] }; for (const k of BIKES) if (L[k.id]) [k.mk, k.cat] = L[k.id]; }
