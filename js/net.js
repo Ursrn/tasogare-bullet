@@ -6,7 +6,7 @@ const NETV = 20;
 const RELAYS = ['nostr.overmind.lol', 'fanfares.nostr1.com', 'yabu.me', 'bucket.coracle.social', 'relay.guggero.org', 'relay.primal.net', 'relay.nostr.net', 'relay.snort.social', 'nostr-pub.wellorder.net', 'relay.nostr.com', 'nostr-01.yakihonne.com', 'nostr.data.haus'].map(h => 'wss://' + h);
 const Net = {
   APP: 'ursrn.github.io/tasogare-bullet', relays: RELAYS, freshAt: 0, wakeAt: 0, lbl: 0, seats: new Set(), leaving: {},
-  lib() { return this.wait ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'js/vendor/trystero.js'; s.onload = () => window.Trystero ? ok(window.Trystero) : ng(new Error('部品が空です')); s.onerror = () => ng(new Error('部品を読み込めません')); document.head.append(s); }).catch(e => { this.wait = null; throw e; }); },
+  lib() { return this.wait ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'js/vendor/trystero.js?v=' + NETV; s.onload = () => window.Trystero ? ok(window.Trystero) : ng(new Error('部品が空です')); s.onerror = () => ng(new Error('部品を読み込めません')); document.head.append(s); }).catch(e => { this.wait = null; throw e; }); },
   id(n, set = '0123456789abcdefghijklmnopqrstuvwxyz') { let s = ''; const m = 256 - 256 % set.length; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) if (b < m && s.length < n) s += set[b % set.length]; return s; },
   // 文字を打っている間は、画面の大きさを変えない（キーボードで縦横の判定が変わるため）
   typing() { return !!document.activeElement?.matches?.('input[type=text]'); },

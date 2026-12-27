@@ -14,7 +14,7 @@ const Fresh = {
   draw() { this.tick(); if (Coop.st !== 'off') Coop.show(); },
   // 前の版が混ざらないように、部品をすべて取り直してから読み込み直す
   async go() {
-    if (this.busy) return; this.busy = true; const e = $('fresh'); e.hidden = false; e.innerHTML = '<b>更新しています</b><small>そのままお待ちください</small>'; if (Roam.on) Roam.keep(); else Hunter.save(); const L = [location.pathname + location.search, 'js/vendor/trystero.js', ...[...document.scripts].map(s => s.src), ...[...document.querySelectorAll('link[rel=stylesheet]')].map(s => s.href)].map(u => u && new URL(u, location.href)).filter(u => u && u.origin === location.origin);
+    if (this.busy) return; this.busy = true; const e = $('fresh'); e.hidden = false; e.innerHTML = '<b>更新しています</b><small>そのままお待ちください</small>'; if (Roam.on) Roam.keep(); else Hunter.save(); const L = [location.pathname + location.search, 'js/vendor/trystero.js?v=' + NETV, ...[...document.scripts].map(s => s.src), ...[...document.querySelectorAll('link[rel=stylesheet]')].map(s => s.href)].map(u => u && new URL(u, location.href)).filter(u => u && u.origin === location.origin);
     await Promise.race([Promise.allSettled(L.map(u => fetch(u, { cache: 'reload' }).then(r => r.blob()))), new Promise(r => setTimeout(r, 20000))]); location.reload();
   },
 };
