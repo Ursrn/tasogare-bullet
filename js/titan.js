@@ -153,7 +153,7 @@ class Titan extends Enemy {
   }
   static get cur() { const e = Titan.now; return e?.alive ? e : null; }
   // ひとつずつ作り、使いまわす
-  static get(id) { const A = Titan.all ||= {}; if (!A[id]) { Haz.init(); const e = A[id] = new Titan(id); G.scene.add(e.root); G.enemies.push(e); Aim.dress(e); const s = e.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.gold, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s); e.goal = true; } return A[id]; }
+  static get(id) { const A = Titan.all ||= {}; if (!A[id]) { Haz.init(); const e = A[id] = TITANS[id].raid ? new Giant(id) : new Titan(id); G.scene.add(e.root); G.enemies.push(e); Aim.dress(e); const s = e.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.gold, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s); e.goal = true; } return A[id]; }
   // 強い武器を持つほど体力も少し増える。強化した分の半分は、そのまま有利になる
   static power() { const P = w => w.dmg * (w.pellets || 1) * Math.min(w.rpm, 900), b = P(Hunter.weapon(ITEM.r0, 1, 1)); return clamp(Math.max(...GUNS.map(k => P(G.gun.w[k]) * (['launcher', 'sniper', 'shotgun'].includes(G.gun.w[k].kind) ? .7 : 1))) / b, 1, 4); }
   static parry() { const e = Titan.cur; if (!e || e.downT > 0) return; Duo.guest ? Duo.send('ak', ['parry']) : e.poise(24); Hunter.s.saga.parry = (Hunter.s.saga.parry || 0) + 1; }
@@ -226,6 +226,6 @@ class Titan extends Enemy {
 // 撃破画面やカットインで使う顔
 Titan.face = id => {
   const k = 'ti_' + id; if (Thumb.img[k]) return Thumb.img[k]; const e = Titan.get(id), S = Thumb.stage(), par = e.root.parent, keep = {}, F = { alive: true, yaw: .5, y: 0, alt: 0, walk: 0, look: 0, phs: 0, downT: 0, hurt: 0, phase: 0 }; for (const q in F) { keep[q] = e[q]; e[q] = F[q]; } const po = e.po, p = e.p.clone(), v = [e.root.visible, e.mesh.visible, e.line.visible];
-  e.po = { up: 0, hit: 0, open: 0, low: 0, spin: 0, crouch: 0, howl: 0 }; e.p.set(0, 0, 0); e.root.visible = e.mesh.visible = true; e.line.visible = false; e.pose(); S.add(e.root); const [h, l, d] = { iron: [2.7, 2.6, 9.5], moth: [1.8, 1.3, 9], wolf: [2, 1.7, 7.5], king: [3.6, 3.4, 11.5] }[id];
+  e.po = { up: 0, hit: 0, open: 0, low: 0, spin: 0, crouch: 0, howl: 0 }; e.p.set(0, 0, 0); e.root.visible = e.mesh.visible = true; e.line.visible = false; e.pose(); S.add(e.root); const [h, l, d] = { iron: [2.7, 2.6, 9.5], moth: [1.8, 1.3, 9], wolf: [2, 1.7, 7.5], king: [3.6, 3.4, 11.5] }[id] || TITANS[id].face;
   const u = Thumb.img[k] = Thumb.shoot(420, 340, a => { const c = new THREE.PerspectiveCamera(32, a, .1, 600); c.position.set(0, h, d); c.lookAt(0, l, 0); Post.render(G.R, S, c); }); par.add(e.root); Object.assign(e, keep, { po }); e.p.copy(p); [e.root.visible, e.mesh.visible, e.line.visible] = v; if (e.root.visible) e.pose(); return u;
 };
