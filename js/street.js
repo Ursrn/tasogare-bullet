@@ -25,7 +25,7 @@ Object.assign(RADIO, {
 });
 JOBNEWS.cashvan = d => [`${d}で現金輸送車襲撃、通行人が撃退`, '襲ったのは武装した強盗の一団。居合わせた賞金稼ぎが追い払い、運転手にけがはなかった。'];
 JOBNEWS.intruder = (d, n) => [`${n}、${d}の路上で御用`, '通りで暴れていた賞金首が、居合わせた賞金稼ぎに取り押さえられた。商店は通常どおり営業している。'];
-FEATS.push({ id: 'ev5', name: '通りすがりの助っ人', text: '街の突発イベントを5回解決する', k: 'street', n: 5 }, { id: 'evv', name: '一枚も渡さない', text: '輸送車の現金を9割以上守りきる', k: 'vanfull', n: 1 });
+FEATS.push({ id: 'ev5', g: 'town', r: 1, name: '通りすがりの助っ人', text: '街の突発イベントを5回解決する', k: 'street', n: 5 }, { id: 'evv', g: 'town', r: 2, name: '一枚も渡さない', text: '輸送車の現金を9割以上守りきる', k: 'vanfull', n: 1 });
 Object.assign(Book.GOAL, {
   cashvan: j => j.bag === 1 ? `持ち逃げした強盗を倒す　${mmss(Math.max(0, j.time))}` : `強盗を追い払う　残り${Street.foes().length + Math.max(0, j.left || 0)}人`,
   intruder: j => j.boss ? `${j.boss.name}を倒す` : '賞金首を倒す',
