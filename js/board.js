@@ -2,7 +2,7 @@
 // 書き込みは、公開の中継所（Nostr）に預ける。端末どうしは直接つながらないので、ほかの人に IP アドレスは伝わらない。掲示板を見ている間だけつなぐ
 // 知らない人の書き込みが届くので、必ず Board.read() を通す。署名、手間の証明（連投よけ）、文字、期限を確かめ、個人情報や危ない言葉が入ったものは出さない
 const BRELAYS = ['relay.primal.net', 'relay.damus.io', 'nos.lol', 'relay.snort.social', 'nostr-pub.wellorder.net', 'relay.nostr.net', 'yabu.me', 'nostr-01.yakihonne.com'].map(h => 'wss://' + h);
-const BMODS = []; // 管理人の掲示板ID。ここに入れた人は、だれの書き込みでも、全員の画面から消せる
+const BMODS = ['51c0a8131b5e8c9fd9bbce1de3e67f0b9d2987f12e49db267fd9f84b7ea538d4']; // 管理人の掲示板ID。ここに入れた人は、だれの書き込みでも、全員の画面から消せる
 const BTAG = 'tasogare-bullet-board-1', BROOT = 'b7a9f4c0d1e25836974a0c6e8d3f1b52a4c6e80919d7f3b5082c4e6a7f901d3b'; // 掲示板の目印と、部屋の番号（NIP-28）
 const BDAYS = 30, BMAX = 200, BPOW = 14, BWAIT = 20000, BREP = 3; // 残す日数、文字数、手間の証明の強さ、次に書けるまで、かくす通報の数
 

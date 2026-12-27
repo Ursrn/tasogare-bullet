@@ -166,7 +166,7 @@ const Tale = {
   },
 };
 Tale.init();
-FEATS.push({ id: 'tale', name: '異常なし', text: '旧払暁市の日誌を、最後の頁まで追う', f: () => Tale.done ? 1 : 0, n: 1 });
+FEATS.push({ id: 'tale', g: 'town', r: 3, name: '異常なし', text: '旧払暁市の日誌を、最後の頁まで追う', f: () => Tale.done ? 1 : 0, n: 1 });
 MSGS.push({ id: 's_tale', from: 'minato', if: () => Life.n('v_fugyo') && !Life.s.flags.tale, t: ['旧払暁市から届いた古い記録を整理していたら、同じ言葉ばかり出てきました。「異常なし」。', 'sad|封鎖された翌日から、毎日です。日付が、先週まであります。', 'スラムの食堂で、似た紙を見た人がいるそうです。……気をつけて。'], g: ['request', 'saga', '物語を見る'] });
 
 // ---- ほかのしくみとのつなぎ ----
