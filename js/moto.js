@@ -23,6 +23,19 @@ const RIDE = {
   v_zenith: { lean: .72, quick: 4.4, dive: -.005, stiff: 26, soft: 6, rough: 0, vib: 0, tuck: .12, eng: ['zen', 1], hover: .13 },
   v_nightmare: { lean: .78, quick: 12.5, dive: .0035, stiff: 170, soft: 15, rough: .003, vib: .0034, tuck: .12, eng: ['mare', 1] },
   v_drift: { lean: .6, quick: 7.5, dive: .003, stiff: 110, soft: 14, rough: .002, vib: .0018, tuck: .12, eng: ['zero', 1], three: 1 },
+  // 第2弾。r は車輪の半径（回る速さに使う）、clean は排気の煙を出さない
+  v_gouten: { lean: .56, quick: 4, dive: .006, stiff: 55, soft: 8, rough: .006, vib: .0046, tuck: .05, eng: ['ogre', .84], r: .465, clean: 1 },
+  v_karasu: { lean: .72, quick: 9, dive: .0045, stiff: 120, soft: 13, vib: .0022, tuck: .16, eng: ['mare', .8] },
+  v_regalia: { lean: .54, quick: 4.8, dive: .0028, stiff: 55, soft: 13, rough: .002, vib: 0, tuck: .04, eng: ['sky', .66], clean: 1 },
+  v_ironclad: { lean: .52, quick: 3.9, dive: .007, stiff: 46, soft: 7, rough: .012, vib: .0036, tuck: .05, eng: ['ogre', 1.08], r: .37 },
+  v_velvet: { lean: .7, quick: 7.6, dive: .005, stiff: 82, soft: 10, rough: .006, vib: .003, tuck: .12, eng: ['chr', 1.08] },
+  v_tombo: { lean: .74, quick: 12, dive: .005, stiff: 105, soft: 12, rough: .006, vib: .0024, tuck: .12, eng: ['chr', 1.42] },
+  v_mistral: { lean: .62, quick: 7, dive: .0035, stiff: 85, soft: 13, rough: .003, vib: .001, tuck: .12, eng: ['zero', 1.16] },
+  v_kraken: { lean: .44, quick: 3.6, dive: .0055, stiff: 150, soft: 14, rough: .008, vib: .0044, tuck: .14, eng: ['ogre', 1.45], clean: 1 },
+  v_pulse: { lean: .72, quick: 13, dive: .003, stiff: 150, soft: 17, rough: .003, vib: 0, tuck: .14, eng: ['sky', 1.95], r: .29, clean: 1 },
+  v_rusty: { lean: .56, quick: 5.6, dive: .008, stiff: 40, soft: 5.5, rough: .015, vib: .0055, tuck: .05, eng: ['tri', .78], clean: 1 },
+  v_mimosa: { lean: .56, quick: 9, dive: .004, stiff: 70, soft: 10, rough: .007, vib: .0014, tuck: .04, eng: ['chr', 1.72], r: .27 },
+  v_kite: { lean: .22, quick: 7, dive: .003, stiff: 100, soft: 13, rough: .003, vib: .0014, tuck: .05, eng: ['tri', 1.3], r: .27, three: 1 },
   b_tsubame: { vib: .0008, eng: ['sky', .82] }, b_yodaka: { eng: ['chr', 1.12] }, b_ponta: { vib: .0007, eng: ['sky', .9] }, b_yamaarashi: { rough: .009, stiff: 60, eng: ['chr', 1.3] }, b_hayabusa: { quick: 9, eng: ['mare', .86] }, b_kurogane: { quick: 4.6, vib: .0034, eng: ['ogre', 1.18] }, b_ginrou: { eng: ['chr', .92] },
   b_enrai: { quick: 5.4, rough: .008, eng: ['zero', .8] }, b_gourai: { quick: 4.2, vib: .003, eng: ['ogre', 1.32] }, b_shiden: { quick: 10, eng: ['mare', .74] }, b_hakuji: { vib: 0, eng: ['sky', 1.7] },
 };
@@ -55,7 +68,7 @@ const Rig = {
     const K = R.K, p = R.p, v = s.v || 0, on = s.on ? 1 : 0, u = Math.abs(v); R.t += dt; const t = R.t, a = dt ? clamp((v - R.v) / dt, -30, 26) : 0; R.v = v; R.a = damp(R.a, a, 7, dt); R.was = R.on; R.on = on ? Math.min(1.6, R.on + dt) : Math.max(0, R.on - dt * 1.4); R.th = damp(R.th || 0, on ? Math.max(0, s.th || 0) : 0, 5, dt); R.amp = damp(R.amp, on ? clamp(u / 26, 0, 1) * .55 + R.th * .45 : 0, 3.4, dt); R.lean = s.lean || 0; R.slip = damp(R.slip, s.slip || 0, 5, dt);
     // 舵。速いほど小さく切る。軸は前足に沿って寝ている
     const sa = -(s.st || 0) * lerp(.42, .07, clamp(u / 14, 0, 1)) + R.slip * .8; R.sa = damp(R.sa, sa, 12, dt); const ax = R.ax ||= p.st && p.fw ? p.st.at.clone().sub(p.fw.at).setX(0).normalize() : new V3(0, 1, 0), q = R.q ||= new THREE.Quaternion(); q.setFromAxisAngle(ax, R.sa); if (p.st) p.st.quaternion.copy(q);
-    R.spin = (R.spin - v * dt / .34) % 6283.185; const sp = R.qs ||= new THREE.Quaternion(); sp.setFromAxisAngle(this.X, R.spin); if (p.fw) p.fw.quaternion.copy(q).multiply(sp); if (p.rw) p.rw.quaternion.copy(sp);
+    R.spin = (R.spin - v * dt / (K.r || .34)) % 6283.185; const sp = R.qs ||= new THREE.Quaternion(); sp.setFromAxisAngle(this.X, R.spin); if (p.fw) p.fw.quaternion.copy(q).multiply(sp); if (p.rw) p.rw.quaternion.copy(sp);
     // 車体の沈みと前後の傾き。止まるときに前へ沈み、走りだすと後ろへ沈む
     const push = Math.abs(R.a) * -K.dive * .9 + (u > 2 ? Math.sin(t * 17.3) * Math.sin(t * 7.1) * K.rough * clamp(u / 14, 0, 1.2) : 0); R.vy += ((push - R.y) * K.stiff - R.vy * K.soft) * Math.min(dt, .04); R.y = clamp(R.y + R.vy * Math.min(dt, .04), -.09, .06); R.pt = damp(R.pt || 0, clamp(R.a * K.dive, -.12, .12), K.stiff > 60 ? 9 : 4.5, dt);
     const sh = on * K.vib * (1 + R.th * 1.6); R.sus.position.set(Math.sin(t * 71) * sh * .5, R.y + Math.sin(t * 93) * sh * .6, 0); R.sus.rotation.set(R.pt, 0, Math.sin(t * 61) * sh * .8); if (p.eng) p.eng.position.copy(p.eng.at).add(R.e ||= new V3()), R.e.set(Math.sin(t * 109) * sh * .9, Math.sin(t * 127) * sh * 1.1, 0);

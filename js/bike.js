@@ -1,6 +1,6 @@
 // バイク：車より速く、小回りがきき、屋外ならどこでも足もとに呼べる。戦闘区域にも乗って入れる
-// どれも車より速い。NEW VEHICLE COLLECTION の6台は速さ、加速、小回りが少しずつ違い、ほかは全部同じ。動かし方は Drive（車と共用）。乗っている物は車とバイクのどちらか1台
-// 車種を足すとき：BIKES に1行（star が出やすさ、mk が会社）、Car.shape に同じ id の形、seat に乗る姿勢。それだけでガチャとガレージに並ぶ。走りのくせと音を変えるなら moto.js の RIDE にも1行
+// どれも車より速い。NEW VEHICLE COLLECTION の6台は速さ、加速、小回りが少しずつ違い、ほかは全部同じ（第2弾の12台も1台ずつ違う）。動かし方は Drive（車と共用）。乗っている物は車とバイクのどちらか1台
+// 車種を足すとき：BIKES に1行（star が出やすさ、mk が会社、大きな車体は big に見せるときの引き）、Car.shape に同じ id の形、seat に乗る姿勢。それだけでガチャとガレージに並ぶ。走りのくせと音を変えるなら moto.js の RIDE にも1行
 const BIKES = [
   { id: 'b_tsubame', star: 0, name: 'つばめ', note: '配達でおなじみの小さな一台。鍵は最初から預けてある。', col: 0x3a8ac8, seat: { hip: [.86, .22], hand: [.31, 1.03, -.42], foot: [.2, .3, -.02], lean: .1 } },
   { id: 'b_yodaka', star: 4, name: '夜鷹', note: '飾りをぜんぶ外した、まっすぐな一台。夜道に単眼がともる。', col: 0x2a50b8, seat: { hip: [.9, .22], hand: [.35, 1.02, -.42], foot: [.22, .36, .12], lean: .38 } },
@@ -20,6 +20,19 @@ const BIKES = [
   { id: 'v_chronos', star: 4, name: 'CHRONOS', mk: 'shi', cat: 'レトロフューチャー', top: 36, acc: 20, grip: 1.6, note: '百年前の美しさを、百年後の部品で組み直した。時計だけは、わざと遅らせてある。', col: 0x6a0f22, seat: { hip: [.87, .36], hand: [.28, .91, -.42], foot: [.25, .38, .2], lean: .58 } },
   { id: 'v_drift', star: 4, name: 'DRIFT ZERO', mk: 'mit', cat: '三輪スポーツ', top: 36, acc: 21, grip: 2, note: '前に二輪、後ろに一輪。滑っているのか、曲がっているのか、乗っている本人だけが知っている。', col: 0x1a1b20, seat: { hip: [.76, .32], hand: [.31, .92, -.34], foot: [.26, .38, -.06], lean: .36 } },
   { id: 'v_zenith', star: 6, name: 'ZENITH DRIVE', mk: 'noc', cat: '反重力ホバーバイク', top: 39, acc: 25, grip: 1.8, hover: 1, note: '落ちる力を、進む力に書きかえる。タイヤ跡を残さない、世界でただ一台の試作機。', col: 0xd2dae8, seat: { hip: [.91, .3], hand: [.26, .88, -.36], foot: [.28, .46, .34], lean: .78 } },
+  // バイクガチャ第2弾。形と固有の動きは vehicles2.js
+  { id: 'v_gouten', big: 1.35, star: 6, name: '轟天', mk: 'hya', cat: '超弩級カスタム', top: 44, acc: 30, grip: 1.6, note: '六本の極太マフラーが、天まで吠える。追いつけるのは、自分の音だけ。', col: 0x860814, seat: { hip: [1, .36], hand: [.29, 1.3, -.12], foot: [.24, .43, -.02], lean: .02 } },
+  { id: 'v_karasu', star: 5, name: '鴉天狗', mk: 'hya', cat: '大型ストリートファイター', top: 138 / 3.6, acc: 22, grip: 1.78, note: 'くちばしの先が向いた方へ、もう曲がり終えている。羽根は、数えるたびに枚数が違う。', col: 0x0f8a86, seat: { hip: [.94, .3], hand: [.35, 1.08, -.37], foot: [.23, .4, .2], lean: .4 } },
+  { id: 'v_regalia', big: 1.15, star: 5, name: 'REGALIA', mk: 'kyo', cat: '高級電動ツアラー', top: 136 / 3.6, acc: 20, grip: 1.8, note: '聞こえるのは、革のきしむ音だけ。着いた先で、だれもが扉を開けて待っている。', col: 0xd9b984, seat: { hip: [.88, .34], hand: [.35, 1.08, -.29], foot: [.26, .33, -.04], lean: .06 } },
+  { id: 'v_ironclad', big: 1.15, star: 5, name: 'IRONCLAD', mk: 'fut', cat: '重装甲サバイバル', top: 35, acc: 19, grip: 1.65, note: '直せない故障は、起こさないと決めて作った。ねじの数だけ、帰ってきた夜がある。', col: 0x5c6238, seat: { hip: [1.08, .32], hand: [.41, 1.22, -.35], foot: [.26, .42, .12], lean: .1 } },
+  { id: 'v_velvet', star: 5, name: 'VELVET', mk: 'shi', cat: 'クラシックレーサー', top: 132 / 3.6, acc: 21, grip: 1.88, note: '紫の骨に、象牙のタンク。速さを競うのをやめた夜から、いちばん美しくなった。', col: 0xf0e6cc, seat: { hip: [.9, .36], hand: [.28, .86, -.39], foot: [.22, .36, .24], lean: .72 } },
+  { id: 'v_tombo', star: 4, name: '鉄蜻蛉', mk: 'tas', cat: '軽量ストリート', top: 124 / 3.6, acc: 24, grip: 1.95, note: '「てつとんぼ」と読む。大きな二つの目で、すき間ばかりを見つけてくる。', col: 0x4a4f5a, seat: { hip: [.92, .26], hand: [.35, 1.04, -.36], foot: [.21, .4, .14], lean: .3 } },
+  { id: 'v_mistral', star: 4, name: 'MISTRAL', mk: 'too', cat: 'スポーツツアラー', top: 130 / 3.6, acc: 21, grip: 1.85, note: '北から吹く風の名前。朝に出れば、昼には海が三つ目になる。', col: 0xdde4ea, seat: { hip: [.92, .3], hand: [.3, 1.02, -.36], foot: [.22, .4, .2], lean: .4 } },
+  { id: 'v_kraken', big: 1.2, star: 4, name: 'KRAKEN', mk: 'hya', cat: 'ロー＆ロング・ドラッグ', top: 127 / 3.6, acc: 25, grip: 1.6, note: '八本の管が、路面の下から音を引きずり出す。信号が青になる前に、息を止めること。', col: 0x12402c, seat: { hip: [.7, .42], hand: [.32, .8, -.38], foot: [.25, .34, -.34], lean: .5 } },
+  { id: 'v_pulse', star: 4, name: 'PULSE-07', mk: 'kyo', cat: '小型電動スポーツ', top: 122 / 3.6, acc: 23, grip: 2, note: '七番目の試作で、ようやく人が乗ってもよいことになった。六番目までの話は、だれもしない。', col: 0x9be01c, seat: { hip: [.86, .28], hand: [.28, .9, -.34], foot: [.21, .38, .2], lean: .5 } },
+  { id: 'v_rusty', star: 3, name: 'RUSTY', mk: 'fut', cat: 'スクラップカスタム', top: 122 / 3.6, acc: 19, grip: 1.85, note: '七台ぶんの残りもので、一台になった。どの部品も、前より元気に回っている。', col: 0x8a4420, seat: { hip: [.92, .34], hand: [.36, 1.1, -.28], foot: [.23, .36, .02], lean: .12 } },
+  { id: 'v_mimosa', star: 3, name: 'MIMOSA', mk: 'shi', cat: '小型レトロ', top: 125 / 3.6, acc: 20, grip: 1.9, note: '黄色い花の咲くころに、だれかの初めての一台になる。', col: 0xf4e4bc, seat: { hip: [.83, .3], hand: [.31, 1.0, -.3], foot: [.2, .32, .02], lean: .1 } },
+  { id: 'v_kite', star: 3, name: 'KITE', mk: 'mit', cat: '小型逆三輪', top: 123 / 3.6, acc: 18, grip: 1.8, note: '前の二輪が、別々に道をたしかめる。風の強い日ほど、まっすぐ走る。', col: 0x18b4d8, seat: { hip: [.74, .36], hand: [.33, .94, -.26], foot: [.27, .32, -.2], lean: .1 } },
 ];
 // 作っている会社。mark は紋章（100×100）
 const MAKERS = {
@@ -36,7 +49,7 @@ const MAKERS = {
 const RANK = { 0: 'STANDARD', 3: 'R', 4: 'SR', 5: 'SSR', 6: '特別SSR' };
 for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: k.top || 36, acc: k.acc || 21, grip: k.grip || 1.75 }; }
 // frag: かぶったときにもらえる欠片
-const BIKEPULL = { cost: 25000, rate: { 3: .4, 4: .32, 5: .23, 6: .05 }, frag: { 3: 10, 4: 20, 5: 50, 6: 100 }, log: 50 };
+const BIKEPULL = { cost: 25000, rate: { 3: .42, 4: .32, 5: .23, 6: .03 }, frag: { 3: 10, 4: 20, 5: 50, 6: 100 }, log: 50 };
 
 {
   const K = 0x17161b, M = 0xc4c8d2, D = 0x3a3c46, RZ = Math.PI / 2;
