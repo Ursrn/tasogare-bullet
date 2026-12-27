@@ -114,7 +114,7 @@ const Race = {
   clean() { this.gone(); if (this.root) this.root.visible = false; $('rchud').hidden = true; $('mark').hidden = true; this.hold = false; this.men = []; document.body.classList.remove('racing'); Roam.show(null); Roam.armed = null; },
   cut() { if (!this.on) return; this.send('out'); this.on = false; this.clean(); this.view = 'list'; },
   // やめる、終わる。始めた場所へ戻る
-  leave() { if (!this.on || G.fading) return; if (!this.done) this.send('out'); if (G.state !== 'play') { Home.street = false; Roam.back(); } G.fade(() => { if (!this.on) return; const h = this.home; this.on = false; this.clean(); this.view = 'list'; Drive.leave(true); Drive.two = false; Duo.cars0 = null; if (h.base) { Roam.arrive({ x: Roam.at.x, z: Roam.at.z, yaw: Roam.at.yaw }); Base.go(1); } else Roam.arrive(h); }); },
+  leave() { if (!this.on || G.fading) return; if (!this.done) this.send('out'); if (G.state !== 'play') { Home.street = false; Roam.back(); } G.fade(() => { if (!this.on) return; const h = this.home; this.on = false; this.clean(); this.view = 'list'; Drive.leave(true); Drive.two = false; Duo.cars0 = null; if (h.base) { if (Drive.car) Drive.car.g.visible = false; Base.go(1); } else Roam.arrive(h); }); },
   quit() { if (this.ask2 > 0) return this.leave(); this.ask2 = 3; Sound.ui('uiTap'); },
 
   // ---- 表示 ----

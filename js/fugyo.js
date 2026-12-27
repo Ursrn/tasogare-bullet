@@ -2,9 +2,9 @@
 // この読み込みが受け持つのは、都市の登録、区域の範囲、道、部品、看板と「区画ごとの読み込み」。街並みは fslum.js（スラム）、fruins.js（廃墟）、fsealed.js（侵入禁止区域）、funder.js（地下）
 const FUG = { x0: 660, x1: 1220, ruin: 860, seal: 1060, z0: -168, z1: 146 };
 const FWARDS = [
-  { id: 'f_slum', name: 'スラム地帯', en: 'AREA 01  THE SLUMS', x0: 660, z0: -168, x1: 860, z1: 146, danger: 3, lab: [752, 6], at: [676, 25, -Math.PI / 2], t: '旧払暁市でただひとつ、灯りの消えない一帯。違法に継ぎ足した建物の隙間で、人が食べ、眠り、商売をしている。裏の店はたいてい、ここに揃っている。' },
-  { id: 'f_ruin', name: '廃墟地帯', en: 'AREA 02  THE RUINS', x0: 860, z0: -168, x1: 1060, z1: 146, danger: 4, lab: [960, -20], at: [872, 25, -Math.PI / 2], t: 'かつての中心街。入るのは簡単だが、門は内側から開かない。戻れるのは、崩れた高架、地下鉄跡、南の搬出口の3か所だけ。' },
-  { id: 'f_seal', name: '侵入禁止区域', en: 'AREA 03  NO ENTRY', x0: 1060, z0: -168, x1: 1220, z1: 146, danger: 4, lab: [1140, 6], at: [1072, 25, -Math.PI / 2], t: '封鎖局が最後まで守っていた区画。地図は途中で途切れている。' },
+  { id: 'f_slum', name: 'スラム地帯', en: 'AREA 01  THE SLUMS', x0: 660, z0: -168, x1: 860, z1: 146, danger: 3, lab: [762, 128], at: [676, 25, -Math.PI / 2], t: '旧払暁市でただひとつ、灯りの消えない一帯。違法に継ぎ足した建物の隙間で、人が食べ、眠り、商売をしている。裏の店はたいてい、ここに揃っている。' },
+  { id: 'f_ruin', name: '廃墟地帯', en: 'AREA 02  THE RUINS', x0: 860, z0: -168, x1: 1060, z1: 146, danger: 4, lab: [960, 128], at: [872, 25, -Math.PI / 2], t: 'かつての中心街。入るのは簡単だが、門は内側から開かない。戻れるのは、崩れた高架、地下鉄跡、南の搬出口の3か所だけ。' },
+  { id: 'f_seal', name: '侵入禁止区域', en: 'AREA 03  NO ENTRY', x0: 1060, z0: -168, x1: 1220, z1: 146, danger: 4, lab: [1140, 128], at: [1072, 25, -Math.PI / 2], t: '封鎖局が最後まで守っていた区画。地図は途中で途切れている。' },
 ];
 const inFugyo = x => x > 600, fwardAt = (x, z) => inFugyo(x) ? FWARDS[x < FUG.ruin ? 0 : x < FUG.seal ? 1 : 2] : null;
 DISTRICTS.push({ id: 'fugyo', name: '旧払暁市', en: 'KYU-FUTSUGYO', x0: 600, z0: -168, x1: 1220, z1: 146, foes: 0, danger: 4 });
