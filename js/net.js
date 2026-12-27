@@ -33,9 +33,9 @@ const Net = {
     addEventListener('online', () => this.wake()); Card.init(); Pals.init(); Coop.init();
   },
 };
-// 部屋の席。切れたらつなぎ直し、離れたら片づける。set(room): つないだ直後の準備、fail(code): うまくいかないとき
+// 部屋の席。wait: 入るまで待つ時間（ミリ秒）。切れたらつなぎ直し、離れたら片づける。set(room): つないだ直後の準備、fail(code): うまくいかないとき
 class Seat {
-  constructor(id, { max, set, fail, reset } = {}) { Object.assign(this, { id, max, set, fail, reset, n: 0, room: null, dead: false }); Net.seats.add(this); this.go(); }
+  constructor(id, { max, set, fail, reset, wait } = {}) { Object.assign(this, { id, max, set, fail, reset, n: 0, room: null, dead: false }); Net.seats.add(this); if (wait) this.rt = setTimeout(() => this.go(), wait); else this.go(); }
   async go() {
     const n = ++this.n; try {
       const T = await Net.lib(); await Net.leaving[this.id]; if (n !== this.n || this.dead) return;

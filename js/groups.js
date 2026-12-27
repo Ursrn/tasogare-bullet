@@ -29,10 +29,10 @@ const Groups = {
   talking(g) { return Pals.showing('g:' + g.id) && this.mem !== g.id; },
 
   // ---- つなぐ ----
-  start() { for (const g of this.s.gr) this.link(g); for (const q of this.s.gl) this.bye(q); },
+  start() { this.s.gr.forEach((g, i) => this.link(g, 6000 + i * 1500)); for (const q of this.s.gl) this.bye(q); },
   stop() { for (const l of [...this.L.values(), ...this.byes.values()]) l.seat.leave(); this.L.clear(); this.byes.clear(); },
-  link(g) {
-    if (this.L.has(g.id)) return; const l = { u: new Map(), got: new Map() }; this.L.set(g.id, l); l.seat = new Seat('g:' + g.k, { reset: () => { l.u.clear(); Pals.draw(); }, set: r => {
+  link(g, wait) {
+    if (this.L.has(g.id)) return; const l = { u: new Map(), got: new Map() }; this.L.set(g.id, l); l.seat = new Seat('g:' + g.k, { wait, reset: () => { l.u.clear(); Pals.draw(); }, set: r => {
       for (const k of ['hi', 'sy', 'msg', 'ack', 'bye']) l[k] = r.makeAction(k); const live = f => (d, { userId }) => { if (this.L.get(g.id) === l && !this.flood(l, userId)) f(d, userId); };
       r.onUserJoin(({ userId }) => netSend(l.hi, this.pres(g, 1), userId)); r.onUserLeave(({ userId }) => { if (l.u.delete(userId)) Pals.draw(); });
       l.hi.onMessage(live((d, u) => this.hello(g, l, d, u))); l.sy.onMessage(live((d, u) => this.take(g, l, u, grA(d)))); l.msg.onMessage(live((d, u) => { if (!l.u.has(u) || l.u.get(u).c === d?.c) this.take(g, l, u, [d], grA(d?.s)); }));
