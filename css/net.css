@@ -29,3 +29,7 @@ input[type=text]{user-select:text;-webkit-user-select:text;font:700 16px/1.2 "Ze
 /* 一緒に受けた依頼：復帰できる残りの回数と、減った報酬。外れた人の画面には、戦いの棒を出さない */
 #lives{position:absolute;left:18px;top:132px;padding:5px 8px;display:flex;gap:7px;font-size:12px;font-weight:900;line-height:1;white-space:nowrap;background:rgba(10,5,16,.72);color:#eafffa;translate:var(--sl) var(--st);transform:skewX(-9deg);text-shadow:none}#lives[hidden]{display:none}#lives i{font-style:normal;color:#ffd27a}#lives.low{background:var(--hot);color:#1c0410}#lives.low i{color:#1c0410}
 .benched #bossbar,.benched #prog{display:none}
+/* グループチャット */
+.cic.gic{font-size:22px;font-weight:900;line-height:1}#mhead .gic{font-size:19px}.ms1 .who{display:block;font-size:12px;font-weight:900;line-height:1.4;color:var(--c)}
+.padd h4{margin:4px 0 0;font-size:13px;font-weight:900;line-height:1.3}.glist{display:grid;gap:6px}#giv{display:grid;gap:10px}.glist .prq .cic{border-radius:12px}.glist .prq.on .cic{box-shadow:0 0 0 2px #0a1130,0 0 0 4px #4af0a0}.glist button.prq{width:100%;min-height:54px;text-align:left}.gck{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;border:2px solid rgba(255,255,255,.55);font-style:normal;font-size:17px;font-weight:900}.prq[aria-pressed=true] .gck{background:#4af0a0;border-color:#4af0a0;color:#06281a}.prq small{font-size:11.500px}#gquit{min-height:44px;margin-top:8px;font-size:13px}
+#mre.pre [data-ga]{flex:1 1 0}#mre.pre [data-ga].go{background:linear-gradient(120deg,#2a9af0,#6a5af0)}
