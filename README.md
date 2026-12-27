@@ -363,7 +363,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/moto.js` | 車両の可動部（Rig）、車種ごとの乗り味（RIDE）、エンジン音（Motor） |
 | `js/vehicles.js` | SKYLINE、NIGHTMARE、RAGING OGRE、CHRONOS、DRIFT ZERO、ZENITH DRIVE の形と走行エフェクト |
 | `js/vehicles2.js` | 第2弾の12台（轟天、鴉天狗、REGALIA、IRONCLAD、VELVET、鉄蜻蛉、MISTRAL、KRAKEN、PULSE-07、RUSTY、MIMOSA、KITE）の形と走行エフェクト。タイヤ、制動盤、前足、機関などの共通部品もここ |
-| `js/acquire.js`、`css/acquire.css` | VEHICLE ACQUISITION（ガチャの演出、鑑賞、10連、履歴、ガレージ） |
+| `js/acquire.js`、`css/acquire.css` | VEHICLE ACQUISITION（ガチャの演出、鑑賞、10連、履歴、ガレージ）。★5は、車体が見える前にSSRのカットインが入る |
 | `js/bdwear.js`、`js/bdidle.js` | BLACK DOSSIER の12着の表（DOSSIER）、形、布、絵柄と、専用の待機モーション |
 | `js/dossier.js`、`css/dossier.css` | BLACK DOSSIER の名簿（一覧、試着、着替え）、確率（DOSPULL）、抽選、演出 |
 | `js/race.js`、`css/race.css` | バイクレースのコース（RACES）、目標タイム、影、競走のやりとり |
