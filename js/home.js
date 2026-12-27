@@ -76,7 +76,7 @@ const Home = {
   },
   purse() { for (const p of document.querySelectorAll('.purse')) p.textContent = yen(Hunter.s.money); },
   // 街の中から開いた画面は街へ、それ以外はホームへ戻る
-  back() { if (Parts.shut()) return; const lk = Link.is(G.state); if (lk && Link.pop()) return; if (Shop.back()) return; if (G.state === 'pad') return Pad.close(); if (G.state === 'deco') Deco.now.close(); if (Roam.on && this.street) { if (lk) return Link.close(); this.street = false; return Roam.back(); } this.home(); },
+  back() { if (Parts.shut()) return; const lk = Link.is(G.state); if (lk && Link.pop()) return; if (Shop.back()) return; if (G.state === 'pad') return Pad.close(); if (G.state === 'photo') return Photo.back(); if (G.state === 'deco') Deco.now.close(); if (Roam.on && this.street) { if (lk) return Link.close(); this.street = false; return Roam.back(); } this.home(); },
   fresh(slot) { if (slot === 'skin') return Object.keys(Hunter.s.skins || {}).filter(i => !Hunter.s.seen[i]); return Object.keys(Hunter.s.owned).filter(i => ITEM[i]?.star && !Hunter.s.seen[i] && (!slot || (GUNS.includes(slot) ? isGun(ITEM[i]) : ITEM[i].slot === slot))); },
   // 初回は短い案内で、どこをタップしても進む。LINK≡から開いたときは全文を出し、ボタンで閉じる
   how(then) {
