@@ -47,21 +47,26 @@ const Rig = {
   get mat() { return this._m ||= Toon.mat({}, { kd: 'v', rim: .45, refl: .5, lamp: 1.1 }); },
   basic(c, o = {}) { return new THREE.MeshBasicMaterial({ color: c, ...o }); },
   // 形を部品ごとに分けて組む。同じ車種の2台目からは使いまわす
-  cast(id, col) {
-    const parts = {}, piv = { body: [0, 0, 0] }, neo = id[0] === 'v'; let at = 'body';
-    const A = (m, g, q, c) => {
+  // code: 改造の内容（tune.js）。空なら純正のまま
+  cast(id, col, code = '') { // code: 形に関わる8文字（Tune.body）
+    const parts = {}, T = code && Tune.read(code), neo = id[0] === 'v' || !!T?.finish, { L: L0, piv } = T ? Tune.raw(id) : this.calls(id), L = T ? Tune.dress(id, L0, T, col) : L0, fade = [];
+    for (const { n, m, g, q, c, kd, z, ex } of L) {
       let k; const lit = m.startsWith('lit'); if (lit) { k = m.slice(4); if (!k) { const h = g.clone(); if (q) h.applyMatrix4(q); h.computeBoundingBox(); const b = h.boundingBox; k = b.max.z < -.4 && b.min.y > .5 && b.max.z - b.min.z < .12 ? 'head' : b.min.z > .5 && b.max.z - b.min.z < .1 && new THREE.Color(c).r > .6 && new THREE.Color(c).g < .2 ? 'tail' : 'line'; } k = 'lit:' + k; } else k = m[0] === '*' || m === 'paint' ? 'paint' : 'mech';
-      ((parts[at] ||= {})[k] ||= new Builder()).add('g', g, q, m[0] === '*' ? col : c, 0, neo && !lit ? this.KIND[m] : 0);
-    }; A.on = (n, p, f) => { const was = at; at = n; piv[n] ||= p; f(); at = was; }; Car.shape[id](A);
-    const out = []; for (const n in parts) for (const k in parts[n]) { const g = parts[n][k].geometry('g', .5), p = piv[n]; g.translate(-p[0], -p[1], -p[2]); g.computeBoundingSphere(); g.computeBoundingBox(); out.push({ n, k, g }); } return { out, piv, neo };
+      const B = (parts[n] ||= {})[k] ||= new Builder(), v = B.nv || 0; B.add('g', g, q, m[0] === '*' && c === undefined ? col : c, 0, neo && !lit ? kd ?? this.KIND[m] : 0); if (T && !lit) { const p = B.parts.g; B.nv = v + p[p.length - 1].g.attributes.position.count; if ((z && T.fade) || (ex && T.burn) || kd !== undefined) fade.push([B, v, B.nv, ex ? 1 : 0, 0, z, kd]); }
+    }
+    const out = []; for (const n in parts) for (const k in parts[n]) { const B = parts[n][k], g = B.geometry('g', .5), p = piv[n]; B.out = g; if (fade.length) for (const f of fade) if (f[0] === B) f[4] = g; g.translate(-p[0], -p[1], -p[2]); g.at = p; out.push({ n, k, g }); }
+    if (fade.length) Tune.fade(fade, T, col); for (const { g } of out) { g.computeBoundingSphere(); g.computeBoundingBox(); } return { out, piv, neo };
   },
-  make(id, col) {
-    const S = this.geo[id] ||= this.cast(id, col), g = new THREE.Group(), sus = new THREE.Group(), R = g.rig = { id, g, sus, K: RIDE[id] || RIDE.base, p: {}, lit: {}, mesh: [], on: 0, spin: 0, sa: 0, a: 0, v: 0, y: 0, vy: 0, t: rand(9), lean: 0, amp: 0, slip: 0 }; g.add(sus);
+  // 形の中で呼ばれた順に、部品を書きとめる。A.ex(先の一覧, 中身) で囲んだところがマフラー
+  calls(id) { const L = [], piv = { body: [0, 0, 0] }, can = []; let at = 'body', ex = 0; const A = (m, g, q, c) => { L.push({ n: at, m, g, q, c: m[0] === '*' ? undefined : c, ex }); }; A.on = (n, p, f) => { const was = at; at = n; piv[n] ||= p; f(); at = was; }; A.ex = (P, f) => { can.push(...P.map(p => ({ n: at, p }))); ex = 1; f(); ex = 0; }; Car.shape[id](A); return { L, piv, can }; },
+  make(id, col, code = '') {
+    const body = Tune.body(code), key = id + body, S = this.geo[key] ||= this.cast(id, col, body), g = new THREE.Group(), sus = new THREE.Group(), R = g.rig = { id, code, g, sus, K: RIDE[id] || RIDE.base, p: {}, lit: {}, mesh: [], on: 0, spin: 0, sa: 0, a: 0, v: 0, y: 0, vy: 0, t: rand(9), lean: 0, amp: 0, slip: 0 }; g.add(sus);
     for (const { n, k, g: q } of S.out) {
       const o = R.p[n] ||= (() => { const e = new THREE.Group(); e.position.set(...S.piv[n]); e.at = e.position.clone(); (/^(body|eng|st)$/.test(n) || n[0] === '_' ? sus : g).add(e); return e; })(), lit = k.startsWith('lit'), m = new THREE.Mesh(q, lit ? R.lit[k.slice(4)] ||= this.basic(0xffffff, { vertexColors: true }) : S.neo ? this.mat : World.mats.metal);
       m.lay = lit ? 3 : k === 'paint' ? 2 : /^(fw|rw|g\d)/.test(n) ? 1 : 0; if (!lit) m.castShadow = m.receiveShadow = true; o.add(m); R.mesh.push(m);
     }
-    R.tick = (dt, s) => this.tick(R, dt, s); R.free = () => { for (const k in R.lit) R.lit[k].dispose(); }; this.tick(R, 0, {}); return g;
+    R.tick = (dt, s) => this.tick(R, dt, s); S.use = (S.use || 0) + 1; R.free = () => { if (R.gone) return; R.gone = 1; Wake.drop(R); for (const k in R.lit) R.lit[k].dispose(); if (!--S.use && body && this.geo[key] === S) { delete this.geo[key]; for (const o of S.out) o.g.dispose(); } }; // 改造した形は1台ごとに違うので、使い終えたら手放す
+    this.tick(R, 0, {}); return g;
   },
   // s: v 速さ、st 舵（-1〜1）、th アクセル、on 動いているか、lean 車体の傾き、slip 横すべり、show 展示中
   tick(R, dt, s) {
@@ -81,22 +86,22 @@ const Rig = {
   at(R, x, y, z, o = new V3()) { return o.set(x, y, z).applyMatrix4(R.sus.matrixWorld); },
   // ---- 走っているときのエフェクト。E: 出す先（街では FX、展示ではその場面の入れ物） ----
   fx(R, dt, E) {
-    const F = this.trail[R.id]; if (!F || dt <= 0) return; R.g.updateMatrixWorld(true); F(R, dt, E, Math.abs(R.v), R.g.rotation.y);
+    const F = this.trail[R.id]; if (dt <= 0 || (!F && !R.code)) return; R.g.updateMatrixWorld(true); F?.(R, dt, E, Math.abs(R.v), R.g.rotation.y); if (R.code) { Tune.fire(R, dt, E); Wake.run(R, dt); }
   },
   trail: {},
   // 流れる光の跡。前のコマの位置と結ぶ
-  line(R, k, x, y, z, E, col, w, life) { const p = this.at(R, x, y, z), L = R.tr ||= {}, o = L[k]; if (o && o.distanceToSquared(p) < 9 && o.distanceToSquared(p) > .0004) E.streak.push({ k: 2, a: o, b: p, t: 0, life, col, w }); if (!o || o.distanceToSquared(p) > .0004) L[k] = p; },
+  line(R, k, x, y, z, E, col, w, life) { if (Tune.plain(R)) return; const p = this.at(R, x, y, z), L = R.tr ||= {}, o = L[k]; if (o && o.distanceToSquared(p) < 9 && o.distanceToSquared(p) > .0004) E.streak.push({ k: 2, a: o, b: p, t: 0, life, col, w }); if (!o || o.distanceToSquared(p) > .0004) L[k] = p; },
   spray(E, p, c, s, life, v, o = {}) { E.glow.emit({ x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, r: c[0], gC: c[1], b: c[2], a: .8, s0: s, s1: s * .3, life, fin: 60, wind: 0, drag: 1.5, ...o }); },
   back(R, k, r = .3) { const y = R.g.rotation.y; return new V3(Math.sin(y) * k + rand(-r, r), rand(-r, r), Math.cos(y) * k + rand(-r, r)); },
   // 残像。少し前の姿を、光だけで重ねる
   ghost(R, dt, on, col, n = 3, gap = .045) {
-    if (!R.g.parent || Gfx.lite) return; const G0 = R.gh ||= (() => { const M = this.basic(col, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }), src = R.mesh.filter(m => m.lay === 2 && m.parent === R.p.body); return { h: [], t: 0, L: Array.from({ length: n }, (_, i) => { const m = M.clone(), o = new THREE.Mesh(src[0].geometry, m); o.matrixAutoUpdate = false; o.frustumCulled = false; o.renderOrder = 4; o.visible = false; return o; }) }; })();
+    if (Tune.plain(R)) on = 0; if (!R.g.parent || Gfx.lite) return; const G0 = R.gh ||= (() => { const M = this.basic(col, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }), src = R.mesh.filter(m => m.lay === 2 && m.parent === R.p.body); return { h: [], t: 0, L: Array.from({ length: n }, (_, i) => { const m = M.clone(), o = new THREE.Mesh(src[0].geometry, m); o.matrixAutoUpdate = false; o.frustumCulled = false; o.renderOrder = 4; o.visible = false; return o; }) }; })();
     if (on > .02) { const b = R.p.body; b.updateWorldMatrix(true, false); if ((G0.t -= dt) <= 0) { G0.t = gap; G0.h.unshift(b.matrixWorld.clone()); G0.h.length = Math.min(G0.h.length, n + 1); } } else G0.h.length = 0;
     G0.L.forEach((o, i) => { const m = G0.h[i + 1]; o.visible = !!m; if (!m) return; if (o.parent !== R.g.parent) R.g.parent.add(o); o.matrix.copy(m); o.matrixWorldNeedsUpdate = true; o.material.opacity = on * .2 * (1 - i / n); });
   },
-  drop(R) { for (const o of R?.gh?.L || []) { o.removeFromParent(); o.material.dispose(); } if (R) R.gh = null; },
+  drop(R) { Wake.drop(R); for (const o of R?.gh?.L || []) { o.removeFromParent(); o.material.dispose(); } if (R) R.gh = null; },
 };
-{ const make = Car.make; Car.make = function (id, col) { return CARS[id].two ? Rig.make(id, col) : make.call(this, id, col); }; }
+{ const make = Car.make; Car.make = function (id, col, code) { return CARS[id].two ? Rig.make(id, col, code) : make.call(this, id, col); }; }
 
 // ---- エンジン音。1秒ぶんの波をつなぎ目なしで繰り返し、速さに合わせて高さを変える ----
 const Motor = {
@@ -132,7 +137,7 @@ const Motor = {
   },
   need(id) { if (!Sound.ctx) return null; const [k, r] = (RIDE[id] || RIDE.base).eng; this.loop(k); this.one(k); if (k === 'zen') this.loop('zenhi'); return [k, r]; },
   // かける。quiet: かかる音を鳴らさない
-  start(id, quiet, vol = 1) { this.stop(); const q = this.need(id), c = Sound.ctx; if (!q || c.state !== 'running') return false; const [k, r] = q, mk = n => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = Sound.buf['eg_' + n][0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(Sound.master); s.start(); return { s, g }; }; this.now = { id, k, r, vol, a: mk(k), b: k === 'zen' ? mk('zenhi') : null, t0: c.currentTime + (quiet ? 0 : { ogre: 1, zen: .9, chr: .55, zero: .4 }[k] || .2) }; if (!quiet) Sound.play('ig_' + k, { vol: .75 * vol, rate: r }); this.set(0, 0); return true; },
+  start(id, quiet, vol = 1) { this.stop(); const q = this.need(id), c = Sound.ctx; if (!q || c.state !== 'running') return false; const [k, r0] = q, X = Tune.sound(id), r = r0 * X[0], mk = n => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = Sound.buf['eg_' + n][0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(Sound.master); s.start(); return { s, g }; }; vol *= X[1]; this.now = { id, k, r, vol, a: mk(k), b: k === 'zen' ? mk('zenhi') : null, t0: c.currentTime + (quiet ? 0 : { ogre: 1, zen: .9, chr: .55, zero: .4 }[k] || .2) }; if (!quiet) Sound.play('ig_' + k, { vol: .75 * vol, rate: r }); this.set(0, 0); return true; },
   // amp: 回転の高さ 0〜1、th: アクセル
   set(amp, th = 0) { const m = this.now, c = Sound.ctx; if (!m || !c) return; const [v, lo, hi] = this.TONE[m.k], T = c.currentTime, on = T >= m.t0 ? 1 : 0; m.a.s.playbackRate.setTargetAtTime(lerp(lo, hi, amp) * m.r, T, .07); m.a.g.gain.setTargetAtTime(on * v * m.vol * (.62 + amp * .5 + th * .22), T, .09); if (m.b) { m.b.s.playbackRate.setTargetAtTime(.6 + amp * .9, T, .12); m.b.g.gain.setTargetAtTime(on * m.vol * amp * amp * .16, T, .15); } if (m.k === 'zen') { if (th > .6 && !m.up && amp < .7) { m.up = 1; Sound.play('zenUp', { vol: .4 * m.vol }); } else if (th <= .05 && m.up) { m.up = 0; if (amp > .3) Sound.play('zenDn', { vol: .4 * m.vol }); } } },
   hush() { const m = this.now, c = Sound.ctx; if (!m) return; for (const o of [m.a, m.b]) o?.g.gain.setTargetAtTime(0, c.currentTime, .08); },

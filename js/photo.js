@@ -65,7 +65,7 @@ const Photo = {
   bikes(how) {
     this.unbike(); this.ride = ''; if (!how) { this.settle(); return true; } const id = this.bid, B = this.base, up = B.y, by = how === 'by', L = by ? [1.05, 1.3, 1.6, 2] : [0]; let q = null;
     for (const r of L) { for (const s of by ? [0, .5, -.5, 1, -1, 1.6, -1.6] : [0]) { for (const t of [0, .4, -.4, .8, -.8, RAD90, 2.2, Math.PI]) { const a = this.yaw + Math.PI + s, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r, yaw = (by ? this.yaw + RAD90 + .3 : this.yaw + Math.PI) + t, y = World.floor(x, z, up + .3); if (Math.abs(y - up) < .3 && Drive.fits(x, z, yaw, y, id)) { q = { x, y, z, yaw }; break; } } if (q) break; } if (q) break; }
-    if (!q) { this.settle(); return false; } this.ride = how; const g = Car.make(id, CARS[id].col); g.rotation.order = 'YXZ'; this.c = { ...q, kind: id, v: 0, g }; this.by = 0; this.tilt = how === 'run' ? .3 : 0; G.scene.add(g); if (this.car0) this.car0[0].visible = false; this.settle(); return true;
+    if (!q) { this.settle(); return false; } this.ride = how; const g = Car.make(id, CARS[id].col, Tune.of(id)); g.rotation.order = 'YXZ'; this.c = { ...q, kind: id, v: 0, g }; this.by = 0; this.tilt = how === 'run' ? .3 : 0; G.scene.add(g); if (this.car0) this.car0[0].visible = false; this.settle(); return true;
   },
   unbike() { const c = this.c; this.c = null; if (!c) return; G.scene.remove(c.g); Rig.drop(c.g.rig); c.g.rig.free(); if (this.car0) this.car0[0].visible = this.car0[1]; },
   get seated() { return this.ride === 'on' || this.ride === 'run'; },
@@ -82,7 +82,7 @@ const Photo = {
   // 体の向き yaw から見た、カメラの [横, 縦] の角度
   look(yaw) { const C = G.camera.position, B = this.base, dx = C.x - B.x, dz = C.z - B.z, a = Math.atan2(dx, dz) - yaw; return [Math.atan2(Math.sin(a), Math.cos(a)), -Math.atan2(C.y - (B.y + (this.pose.set?.crouch ? 1.2 : 1.72)), Math.max(.5, Math.hypot(dx, dz)))]; },
   wheel(dt) {
-    const c = this.c, run = this.ride === 'run', R = c.g.rig, h = RIDE[c.kind]?.hover; c.v = run ? 17 : 0; c.g.position.set(c.x, c.y + (h ? h + Math.sin(this.t * 1.5) * .035 : 0), c.z); c.g.rotation.set(0, c.yaw + this.by, this.tilt * (RIDE[c.kind]?.lean ?? .6)); R.tick(dt, { on: 1, v: c.v, th: run ? 1 : 0, st: -this.tilt * .6, lean: c.g.rotation.z });
+    const c = this.c, run = this.ride === 'run', R = c.g.rig, h = RIDE[c.kind]?.hover; c.v = run ? 17 : 0; c.g.position.set(c.x, c.y + (h ? h + Math.sin(this.t * 1.5) * .035 : 0), c.z); c.g.rotation.set(0, c.yaw + this.by, this.tilt * (RIDE[c.kind]?.lean ?? .6)); R.tick(dt, { on: 1, v: c.v, th: run ? 1 : 0, st: -this.tilt * .6, lean: c.g.rotation.z }); if (R.code) { R.flow = 1; Wake.run(R, dt); }
   },
 
   // ---- カメラ ----
