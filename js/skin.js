@@ -66,7 +66,7 @@ const Skin = {
   // n 着ぶんをまとめて抽選する。10着でも、1着ごとの確率は同じ
   pull(n = 1, T = 'skin', rnd = Math.random) {
     const s = Hunter.s; if (s.money < SKINPULL.cost * n) return null; s.money -= SKINPULL.cost * n; const o = SkLim.odds(T), out = []; for (let i = 0; i < n; i++) { let q = rnd(); const it = SkLim.pick(o.find(g => (q -= g.p) < 0) || o[2], rnd), had = this.has(it.id), frag = had ? SKINPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
-    Hunter.save(); return out;
+    GLog.add(T, out); Hunter.save(); return out;
   },
   // ---- 装備画面の「見た目」 ----
   gear() {

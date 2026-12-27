@@ -116,7 +116,7 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, sinceL: 0, pulls: 0, frag: 0, miss5: 0, missD: 0, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh(), ammo: Ammo.read() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, sinceL: 0, pulls: 0, frag: 0, miss5: 0, missD: 0, glog: [], got: {}, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh(), ammo: Ammo.read() }; },
   load() {
     this.s = this.fresh(); let t = null, o; try { t = localStorage.getItem(this.KEY); } catch (e) { return; } if (t === null) return;
     // 読めないときは上書きで消えないように控えを残し、新しく始める
@@ -138,6 +138,7 @@ const Hunter = {
     const q = { ...o.equip }; ['rifle', 'shotgun', 'pistol'].forEach((k, i) => { if (!q[GUNS[i]] && q[k]) q[GUNS[i]] = q[k]; });
     for (const { id } of SLOTS) { const e = q[id], it = ITEM[e]; if (!s.owned[e]) continue; if (!GUNS.includes(id)) { if (it.slot === id) s.equip[id] = e; } else if (isGun(it)) { const w = GUNS.find(k => k !== id && s.equip[k] === e); if (w) s.equip[w] = s.equip[id]; s.equip[id] = e; } }
     for (const d of Array.isArray(o.due) ? o.due.slice(0, 9) : []) if (d && typeof d.t === 'string' && num(d.n)) s.due.push({ t: d.t.slice(0, 40).replace(/[<>&]/g, ''), n: num(d.n), w: String(d.w || '').slice(0, 20).replace(/[<>&]/g, ''), h: clamp(num(d.h), 0, 5) });
+    GLog.load(o, s); // ガチャの記録
   },
   save() { Ammo.sync(); try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
   rank() { return RANKS.filter(r => this.s.total >= r[0]).pop()[1]; },
@@ -163,7 +164,7 @@ const Hunter = {
   // 支払いと結果を先に保存するので、演出の途中で閉じても失われない
   pull(n, rnd) {
     const cost = n === 10 ? PULL.ten : PULL.one; if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
-    for (let i = 0; i < n; i++) out.push(this.roll(n === 10 && i === 9 && !out.some(r => r.it.star >= 4) ? 4 : 3, rnd)); this.save(); return out;
+    for (let i = 0; i < n; i++) out.push(this.roll(n === 10 && i === 9 && !out.some(r => r.it.star >= 4) ? 4 : 3, rnd)); GLog.add(Market.tab, out); this.save(); return out;
   },
   // 欠片で★5をもらう。持っていれば強化が1つ進む。確定までの回数は変わらない
   trade(id) { const s = this.s, it = ITEM[id], had = s.owned[id] || 0; if (it?.star !== 5 || it.lim || !(isGun(it) || it.fx) || had >= PULL.maxLv || s.frag < FRAG.cost) return null; s.frag -= FRAG.cost; s.owned[id] = had + 1; this.save(); return { it, isNew: !had, lv: had + 1, back: 0 }; },

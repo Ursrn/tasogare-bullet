@@ -17,7 +17,7 @@ const Tailor = {
   play(out, done) {
     this.sounds(); this.prep(out.map(r => r.it), async () => {
       const b = Math.max(...out.map(r => r.it.star)), n = out.length; this.cv = this.$('canvas'); this.x = this.cv.getContext('2d'); this.resize(); const F = this.F = this.line(out); await Promise.all(F.map(f => this.shade(f))); if (this.el.hidden) return;
-      Object.assign(this, { on: true, t: 0, b, n, done, p: this.plan(b), tier: 4, lap: 0, sew: 0, stage: 'sew', at: 0, sh: 0, fl: 0, dark: 0, leak: 0, lift: 0, beat: 0, up1: 0, bits: [], last: 0 }); this.p.cut = [...this.p.cut]; this.$('.tlskip').hidden = false; Sound.play('tlCloth', { vol: .5 }); Music.duck(true);
+      Object.assign(this, { on: true, t: 0, b, n, done, p: this.plan(b), tier: 4, lap: 0, sew: 0, stage: 'sew', at: 0, sh: 0, fl: 0, dark: 0, leak: 0, lift: 0, beat: 0, up1: 0, bits: [], last: 0 }); this.p.cut = [...this.p.cut]; this.el.classList.toggle('ten', n > 1); this.$('.tlskip').hidden = false; Sound.play('tlCloth', { vol: .5 }); Music.duck(true);
       const run = q => { if (!this.on) return; if (!this.last) this.last = q - 34; const dt = Math.min(.05, (q - this.last) / 1000); if (dt < .012 || (Gfx.lite && dt < .03)) return requestAnimationFrame(run); this.last = q; this.step(dt); if (this.on) requestAnimationFrame(run); }; requestAnimationFrame(run);
     });
   },
@@ -148,6 +148,6 @@ const Tailor = {
     Sound.gen('tlCloth', 1.1, () => { let l = 0, m = 0; return t => { const k = Math.exp(-Math.abs(t - .22) * 5) * (.75 + .25 * Math.sin(t * 60)), n = N(); l += (.06 + .3 * k) * (n - l); m += .03 * (n - m); return (l - m) * k * 1.5 * Math.min(1, t * 20); }; });
   },
   init() {
-    const e = this.el = Object.assign(document.createElement('div'), { id: 'tl', hidden: true, innerHTML: '<canvas></canvas><div class="tlup" hidden></div><p class="tlsay" role="status"></p><button class="tlskip">スキップ</button><div class="tlload" hidden><i></i>針に糸を通しています</div>' }); $('show2').after(e); e.onclick = q => { if (!this.on) return; if (q.target.closest('.tlskip')) { Sound.ui('uiTap'); return this.end(); } this.tap(); };
+    const e = this.el = Object.assign(document.createElement('div'), { id: 'tl', hidden: true, innerHTML: '<canvas></canvas><div class="tlup" hidden></div><p class="tlsay" role="status"></p><button class="tlskip">スキップ</button><button class="gall">まとめて飛ばす</button><div class="tlload" hidden><i></i>針に糸を通しています</div>' }); $('show2').after(e); e.onclick = q => { if (!this.on) return; if (q.target.closest('.gall')) return Home.rush(); if (q.target.closest('.tlskip')) { Sound.ui('uiTap'); return this.end(); } this.tap(); };
   },
 };
