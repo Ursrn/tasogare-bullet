@@ -8,16 +8,18 @@ const DOS = {
   // ---- 品ぞろえと抽選 ----
   left() { return DOSSIER.filter(k => !Skin.has(k.id)); },
   odds() { return [6, 5, 4].map(n => ({ n, p: DOSPULL.rate[n], L: DOSSIER.filter(k => k.star === n) })); },
+  // 10件でも、1件ごとの確率は同じ
+  drawn(n) { return Hunter.s.money < DOSPULL.cost * n ? null : Array.from({ length: n }, () => this.draw1()); },
   draw1(rnd = Math.random) {
     const s = Hunter.s; if (s.money < DOSPULL.cost) return null; s.money -= DOSPULL.cost; let q = rnd(); const o = this.odds(), { L } = o.find(g => (q -= g.p) < 0) || o[2], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = Skin.has(it.id), frag = had ? DOSPULL.frag[it.star] : 0;
     s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; Hunter.save(); return { it, isNew: !had, frag };
   },
   // ---- 開く、閉じる ----
   open(back) {
-    if (this.on) return; this.on = true; this.back = back; this.last = 0; Spin.stop(); Fitting.stop(); this.panel(''); this.el.hidden = false; Object.assign(this, { dim: 1, want: 1, sh: 0, seq: null, yaw: .3, vy: 0, aim: undefined, zoom: 1, tilt: 0, hold: false, tone: [0, 0, 0], wt: this.T[0], key: 1, wk: 1, pw: .9, wp: .9, blind: 0, wbl: 0, wy: 0, res: null, sure: false }); this.k = { a: 0, h: 1.25, d: 6, y: 1.06, f: 28, x: 0 }; this.c = { ...this.k }; requestAnimationFrame(n => this.loop(n));
+    if (this.on) return; this.on = true; this.back = back; this.last = 0; Spin.stop(); Fitting.stop(); this.panel(''); this.el.hidden = false; Object.assign(this, { dim: 1, want: 1, sh: 0, seq: null, yaw: .3, vy: 0, aim: undefined, zoom: 1, tilt: 0, hold: false, tone: [0, 0, 0], wt: this.T[0], key: 1, wk: 1, pw: .9, wp: .9, blind: 0, wbl: 0, wy: 0, res: null, sure: false, deck: null }); this.k = { a: 0, h: 1.25, d: 6, y: 1.06, f: 28, x: 0 }; this.c = { ...this.k }; requestAnimationFrame(n => this.loop(n));
   },
   close() {
-    if (!this.on) return; this.on = this.busy = false; this.mode = ''; this.seq = null; this.cu = null; Music.duck(false); this.drop(); if (this.S) { this.S.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o !== this.wyrm) o.material.map?.dispose(); o.material.dispose(); } }); this.S = this.E = null; } const c = this.$('canvas'); c.width = c.height = 0; this.el.hidden = true; this.pts.clear(); Post.shocks = []; Thumb.back();
+    if (!this.on) return; this.on = this.busy = false; this.mode = ''; this.seq = null; this.cu = null; this.deck = null; this.$('.dten').hidden = true; Music.duck(false); this.drop(); if (this.S) { this.S.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o !== this.wyrm) o.material.map?.dispose(); o.material.dispose(); } }); this.S = this.E = null; } const c = this.$('canvas'); c.width = c.height = 0; this.el.hidden = true; this.pts.clear(); Post.shocks = []; Thumb.back();
   },
   leave() { const b = this.back; this.close(); b?.(); },
   // 一覧を開く。初めの1着は、着ているもの、持っているもの、01 の順に選ぶ
@@ -25,14 +27,14 @@ const DOS = {
   // 「読み込み中」を1度出してから、重い支度をする
   prep(go) { this.$('.dload').hidden = false; this.set('load'); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (!this.on) return; Idle.sounds(); this.sounds(); this.stage(); go(); this.$('.dload').hidden = true; }, 20))); },
   // ---- 引く ----
-  pull() {
-    if (this.busy || this.lock > performance.now()) return; const again = this.on, m = Hunter.s.money, fail = t => { if (again) this.tell(t); else $('pullmsg').textContent = t; };
-    if (m < DOSPULL.cost) { Sound.play('dry', { vol: .6 }); return fail(`あと ${yen(DOSPULL.cost - m)} 足りません。依頼で稼ぎましょう。`); } if (!this.left().length && !this.sure) { this.sure = true; Sound.ui('uiTap'); if (!again) { $('pull1').querySelector('b').textContent = 'それでも引く'; $('pull1').classList.add('sure'); } return fail('12着そろっています。もう一度押すと、かぶりだけでも引きます。'); }
-    this.sure = false; const r = this.draw1(); this.busy = true; Home.purse(); if (!again) this.open(() => { if (G.state === 'gacha') Home.gacha(); }); this.panel(''); Music.duck(true); this.want = 1; this.prep(() => { if (!G.opt.fxs) return this.finish(r); this.show(r); });
+  pull(n = 1) {
+    const cost = DOSPULL.cost * n; if (this.busy || this.lock > performance.now()) return; const again = this.on, m = Hunter.s.money, fail = t => { if (again) this.tell(t); else $('pullmsg').textContent = t; };
+    if (m < cost) { Sound.play('dry', { vol: .6 }); return fail(`あと ${yen(cost - m)} 足りません。依頼で稼ぎましょう。`); } if (!this.left().length && this.sure !== n) { if (!again) Market.draw(); this.sure = n; Sound.ui('uiTap'); if (!again) { const b = $(n === 10 ? 'pull10' : 'pull1'); b.querySelector('b').textContent = 'それでも引く'; b.classList.add('sure'); } return fail('12着そろっています。もう一度押すと、かぶりだけでも引きます。'); }
+    this.sure = false; const out = this.drawn(n), r = out[0]; this.deck = null; this.$('.dten').hidden = true; if (G.opt.fxs) for (const q of out) q.up = Tailor.ups(q.it.star); this.busy = true; Home.purse(); if (!again) this.open(() => { if (G.state === 'gacha') Home.gacha(); }); this.panel(''); Music.duck(true); this.want = 1; this.prep(() => { if (n > 1) return this.deal(out); if (!G.opt.fxs) return this.finish(r); this.show(r); });
   },
   tell(t) { const e = this.$('.dtell'); e.textContent = t; e.hidden = false; clearTimeout(this.tt); this.tt = setTimeout(() => { e.hidden = true; }, 3200); },
-  skip() { if (!this.seq) return; Sound.ui('uiTap'); this.finish(this.cur); },
-  finish(r) { this.seq = null; this.cu = null; this.tidy(); Music.duck(false); this.busy = false; this.lock = performance.now() + 350; this.res = r; Hunter.s.seen[r.it.id] = 1; Hunter.save(); this.view(r.it.id); },
+  skip() { if (this.mode === 'ten' && this.busy) { Sound.ui('uiTap'); return this.bare(); } if (!this.seq) return; Sound.ui('uiTap'); this.finish(this.cur); },
+  finish(r) { this.seq = null; this.cu = null; this.tidy(); if (this.deck && this.busy) return this.back10(); Music.duck(false); this.busy = false; this.lock = performance.now() + 350; this.res = r; Hunter.s.seen[r.it.id] = 1; Hunter.save(); this.view(r.it.id); },
   tidy() { for (const q of ['.dcov', '.dwarn', '.dname', '.dink', '.dflash', '.dglint']) this.$(q).hidden = true; this.el.classList.remove('mono'); this.want = 0; this.wk = 1; this.wp = .9; this.wbl = 0; this.wy = 0; this.sh = 0; this.gl = 0; this.off = false; this.k = { a: 0, h: 1.25, d: 5.6, y: 1.06, f: 28, x: 0 }; },
 
   // ---- 舞台：黒い床、銀の細い輪、書類棚の並ぶ丸い壁 ----
@@ -85,20 +87,42 @@ const DOS = {
   cover(r, d) { const b = r.it.star; return { d, in: () => { const e = this.$('.dcov'); e.className = `dcov s${b}`; e.innerHTML = `<div class="fold"><small>CLASSIFIED　閲覧制限</small><b>BLACK DOSSIER</b><p><span>CLASS</span><u></u></p><p><span>NAME</span><u></u><u></u></p><p><span>AREA</span><u></u></p><i>極秘</i></div>`; e.hidden = false; this.S1('bdPaper', .7); this.S1('bdStamp', .8, 1, .42); this.S1('bdPaper', .8, 1.2, d - .25); }, end: () => { this.$('.dcov').hidden = true; } }; },
   name(r) { const e = this.$('.dname'), k = r.it; e.className = `dname s${k.star} ${k.id}`; e.innerHTML = `<small>${k.cls}　${stars(k.star)}</small><b>${k.id === 'bd_gik' ? '<s>義</s><s>侠</s>' : k.name}</b><p>${k.sub}</p><i>${r.isNew ? 'NEW' : `重複　欠片 +${r.frag}`}</i>`; e.hidden = false; },
   show(r) {
-    this.cur = r; this.set('show'); this.res = r; const id = r.it.id, b = r.it.star; this.el.dataset.r = b; this.$('.dskip').hidden = false; this.load(id); this.tidy(); this.want = 1; this.dim = 1; this.zoom = 1; this.aim = undefined; this.vy = 0; const L = id === 'bd_god' ? this.god(r) : id === 'bd_gik' ? this.gik(r) : b === 5 ? this.five(r) : this.four(r); this.seq = { L, i: 0, t: 0, in: 0 };
+    this.cur = r; this.set('show'); this.res = r; const id = r.it.id, b = r.it.star; this.el.dataset.r = b; this.$('.dskip').hidden = false; this.load(id); this.tidy(); this.want = 1; this.dim = 1; this.zoom = 1; this.aim = undefined; this.vy = 0; const L = id === 'bd_god' || id === 'bd_gik' ? [...(this.deck ? [] : this.covers(r)), ...(id === 'bd_god' ? this.god(r) : this.gik(r))] : b === 5 ? this.five(r) : this.four(r); this.seq = { L, i: 0, t: 0, in: 0 };
   },
   // 演出の姿勢。待機モーションと同じ値を、台本から直接入れる
   act(f) { this.m.cine = f; }, idle(at = 0) { const m = this.m; m.cine = null; m.idT = 9; m.it = at; m.I.w = at ? 1 : 0; },
   flash(k = 1) { const e = this.$('.dflash'); e.hidden = true; void e.offsetWidth; e.style.setProperty('--k', k); e.hidden = false; },
+  // 格上げ：封の印がふるえ、上の格の印が押し直される
+  covers(r, d) {
+    const b = r.it.star, L = r.up ? [...r.up, b] : [b]; if (b === 6 && !r.up) return []; const first = this.cover({ it: { star: L[0] } }, r.up ? 1.35 : d), out = [first], hide = first.end; if (r.up) first.end = null;
+    L.slice(1).forEach((s, i) => { let q = 0; const last = i === L.length - 2; out.push({ d: last ? 1.75 : 1.5, in: () => { this.$('.dcov').classList.add('shk'); this.$('.fold em')?.remove(); Sound.play('heart', { vol: 1 }); Sound.play('heart', { vol: 1, delay: .3, rate: 1.15 }); }, up: (k, t) => { if (q || t < .62) return; q = 1; const e = this.$('.dcov'), f = e.querySelector('.fold'); e.className = `dcov s${s}`; f.querySelector('i').outerHTML = `<i style="animation-delay:0s">${s === 6 ? '閲覧厳禁' : '最重要'}</i>`; f.insertAdjacentHTML('beforeend', '<em>昇格</em>'); this.flash(.8); this.S1('bdStamp', 1, .8); Sound.play('promo', { vol: .9 }); Sound.play('down', { vol: .9 }); }, end: last ? hide : null }); }); return out;
+  },
+  // ---- 10件：綴りを並べて、端から開く。★5以上は、専用の演出を挟む ----
+  deal(out) {
+    this.seq = null; this.deck = out; this.at = 0; for (const r of out) r.op = !G.opt.fxs; this.panel(''); this.set('ten'); this.want = this.dim = 0; this.$('.ddark').style.opacity = 0; this.sheet(1); if (!G.opt.fxs) return this.bare(); this.S1('bdPaper', .8); const run = this.run = (this.run || 0) + 1; setTimeout(() => this.turn(run), 900);
+  },
+  sheet(first) {
+    const e = this.$('.dten'), D = this.deck, done = !this.busy, fr = D.reduce((a, r) => a + r.frag, 0); e.hidden = false; this.$('.dskip').hidden = done; e.innerHTML = `<header><b>BLACK DOSSIER</b><span>${done ? `10件を開示しました。${fr ? `欠片 +${fr}　いま ${Hunter.s.frag.toLocaleString()} 個` : ''}` : '10件の記録を開示します'}</span></header><div class="dfs">${D.map((r, i) => { const k = r.it, s = !r.op && !r.shown && r.up ? r.up[0] : k.star; return `<button data-f="${i}" class="s${s} ${r.op ? 'op' : ''}" style="${first ? `animation-delay:${i * .05}s` : 'animation:none'}" aria-label="${r.op ? `${stars(k.star)} ${k.name}` : '伏せた記録'}">${r.op ? this.face(r) : ''}<span class="cv"><i>${{ 4: '極秘', 5: '最重要', 6: '閲覧厳禁' }[s]}</i></span></button>`; }).join('')}</div><footer>${done ? `<button data-a="pull10" class="go">もう10件　${yen(DOSPULL.cost * 10)}</button><button data-a="list">名簿を見る</button><button data-a="end">閉じる</button>` : ''}</footer>`;
+  },
+  face(r) { const k = r.it; return `<img src="${Skin.img(k)}" alt=""><span class="in"><u>${stars(k.star)}</u><b>${k.name}</b><small class="${r.isNew ? 'nw' : ''}">${r.isNew ? 'NEW' : `欠片 +${r.frag}`}</small></span>`; },
+  turn(run) {
+    if (this.run !== run || !this.deck || this.mode !== 'ten') return; const i = this.at, r = this.deck[i]; if (!r) { this.busy = false; Music.duck(false); this.lock = performance.now() + 350; for (const q of this.deck) Hunter.s.seen[q.it.id] = 1; Hunter.save(); return this.sheet(); } const c = this.$('.dfs').children[i], ok = () => this.run === run && !!this.deck;
+    const open = () => { if (!ok()) return; r.op = 1; Tailor.dye(c, r.it.star); c.classList.remove('rose', 'charge'); c.insertAdjacentHTML('afterbegin', this.face(r)); c.classList.add('op'); this.S1('bdPaper', .7, 1.2); this.at++; setTimeout(() => this.turn(run), r.it.star > 4 ? 700 : 210); }, big = () => { if (!ok()) return; this.$('.dten').hidden = true; this.show(r); };
+    if (r.it.star < 5) return open(); if (r.shown) return open(); if (!r.up) { this.S1('bdStamp', .9); return setTimeout(big, 420); } const L = [...r.up.slice(1), r.it.star], go = () => { if (!ok()) return; const s = L.shift(); if (!s) return big(); c.classList.remove('rose'); c.classList.add('charge'); Sound.play('heart', { vol: 1 }); Sound.play('heart', { vol: 1, delay: .3, rate: 1.15 }); setTimeout(() => { if (!ok()) return; Tailor.dye(c, s); c.classList.replace('charge', 'rose'); c.querySelector('.cv i').textContent = s === 6 ? '閲覧厳禁' : '最重要'; this.S1('bdStamp', 1, .8); Sound.play('promo', { vol: .9 }); setTimeout(go, 750); }, 640); }; go();
+  },
+  // 専用の演出から、並んだ綴りへ戻る
+  back10() { this.drop(); this.set('ten'); this.deck[this.at].shown = 1; this.$('.ddark').style.opacity = 0; this.sheet(); this.turn(this.run); },
+  // 残りを全部開く
+  bare() { this.run = (this.run || 0) + 1; for (const r of this.deck) r.op = 1; this.at = this.deck.length; this.turn(this.run); },
   // ★4：影のまま現れ、証拠写真のように1枚撮られて、名前が出る
   four(r) { return [
-    this.cover(r, 1.05),
+    ...this.covers(r, 1.05),
     { d: 1.25, cam: [{ a: -.5, h: .8, d: 4.2, y: 1.1 }, { a: -.12, h: 1.05 }], ease: 0, in: () => { this.hue(4, 1); this.want = 0; this.wk = this.key = 0; this.yaw = .5; this.wp = 1; this.idle(); this.S1('vaRing', .45, 1.3); } },
     { d: 1.5, cam: [{ a: .16, h: 1.5, d: 3.5, y: 1.36 }, { a: .05, h: 1.25, d: 5.2, y: 1.05, x: .13 }], ease: 2, in: () => { this.wk = this.key = 1; this.flash(1); this.yaw = .28; this.idle(1.1); this.S1('bdShutter', .9); this.S1('vaR', .55, .75, .1); this.name(r); } },
   ]; },
   // ★5：赤い封、暗転、警告、体の3か所を順に照らして、全身
   five(r) { const cut = (a, b, i) => ({ d: .8, cam: [a, b], ease: 0, in: () => { this.wk = this.key = 1; this.flash(.35); this.S1('bdStamp', .75, .9 + i * .12); this.sh = .35; } }); return [
-    this.cover(r, 1.15),
+    ...(this.deck ? [] : this.covers(r, 1.15)),
     { d: .55, in: () => { this.hue('off', 1); this.want = this.dim = 1; this.wk = this.key = 0; } },
     { d: 1.3, in: () => { this.want = .55; this.hue(5); const e = this.$('.dwarn'); e.innerHTML = `<i></i><b>PRIORITY TARGET</b><p>最重要人物の記録を開示します</p><i></i>`; e.hidden = false; this.S1('vaAlarm', .45, .7); this.S1('vaRumble', .8); this.yaw = .35; this.idle(); }, cam: [{ a: .3, h: .7, d: 5.4 }, { a: 0, d: 4.8 }], end: () => { this.$('.dwarn').hidden = true; this.want = 0; } },
     cut({ a: .75, h: .35, d: 1.7, y: .4 }, { a: .45 }, 0), cut({ a: -.7, h: 1.1, d: 1.7, y: 1.2 }, { a: -.4, y: 1.3 }, 1), cut({ a: .3, h: 1.8, d: 1.45, y: 1.76 }, { a: .05, d: 1.3 }, 2),
@@ -145,22 +169,22 @@ const DOS = {
     const k = ITEM[this.id], h = Skin.has(k.id), on = k === Skin.now, r = this.res, n = 12 - this.left().length, bt = (a, t, c = '') => `<button data-a="${a}" class="${c}">${t}</button>`; this.el.dataset.r = k.star; this.el.classList.toggle('result', !!r);
     this.panel(`${r ? '' : `<nav class="dlist"><header><b>BLACK DOSSIER</b><small>極秘名簿</small><i><u>${n}</u>/12</i></header><div>${DOSSIER.map(q => this.row(q)).join('')}</div></nav>`}
       <section class="dinfo"><header><span>FILE No. ${k.no}</span><i>${k.cls}</i></header><h3 class="${k.id === 'bd_gik' ? 'jp' : ''}">${k.name}</h3><p class="dsb">${k.sub}</p><p class="dst">${stars(k.star)}<em class="${h ? 'own' : ''}">${r ? r.isNew ? 'NEW' : `重複　欠片 +${r.frag}` : h ? '所持' : '未所持'}</em></p><p class="dnt">${k.note}</p><p class="dps"><b>待機モーション</b>${k.pose}</p>
-      <div class="dac">${h ? on ? bt('base', 'いつもの一着に戻す') : bt('wear', 'この姿に着替える', 'go') : '<span class="no">試着中。まだ持っていません。</span>'}${r ? `<div>${bt('pull', `もう一度　${yen(DOSPULL.cost)}`)}${bt('list', '名簿を見る')}</div>` : bt('pull', `調達する　${yen(DOSPULL.cost)}`, h ? '' : 'go')}<p class="mny">所持金 ${yen(Hunter.s.money)}　欠片 ${Hunter.s.frag.toLocaleString()}個</p></div></section>
+      <div class="dac">${h ? on ? bt('base', 'いつもの一着に戻す') : bt('wear', 'この姿に着替える', 'go') : '<span class="no">試着中。まだ持っていません。</span>'}${r ? `<div>${bt('pull', `もう一度　${yen(DOSPULL.cost)}`)}${this.deck ? bt('ten', '一覧へ戻る') : bt('list', '名簿を見る')}</div>` : bt('pull', `調達する　${yen(DOSPULL.cost)}`, h ? '' : 'go')}<p class="mny">所持金 ${yen(Hunter.s.money)}　欠片 ${Hunter.s.frag.toLocaleString()}個</p></div></section>
       <div class="dtool">${[['f', '前'], ['s', '横'], ['b', '後ろ'], ['h', '顔'], ['m', '動き']].map(([a, t]) => `<button data-v="${a}">${t}</button>`).join('')}</div><button class="dx" data-a="end" aria-label="閉じる">✕</button>`);
   },
   panel(h) { const p = this.$('.dpan'); p.innerHTML = h; p.hidden = !h; },
   tool(v) { Sound.ui('uiTap'); this.vy = 0; if (v === 'm') return this.replay(); if (v === 'h') { this.zoom = this.zoom > 1.8 ? 1 : 2.9; this.aim = .12; this.tilt = 0; return; } this.zoom = Math.min(this.zoom, 1.3); this.m.idT = 0; this.m.it = 0; this.aim = { f: 0, s: 1.5708, b: 3.1416 }[v]; },
   do(a) {
-    if (this.lock > performance.now()) return; if (a === 'pull') { Sound.ui('uiTap'); return this.pull(); } if (a === 'list') { Sound.ui('uiTap'); this.res = null; return this.view(this.id); } if (a === 'end') { Sound.ui('uiBack'); return this.leave(); }
+    if (this.lock > performance.now()) return; if (a === 'pull') { Sound.ui('uiTap'); return this.pull(); } if (a === 'pull10') { Sound.ui('uiTap'); return this.pull(10); } if (a === 'ten') { Sound.ui('uiTap'); this.panel(''); this.res = null; this.drop(); this.set('ten'); return this.sheet(); } if (a === 'list') { Sound.ui('uiTap'); this.res = null; if (this.deck) { const k = this.deck.reduce((x, r) => r.it.star > x.it.star ? r : x).it.id; this.deck = null; this.$('.dten').hidden = true; return this.view(k); } return this.view(this.id); } if (a === 'end') { Sound.ui('uiBack'); return this.leave(); }
     if (Link.deny()) return this.tell('いまは着替えられません。'); Skin.wear(a === 'wear' ? this.id : 'k_base'); this.last = 0; this.paint(); this.tell(a === 'wear' ? `「${ITEM[this.id].name}」に着替えました。` : 'いつもの一着に戻しました。');
   },
-  esc() { if (this.seq) return this.skip(); if (this.busy) return; this.do('end'); },
+  esc() { if (this.seq) return this.skip(); if (this.busy) return this.mode === 'ten' ? this.skip() : undefined; this.do(this.deck && this.mode === 'view' ? 'ten' : 'end'); },
 
   // ---- 指 ----
   pts: new Map(),
   init() {
-    const el = this.el = $('dos'); el.innerHTML = '<canvas></canvas><div class="ddark"></div><div class="dvig" aria-hidden="true"></div><div class="dcov" hidden></div><div class="dink" hidden></div><div class="dwarn" hidden></div><div class="dglint" aria-hidden="true" hidden></div><div class="dflash" aria-hidden="true" hidden></div><div class="dname" hidden></div><div class="dpan" hidden></div><button class="dskip" hidden>スキップ</button><p class="dtell" role="status" hidden></p><div class="dload" hidden><i></i>記録を照会しています</div>';
-    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('dskip')) return this.skip(); const d = b.dataset; if (d.v) return this.tool(d.v); if (d.a) return this.do(d.a); if (d.i && d.i !== this.id && this.mode === 'view') { Sound.ui('uiTap'); this.$('.dlist')?.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); this.view(d.i); } });
+    const el = this.el = $('dos'); el.innerHTML = '<canvas></canvas><div class="ddark"></div><div class="dvig" aria-hidden="true"></div><div class="dcov" hidden></div><div class="dink" hidden></div><div class="dwarn" hidden></div><div class="dglint" aria-hidden="true" hidden></div><div class="dflash" aria-hidden="true" hidden></div><div class="dname" hidden></div><div class="dten" hidden></div><div class="dpan" hidden></div><button class="dskip" hidden>スキップ</button><p class="dtell" role="status" hidden></p><div class="dload" hidden><i></i>記録を照会しています</div>';
+    el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.classList.contains('dskip')) return this.skip(); const d = b.dataset; if (d.v) return this.tool(d.v); if (d.a) return this.do(d.a); if (d.f) { if (this.busy || !this.deck || this.lock > performance.now()) return; const r = this.deck[d.f]; Sound.ui('uiTap'); this.$('.dten').hidden = true; this.res = r; return this.view(r.it.id); } if (d.i && d.i !== this.id && this.mode === 'view') { Sound.ui('uiTap'); this.$('.dlist')?.querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); this.view(d.i); } });
     const c = this.$('canvas'), P = this.pts, at = e => ({ ...G.pt(e), t: e.timeStamp }), gap = () => { const [a, b] = [...P.values()]; return Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)); };
     c.addEventListener('pointerdown', e => { if (this.mode !== 'view' || P.size > 1) return; P.set(e.pointerId, at(e)); this.hold = true; this.aim = undefined; this.vy = 0; try { c.setPointerCapture(e.pointerId); } catch (x) {} if (P.size === 2) this.g0 = gap() / this.zoom; });
     c.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) return; const p = at(e); P.set(e.pointerId, p); if (P.size === 2) { this.zoom = clamp(gap() / this.g0, .85, 3.2); return; } const x = (p.x - o.x) * .0115; this.yaw += x; this.tilt = clamp(this.tilt + (p.y - o.y) * .004, -.35, 1); this.vy = lerp(this.vy, x / Math.max(.004, (p.t - o.t) / 1000), .4); this.mt = p.t; });
