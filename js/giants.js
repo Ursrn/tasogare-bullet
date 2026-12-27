@@ -8,8 +8,8 @@ const _gx = new V3(), _gy = new V3(), _gz = new V3(), _gm = new THREE.Matrix4();
 function layBone(b, p, dir) { _gz.copy(dir).normalize(); _gx.set(1, 0, 0).addScaledVector(_gz, -_gz.x).normalize(); _gy.crossVectors(_gz, _gx); b.position.copy(p); b.quaternion.setFromRotationMatrix(_gm.makeBasis(_gx, _gy, _gz)); }
 // 3体に共通の、3人の立ち位置を問う攻撃。集まれ：輪の中の人数で威力を分ける。散れ：近くにいる人の数だけ痛い
 const HUDDLE = {
-  share: { d: 3.6, w: () => Raid.alive() > 1 ? 1.5 : 0, go(e) { e.po2.open = 1; Raid.call('share', 3); e.q(3, () => { e.po2.open = 0; }); } },
-  split: { d: 3.2, w: () => Raid.alive() > 1 ? 1.5 : 0, go(e) { e.po2.up = .7; Raid.call('split', 2.6); e.q(2.6, () => { e.po2.up = 0; }); } },
+  share: { d: 3.6, w: () => Raid.alive() > 1 && !Raid.gim ? 1.5 : 0, go(e) { e.po2.open = 1; Raid.call('share', 3); e.q(3, () => { e.po2.open = 0; }); } },
+  split: { d: 3.2, w: () => Raid.alive() > 1 && !Raid.gim ? 1.5 : 0, go(e) { e.po2.up = .7; Raid.call('split', 2.6); e.q(2.6, () => { e.po2.up = 0; }); } },
 };
 Object.assign(TITANS, {
   // 解体場：廃車になった電車がつながって、人を待つ駅を探し回る
@@ -159,7 +159,7 @@ class Giant extends Titan {
   roomy(x, z) { const c = this.home0; return Math.hypot(x - c.x, z - c.z) < 26 && this.fits(x, z, 2.4); }
   step(x, z) { if (!this.D.fly) return super.step(x, z); this.p.x += x; this.p.z += z; return true; } // 空を飛ぶので、建物では止まらない
   update(dt) {
-    if (!this.root.visible) return; if (!this.alive) return this.dying(dt); super.update(dt); if (this.D.bur && this.state === 'enter') { this.y = 0; this.po2.crouch = this.enter > .9 ? 0 : 1; this.pose(); }
+    if (!this.root.visible) return; if (!this.alive) return this.dying(dt); if (this.downT > 0 && this.hp / this.maxHp < this.D.ph[this.phs]) { this.downT = 0; this.po2.low = 0; } super.update(dt); if (this.D.bur && this.state === 'enter') { this.y = 0; this.po2.crouch = this.enter > .9 ? 0 : 1; this.pose(); }
     if (this.glide) { const q = this.glide; q.t += dt; const k = smooth(0, 1, Math.min(1, q.t / q.T)); this.p.x = lerp(q.x, q.X, k); this.p.z = lerp(q.z, q.Z, k); if (q.t >= q.T || this.downT > 0) this.glide = null; }
   }
   act(dt, dist, to) {
@@ -171,13 +171,15 @@ class Giant extends Titan {
   // 節目では、体力がそこで止まる。仕掛けを飛ばして倒すことはできない
   take(n, part) { const k = super.take(n * (part === 'head' ? Raid.bare : 1), part), f = this.D.ph[this.phs]; return f === undefined ? k : Math.min(k, Math.max(0, this.hp - this.maxHp * f + 1)); }
   shift() { super.shift(); this.glide = null; this.alt2 = null; Raid.trial(this.phs); }
+  // 3人で撃つので、体勢は崩れにくい
+  poise(n) { super.poise(n * .5); }
   topple(t = 6) { super.topple(t); this.glide = null; }
   pose() {
     super.pose(); const i = Raid.gim === 2 && this.alive ? Raid.slot(Coop.no) : -1; if (i >= 0 && Raid.job.cp[i] > 0) { Raid.core(this, i, this.headP); this.hipP.copy(this.headP); this.eye.copy(this.headP); }
   }
   hit(o, d, max) {
-    if (this.D.bur && this.po.crouch > .55) return null; const h = super.hit(o, d, max); if (Raid.gim !== 2) return h; const J = Raid.job, c = this._k ||= new V3(); let t = h ? h.t + 2 : max, part = null; if (!this.alive || this.state === 'enter') return h;
-    for (let i = 0; i < 3; i++) { if (!(J.cp[i] > 0)) continue; Raid.core(this, i, c); const X = o.x - c.x, Y = o.y - c.y, Z = o.z - c.z, q = X * d.x + Y * d.y + Z * d.z, s = q * q - (X * X + Y * Y + Z * Z - 1.7); if (s < 0) continue; const u = -q - Math.sqrt(s); if (u > 0 && u < t && u < max) { t = u; part = 'c' + i; } } return part ? { t, part } : h;
+    if (this.D.bur && this.po.crouch > .55) return null; const h = super.hit(o, d, max); if (Raid.gim !== 2) return h; const J = Raid.job, c = this._k ||= new V3(); let t = h ? h.t + 7 : max, part = null; if (!this.alive || this.state === 'enter') return h;
+    for (let i = 0; i < 3; i++) { if (!(J.cp[i] > 0)) continue; Raid.core(this, i, c); const X = o.x - c.x, Y = o.y - c.y, Z = o.z - c.z, q = X * d.x + Y * d.y + Z * d.z, s = q * q - (X * X + Y * Y + Z * Z - 2); if (s < 0) continue; const u = -q - Math.sqrt(s); if (u > 0 && u < t && u < max) { t = u; part = 'c' + i; } } return part ? { t, part } : h;
   }
   // 体のあちこちで爆発してから消える
   dying(dt) { if (this.root.visible && this.dieT < 3 && (this.bm2 = (this.bm2 || 0) - dt) < 0) { this.bm2 = rand(.1, .2); const [b, x, y, z, r] = pick(this.D.hits), q = this.at(this.bones[b], x + rand(-r, r) * .7, y + rand(-r, r) * .7, z + rand(-r, r) * .7); if (q.y > 0) { FX.explode(q, true); FX.pops.add(q, POP.ring, 4, .4, this.D.col, { ring: 1 }); } } super.dying(dt); }

@@ -9,7 +9,7 @@ MINATO.kind.raid = ['……大きすぎて、計測器の画面に入りきり�
 const RAIDS = [
   { id: 'train', d: 'yami', at: [-266, -98], gims: [1, 2], say: '廃電車がつながった大ムカデ。もぐって足もとから飛び出す。', gear: 'rd_a', gun: 'rd_l' },
   { id: 'lantern', d: 'kyoku', at: [350, 72], gims: [2, 3], say: '百の夜を照らした大提灯。両手で叩き、口から火の粉を吐く。', gear: 'rd_b', gun: 'rd_m' },
-  { id: 'whale', d: 'bay', at: [-96, 124], gims: [3, 1], say: '背中に灯台をのせた空飛ぶ鯨。体ごと落ちてきたあとが狙いどき。', gear: 'rd_g', gun: 'rd_n' },
+  { id: 'whale', d: 'bay', at: [-165, 110], gims: [3, 1], say: '背中に灯台をのせた空飛ぶ鯨。体ごと落ちてきたあとが狙いどき。', gear: 'rd_g', gun: 'rd_n' },
 ];
 const RAIDMOD = [
   { id: 'pack', name: '追っ手つき', text: 'スーツの一団が、戦いの途中に何度も割りこむ。' },
@@ -17,7 +17,7 @@ const RAIDMOD = [
   { id: 'rage', name: '短気', text: '攻撃の間隔が短い。そのかわり、体力は少し低い。' },
   { id: 'bare', name: 'むき出し', text: '弱点が1.35倍よく効く。受けるダメージも1.15倍。' },
 ];
-const RAIDT = { all: 720, ring: 45, color: 45, lure: 70, hold: 4, aim: 3.2, shot: 1.15, reach: 2.1, rest: 12, bust: 48 }; // 秒と、輪の広さ、しくじったときの痛み
+const RAIDT = { all: 720, ring: 45, color: 45, lure: 70, hold: 4, aim: 3.2, shot: 1.15, reach: 2.8, rest: 12, bust: 48 }; // 秒と、輪の広さ、しくじったときの痛み
 const RAIDPAY = { first: 3, each: 3, after: 1, gun: 12, gear: 6 }; // 週の最初の3回は討伐印3つ、そのあとは1つ。交換に要る数
 const GIMS = [null, { t: '三つの輪', s: '1人1つ、同時に立ち続ける' }, { t: '三色の核', s: '自分の色の核を撃つ' }, { t: '光の囮', s: '狙われた人が、光を柱へ引く' }];
 
@@ -75,8 +75,8 @@ const Raid = {
   is(k) { const j = this.job; return !!j && RAIDMOD[j.rm].id === k; },
   get dm() { return this.is('bare') ? 1.15 : 1; }, get hurry() { return this.is('rage') ? .62 : 1; }, get bare() { return this.is('bare') ? 1.35 : 1; },
   alive() { return Pair.men().length; },
-  // 依頼に残っている人の番号
-  team(j) { return [...(j.outs?.includes(Coop.key) ? [] : [Coop.no]), ...Coop.L.filter(m => !j.outs?.includes(m.key)).map(m => m.no)].sort(); },
+  // 依頼に残っていて、戦いの場所にいる人の番号
+  team(j) { const near = p => Math.hypot(p.x - j.x, p.z - j.z) < 70, L = Coop.L.filter(m => !j.outs?.includes(m.key) && near(m.P.p)).map(m => m.no); if (!j.outs?.includes(Coop.key) && near(G.player.p)) L.push(Coop.no); return L.sort(); },
   // 自分の色。仕掛けが始まったときの並びで決める
   slot(no) { return this.job?.sl?.indexOf(no) ?? -1; },
   core(e, i, out) { const [b, x, y, z] = e.D.cores[i]; return out.set(x, y, z).applyMatrix4(e.bones[b].matrixWorld); },
@@ -84,7 +84,7 @@ const Raid = {
   // ---- 親が進める ----
   raid(j, dt, D, mine) {
     const R = Roam, U = RAIDS[j.rb]; if (j.stage === 'go') {
-      if (!j.pre9) { j.pre9 = 1; Titan.get(U.id); Haz.init(); } if (D > 62) return; Object.assign(j, { g: 0, k: 0, m: [0, 0, 0], cp: [0, 0, 0], sl: [], who: 0, lk: 0, gt: 0, gT: 1, gr: 0, pts: [], time: RAIDT.all, left: 0, gap: 3.2, up: 0, stT: 6, adT: 12 }); Pair.begin(j, 0, 0); G.banner(TITANS[U.id].name, '来る。散らばれ'); return Pair.now();
+      if (!j.pre9) { j.pre9 = 1; Titan.get(U.id); Haz.init(); } if (D > 62) return; Object.assign(j, { g: 0, k: 0, m: [0, 0, 0], cp: [0, 0, 0], sl: [], who: 0, lk: 0, gt: 0, gT: 1, gr: 0, pts: [], time: RAIDT.all, left: 0, gap: 3.2, up: 0, stT: 6, adT: 12 }); for (const t of TURF) t.live = false; Pair.begin(j, 0, 0); G.banner(TITANS[U.id].name, '来る。散らばれ'); return Pair.now();
     }
     if (!j.up) { if ((j.gap -= dt) > 0) return; j.up = 1; const e = Titan.get(U.id), w = Titan.power(); e.spawn(j.x, j.z, j.lv, { k: (1 + (w - 1) * .5) * (this.is('rage') ? .88 : 1), pow: Math.sqrt(w) }); j.pw = w; return Pair.now(); }
     const e = Titan.now; if (!e.alive) { if (!j.end) { j.end = 4.4; j.g = 0; Pair.now(); } if ((j.end -= dt) <= 0) R.done(); return; }
@@ -106,7 +106,7 @@ const Raid = {
   // 次に狙われる人
   next(j, no) { const L = Pair.men().map(m => m.no).sort(), k = L.find(n => n > no); return k ?? L[0] ?? 0; },
   ring(j, dt, e, sl) {
-    const n = Math.max(1, Math.min(3, sl.length)), m = Trio.held(j.pts.slice(0, 3)).map((v, i) => i < n ? v : 0), all = m.slice(0, n).every(Boolean); if (m.join() !== j.m.join() || n !== j.n3) { j.m = m; j.n3 = n; Pair.now(); }
+    const n = Math.max(1, Math.min(3, sl.length)), M = Pair.men(), m = j.pts.slice(0, 3).map((q, i) => i < n ? +M.some(o => Math.abs(o.p.y) < 1.2 && Math.hypot(o.p.x - q.x, o.p.z - q.z) < RAIDT.reach) : 0), all = m.slice(0, n).every(Boolean); if (m.join() !== j.m.join() || n !== j.n3) { j.m = m; j.n3 = n; Pair.now(); }
     j.k = clamp(j.k + (all ? dt / RAIDT.hold : -dt * .12), 0, 1); if (j.k < 1) return; j.k = 0; if (++j.gr >= 2) return this.over(j, e, 1); j.pts = this.three(j, e); j.m = [0, 0, 0]; j.gt = Math.min(j.gT, j.gt + 12); Sound.play('coin', { vol: .6 }); G.banner('輪がひらいた 1/2', '次の3つへ'); Pair.now();
   },
   color(j, dt, e, sl) { j.sl.forEach((no, i) => { if (j.cp[i] > 0 && !sl.includes(no)) { j.cp[i] = 0; Pair.now(); } }); if (!j.cp.some(v => v > 0)) this.over(j, e, 1); },
@@ -130,10 +130,10 @@ const Raid = {
   // ---- 当たった弾。仕掛けの間は、ふだんどおりには効かない。true なら、ここで済ませた ----
   block(e, n, dir, part, kind) {
     const j = this.job; if (!j || !e.alive) return false; const by = Duo.by, core = part?.[0] === 'c' ? +part[1] : -1; if (!j.g) return core >= 0; e.shown = 2;
-    if (j.g !== 2) { if (!by) { Dmg.hit(e, n, { guard: true }); if (!(this.sayT > G.time)) { this.sayT = G.time + 6; this.quiet(() => G.feed(`弾が通らない。先に仕掛けを解く`)); } } return true; }
+    if (j.g !== 2) { if (!by) { Dmg.hit(e, n, { guard: true }); if (!(this.sayT > G.time)) { this.sayT = G.time + 12; this.quiet(() => G.feed(`弾が通らない。先に仕掛けを解く`)); } } return true; }
     const i = this.slot(by || Coop.no), live = i >= 0 && j.cp[i] > 0, k = !live ? 0 : core === i ? 1 : core < 0 ? .15 : 0; if (by) { if (k) this.chip(i, n * k); return true; } // 体に当てても、自分の色に少しだけ効く
     Dmg.hit(e, k ? n * k : n, k ? { head: core === i, kind } : { guard: true }); if (k) { const m = $('hitm'); m.className = ''; void m.offsetWidth; m.className = 'on'; if (G.time !== G.hitS) { G.hitS = G.time; Sound.play('mark', { vol: .55 }); if (core === i) Sound.play('skull', { vol: .8 }); } this.hot = G.time; if (Duo.guest) { if (Duo.hits.length < 60) Duo.hits.push([e.titan, e.gen, coRnd(n), Math.max(0, DUOPART.indexOf(part)), kind || '', 0, 0]); } else this.chip(i, n * k); }
-    else if (!(this.sayT > G.time)) { this.sayT = G.time + 5; this.quiet(() => G.feed(live ? `${TRIOC[i]}の核だけに効く` : '自分の核はもう割れた。仲間を守る')); } return true;
+    else if (!(this.sayT > G.time)) { this.sayT = G.time + 15; this.quiet(() => G.feed(live ? `${TRIOC[i]}の核だけに効く` : '自分の核はもう割れた。仲間を守る')); } return true;
   },
   quiet(f) { const c = Duo.cast; Duo.cast = 0; try { f(); } finally { Duo.cast = c; } },
 
@@ -169,13 +169,13 @@ const Raid = {
 
   // ---- 見た目 ----
   disc() { const g = new THREE.Group(), M = o => new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }), r = new THREE.Mesh(new THREE.RingGeometry(.93, 1, 56).rotateX(-Math.PI / 2), M(.95)), f = g.fill = new THREE.Mesh(new THREE.CircleGeometry(.93, 40).rotateX(-Math.PI / 2), M(.3)); r.renderOrder = f.renderOrder = 7; g.add(r, f); G.scene.add(g); return g; },
-  gem(i) { return this.cores[i] ||= (() => { const g = new THREE.Group(), c = new THREE.Color(VAULT.C[i]), M = (k, o = 1) => new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(k), transparent: o < 1, opacity: o, depthWrite: o >= 1, fog: false }), s = g.s = new THREE.Mesh(new THREE.IcosahedronGeometry(.92, 1), M(1.9)), h = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 2), M(1.1, .32)); g.r = [0, 1].map(k => { const m = new THREE.Mesh(new THREE.TorusGeometry(1.75 + k * .4, .09, 6, 40), M(1.7)); g.add(m); return m; }); g.add(s, h); G.scene.add(g); return g; })(); },
+  gem(i) { return this.cores[i] ||= (() => { const g = new THREE.Group(), c = new THREE.Color(VAULT.C[i]), M = (k, o = 1) => new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(k), transparent: o < 1, opacity: o, depthWrite: false, depthTest: false, fog: false }), s = g.s = new THREE.Mesh(new THREE.IcosahedronGeometry(.92, 1), M(1.9)), h = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 2), M(1.1, .32)); g.r = [0, 1].map(k => { const m = new THREE.Mesh(new THREE.TorusGeometry(1.75 + k * .4, .09, 6, 40), M(1.7)); g.add(m); return m; }); g.add(s, h); g.children.forEach(m => { m.renderOrder = 8; }); G.scene.add(g); return g; })(); },
   pole(i) {
     return this.poles[i] ||= (() => { const b = new Builder(), g = new THREE.Group(), c = VAULT.C[i]; b.add('m', Cyl(1, 1.25, .5, 8), xf(0, .25, 0), 0x3a3648); b.add('m', Cyl(.24, .4, 5, 10), xf(0, 2.9, 0), 0x8c869c); for (let k = 0; k < 4; k++) b.add('m', new THREE.TorusGeometry(.46 - k * .05, .1, 6, 18).rotateX(Math.PI / 2), xf(0, 1.4 + k * .9, 0), c); b.add('m', new THREE.ConeGeometry(.26, 1.2, 8), xf(0, 5.9, 0), 0xe8e4ea); const m = g.up = new THREE.Mesh(b.geometry('m', 1), Toon.mat({}, { key: 'umb' })); m.castShadow = true; const l = g.lamp = new THREE.Mesh(new THREE.OctahedronGeometry(.5), new THREE.MeshBasicMaterial({ color: c })); l.position.y = 6.6; m.add(l); g.add(m); G.scene.add(g); return g; })();
   },
   // 囮を追う光の帯
   sight() { return this.sg ||= (() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, .5), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.6, .5), transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = 6; G.scene.add(m); return m; })(); },
-  tidy() { this.M = null; for (const L of [this.cores, this.marks, this.poles]) for (const m of L) if (m) m.visible = false; if (this.sg) this.sg.visible = false; if (this.el) this.el.hidden = true; $('bossbar').classList.remove('bar3'); const e = Titan.now; if (e?.raid && !(e.dieT > 0)) { e.alive = false; e.root.visible = false; if (e.tip) e.tip.visible = false; Haz.clear(); } },
+  tidy() { this.M = null; for (const p of Pair.panels) p?.scale.setScalar(1); for (const L of [this.cores, this.marks, this.poles]) for (const m of L) if (m) m.visible = false; if (this.sg) this.sg.visible = false; if (this.el) this.el.hidden = true; document.body.classList.remove('rdgim'); $('bossbar').classList.remove('bar3'); const e = Titan.now; if (e?.raid && !(e.dieT > 0)) { e.alive = false; e.root.visible = false; if (e.tip) e.tip.visible = false; Haz.clear(); } },
   // 毎フレーム。全員の端末で動く
   tick(j, on, dt) {
     const b = $('bossbar'); $('prog').hidden = true; if (!on) { b.hidden = true; return; } const e = this.boss, t = G.time, g = j.g || 0; if (Duo.guest) { j.time = Math.max(0, j.time - dt); if (g) j.gt = Math.max(0, j.gt - dt); if (j.lk > 0) j.lk = Math.max(0, j.lk - dt); } this.marked(dt); this.panel(j, g, e);
@@ -184,16 +184,16 @@ const Raid = {
       b.hidden = !e.alive && e.dieT > 3; b.classList.remove('ally'); b.classList.add('titan'); b.classList.toggle('bar3', !!g); b.classList.toggle('dn', e.downT > 0); $('bossname').textContent = e.D.name; $('bossfill').style.transform = `scaleX(${clamp(e.hp / e.maxHp, 0, 1)})`; $('bossst').style.transform = `scaleX(${clamp(e.stag / 100, 0, 1)})`;
       if (e.alive && (j.sup -= dt) < 0) { j.sup = 24; const q = G.gun; if (q.order.some(k => q.w[k].left < q.w[k].mag * 3)) { q.supply(.3); this.quiet(() => G.feed('弾薬を補給')); } }
     }
-    const n = g === 1 ? Math.max(1, Math.min(3, this.team(j).length)) : 0; for (let i = 0; i < 3; i++) { const r = g === 1 ? i < n : g === 3 && i === j.gr; if (r || Pair.panels[i]?.visible) { const p = Pair.panel(i); p.visible = r; if (r) { const q = j.pts[g === 3 ? 3 + i : i]; p.position.set(q.x, 0, q.z); Pair.lit(p, g === 3 ? j.m[0] : j.m[i], i, t); } } }
+    const n = g === 1 ? Math.max(1, Math.min(3, this.team(j).length)) : 0; for (let i = 0; i < 3; i++) { const r = g === 1 ? i < n : g === 3 && i === j.gr; if (r || Pair.panels[i]?.visible) { const p = Pair.panel(i); p.visible = r; p.scale.setScalar(r ? RAIDT.reach / 2.1 : 1); if (r) { const q = j.pts[g === 3 ? 3 + i : i]; p.position.set(q.x, 0, q.z); Pair.lit(p, g === 3 ? j.m[0] : j.m[i], i, t); } } }
     for (let i = 0; i < 3; i++) { const v = g === 2 && e && j.cp[i] > 0; if (v || this.cores[i]) { const m = this.gem(i); m.visible = !!v; if (v) { this.core(e, i, m.position); const me = this.slot(Coop.no) === i, s = (me ? 1 + Math.sin(t * 6) * .08 : .8) * (this.hot === G.time ? 1.15 : 1); m.scale.setScalar(s); m.s.scale.setScalar(.55 + j.cp[i] * .45); m.r.forEach((r, k) => { r.visible = me; r.rotation.set(t * (1.2 + k * .5), t * .9 + k * 1.5, 0); }); } } }
     for (let i = 0; i < 3; i++) { const v = g === 3 && i >= j.gr; if (v || this.poles[i]) { const m = this.pole(i); m.visible = v; if (v) { const now = i === j.gr, up = now && j.m[0]; m.position.set(j.pts[i].x, 0, j.pts[i].z); m.up.position.y = damp(m.up.position.y, up ? 0 : now ? -3.4 : -4.6, 5, dt); m.lamp.material.color.set(VAULT.C[i]).multiplyScalar(up ? 2.2 + Math.sin(t * 9) * .6 : .8); } } }
     const S = g === 3 && e && j.lk > 0 && Pair.men().find(m => m.no === j.who); if (S || this.sg) { const m = this.sight(); m.visible = !!S; if (S) { const a = Math.atan2(S.p.x - e.p.x, S.p.z - e.p.z); m.position.set(e.p.x, .16, e.p.z); m.rotation.y = a; m.scale.set(4.4 * (1 - .55 * j.lk / RAIDT.aim * .8), 1, 46); m.material.opacity = .22 + (1 - Math.min(1, j.lk / RAIDT.aim)) * .3 + Math.sin(t * 14) * .05; e.yaw += clamp(Math.atan2(Math.sin(a - e.yaw), Math.cos(a - e.yaw)), -1, 1) * Math.min(1, dt * 5); } }
   },
   // 画面の上の、仕掛けの札
   panel(j, g, e) {
-    const el = this.el ||= (() => { const d = document.createElement('div'); d.id = 'rdg'; d.hidden = true; d.setAttribute('role', 'status'); $('bossbar').after(d); return d; })(); el.hidden = !g || !e; if (el.hidden) return; const me = this.slot(Coop.no), hex = i => '#' + VAULT.C[i].toString(16).padStart(6, '0');
+    const el = this.el ||= (() => { const d = document.createElement('div'); d.id = 'rdg'; d.hidden = true; d.setAttribute('role', 'status'); $('bossbar').after(d); return d; })(); el.hidden = !g || !e; document.body.classList.toggle('rdgim', !el.hidden); if (el.hidden) return; const me = this.slot(Coop.no), hex = i => '#' + VAULT.C[i].toString(16).padStart(6, '0');
     const w = Math.round(clamp(j.gt / j.gT, 0, 1) * 100), c = g === 1 ? j.pts.slice(0, Math.max(1, Math.min(3, this.team(j).length))).map((_, i) => `<i style="--c:${hex(i)}" class="${j.m[i] ? 'ok' : ''}"><u style="width:${j.m[i] ? 100 : 0}%"></u></i>`) : g === 2 ? j.cp.map((v, i) => j.sl[i] >= 0 ? `<i style="--c:${hex(i)}" class="${v > 0 ? '' : 'ok'} ${i === me ? 'me' : ''}"><u style="width:${Math.round(v * 100)}%"></u></i>` : '') : [0, 1, 2].map(i => `<i style="--c:${hex(i)}" class="${i < j.gr ? 'ok' : ''} ${i === j.gr ? 'me' : ''}"><u style="width:${i < j.gr ? 100 : 0}%"></u></i>`);
-    const h = `<b>${GIMS[g].t}</b><span class="num">${Math.ceil(j.gt)}</span><div>${c.join('')}</div>${g === 1 ? `<em style="width:${Math.round(j.k * 100)}%"></em>` : ''}`; if (this.html !== h) { this.html = h; el.innerHTML = h; el.classList.toggle('hurry', j.gt < 12); }
+    const h = `<b>${this.role(j, Coop.L.filter(m => !j.outs?.includes(m.key)))[0]}</b><span class="num">${Math.ceil(j.gt)}</span><div>${c.join('')}</div>${g === 1 ? `<em style="width:${Math.round(j.k * 100)}%"></em>` : ''}`; if (this.html !== h) { this.html = h; el.innerHTML = h; el.classList.toggle('hurry', j.gt < 12); }
   },
 
   // ---- 画面の案内。[文, 目印] ----
@@ -216,7 +216,7 @@ const Raid = {
 };
 DUOPART.push('c0', 'c1', 'c2');
 Quest.raid = (j, dt, D, mine) => Raid.raid(j, dt, D, mine); Quest.raid.own = 1;
-FEATS.push({ id: 'raid1', name: '三人の夜', text: '3人レイドで、超巨大ボスを倒す', k: 'raid', n: 1 }, { id: 'raid3', name: '三夜の討伐', text: '3体の超巨大ボスを、すべて倒す', f: () => Object.keys(Raid.s.won).length, n: 3 });
+FEATS.push({ id: 'raid1', g: 'pal', r: 2, name: '三人の夜', text: '3人レイドで、超巨大ボスを倒す', k: 'raid', n: 1 }, { id: 'raid3', g: 'pal', r: 3, name: '三夜の討伐', text: '3体の超巨大ボスを、すべて倒す', f: () => Object.keys(Raid.s.won).length, n: 3 });
 MSGS.push({ id: 'a31', from: 'minato', if: () => Life.n('jobs') > 2, t: ['とても大きな相手の目撃が、毎週ひとつずつ届いています。', '集会所の掲示板に「レイド」を作りました。三人そろったら、見てみてください。'], g: ['map', 'central', '中央繁華街を見る'] });
 
 // ---- ほかの仕組みへの差しこみ ----
