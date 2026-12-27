@@ -1,0 +1,77 @@
+// トレイル：走った跡にのびる光。改造（tune.js）で選ぶ。帯も粒も、1台につき1つの板の集まりにまとめて1回で描く
+// 街では世界の座標に跡を残す。展示や写真のように車体がその場で回るとき（R.flow）は、車体の座標の中で跡を後ろへ流す
+const WAKE = {
+  // 帯。w: 太さ、life: 残る秒数、s: 帯ごとの [横, 高さ, 太さの倍率]、sh: 描きかた（0 帯、1 虹、6 地面のにじみ）、flat: 地面に寝かせる
+  // 粒。n: 1メートルに出す数、cap: 出せる数
+  1: { c: 0x2fb8ff, w: .1, life: .62, s: [[0, .74, 1]], sh: 0 },
+  2: { c: 0xff2a3c, w: .036, life: .85, s: [[-.2, .66, 1], [.2, .66, 1]], sh: 0 },
+  3: { c: 0xff6a14, w: .17, life: .7, s: [[0, .04, 1]], sh: 6, flat: 1, bit: 'fire', n: 5, cap: 60 },
+  4: { c: 0x8a6cff, w: .06, life: .42, s: [[0, .62, 1], [0, .62, .5]], sh: 0, jag: .3 },
+  5: { c: 0xf58ab4, bit: 'petal', n: 5, cap: 84, life: .85 },
+  6: { c: 0xffd86a, bit: 'star', n: 5, cap: 70, life: .65 },
+  7: { c: 0xb8bfd0, bit: 'puff', n: 4, cap: 56, life: .6 },
+  8: { c: 0xffffff, w: .2, life: .75, s: [[0, .7, 1]], sh: 1 },
+};
+class Wake {
+  constructor(kind, col) {
+    this.k = WAKE[kind]; const c = new THREE.Color(col ?? this.k.c), l = c.r * .3 + c.g * .59 + c.b * .11; Object.assign(this, { kind, L: [], B: [], d: 0, e: 0, t: 0, zz: 0, u: 0 }); this.dark = l < .03; this.c = this.dark ? c : c.multiplyScalar(this.k.bit === 'petal' || this.k.bit === 'puff' ? 1 : 1.5 / Math.max(.55, Math.max(c.r, c.g, c.b)));
+    const n = this.max = 120, g = this.g = new THREE.BufferGeometry(), at = (k, s) => { const b = new THREE.BufferAttribute(new Float32Array(n * 4 * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b.array; }, I = new Uint16Array(n * 6); this.P = at('position', 3); this.D = at('dir', 3); this.O = at('off', 2); this.Q = at('quv', 2); this.C = at('tint', 4); this.S = at('kind', 1);
+    for (let i = 0; i < n; i++) I.set([0, 1, 2, 2, 1, 3].map(v => v + i * 4), i * 6); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setDrawRange(0, 0); const m = this.mesh = new THREE.Mesh(g, Wake.mat ||= Wake.shade()); m.frustumCulled = false; m.renderOrder = 6;
+  }
+  // 色は光として足し、暗い色と花びらと煙は下の絵をおおう
+  static shade() {
+    return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: `attribute vec3 dir;attribute vec2 off,quv;attribute vec4 tint;attribute float kind;varying vec2 q;varying vec4 c;varying float k,z;
+      void main(){vec4 p=modelViewMatrix*vec4(position,1.);if(dot(dir,dir)>.5){vec3 d=(modelViewMatrix*vec4(dir,0.)).xyz;p.xyz+=normalize(cross(d,p.xyz)+vec3(1e-6))*off.x*max(1.,-p.z*.0016/max(.001,abs(off.x)));}else p.xy+=off;q=quv;c=tint;k=kind;z=-p.z;gl_Position=projectionMatrix*p;}`,
+      fragmentShader: `varying vec2 q;varying vec4 c;varying float k,z;
+      void main(){float m=0.,o=.25;vec3 col=c.rgb;float y=abs(q.y),r=length(q),b=max(c.r,max(c.g,c.b));
+      if(k<.5){m=y<.42?1.:.62*smoothstep(1.,.86,y);col=y<.42?mix(col,vec3(b),.55):col;}
+      else if(k<1.5){float h=(q.y*.5+.5)*5.98;col=clamp(vec3(abs(floor(h)-3.)-1.,2.-abs(floor(h)-2.),2.-abs(floor(h)-4.)),0.,1.)*1.25+.06;m=smoothstep(1.,.94,y);o=.55;}
+      else if(k<2.5){float t=q.y*.5+.5,x=q.x+sin(t*5.+c.a*9.)*.22*t,w=.95*pow(max(0.,1.-t),.8)*sqrt(min(1.,t*5.));float h=w-abs(x);m=smoothstep(0.,.1,h);float i=smoothstep(.0,.12,w*.55-abs(x)-t*.34);col=mix(col*vec3(1.,.8,.8),col*vec3(1.15,1.5,1.3)+b*.16,i);o=.55;}
+      else if(k<3.5){float w=.62*sqrt(max(0.,1.-q.y*q.y))*(1.-.3*q.y);m=step(abs(q.x),w)*step(.16,abs(q.x)*1.4+(1.-q.y));col*=q.x>0.?1.:.82;o=1.;}
+      else if(k<4.5){float s=max(0.,1.-r)*(1./(1.+22.*abs(q.x*q.y))-.12)*1.7;m=clamp(s,0.,1.);col=mix(col,vec3(b),smoothstep(.45,.9,s));}
+      else if(k<5.5){float n=r+.05*sin(atan(q.y,q.x)*7.+c.a*4.);m=smoothstep(.92,.86,n);col*=length(q-vec2(-.18,.3))<.78?1.:.8;o=1.;}
+      else{m=smoothstep(1.,0.,y);m*=m;o=.2;}
+      float a=m*c.a*smoothstep(.7,2.4,z);if(k>4.5&&k<5.5)a=m*smoothstep(0.,.35,c.a)*min(1.,c.a*1.4)*smoothstep(.7,2.4,z);if(b<.12)o=.9;if(a<.004)discard;gl_FragColor=vec4(col,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor=vec4(gl_FragColor.rgb*a,a*o);}` });
+  }
+  quad(n, P, D, O, Q, c, a0, a1, k) { for (let j = 0; j < 4; j++) { const v = n * 4 + j, a = j < 2 ? a0 : a1; this.P.set(P[j], v * 3); this.D.set(D, v * 3); this.O.set(O[j], v * 2); this.Q.set(Q[j], v * 2); this.C.set([c[0], c[1], c[2], a], v * 4); this.S[v] = k; } }
+  tick(R, dt) {
+    const K = this.k, flow = !!R.flow, v = Math.abs(R.v), M = R.g, to = flow ? M : M.parent && (() => { let o = M; while (o.parent) o = o.parent; return o; })(); if (!to) return; if (this.mesh.parent !== to) { to.add(this.mesh); this.L = []; this.B = []; this.o = null; }
+    this.mesh.onBeforeRender = () => { let o = M, s = !!M.parent; while (o) { if (!o.visible) s = false; o = o.parent; } this.g.setDrawRange(0, s ? this.n * 6 : 0); }; // 車体が消えているときは、跡も出さない
+    this.t += dt; if (flow !== this.flow) { this.flow = flow; this.L = []; this.B = []; this.o = null; }
+    const z = this.z ??= (() => { const w = Object.keys(R.p).filter(k => /^rw/.test(k)).map(k => R.p[k].at?.z || 0); return w.length ? Math.max(...w) + .16 : R.K.hover ? 1.15 : .75; })(), up = R.K.hover || 0, pt = (x, y, dz = 0) => { const p = new V3(x, y, z + dz); if (flow) { p.y -= up * (y < .2 ? 1 : 0); return p; } if (y < .2) { const a = M.rotation.y, c = Math.cos(a), s = Math.sin(a); return p.set(M.position.x + c * x + s * p.z, M.position.y - up + y, M.position.z - s * x + c * p.z); } return p.applyMatrix4(R.sus.matrixWorld); };
+    const now = pt(0, .3), on = smooth(3, 11, v), step = K.jag ? .5 : Math.max(.4, v * (K.life || 1) / 20); let go = flow ? v * dt : this.o ? this.o.distanceTo(now) : 0; if (go > 5) { this.L = []; this.B = []; go = 0; } this.o = now; const back = flow ? v * dt : 0;
+    // 帯
+    if (K.s) {
+      const head = K.s.map(s => pt(s[0], s[1])); for (const q of this.L) { q.t += dt; if (back) for (const p of q.p) p.z += back; } while (this.L.length && this.L[this.L.length - 1].t > K.life) this.L.pop(); if (this.L.length > 26) this.L.length = 26;
+      if ((this.d += go) >= step || !this.L.length) { this.d = 0; if (on > 0) this.L.unshift({ p: head, t: 0, a: on, j: [0, 0] }); } this.head = { p: head, t: 0, a: on, j: [0, 0] };
+      if (K.jag && (this.zz -= dt) <= 0) { this.zz = .05; for (const q of this.L) q.j = [rand(-1, 1), rand(-1, 1)]; }
+    }
+    // 粒
+    if (K.bit) {
+      for (const b of this.B) { b.t += dt; const f = Math.exp(-dt * 1.6); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt + back; b.vx *= f; b.vz *= f; b.r += b.w * dt; if (b.k === 3) { b.vy -= dt * .7; b.x += Math.sin(b.t * 5 + b.w) * dt * .4; } } this.B = this.B.filter(b => b.t < b.l);
+      const cap = Gfx.lite ? K.cap * .55 : K.cap; if (on > 0) this.e = Math.min(9, this.e + Math.min(go * K.n, dt * cap / K.life) * on); for (; this.e >= 1; this.e--) {
+        if (this.B.length >= cap) this.B.shift(); const F = { fire: 2, petal: 3, star: 4, puff: 5 }[K.bit], h = K.bit === 'fire' ? .16 : K.bit === 'puff' ? .22 : rand(.25, .95), w = K.bit === 'fire' ? .1 : K.bit === 'puff' ? .1 : .5, p = pt(rand(-w, w), Math.max(.21, h), -rand(0, go)); if (K.bit === 'fire') p.y = pt(0, .04).y + .17;
+        this.B.push({ k: F, x: p.x, y: p.y, z: p.z, vx: rand(-.5, .5), vy: F === 2 ? rand(.5, 1.1) : F === 5 ? .5 : rand(-.1, .55), vz: rand(-.5, .5), t: 0, l: K.life * rand(.7, 1.1) * (F === 2 ? .75 : 1), s: { 2: rand(.15, .27), 3: rand(.07, .115), 4: rand(.12, .27), 5: rand(.22, .34) }[F], r: F === 2 ? rand(-.2, .2) : F === 4 ? 0 : rand(6.28), w: F === 2 || F === 4 ? 0 : rand(-4, 4) });
+      }
+    }
+    // 板へ書きこむ
+    let n = 0; const c = [this.c.r, this.c.g, this.c.b], cap = this.max, Z = [0, 0, 0];
+    if (K.s && this.L.length) { const A = [this.head, ...this.L]; K.s.forEach(([, , ws], i) => { for (let j = 0; j + 1 < A.length && n < cap; j++) {
+      const a = A[j], b = A[j + 1], f = q => q.a * clamp(1 - q.t / K.life, 0, 1), J = (q, e) => { const p = q.p[i]; if (!K.jag || !e) return p; const s = K.jag * (i ? .7 : 1), m = i ? -1 : 1; return new V3(p.x + q.j[0] * s * m, p.y + q.j[1] * s * .7 * m, p.z + q.j[1] * .1); }, p0 = J(a, j), p1 = J(b, 1), d = p1.clone().sub(p0); if (d.lengthSq() < 1e-5) continue; d.normalize(); const w = K.w * ws, fa = f(a), fb = f(b), wa = w * (.3 + .7 * fa), wb = w * (.3 + .7 * fb);
+      if (K.flat) { const x = -d.z, y = d.x, l = Math.hypot(x, y) || 1, e = (p, s) => [p.x + x / l * s, p.y, p.z + y / l * s]; this.quad(n++, [e(p0, -w), e(p0, w), e(p1, -w), e(p1, w)], Z, [[0, 0], [0, 0], [0, 0], [0, 0]], [[0, -1], [0, 1], [1, -1], [1, 1]], c, fa, fb, K.sh); }
+      else this.quad(n++, [p0, p0, p1, p1].map(p => p.toArray()), d.toArray(), [[-wa, 0], [wa, 0], [-wb, 0], [wb, 0]], [[0, -1], [0, 1], [1, -1], [1, 1]], c, fa, fb, K.sh);
+    } }); }
+    for (const b of this.B) { if (n >= cap) break; const u = b.t / b.l, s = b.s * (b.k === 5 ? .6 + u * 1.9 : b.k === 2 ? 1 - u * .45 : 1) * Math.min(1, b.t * 14 + .3), a = b.k === 4 ? (1 - u) * (.55 + .45 * Math.sin(b.t * 22 + b.x * 9)) : b.k === 5 ? 1 - u : Math.min(1, (1 - u) * 2.4), C = Math.cos(b.r), S = Math.sin(b.r), hh = b.k === 2 ? 1.7 : 1, q = [[-1, -1], [1, -1], [-1, 1], [1, 1]]; this.quad(n++, [0, 1, 2, 3].map(() => [b.x, b.y, b.z]), Z, q.map(([x, y]) => [(x * C - y * S * hh) * s, (x * S + y * C * hh) * s]), q, c, a, a, b.k); }
+    this.n = n; for (const k of ['position', 'dir', 'off', 'quv', 'tint', 'kind']) this.g.attributes[k].needsUpdate = true;
+  }
+  free() { this.mesh.removeFromParent(); this.g.dispose(); }
+  // 車体に付いたトレイルを1コマ進める。無ければ作り、選びなおしていれば取りかえる
+  static run(R, dt) {
+    const c = R.code, k = c ? parseInt(c[8], 36) : 0, t = k + '/' + (c ? c[9] : ''); if (!WAKE[k]) return this.drop(R); if (R.wk?.key !== t) { this.drop(R); R.wk = new Wake(k, BTUNE.color[parseInt(c[9], 36)]?.[1]); R.wk.key = t; } R.wk.tick(R, dt);
+  }
+  static drop(R) { if (R?.wk) { R.wk.free(); R.wk = null; } }
+}

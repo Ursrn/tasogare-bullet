@@ -82,7 +82,7 @@ const Photo = {
   // 体の向き yaw から見た、カメラの [横, 縦] の角度
   look(yaw) { const C = G.camera.position, B = this.base, dx = C.x - B.x, dz = C.z - B.z, a = Math.atan2(dx, dz) - yaw; return [Math.atan2(Math.sin(a), Math.cos(a)), -Math.atan2(C.y - (B.y + (this.pose.set?.crouch ? 1.2 : 1.72)), Math.max(.5, Math.hypot(dx, dz)))]; },
   wheel(dt) {
-    const c = this.c, run = this.ride === 'run', R = c.g.rig, h = RIDE[c.kind]?.hover; c.v = run ? 17 : 0; c.g.position.set(c.x, c.y + (h ? h + Math.sin(this.t * 1.5) * .035 : 0), c.z); c.g.rotation.set(0, c.yaw + this.by, this.tilt * (RIDE[c.kind]?.lean ?? .6)); R.tick(dt, { on: 1, v: c.v, th: run ? 1 : 0, st: -this.tilt * .6, lean: c.g.rotation.z });
+    const c = this.c, run = this.ride === 'run', R = c.g.rig, h = RIDE[c.kind]?.hover; c.v = run ? 17 : 0; c.g.position.set(c.x, c.y + (h ? h + Math.sin(this.t * 1.5) * .035 : 0), c.z); c.g.rotation.set(0, c.yaw + this.by, this.tilt * (RIDE[c.kind]?.lean ?? .6)); R.tick(dt, { on: 1, v: c.v, th: run ? 1 : 0, st: -this.tilt * .6, lean: c.g.rotation.z }); if (R.code) { R.flow = 1; Wake.run(R, dt); }
   },
 
   // ---- カメラ ----
