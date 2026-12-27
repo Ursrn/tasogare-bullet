@@ -7,7 +7,7 @@ const Show = {
   },
   play(out, done) {
     const b = Math.max(...out.map(r => r.it.star)), c = this.cv = $('gshow'); this.x = c.getContext('2d'); this.resize(); Object.assign(this, { on: true, t: 0, b, n: out, done, p: this.plan(b), tier: 3, lit: 0, sh: 0, fl: 0, fired: 0, stage: 'lamps', beat: 0, mix: 0 }); this.fall = out.map((r, i) => ({ s: r.it.star, x: (i + .5) / out.length * .86 + .07 + rand(-.03, .03), d: .28 + (out.length > 1 ? i * .1 : 0), v: rand(.9, 1.2) })).sort((a, b) => a.s - b.s).map((f, i, L) => ({ ...f, d: .28 + i * Math.min(.1, .9 / L.length) }));
-    $('show2').hidden = false; $('gsay').textContent = ''; Sound.play('heart', { vol: .8 }); Music.duck(true); this.last = 0; const run = n => { if (!this.on) return; const dt = this.last ? Math.min(.05, (n - this.last) / 1000) : .016; this.last = n; this.step(dt); if (this.on) requestAnimationFrame(run); }; requestAnimationFrame(run);
+    $('show2').classList.toggle('ten', out.length > 1); $('show2').hidden = false; $('gsay').textContent = ''; Sound.play('heart', { vol: .8 }); Music.duck(true); this.last = 0; const run = n => { if (!this.on) return; const dt = this.last ? Math.min(.05, (n - this.last) / 1000) : .016; this.last = n; this.step(dt); if (this.on) requestAnimationFrame(run); }; requestAnimationFrame(run);
   },
   resize() { const k = Math.min(1.5, devicePixelRatio || 1); this.W = G.W; this.H = G.H; this.cv.width = G.W * k; this.cv.height = G.H * k; this.k = k; this.city = null; },
   end() { if (!this.on) return; this.on = false; Music.duck(false); $('show2').hidden = true; for (const c of [this.cv, ...Object.values(this.city || {})]) c.width = c.height = 0; this.city = null; const d = this.done; this.done = null; d?.(); },
@@ -65,5 +65,7 @@ const Show = {
     e.hidden = false; Sound.play('rise', { vol: .7 }); Spin.playCut(e.querySelector('.im'), it);
   },
   closeCut() { if (performance.now() - this.ct < 700 || Tailor.hold()) return; const q = Spin.cut; if (q) { if (q.t < Spin.T) { q.t = Spin.T; this.ct = performance.now(); return; } Spin.stop(); $('gcut').style.cssText = ''; } $('gcut').hidden = true; const n = this.nx; this.nx = null; n?.(); },
-  init() { $('show2').onclick = e => { if (e.target.id === 'gskip') { this.big = this.beat = this.off = 0; return this.end(); } this.tap(); }; $('gcut').onclick = () => this.closeCut(); },
+  // 名乗りを、次へ進めずに片づける
+  drop() { if ($('gcut').hidden) return; this.nx = null; if (Tailor.cu) { Tailor.cu.full = 1; Tailor.hold(); } if (Spin.cut) Spin.stop(); $('gcut').style.cssText = ''; $('gcut').hidden = true; },
+  init() { $('show2').onclick = e => { if (e.target.closest('.gall')) return Home.rush(); if (e.target.id === 'gskip') { this.big = this.beat = this.off = 0; return this.end(); } this.tap(); }; $('gcut').onclick = e => e.target.closest('.gall') ? Home.rush() : this.closeCut(); },
 };
