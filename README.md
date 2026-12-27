@@ -331,6 +331,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/race.js`、`css/race.css` | バイクレースのコース（RACES）、目標タイム、影、競走のやりとり |
 | `js/base.js`、`css/base.css` | アジトの部屋、共有と署名、管理、ガレージの展示、家具の置き場 |
 | `js/broom.js` | アジトの部屋の形と光（広間、溜まり場、ガレージ） |
+| `js/bjunk.js` | アジトに散らかる荷物、工具、配線、貼り紙 |
 | `js/knife.js`、`js/again.js`、`js/fresh.js` | ナイフ、失敗した依頼の再挑戦、更新のお知らせ |
 | `js/pad.js`、`css/pad.css` | ボタンの自由配置（とナイフ、お知らせの見た目） |
 | `js/fm.js`、`css/ride.css` | 運転中のラジオ（局、曲、DJ）、操作ボタン、ワンタップで乗る |
