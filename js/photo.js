@@ -8,7 +8,7 @@ const SHOTS = [
   { id: 'fold', name: '腕組み', f(I) { I.lw = I.rw = 1; I.lh.set(-.13, .2, .27); I.rh.set(.13, .14, .25); I.le = .35; I.cx = -.05; I.px = .5; } },
   { id: 'hip', name: '腰に手', f(I) { I.lw = I.rw = 1; I.lh.set(.25, -.02, .07); I.rh.set(-.3, -.03, .03); I.le = .5; I.cx = -.06; I.px = -.7; I.cr = .03; } },
   { id: 'think', name: '考える', f(I) { I.lw = I.rw = 1; I.lh.set(.05, .45, .25); I.rh.set(.12, .17, .29); I.cx = .05; I.hz = -.08; I.px = .5; } },
-  { id: 'salute', name: '敬礼', f(I) { I.lw = .4; I.lh.set(.3, -.14, .06); I.rw = 1; I.rh.set(-.15, .62, .2); I.cx = -.05; } },
+  { id: 'salute', name: '敬礼', f(I) { I.lw = .4; I.lh.set(.3, -.14, .06); I.rw = 1; I.rh.set(-.2, .65, .13); I.cx = -.05; } },
   { id: 'wave', name: '手を振る', f(I, t) { I.lw = 1; I.lh.set(.42 + Math.sin(t * 7) * .09, .82, .14); I.lq = -.4; I.cr = -.04; I.hz = -.08; I.px = -.5; } },
   { id: 'point', name: '指さす', f(I) { I.lw = 1; I.lh.set(.14, .44, .62); I.cy = -.24; I.cx = .04; I.px = .5; } },
   { id: 'open', name: '両手を広げる', f(I, t) { I.lw = I.rw = 1; I.lh.set(.7, .44 + Math.sin(t * 1.6) * .015, .1); I.rh.set(-.7, .44 + Math.sin(t * 1.6) * .015, .1); I.cx = -.14; I.gu = .5; } },
