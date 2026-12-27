@@ -165,7 +165,7 @@ const Bike = {
   pull(n = 1, rnd = Math.random) {
     const s = Hunter.s, cost = BIKEPULL.cost * n; if (s.money < cost) return null; s.money -= cost; const o = this.odds(), out = [];
     for (let i = 0; i < n; i++) { let q = rnd(); const { L } = o.find(g => (q -= g.p) < 0) || o[3], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? BIKEPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.life.bikes[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
-    const g = s.life.blog ||= []; g.unshift(...out.map(r => [r.it.id, Date.now(), r.isNew ? 1 : 0]).reverse()); g.length = Math.min(g.length, BIKEPULL.log); Hunter.save(); return out;
+    GLog.add('bike', out); Hunter.save(); return out;
   },
 };
 const RAD90 = Math.PI / 2;
