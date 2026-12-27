@@ -17,10 +17,10 @@ const Pals = {
 
   // ---- つなぐ ----
   init() { $('mbox').addEventListener('click', e => this.click(e)); $('mtab').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (b) { Mail.tab = b.dataset.mt; Mail.draw(); } }); $('mbox').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; if (e.target.id === 'ptext') this.say(); if (e.target.id === 'pcode') this.ask(e.target.value); if (e.target.id === 'gname') Groups.enter(); }); if (this.s.on) setTimeout(() => this.start(), 2500); },
-  start() { const s = this.s; if (!s.code) { s.code = Net.id(8, PALSET); } s.on = 1; Hunter.save(); if (!this.door) this.open(); for (const p of s.pend) this.knock(p); for (const f of s.fr) this.link(f); Groups.start(); this.draw(); },
+  start() { const s = this.s; if (!s.code) { s.code = Net.id(8, PALSET); } s.on = 1; Hunter.save(); s.fr.forEach((f, i) => this.link(f, Math.max(0, i - 3) * 700)); if (!this.door) this.open(s.fr.length ? 3000 : 0); for (const p of s.pend) this.knock(p); Groups.start(); this.draw(); }, // 中継所の回数の制限を使い切らないように、フレンドを先に、入口とグループは少しあとにつなぐ
   stop() { this.s.on = 0; Groups.stop(); Hunter.save(); this.door?.leave(); this.door = null; for (const q of this.out.values()) q.leave(); this.out.clear(); for (const l of this.L.values()) l.seat.leave(); this.L.clear(); this.asks = []; this.draw(); },
   // 自分のコードの入口。申請を受けとる
-  open() { this.door = new Seat('d:' + this.s.code, { set: r => { const q = r.makeAction('req'), ok = this.okAct = r.makeAction('ok'); q.onMessage((d, { userId }) => this.asked(d, userId)); r.onUserLeave(({ userId }) => { for (const a of this.asks) if (a.u === userId) a.u = null; }); } }); },
+  open(wait) { this.door = new Seat('d:' + this.s.code, { wait, set: r => { const q = r.makeAction('req'), ok = this.okAct = r.makeAction('ok'); q.onMessage((d, { userId }) => this.asked(d, userId)); r.onUserLeave(({ userId }) => { for (const a of this.asks) if (a.u === userId) a.u = null; }); } }); },
   // 相手のコードの入口へ申請を届ける。相手が開くまで待つ
   knock(p) {
     if (this.out.has(p.c)) return; this.out.set(p.c, new Seat('d:' + p.c, { set: r => { const q = r.makeAction('req'), ok = r.makeAction('ok'); r.onUserJoin(({ userId }) => netSend(q, { v: NETV, c: this.s.code, n: p.n, card: Card.mine() }, userId)); ok.onMessage(d => { if (d?.c === p.c && d.n === p.n && this.okId(d.k, 32) && this.s.pend.includes(p)) this.add(p.c, d.k, '', d.card); }); } }));
@@ -42,15 +42,22 @@ const Pals = {
   },
   remove(f) { this.L.get(f.c)?.seat.leave(); this.L.delete(f.c); this.s.fr = this.s.fr.filter(q => q !== f); Groups.unfriend(f.c); Link.read(q => q.k === 'fr_' + f.c); this.cur = null; Hunter.save(); this.draw(); },
   // ---- 2人の部屋 ----
-  link(f) {
-    if (this.L.has(f.c)) return; const l = { user: null, room: null, got: [] }; this.L.set(f.c, l); l.seat = new Seat('p:' + f.k, { reset: () => { l.user = l.room = null; this.draw(); }, set: r => {
+  link(f, wait) {
+    if (this.L.has(f.c)) return; const l = { user: null, room: null, got: [] }; this.L.set(f.c, l); l.seat = new Seat('p:' + f.k, { wait, reset: () => { l.user = l.room = null; this.draw(); }, set: r => {
       l.hi = r.makeAction('hi'); l.tx = r.makeAction('msg'); l.ack = r.makeAction('ack'); l.gi = r.makeAction('gi'); l.ga = r.makeAction('ga'); r.onUserJoin(({ userId }) => netSend(l.hi, this.pres(), userId)); r.onUserLeave(({ userId }) => { if (l.user === userId) { l.user = l.room = null; this.draw(); } });
-      l.hi.onMessage((d, { userId }) => { if (d?.c !== f.c) return; const first = l.user !== userId; l.user = userId; l.v = Number.isFinite(d.v) ? d.v : 0; l.room = /^\d{6}$/.test(d.room) ? d.room : null; f.card = Card.read(d.card); if (first) { Hunter.save(); for (const m of f.log) if (m.me && !m.ok && !m.r) this.push(l, m); Groups.deliver(f, l); } this.draw(); });
+      l.hi.onMessage((d, { userId }) => { if (d?.c !== f.c) return; const first = l.user !== userId; l.user = userId; l.v = Number.isFinite(d.v) ? d.v : 0; l.room = /^\d{6}$/.test(d.room) ? d.room : null; f.card = Card.read(d.card); if (d.q) netSend(l.hi, this.pres(), userId); if (first) { Hunter.save(); for (const m of f.log) if (m.me && !m.ok && this.live(m)) this.push(l, m); Groups.deliver(f, l); } this.draw(); });
       l.gi.onMessage((d, { userId }) => { if (userId === l.user) Groups.invited(f, l, d); }); l.ga.onMessage((d, { userId }) => { if (userId === l.user) Groups.answered(f, d); });
       l.tx.onMessage((d, { userId }) => { if (userId === l.user) this.take(f, l, d); }); l.ack.onMessage((i, { userId }) => { const m = userId === l.user && f.log.find(m => m.me && m.i === i); if (m && !m.ok) { m.ok = 1; Hunter.save(); this.draw(); } });
     } });
   },
   pres() { return { v: NETV, c: this.s.code, card: Card.mine(), room: Coop.open ? Coop.code : null }; },
+  // まだ届ける意味のあるもの。誘いは、その部屋で待っている間だけ
+  live(m) { return !m.r || (m.r === Coop.code && Coop.open); },
+  // 最初の合図が届かなかった相手に、もう一度合図を送る。q: 返事がほしい
+  beat() { for (const l of this.L.values()) if (!l.user && l.hi && l.seat.peers().length) netSend(l.hi, { ...this.pres(), q: 1 }); Groups.beat(); },
+  // 相手がいないときに出す言葉。まだ調べている間は、オフラインと言い切らない
+  off(seat) { return !Net.lbl ? '接続しています…' : seat && (!seat.at || Date.now() - seat.at < 40000) ? '探しています…' : 'オフライン'; },
+  redo() { Net.refresh(true); Link.say('つなぎ直しています。相手もゲームを開いていれば、少し待つとつながります。'); this.draw(); },
   tellAll() { for (const l of this.L.values()) if (l.user) netSend(l.hi, this.pres(), l.user); Groups.tellAll(); },
   push(l, m) { netSend(l.tx, { i: m.i, t: m.t, a: m.a, r: m.r }, l.user); },
   put(f, m) { f.log.push(m); if (f.log.length > 60) f.log.splice(0, f.log.length - 60); Hunter.save(); },
@@ -64,7 +71,7 @@ const Pals = {
   room() { if (Coop.on && !Coop.open) { Link.say(`いまの部屋は、もう${Coop.MAX}人そろっています。`); return false; } return Coop.st !== 'off' || Coop.go(Net.id(6, '0123456789'), true); },
   // 部屋へ誘う。部屋がなければ作る。相手は、こちらの街に来る
   invite(f) {
-    if (!this.online(f.c)) return Link.say('相手がゲームを開いているときに誘えます。'); if (!this.room()) return; this.send(f, 'いっしょに遊ぼう！', Coop.code); Link.say('誘いを送りました。遊びながら待てます。');
+    const on = this.online(f.c); if (!this.room()) return; if (on || !f.log.some(m => m.me && !m.ok && m.r === Coop.code)) this.send(f, 'いっしょに遊ぼう！', Coop.code); Link.say(on ? '誘いを送りました。遊びながら待てます。' : 'いまはつながっていません。待っている間に相手とつながると、誘いが届きます。');
   },
 
   // ---- 画面 ----
@@ -90,16 +97,16 @@ const Pals = {
     if (!$('pcode')) $('mlog').innerHTML = '<div class="padd"><div id="ptop"></div><div class="pin"><input id="pcode" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="12" enterkeyhint="send" placeholder="相手のコード" aria-label="相手のフレンドコード"><button class="go" data-pa="ask">申請する</button></div><div id="plst"></div></div>'; $('ptop').innerHTML = top; $('plst').innerHTML = asks + pend || '<p>相手のコードを入れて申請し、相手が承認すると登録できます。</p>';
   },
   drawTalk(f) {
-    const c = this.card(f), on = this.online(f.c), l = this.L.get(f.c), sure = this.sure === f.c; let d = ''; $('mhead').style.setProperty('--c', CARDCOL[c.c]); $('mhead').innerHTML = `${Card.view(c)}<em class="pon ${on ? 'on' : ''}">${on ? 'オンライン' : 'オフライン'}</em><button data-pa="del">${sure ? '本当に外す' : '外す'}</button>`;
-    const E = $('mlog'), end = E.scrollHeight - E.scrollTop - E.clientHeight < 60 || this.lc !== f.c; this.lc = f.c; E.innerHTML = f.log.map(m => { const q = this.day(m.a), h = q !== d ? `<p class="dy">${q}</p>` : ''; d = q; const live = m.r && on && l.room === m.r; return `${h}<div class="ms1 ${m.me ? 'me' : ''}">${m.t}${m.r && !m.me ? `<button data-pj="${m.r}" ${live ? '' : 'disabled'}>${Coop.code === m.r ? '参加しています' : live ? '参加する' : 'この誘いは終わりました'}</button>` : ''}<time class="num">${m.me && !m.ok ? (m.r ? '' : '相手が開くと届きます　') : ''}${this.time(m.a)}</time></div>`; }).join('') || '<p class="none0">まだメッセージはありません。下から送れます。</p>'; if (end) E.scrollTop = 1e6;
+    const c = this.card(f), on = this.online(f.c), l = this.L.get(f.c), sure = this.sure === f.c; let d = ''; $('mhead').style.setProperty('--c', CARDCOL[c.c]); $('mhead').innerHTML = `${Card.view(c)}<em class="pon ${on ? 'on' : ''}">${on ? 'オンライン' : this.off(l?.seat)}</em>${on ? '' : '<button data-pa="re">つなぎ直す</button>'}<button data-pa="del">${sure ? '本当に外す' : '外す'}</button>`;
+    const E = $('mlog'), end = E.scrollHeight - E.scrollTop - E.clientHeight < 60 || this.lc !== f.c; this.lc = f.c; E.innerHTML = f.log.map(m => { const q = this.day(m.a), h = q !== d ? `<p class="dy">${q}</p>` : ''; d = q; const live = m.r && on && l.room === m.r; return `${h}<div class="ms1 ${m.me ? 'me' : ''}">${m.t}${m.r && !m.me ? `<button data-pj="${m.r}" ${live ? '' : 'disabled'}>${Coop.code === m.r ? '参加しています' : live ? '参加する' : 'この誘いは終わりました'}</button>` : ''}<time class="num">${m.me && !m.ok ? (this.live(m) ? 'つながると届きます　' : '') : ''}${this.time(m.a)}</time></div>`; }).join('') || '<p class="none0">まだメッセージはありません。下から送れます。</p>'; if (end) E.scrollTop = 1e6;
     this.talkFoot(f.c, on);
   },
   talkFoot(k, on) {
-    this.foot(k, `<div class="pqs">${PALSAY.map((t, i) => `<button data-ps="${i}">${t}</button>`).join('')}</div><button data-pa="inv" class="inv">いっしょに遊ぶ</button><input id="ptext" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="メッセージ" aria-label="メッセージ"><button data-pa="send" class="go">送る</button>`); $('mre').querySelector('.inv').classList.toggle('off', !on);
+    this.foot(k, `<div class="pqs">${PALSAY.map((t, i) => `<button data-ps="${i}">${t}</button>`).join('')}</div><button data-pa="inv" class="inv">いっしょに遊ぶ</button><input id="ptext" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="メッセージ" aria-label="メッセージ"><button data-pa="send" class="go">送る</button>`); 
   },
   click(e) {
     const b = e.target.closest('button'), d = b?.dataset; if (!b || Mail.tab !== 'pal') return; if (Coop.click(d) || Groups.click(d)) return; if (d.pa !== 'del') this.sure = null; if (d.f) { this.cur = d.f; Groups.mem = null; return this.draw(); } if (d.ps) return this.say(PALSAY[d.ps]); if (d.py || d.pn) { const a = this.asks.find(a => a.c === (d.py || d.pn)); if (!a) return; if (d.py) this.accept(a); else { this.no.add(a.n); this.asks = this.asks.filter(q => q !== a); } return this.draw(); }
     if (d.pc) { this.out.get(d.pc)?.leave(); this.out.delete(d.pc); this.s.pend = this.s.pend.filter(p => p.c !== d.pc); Hunter.save(); return this.draw(); } if (d.pj) return void (Coop.code !== d.pj && Coop.go(d.pj) && (this.cur = 'room', this.draw())); const f = this.of(this.cur);
-    ({ on: () => this.start(), off: () => this.stop(), ask: () => this.ask($('pcode').value), copy: () => { const no = () => Link.say('コピーできませんでした。コードを見て伝えてください。'); navigator.clipboard ? navigator.clipboard.writeText(this.fmt(this.s.code)).then(() => Link.say('コードをコピーしました。'), no) : no(); }, send: () => this.say(), inv: () => { const g = Groups.at(this.cur); g ? Groups.play(g) : f && this.invite(f); }, del: () => { if (!f) return; if (this.sure === f.c) return this.remove(f); this.sure = f.c; this.draw(); } })[d.pa]?.();
+    ({ re: () => this.redo(), on: () => this.start(), off: () => this.stop(), ask: () => this.ask($('pcode').value), copy: () => { const no = () => Link.say('コピーできませんでした。コードを見て伝えてください。'); navigator.clipboard ? navigator.clipboard.writeText(this.fmt(this.s.code)).then(() => Link.say('コードをコピーしました。'), no) : no(); }, send: () => this.say(), inv: () => { const g = Groups.at(this.cur); g ? Groups.play(g) : f && this.invite(f); }, del: () => { if (!f) return; if (this.sure === f.c) return this.remove(f); this.sure = f.c; this.draw(); } })[d.pa]?.();
   },
 };
