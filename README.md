@@ -236,6 +236,8 @@ python3 -m http.server 8000
 - ガチャは1回300 G、10回2,700 G。ゲーム内で稼いだ G だけを使い、課金はありません。★5は3%、★4は18%、★3は79%です。10回まとめて回すと★4以上が1つ確定し、50回以内に★5が必ず出ます。
 - 同じ物が出ると強化されます（最大Lv.5）。
 - ピックアップは、週替わり（月曜0時、日本時間）と日替わり（毎日0時、日本時間）の2つです。★5と★4が出たとき、半分はピックアップの品になります。★5で外れたら、次の★5はピックアップで確定です（週替わりと日替わりで別に数えます）。★5や★4が出る確率そのものは常設と同じです。
+- ガチャ画面の「演出」で、「全部見る」「★5から」（★5と★6の登場だけ）「結果だけ」を選べます。10回まとめて引いたときは、途中の「まとめて飛ばす」でも結果へ進めます。確率と結果は変わりません。
+- 「引いた履歴とかぶり数」で、最近の100回ぶん（10回まとめては1回ぶん）と、品ごとのかぶり数が見られます。記録ができる前の分は、残っていた強化の段階や持ち物から数えた最少の数です。
 - 武器と装備のガチャを1回引くごとに「欠片（フラグメント）」が1個たまり、100個で好きな★5と交換できます。持っている★5を選ぶと強化が1つ進みます。スキンのガチャでは、かぶったときにもらえます。
 - ガチャ画面では、ピックアップと★5を指で回して見られます。2本の指（パソコンではホイール）で拡大します。武器は立体、上着や靴や道具は絵のカードです。
 - 「試し撃ち」を押すと地下射撃場へ移り、持っていない武器も撃てます。「ガチャへ戻る」で、元いた場所のガチャ画面に戻ります。依頼の途中、乗り物の中、戦いの最中は使えません。
@@ -395,7 +397,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/moto.js` | 車両の可動部（Rig）、車種ごとの乗り味（RIDE）、エンジン音（Motor） |
 | `js/vehicles.js` | SKYLINE、NIGHTMARE、RAGING OGRE、CHRONOS、DRIFT ZERO、ZENITH DRIVE の形と走行エフェクト |
 | `js/vehicles2.js` | 第2弾の12台（轟天、鴉天狗、REGALIA、IRONCLAD、VELVET、鉄蜻蛉、MISTRAL、KRAKEN、PULSE-07、RUSTY、MIMOSA、KITE）の形と走行エフェクト。タイヤ、制動盤、前足、機関などの共通部品もここ |
-| `js/acquire.js`、`css/acquire.css` | VEHICLE ACQUISITION（ガチャの演出、鑑賞、10連、履歴、ガレージ）。★5は、車体が見える前にSSRの警告が入る |
+| `js/acquire.js`、`css/acquire.css` | VEHICLE ACQUISITION（ガチャの演出、鑑賞、10連、ガレージ）。★5は、車体が見える前にSSRの警告が入る |
 | `js/bdwear.js`、`js/bdidle.js` | BLACK DOSSIER の12着の表（DOSSIER）、形、布、絵柄と、専用の待機モーション |
 | `js/dossier.js`、`css/dossier.css` | BLACK DOSSIER の名簿（一覧、試着、着替え）、確率（DOSPULL）、抽選、演出 |
 | `js/race.js`、`css/race.css` | バイクレースのコース（RACES）、目標タイム、影、競走のやりとり |
@@ -426,6 +428,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/tailor.js`、`css/tailor.css` | スキンのガチャの演出、昇格、立体の名乗り。昇格の見た目は BLACK DOSSIER の札とも共用 |
 | `js/fitting.js` | ガチャとキャラクター画面の、動く着姿 |
 | `js/star5.js` | ★5武器の特性（撃ち方の変化）と飾り |
+| `js/glog.js`、`css/glog.css` | ガチャの演出の見かた、引いた履歴、かぶり数。新しいガチャを足すときは GPOOL に名前を足し、結果を決めた所で GLog.add を呼ぶ |
 | `js/spin.js`、`css/star.css` | ガチャ画面の立体表示、★5の専用カットイン |
 | `js/heal.js` | 回復アイテム |
 | `js/mate.js` | 相棒の動き、技、絆 |
