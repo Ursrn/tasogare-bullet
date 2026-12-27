@@ -76,9 +76,9 @@ const Base = {
   track(b, c, x, y, z) { const xs = c.P.map(p => p[0]), zs = c.P.map(p => p[1]), a = Math.min(...xs), d = Math.min(...zs), w = Math.max(...xs) - a, h = Math.max(...zs) - d, k = .7 / Math.max(w, h), q = c.P.map(p => [x + (p[0] - a - w / 2) * k, y - (p[1] - d - h / 2) * k]); q.forEach((p, i) => { const n = q[(i + 1) % q.length]; b.add('lit', Box(Math.abs(n[0] - p[0]) + .035, Math.abs(n[1] - p[1]) + .035, .02), xf((p[0] + n[0]) / 2, (p[1] + n[1]) / 2, z), new THREE.Color(c.col).getHex()); }); },
   // 名前、家具、バイクを、いまの内容に合わせる
   fill() {
-    if (!this.g || !this.on) return; const h = this.cur, L = h.l; if (this.nm !== h.r.n) { this.nm = h.r.n; const t = Range.text([[h.r.n, 56, Math.min(84, 960 / [...h.r.n].length)]], 1024, 160, '', '#d6dad6'); this.name.material.map.dispose(); this.name.material.map = t; this.name.scale.y = 1; }
+    if (!this.g || !this.on) return; const h = this.cur, L = h.l; if (this.nm !== h.r.n) { this.nm = h.r.n; const t = this.nameTex(h.r); this.name.material.map.dispose(); this.name.material.map = t; this.name.scale.y = 1; }
     if (!this.deco.open1) this.deco.read(L.p); const lite = Lite.on || G.opt.gfx < 0; L.b.forEach((q, i) => {
-      const o = this.bikes[i], K = this.at(q, i), id = K?.id || '', t = id + '/' + (q ? q[1] : ''); if (o?.t === t) return; if (o) { if (o.g) { this.g.remove(o.g); Rig.drop(o.g.rig); o.g.rig?.free?.(); } if (o.sol) World.unsolid(o.sol); } const n = this.bikes[i] = { t, id }, p = this.spotAt(i), pl = this.plates[i], c = i >= BSBAY; pl.material.map.dispose(); pl.material.map = Range.text(K ? [[K.name, 62, Math.min(50, 310 / [...K.name].length)], [q[1], 128, 30, '#a8b4b8']] : [[c ? `C${i - BSBAY + 1}` : `${i + 1}`, 74, 88, '#6a7478'], ['空き', 148, 28, '#7a8488']], 340, 180, '', '#f0f0ea');
+      const o = this.bikes[i], K = this.at(q, i), id = K?.id || '', t = id + '/' + (q ? q[1] : ''); if (o?.t === t) return; if (o) { if (o.g) { this.g.remove(o.g); Rig.drop(o.g.rig); o.g.rig?.free?.(); } if (o.sol) World.unsolid(o.sol); } const n = this.bikes[i] = { t, id }, p = this.spotAt(i), pl = this.plates[i], c = i >= BSBAY; pl.material.map.dispose(); pl.material.map = Range.text(K ? [[K.name, 62, Math.min(50, 310 / [...K.name].length)], [q[1], 128, 30, '#a8b4b8']] : [[c ? `C${i - BSBAY + 1}` : `${i + 1}`, 74, 88, '#6a7478'], ['EMPTY', 148, 30, '#7a8488']], 340, 180, '', '#f0f0ea');
       if (!id) return; if (lite && this.bikes.filter((b, j) => b?.g && j >= BSBAY === c).length >= (c ? 1 : 3)) return; n.sol = c ? World.solid(p.x - 1.05, this.Y, p.z - 2.5, p.x + 1.05, this.Y + 1.4, p.z + 2.5, 'metal') : World.solid(p.x - .42, p.y, p.z - 1.1, p.x + .42, p.y + 1, p.z + 1.1, 'metal'); const m = n.g = Car.make(id, CARS[id].col); m.position.set(p.x, p.y, p.z); m.rotation.y = c ? 0 : Math.PI - .22; this.g.add(m);
     });
   },
@@ -90,6 +90,7 @@ const Base = {
   // via: 1なら地図や仲間のところから。どこから来ても、出るのは倉庫の前
   FRONT: { x: DEPOT.door.x, z: DEPOT.door.z + 3.4, yaw: Math.PI },
   enter(via) {
+    this.ink();
     const no = this.no(); if (no || G.fading) { if (no) { G.feed(no); Sound.play('dry', { vol: .5 }); } return; } if (G.state !== 'play') { Home.street = false; if (Roam.on) Roam.back(); else Roam.start(true); } Sound.play(via ? 'train' : 'fclank', { vol: .5 });
     G.fade(() => { if (!Roam.on || this.no()) return; this.go(via); });
   },
