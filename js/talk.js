@@ -61,8 +61,11 @@ const Radio = {
 // 歩いているときに舞いこむ仕事。受けるか断るかを選ぶ
 const Offer = {
   cur: null, t: 0,
-  show(j, text) { this.cur = j; this.t = 14; const e = $('offer'); $('otext').innerHTML = `<b>${j.title}</b><span>${text || j.text || j.J.text(j.d.name)}　${yen(j.reward)}</span>`; e.hidden = false; Sound.play('coin', { vol: .5 }); },
-  answer(y) { const j = this.cur; if (!j) return; this.hide(); Sound.ui(y ? 'uiGo' : 'uiBack'); if (y) Roam.take(j); else { Radio.push('minato', 'わかりました。ほかの賞金稼ぎに回しますね。', 1); } },
+  show(j, text) { if (this.cur?.f) return; this.cur = j; this.t = this.T = 14; this.names(); const e = $('offer'); $('otext').innerHTML = `<b>${j.title}</b><span>${text || j.text || j.J.text(j.d.name)}　${yen(j.reward)}</span>`; e.hidden = false; Sound.play('coin', { vol: .5 }); },
+  // 仕事のほかのことを聞く。{ title, text, no, yes, sec: 待つ秒数, job: 仕事を受けたら消すか, f(はいか): 答え }。時間切れは「いいえ」と同じ
+  ask(q) { if (this.cur?.f) this.end(false); this.cur = q; this.t = this.T = q.sec || 14; const e = $('offer'); $('otext').innerHTML = `<b>${q.title}</b><span>${q.text}</span>`; this.names(q.no, q.yes); e.hidden = false; Sound.play('chime', { vol: .4 }); },
+  names(n = '断る', y = '受ける') { const b = $('offer').querySelectorAll('button'); b[0].textContent = n; b[1].textContent = y; }, end(y) { const f = this.cur?.f; this.hide(); f?.(y); },
+  answer(y) { const j = this.cur; if (!j) return; Sound.ui(y ? 'uiGo' : 'uiBack'); if (j.f) return this.end(y); this.hide(); if (y) Roam.take(j); else { Radio.push('minato', 'わかりました。ほかの賞金稼ぎに回しますね。', 1); } },
   hide() { this.cur = null; $('offer').hidden = true; },
-  tick(dt) { if (!this.cur) return; if ((this.t -= dt) < 0 || Roam.job) return this.hide(); $('ofill').style.transform = `scaleX(${this.t / 14})`; },
+  tick(dt) { if (!this.cur) return; if ((this.t -= dt) < 0 || (Roam.job && (!this.cur.f || this.cur.job))) return this.end(false); $('ofill').style.transform = `scaleX(${this.t / this.T})`; },
 };
