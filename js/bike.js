@@ -36,7 +36,7 @@ const MAKERS = {
 const RANK = { 0: 'STANDARD', 3: 'R', 4: 'SR', 5: 'SSR', 6: '特別SSR' };
 for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: k.top || 36, acc: k.acc || 21, grip: k.grip || 1.75 }; }
 // frag: かぶったときにもらえる欠片
-const BIKEPULL = { cost: 25000, rate: { 3: .4, 4: .32, 5: .23, 6: .05 }, frag: { 3: 10, 4: 20, 5: 50, 6: 100 }, log: 50 };
+const BIKEPULL = { cost: 25000, rate: { 3: .42, 4: .32, 5: .23, 6: .03 }, frag: { 3: 10, 4: 20, 5: 50, 6: 100 }, log: 50 };
 
 {
   const K = 0x17161b, M = 0xc4c8d2, D = 0x3a3c46, RZ = Math.PI / 2;

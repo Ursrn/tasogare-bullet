@@ -11,7 +11,7 @@ const SKINS = [
 ];
 for (const k of SKINS) { k.slot = 'skin'; ITEM[k.id] = k; }
 // frag: かぶったときにもらえる欠片
-const SKINPULL = { cost: 5000, rate: { 4: .8, 5: .195, 6: .005 }, frag: { 4: 3, 5: 10, 6: 50 } };
+const SKINPULL = { cost: 5000, rate: { 4: .775, 5: .195, 6: .03 }, frag: { 4: 3, 5: 10, 6: 50 } };
 const Skin = {
   now: SKINS[0],
   // 元の色を、明るさを手がかりにスキンの色へ置きかえる
