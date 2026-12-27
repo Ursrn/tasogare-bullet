@@ -69,7 +69,7 @@ const Quest = {
     const n = G.enemies.filter(e => e.alive && e.job).length; return j.kind === 'defuse' ? `爆弾 ${j.got}/${j.need}　${mmss(Math.max(0, j.time))}` : j.kind === 'hunt' || j.kind === 'trio' ? `標的 ${j.got || 0}/${j.need}` : j.kind === 'guard' ? j.live ? `荷物を守る　あと${Math.ceil((j.secs || 70) - j.gauge)}秒` : '荷物のそばへ' : j.kind === 'courier' ? `届け先まで ${Roam.far(j.to)}m　${mmss(j.limit)}` : '';
   },
   // 目印を出す先
-  aim(j) { if (Pair.is(j)) return Pair.aim(j); if (j.kind === 'march' || (j.kind === 'stand' && !j.live)) return j; if (j.kind === 'defuse') return j.pts.filter(q => !q.ok).sort((a, b) => Roam.far(a) - Roam.far(b))[0]; if (j.kind === 'courier') return j.to; if (j.kind === 'guard') return j; return null; },
+  aim(j) { if (Pair.is(j)) return Pair.aim(j); if (Street.is(j)) return Street.aim(j); if (j.kind === 'march' || (j.kind === 'stand' && !j.live)) return j; if (j.kind === 'defuse') return j.pts.filter(q => !q.ok).sort((a, b) => Roam.far(a) - Roam.far(b))[0]; if (j.kind === 'courier') return j.to; if (j.kind === 'guard') return j; return null; },
   // 近くで調べられるもの
   near(P) { const j = Roam.job; if (Pair.is(j)) return Pair.near(P); if (j?.kind !== 'defuse' || j.stage !== 'on') return null; const q = j.pts.find(q => !q.ok && !q.k && Math.hypot(q.x - P.x, q.z - P.z) < 2.1 && P.y < 1.2); return q && { id: 'bomb' + q.x, act: 'bomb', q, label: '爆弾を止める' }; },
   // その場で始まる臨時任務
