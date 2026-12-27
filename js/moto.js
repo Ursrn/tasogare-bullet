@@ -29,6 +29,7 @@ const RIDE = {
   v_regalia: { lean: .54, quick: 4.8, dive: .0028, stiff: 55, soft: 13, rough: .002, vib: 0, tuck: .04, eng: ['sky', .66], clean: 1 },
   v_ironclad: { lean: .52, quick: 3.9, dive: .007, stiff: 46, soft: 7, rough: .012, vib: .0036, tuck: .05, eng: ['ogre', 1.08], r: .37 },
   v_velvet: { lean: .7, quick: 7.6, dive: .005, stiff: 82, soft: 10, rough: .006, vib: .003, tuck: .12, eng: ['chr', 1.08] },
+  v_pikes: { lean: .68, quick: 8.2, dive: .0042, stiff: 95, soft: 13, rough: .0035, vib: .0018, tuck: .1, eng: ['mare', .92], r: .32 },
   v_tombo: { lean: .74, quick: 12, dive: .005, stiff: 105, soft: 12, rough: .006, vib: .0024, tuck: .12, eng: ['chr', 1.42] },
   v_mistral: { lean: .62, quick: 7, dive: .0035, stiff: 85, soft: 13, rough: .003, vib: .001, tuck: .12, eng: ['zero', 1.16] },
   v_kraken: { lean: .44, quick: 3.6, dive: .0055, stiff: 150, soft: 14, rough: .008, vib: .0044, tuck: .14, eng: ['ogre', 1.45], clean: 1 },
@@ -86,7 +87,7 @@ const Rig = {
   at(R, x, y, z, o = new V3()) { return o.set(x, y, z).applyMatrix4(R.sus.matrixWorld); },
   // ---- 走っているときのエフェクト。E: 出す先（街では FX、展示ではその場面の入れ物） ----
   fx(R, dt, E) {
-    const F = this.trail[R.id]; if (dt <= 0 || (!F && !R.code)) return; R.g.updateMatrixWorld(true); F?.(R, dt, E, Math.abs(R.v), R.g.rotation.y); if (R.code) { Tune.fire(R, dt, E); Wake.run(R, dt); }
+    const F = this.trail[R.id]; if (dt <= 0 || (!F && !R.code && !WAKE[R.id])) return; R.g.updateMatrixWorld(true); F?.(R, dt, E, Math.abs(R.v), R.g.rotation.y); if (R.code) Tune.fire(R, dt, E); Wake.run(R, dt);
   },
   trail: {},
   // 流れる光の跡。前のコマの位置と結ぶ

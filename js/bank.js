@@ -75,7 +75,7 @@ const Bank = {
   // ---- 画面。LINK≡ の ATM（#atm）、街のATMと窓口（駅の案内と同じ #term）、タソペイ（#taso）で、同じ中身を使う ----
   get box() { return G.state === 'atm' ? $('atmbox') : G.state === 'taso' ? $('tasobox') : G.state === 'term' && ['atm', 'vault'].includes(TUI.mode) ? $('tbody') : null; },
   reset() { this.amt = 0; this.ask = false; this.say(''); }, say(t, bad) { this.msg = t; this.bad = !!bad; if (bad) Sound.play('dry', { vol: .5 }); },
-  app(go) { this.reset(); this.tab = ['log', 'rank'].includes(go) ? go : 'in'; if (G.state !== 'atm') G.go('atm'); this.draw(); },
+  app(go) { this.reset(); this.tab = ['log', 'rank'].includes(go) ? go : 'in'; if (G.state !== 'atm') G.go('atm'); this.draw(); Home.purse(); },
   pay(go) { this.reset(); this.ptab = go === 'log' ? 'log' : 'send'; if (this.to && !Pals.of(this.to)) this.to = null; if (G.state !== 'taso') G.go('taso'); this.draw(); },
   // 文字を打っている間と、確かめている間は作り直さない
   redraw() { if (this.box && !this.box.contains(document.activeElement?.closest?.('input'))) this.draw(); Home.purse(); },
@@ -123,7 +123,7 @@ const Bank = {
     for (const id of ['atm', 'taso', 'tbody']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-bk]'); if (!b) return; e.stopPropagation(); if (!b.disabled) this.act(b.dataset.bk); });
     $('taso').addEventListener('input', e => { if (e.target.id === 'pmemo') this.memo = Card.text(e.target.value, 30); }); $('taso').addEventListener('keydown', e => { if (e.target.id === 'pmemo') { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) e.target.blur(); } });
     addEventListener('keydown', e => { if (!this.box || e.target.matches?.('input') || TUI.mode === 'vault' && G.state === 'term') return; const p = this.box.querySelector('.bpad'); if (!p) return; const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : null; if (k) { e.preventDefault(); this.act('k:' + k); } });
-    Hunter.save(); setTimeout(() => this.daily(), 4000); setInterval(() => { if (!document.hidden) this.daily(); }, 30000); // 日付を公開元の時計と合わせてから
+    Hunter.save(); Home.purse(); setTimeout(() => this.daily(), 4000); setInterval(() => { if (!document.hidden) this.daily(); }, 30000); // 日付を公開元の時計と合わせてから
   },
 };
 
@@ -222,11 +222,11 @@ const Kura = {
   },
   enter() {
     if (G.fading || this.on) return; if (!Bank.s.on || Bank.rank < 3) { Sound.play('dry', { vol: .5 }); return G.banner('ブラック会員だけが入れる', `預金が ${yen(BRANK[3].need)}になると開く`); } if (Roam.locked() || Roam.job?.limit) { G.feed(Roam.job?.limit ? '急ぎの仕事を終えてから' : 'いまは戦いの最中だ'); return Sound.play('dry', { vol: .5 }); } Sound.play('creak', { vol: .5 });
-    G.fade(() => { if (G.state !== 'play' || Roam.locked()) return; this.build(); this.g.visible = true; Roam.place({ x: this.X, y: this.Y, z: this.Z + this.D / 2 - 4, yaw: 0 }); G.player.v.set(0, 0, 0); Range.veil(false); $('mark').hidden = true; Life.stat('kura'); G.banner('地下金庫', '極光銀行 ブラック会員専用'); });
+    G.fade(() => { if (G.state !== 'play' || Roam.locked()) return; this.build(); this.g.visible = true; Roam.place({ x: this.X, y: this.Y, z: this.Z + this.D / 2 - 4, yaw: 0 }); G.player.v.set(0, 0, 0); Range.veil(false); $('mark').hidden = true; Life.stat('kura'); });
   },
   leave() { if (!this.on || G.fading) return; Sound.play('creak', { vol: .5 }); G.fade(() => Roam.place({ x: this.dx, z: this.dz, yaw: this.dy })); },
   // 出たあと（目印の移動や友達の所へ行ったときも）、街の表示を元に戻す
-  tick() { const on = this.on; if (on === this.was) return; this.was = on; if (this.g) this.g.visible = on; if (!on && !Coop.place) Range.veil(true); },
+  tick() { const on = this.on; if (on === this.was) return; this.was = on; if (on) this.build(); if (this.g) this.g.visible = on; if (!on && !Coop.place) Range.veil(true); },
 };
 { const t = City.tickPlaces, d = City.dress; City.tickPlaces = function (dt, p) { t.call(this, dt, p); Kura.tick(); }; City.dress = function (S, m) { d.call(this, S, m); Kura.init(); }; }
 Object.assign(Roam.DO, { bank: () => TUI.open('atm'), kura: () => Kura.enter(), kuraout: () => Kura.leave(), vgoods: () => TUI.open('vault') });
