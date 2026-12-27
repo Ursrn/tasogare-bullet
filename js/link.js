@@ -10,6 +10,8 @@ const LICO = {
   equipment: '<path d="M4 15h27l3-4h6v8h-6l-3 3h-9l-4 14h-9l4-14H4z"/><path d="M22 22v6h5" class="a"/><path d="M8 11h10" class="a"/>',
   recruit: '<path d="M24 4l5 13 14 1-11 9 4 14-12-8-12 8 4-14L5 18l14-1z"/><circle cx="24" cy="24" r="4" class="a"/>',
   market: '<path d="M8 17h32l-3 24H11z"/><path d="M16 17v-4a8 8 0 0 1 16 0v4"/><path d="M17 26q7 8 14 0" class="a"/>',
+  atm: '<path d="M5 10h38v28H5z"/><circle cx="24" cy="24" r="7" class="a"/><path d="M12 16v16M36 16v16" class="a"/>',
+  taso: '<path d="M12 4h24v40H12z"/><path d="M18 28h12M26 23l5 5-5 5" class="a"/><path d="M30 16H18M22 11l-5 5 5 5"/>',
   settings: '<circle cx="24" cy="24" r="7" class="a"/><path d="M20 5h8l1 6 5 3 6-2 4 7-5 4v4l5 4-4 7-6-2-5 3-1 6h-8l-1-6-5-3-6 2-4-7 5-4v-4l-5-4 4-7 6 2 5-3z"/>',
   messages: '<path d="M5 9h38v25H23l-10 8v-8H5z"/><path d="M14 18h20M14 25h12" class="a"/>',
   news: '<path d="M6 9h29v30H10q-4 0-4-4z"/><path d="M35 17h7v18q0 4-4 4h-5"/><path d="M12 16h17v8H12zM12 30h17" class="a"/>',
@@ -29,11 +31,13 @@ const APPS = {
   recruit: { name: 'RECRUIT', jp: '調達と募集', st: 'gacha', mid: 1, c: ['#b06aff', '#d0388a'], open: a => { if (a) Market.tab = a; Home.gacha(); } },
   market: { name: 'MARKET', jp: 'ショップ', st: 'market', mid: 1, c: ['#ffb43a', '#d05a3a'], open: a => Bazaar.open(a) },
   news: { name: 'NEWS', jp: 'ニュース', st: 'news', c: ['#4ad0ff', '#2a68a8'], open: a => Press.open(a) },
+  atm: { name: 'ATM', jp: '銀行口座', st: 'atm', c: ['#ffcf5a', '#a86a14'], open: a => Bank.app(a) },
   contacts: { name: 'CONTACTS', jp: '連絡先', st: 'contacts', c: ['#5ae0c8', '#2a7a7a'], open: a => Contacts.open(a) },
   database: { name: 'DATABASE', jp: '記録と図鑑', st: 'database', c: ['#6a90c8', '#2c3c78'], open: a => { if (a) { Home.dbt = a[0]; Home.prow = a[1] ?? null; } Home.database(); } },
   schedule: { name: 'SCHEDULE', jp: '予定', st: 'schedule', c: ['#c08aff', '#5a48d0'], open: a => Cal.open(a) },
   settings: { name: 'SETTINGS', jp: '設定', st: 'settings', c: ['#8a96ac', '#3e485e'], open: () => { G.go('settings'); $('opts').hidden = false; } },
   guide: { name: 'GUIDE', jp: 'あそび方', c: ['#7a8ab0', '#38406a'], pop: 1, open: () => Home.how() },
+  taso: { name: 'TASOPAY', jp: 'タソペイ', st: 'taso', c: ['#ff5a5a', '#c01c4a'], open: a => Bank.pay(a) },
 };
 const DOCK = ['request', 'map', 'messages', 'equipment'], LAPP = Object.fromEntries(Object.entries(APPS).filter(([, a]) => a.st).map(([k, a]) => [a.st, k]));
 const lkIcon = k => `<span class="ic" style="--a:${APPS[k].c[0]};--b:${APPS[k].c[1]}"><svg viewBox="0 0 48 48" aria-hidden="true">${LICO[k]}</svg></span>`;

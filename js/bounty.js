@@ -116,7 +116,7 @@ const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [1
 const Hunter = {
   KEY: 'tasogare.hunter.v1',
   s: null,
-  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, sinceL: 0, pulls: 0, frag: 0, miss5: 0, missD: 0, glog: [], got: {}, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh(), ammo: Ammo.read() }; },
+  fresh() { return { money: 300, total: 0, owned: { r0: 1, s0: 1, p0: 1 }, equip: { w1: 'r0', w2: 's0', w3: 'p0', armor: null, boots: null, gadget: null }, cleared: {}, since5: 0, sinceL: 0, pulls: 0, frag: 0, miss5: 0, missD: 0, glog: [], got: {}, heals: {}, heal: 'h0', healed: 0, skins: {}, skin: 'k_base', skinCh: 0, skinSaw: {}, foes: {}, brawl: 0, climbed: 0, due: [], seen: {}, how: false, city: {}, at: null, job: null, mate: Buddy.fresh(), saga: Saga.fresh(), life: Life.fresh(), room: Deco.start(), card: Card.fresh(), net: Pals.fresh(), ammo: Ammo.read(), bank: Bank.fresh() }; },
   load() {
     this.s = this.fresh(); let t = null, o; try { t = localStorage.getItem(this.KEY); } catch (e) { return; } if (t === null) return;
     // 読めないときは上書きで消えないように控えを残し、新しく始める
@@ -129,7 +129,7 @@ const Hunter = {
     for (const k in o.owned || {}) if (ITEM[k]) s.owned[k] = clamp(num(o.owned[k]), 1, PULL.maxLv);
     for (const k in o.cleared || {}) s.cleared[k] = num(o.cleared[k]);
     for (const k in o.seen || {}) s.seen[k] = 1; s.life = Life.load(o.life); s.room = Deco.load(o.room); for (const k in o.city || {}) s.city[k] = k === 'time' ? String(o.city[k]) : num(o.city[k]);
-    s.mate = Buddy.load(o.mate); s.saga = Saga.load(o.saga); s.card = Card.load(o.card); s.net = Pals.load(o.net); s.ammo = Ammo.read(o.ammo); // 相棒と物語、名札、フレンド
+    s.mate = Buddy.load(o.mate); s.saga = Saga.load(o.saga); s.card = Card.load(o.card); s.net = Pals.load(o.net); s.ammo = Ammo.read(o.ammo); s.bank = Bank.load(o.bank); // 相棒と物語、名札、フレンド
     // 前にいた場所と、受けていた仕事
     if (o.at && typeof o.at === 'object') s.at = { x: +o.at.x, z: +o.at.z, yaw: +o.at.yaw || 0 }; if (o.job && typeof o.job === 'object') { const j = s.job = { ...o.job }; for (const k in j) if (typeof j[k] === 'string') j[k] = j[k].replace(/[<>&]/g, '').slice(0, 200); }
     // スキン、ピックアップの確定、初めて会った敵、着替えたあとに会った人
@@ -140,9 +140,9 @@ const Hunter = {
     for (const d of Array.isArray(o.due) ? o.due.slice(0, 9) : []) if (d && typeof d.t === 'string' && num(d.n)) s.due.push({ t: d.t.slice(0, 40).replace(/[<>&]/g, ''), n: num(d.n), w: String(d.w || '').slice(0, 20).replace(/[<>&]/g, ''), h: clamp(num(d.h), 0, 5) });
     GLog.load(o, s); // ガチャの記録
   },
-  save() { Ammo.sync(); try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
+  save() { Ammo.sync(); Bank.sweep(); try { localStorage.setItem(this.KEY, JSON.stringify(this.s)); return true; } catch (e) { return false; } },
   rank() { return RANKS.filter(r => this.s.total >= r[0]).pop()[1]; },
-  earn(n) { this.s.money += n; this.s.total += n; },
+  earn(n) { this.s.money += n; this.s.total += n; Bank.sweep(); },
   unlocked(m) { const i = MISSIONS.indexOf(m); return i <= 0 || !!this.s.cleared[MISSIONS[i - 1].id]; },
   next() { return MISSIONS.find(m => !this.s.cleared[m.id]); },
   // 武器は枠を指定して持つ。別の枠にある物を選んだら入れ替える
