@@ -98,9 +98,9 @@ const BOOK = [
 const BOOKID = Object.fromEntries(BOOK.map(t => [t.id, t]));
 const Book = {
   band: null, list: [],
-  // 評判レベルから、敵の強さと見返りを決める
+  // 評判レベルから、敵の強さと見返りを決める。賞金は、街の高難度で一番上の「鴉」（Lv.12、12,000 G）より上の依頼が、必ずそれより高くなるようにする
   rank(t) {
-    const L = t.req, pay = (260 + 120 * L + 20 * L * L) * (t.b !== undefined ? 1.25 : t.kind === 'waves' ? 1.15 : 1);
+    const L = t.req, pay = (L < 13 ? 280 + 120 * L + 66 * L * L : 13000 + 1500 * (L - 13)) * (t.b !== undefined ? 1.25 : t.kind === 'waves' ? 1.15 : 1);
     return { lv: clamp(1 + L * .45, 1, 14), hard: clamp(Math.ceil(L / 3), 1, 10), hpx: lerp(.75, 1.8, (L - 1) / 29), dmx: L < 8 ? lerp(.6, 1, (L - 1) / 7) : lerp(1, 1.25, (L - 8) / 22), reward: Math.round(pay / 10) * 10 };
   },
   goal(t) { return { guard: `荷物を${t.secs}秒守る`, hold: `光の輪の中で${t.secs}秒おさえる`, hunt: `標的を${t.marks?.length}人倒す`, waves: `${t.wv?.length}つの波をしのぐ`, stand: `${t.secs}秒生き残る`, heads: `頭で${t.need}人倒す`, march: `陣地を${t.pts}か所取る` }[t.kind] || JOBS[t.kind].goal; },
@@ -113,6 +113,11 @@ const Book = {
   make(t) { const d = [...DISTRICTS, ...WARDS].find(d => d.id === t.d), j = Roam.make(t.kind, d, false, { hard: 1, lv: 1, pay: 1, foe: BOOKBOSS[t.b] }); return j && this.fit(Object.assign(j, { id: t.id })); },
   // 見ている段階の依頼をそろえる。場所は、開いたときに決める
   fill() { if (this.band === null) { const l = Life.level(), i = BANDS.findIndex(b => l <= b[2]); this.band = i < 0 ? BANDS.length - 1 : i; } const [, a, b] = BANDS[this.band]; return this.range(a, b); },
+  // 高難度の画面に並べる段階。黒幕は街の高難度5件（DIRE）、その上は依頼帳の上級から極級
+  HIGH: [['黒幕', 5, 12], ...BANDS.slice(2)], hband: null,
+  high() { if (this.hband === null) { const l = Life.level(), i = this.HIGH.findIndex(b => l <= b[2]); this.hband = i < 0 ? this.HIGH.length - 1 : i; } const [, a, b] = this.HIGH[this.hband]; return this.hband ? this.range(a, b) : Roam.list.filter(j => j.J.tab === 'dire').sort((p, q) => p.req - q.req); },
+  // 段階の列を押したとき
+  turn(d) { if (d.hb) this.hband = +d.hb; else if (d.bb) this.band = +d.bb; else return false; Sound.ui('uiTab'); return true; },
   range(a, b) { const L = BOOK.filter(t => t.req >= a && t.req <= b); for (const t of L) if (!this.get(t.id) && Roam.job?.id !== t.id) { const j = this.make(t); if (j) this.list.push(j); } return L.map(t => this.get(t.id)).filter(Boolean); },
   get(id) { return this.list.find(j => j.id === id); },
   out(j) { this.list = this.list.filter(q => q !== j && q.id !== j.id); },
@@ -121,15 +126,15 @@ const Book = {
   // まだ達成していない、受けられる依頼の数
   fresh() { const l = Life.level(); return BOOK.filter(t => t.req <= l && !this.n(t.id)).length; },
   // もらえる経験値。難しいほど増える。どの種類も、前の計算より少なくはしない
-  xp(j) { const was = 30 + j.reward / 40 | 0, q = j.J?.tab === 'dire' && DIRE.find(q => q.title === j.title); return j.bk ? Math.max(was, 30 * j.bk.req) * (this.first(j) ? 2 : 1) : Math.max(was, q ? 30 * q.req : [40, 50, 65, 85, 110][clamp(j.hard || 1, 1, 5) - 1] * (j.J?.mul || 1)); },
+  xp(j) { const was = 30 + j.reward / 40 | 0, q = j.J?.tab === 'dire' && DIRE.find(q => q.title === j.title); return j.bk ? Math.max(40, 30 * j.bk.req) * (this.first(j) ? 2 : 1) : Math.max(was, q ? 30 * q.req : [40, 50, 65, 85, 110][clamp(j.hard || 1, 1, 5) - 1] * (j.J?.mul || 1)); },
   // 依頼の強さに合わせて、受ける傷を増減する
   dm() { const j = Roam.on && Roam.job; return j && j.stage !== 'go' && j.dmx || 1; },
   // 評判が上がって、受けられるようになった依頼と、街に出てくるようになった敵
   level(n) { const L = BOOK.filter(t => t.req === n), f = Object.values(FOES).filter(t => t.req === n); if (L.length) Link.note('request', `依頼帳に新しい依頼が${L.length}件`, `「${L[0].title}」${L.length > 1 ? 'ほか' : ''}　評判 Lv.${n}`, { go: 'book' }); for (const t of f) Link.note('database', `新しい敵「${t.name}」が現れました`, `評判 Lv.${n}　街の依頼にも出てきます`); },
   // ---- 画面 ----
-  bands() { const l = Life.level(); return `<nav class="bands" aria-label="段階">${BANDS.map(([n, a, b], i) => { const T = BOOK.filter(t => t.req >= a && t.req <= b); return `<button data-bb="${i}" aria-pressed="${i === this.band}" class="${l < a ? 'cl' : ''}"><b>${n}</b><small>Lv.${a}〜${b}</small><i class="num">${T.filter(t => this.n(t.id)).length}/${T.length}</i></button>`; }).join('')}</nav>`; },
-  posters(stuck, full, mid) {
-    const L = this.fill(), now = Roam.job?.bk, l = Life.level(); let next = 0; return this.bands() + L.map(j => {
+  bands(high) { const l = Life.level(); return `<nav class="bands" aria-label="段階">${(high ? this.HIGH : BANDS).map(([n, a, b], i) => { const T = high && !i ? null : BOOK.filter(t => t.req >= a && t.req <= b); return `<button data-${high ? 'hb' : 'bb'}="${i}" aria-pressed="${i === (high ? this.hband : this.band)}" class="${l < a ? 'cl' : ''}"><b>${n}</b><small>Lv.${a}〜${b}</small><i class="num">${T ? `${T.filter(t => this.n(t.id)).length}/${T.length}` : `${DIRE.length}件`}</i></button>`; }).join('')}</nav>`; },
+  posters(stuck, full, mid, high) {
+    const L = high ? this.high() : this.fill(), now = Roam.job?.bk, l = Life.level(); let next = 0; return this.bands(high) + L.map(j => {
       const op = Quest.open2(j), one = this.first(j), nx = op && one && !next ? next = 1 : 0; return `<article class="poster ${j.J.cls} ${op ? '' : 'shutq'} ${nx ? 'next' : ''}"><div class="pic"><img src="${Thumb.face(j.face)}" alt=""><em>${j.d.name}</em>${one ? op ? '<i class="evt">初回ボーナス</i>' : '' : '<i class="done">達成</i>'}${op ? '' : `<i class="need">評判 Lv.${j.req}<small>いま Lv.${l}</small></i>`}</div><h3>${j.title}</h3><p>${j.text}</p><p class="goal">${j.J.goal}${dangerDots(j.hard)}</p><div class="pay num">${yen(j.reward * (one ? 1.5 : 1))}<small>経験値 +${this.xp(j).toLocaleString()}</small></div><button data-b="${j.id}" class="go" ${stuck || full || !op ? 'disabled' : ''}>${stuck ? mid ? '依頼中' : '戦闘エリアの中' : !op ? `Lv.${j.req} から受注可` : full ? '先に報告を' : '引き受ける'}</button></article>`;
     }).join('') + (now && !L.length ? '<p class="none0">この段階の依頼は、いま受けています。</p>' : '');
   },
