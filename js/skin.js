@@ -63,9 +63,10 @@ const Skin = {
   // 仕立屋の夜の品ぞろえ。店で買う服は入らない
   all() { return SKINS.filter(k => k.star && !k.shop); },
   odds() { return [6, 5, 4].map(n => ({ n, p: SKINPULL.rate[n], L: this.all().filter(k => k.star === n) })); },
-  pull(rnd = Math.random) {
-    const s = Hunter.s; if (s.money < SKINPULL.cost) return null; s.money -= SKINPULL.cost; let q = rnd(); const o = this.odds(), { L } = o.find(g => (q -= g.p) < 0) || o[2], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? SKINPULL.frag[it.star] : 0;
-    s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; Hunter.save(); return [{ it, isNew: !had, lv: 1, back: 0, frag }];
+  // n 着ぶんをまとめて抽選する。10着でも、1着ごとの確率は同じ
+  pull(n = 1, rnd = Math.random) {
+    const s = Hunter.s; if (s.money < SKINPULL.cost * n) return null; s.money -= SKINPULL.cost * n; const o = this.odds(), out = []; for (let i = 0; i < n; i++) { let q = rnd(); const { L } = o.find(g => (q -= g.p) < 0) || o[2], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? SKINPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
+    Hunter.save(); return out;
   },
   // ---- 装備画面の「見た目」 ----
   gear() {
