@@ -30,7 +30,7 @@ const Net = {
     setInterval(() => this.watch(), 1000); document.addEventListener('focusout', e => { if (e.target.matches?.('input[type=text]')) setTimeout(() => { if (this.typing()) return; scrollTo(0, 0); G.resize(); }, 120); });
     // 端末を閉じていた間に切れた接続は、戻ったときに作り直す
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidAt = Date.now(); else if (this.hidAt && Date.now() - this.hidAt > 15000) this.wake(); });
-    addEventListener('online', () => this.wake()); Card.init(); Pals.init(); Coop.init();
+    addEventListener('online', () => this.wake()); Card.init(); Pals.init(); Board.init(); Coop.init();
   },
 };
 // 部屋の席。wait: 入るまで待つ時間（ミリ秒）。切れたらつなぎ直し、離れたら片づける。set(room): つないだ直後の準備、fail(code): うまくいかないとき
