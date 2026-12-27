@@ -28,7 +28,7 @@ const Slash = {
     Sound.play(k, { vol });
   },
   geo() { // 三日月。外側が明るく、内側へ向かって消える
-    if (this._g) return this._g; const P = [], C = [], I = [], N = 30; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * 1.32, t = Math.pow(Math.cos(a * 1.19), .8) * .5, s = Math.sin(a), c = Math.cos(a); [[1, .12], [1 - t * .16, 1], [1 - t, 0]].forEach(([r, v]) => { P.push(s * r, c * r - .55, 0); C.push(v, v, v); }); if (i < N) for (const q of [0, 1]) { const k = i * 3 + q; I.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } }
+    if (this._g) return this._g; const P = [], C = [], I = [], N = 30; for (let i = 0; i <= N; i++) { const a = (i / N * 2 - 1) * 1.32, t = Math.pow(Math.max(0, Math.cos(a * 1.19)), .8) * .5, s = Math.sin(a), c = Math.cos(a); [[1, .12], [1 - t * .16, 1], [1 - t, 0]].forEach(([r, v]) => { P.push(s * r, c * r - .55, 0); C.push(v, v, v); }); if (i < N) for (const q of [0, 1]) { const k = i * 3 + q; I.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } }
     const g = this._g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
   },
   mesh() {

@@ -1,11 +1,10 @@
-// 旧払暁市 AREA 01 スラム地帯：違法建築の密集、闇の店、闘技場、共同住宅、そして誰も使っていない大きな倉庫
+// 旧払暁市 AREA 01 スラム地帯：違法建築の密集、闇の店、闘技場、共同住宅、そしてアジトになる大きな倉庫
 // 道は v:712・790、h:-62・25・86。建物は道の端から3m下げて、人の歩く幅を残す
-// 将来アジトに使う大型倉庫。街の部品とは分けて、範囲と入口だけをここに持つ。中身を足すときは open を true にして inside(W, r, 倉庫) を渡せば、街を組み直さずに済む
+// アジトの入口になる大型倉庫。中の部屋は js/base.js が別に持ち、大扉から移る。ここは外形と入口だけ
 const DEPOT = {
   id: 'f_depot', name: '旧第三倉庫', x0: 668, z0: -154, x1: 704, z1: -108, h: 11.5, // 外形
   door: { x: 686, z: -108, w: 9, h: 6, side: 's' }, side: { x: 704, z: -140, w: 1.9, side: 'e' }, // 正面の大扉と通用口
   yard: { x0: 666, z0: -106, x1: 707, z1: -70 }, // 前庭。ほかの物で塞がない
-  open: false, inside: null, state: null, // state: 所有や利用の状態。今は使わない。権限の判定は、作るときにサーバー側で行う
 };
 Object.assign(City, {
   slumParts() {
@@ -57,7 +56,7 @@ Object.assign(City, {
     for (const [x, z] of [[673.5, 20.8], [676.4, 29.2]]) { W.stamp('fblock', x, 0, z, 0); this.put.sol(x, z, 0, 1.5, .3, 1.15, 'concrete'); } W.stamp('fwarn', 674, 0, 31, Math.PI / 2); W.stamp('fcam', 669.2, 5.2, 19.6, Math.PI / 2); W.stamp('fwarn', 673, 0, 81, Math.PI / 2);
     this.spot('f_out_k', 666, 25, '極光市へ抜ける', 'fgo', 0, 3.6); this.spot('f_out_y', 666, 86, '夕闇市へ抜ける', 'fgo', 0, 3.2);
   },
-  // ---- 将来のアジト：大型倉庫（外観と前庭だけ） ----
+  // ---- アジトの大型倉庫（外観と前庭） ----
   depot(W, r) {
     const D = DEPOT, x = (D.x0 + D.x1) / 2, z = (D.z0 + D.z1) / 2, w = D.x1 - D.x0, d = D.z1 - D.z0, h = D.h, c = 0x5e5248, c2 = 0x4a4240, Y = D.yard; W.b.far = true;
     // 外壁。あとで中に入れるように、扉の所は壁を分けてある
@@ -67,15 +66,14 @@ Object.assign(City, {
     W.solid(D.x0, h, D.z0, D.x1, h + .4, D.z1, 'metal').far = 1; W.b.add('metal', Box(w + .6, .4, d + .6), xf(x, h + .2, z), 0x2c282a); for (let i = 0; i < 5; i++) { const Z = D.z0 + (i + .5) * d / 5; W.b.add('corr', Box(w, .2, d / 5 + .5), xf(x, h + 1.4, Z, .28), 0x54483e); W.b.add('glass', Box(w - 2, 1.9, .12), xf(x, h + 1.3, Z + d / 10 - .2), 0x2a343a); } const base = (x0, z0, x1, z1) => W.b.add('concrete', Box(x1 - x0, 1.2, z1 - z0), xf((x0 + x1) / 2, .6, (z0 + z1) / 2), c2), o = .15, t = .6; // 腰は壁ぞいだけ。中は空洞のまま
     base(D.x0 - o, D.z0 - o, D.x1 + o, D.z0 + t); base(D.x0 - o, D.z0, D.x0 + t, D.z1); base(D.x0 - o, D.z1 - t, g.x - hw, D.z1 + o); base(g.x + hw, D.z1 - t, D.x1 + o, D.z1 + o); base(D.x1 - t, D.z0, D.x1 + o, q.z - q.w / 2); base(D.x1 - t, q.z + q.w / 2, D.x1 + o, D.z1);
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) W.b.add('metal', Box(.5, h, .5), xf(x + s * (w / 2 + .1), h / 2, D.z0 + 2 + i * (d - 4) / 5), 0x3a3230); W.b.far = false;
-    // 錆びた大扉。閉まったまま
-    if (!D.open) { W.box(g.x, 0, D.z1 - .2, g.w, g.h, .3, 'corr', 0x7a4a30, 'metal'); W.box(D.x1 - .2, 0, q.z, .3, 2.6, q.w, 'metal', 0x4a3a34); for (let k = 0; k < 5; k++) W.b.add('metal', Box(g.w, .1, .12), xf(g.x, .7 + k * 1.2, D.z1), 0x3a2620); W.b.add('metal', Box(.5, .5, .2), xf(g.x, 1.2, D.z1 + .06), 0x8a8074); } W.b.add('metal', Box(g.w + 1, .7, .7), xf(g.x, g.h + .35, D.z1 + .1), 0x2e282a); for (const s of [-1, 1]) W.b.add('metal', Box(.2, g.h, .3), xf(g.x + s * hw, g.h / 2, D.z1), 0x2e282a);
-    if (D.open && D.inside) D.inside.call(this, W, r, D); // 中身は、足すときに渡す。閉まっている間は何も作らない
+    // 錆びた大扉。ここからアジトへ入る
+    W.box(g.x, 0, D.z1 - .2, g.w, g.h, .3, 'corr', 0x7a4a30, 'metal'); W.box(D.x1 - .2, 0, q.z, .3, 2.6, q.w, 'metal', 0x4a3a34); for (let k = 0; k < 5; k++) W.b.add('metal', Box(g.w, .1, .12), xf(g.x, .7 + k * 1.2, D.z1), 0x3a2620); W.b.add('metal', Box(.5, .5, .2), xf(g.x, 1.2, D.z1 + .06), 0x8a8074); W.b.add('metal', Box(g.w + 1, .7, .7), xf(g.x, g.h + .35, D.z1 + .1), 0x2e282a); for (const s of [-1, 1]) W.b.add('metal', Box(.2, g.h, .3), xf(g.x + s * hw, g.h / 2, D.z1), 0x2e282a);
     this.fsign(g.x, 8.6, D.z1 + .1, 0, 10, 29); W.b.add('metal', Box(4, .14, 2), xf(D.x1 + .8, 3, q.z), 0x3a3230); W.b.add('lit', Box(.3, .16, .2), xf(D.x1 + .16, 3.6, q.z - 1.6), 0xffa050); W.glow(D.x1 + 1.6, .05, q.z, 5, 5, 0x4a2a10);
     for (let i = 0; i < 5; i++) if (r() < .8) W.b.add('glass', Box(3, 1.6, .1), xf(D.x0 + 4 + i * 7, 7.6, D.z1 + .02), r() < .5 ? 0x1c2226 : 0x32393c); W.stamp('fpipe', D.x1 + .02, 0, -120, Math.PI / 2); W.stamp('fpipe', D.x1 + .02, 3.2, -120, Math.PI / 2);
     // 前庭。車を回せる広さを空けておく
     this.pave(W, Y.x0, Y.z0, Y.x1, Y.z1, 0x54504e, false); for (let i = 0; i < 9; i++) W.stamp('fweed', D.x0 + 2 + r() * 34, 0, r() < .5 ? D.z1 + 1 + r() : -71 - r() * 2, r() * 6); for (const [X, Z, k] of [[668.4, -74, 0x6a4a3a], [668.4, -84, 0x3a4a54]]) { W.stamp('cont', X + 1, 0, Z, Math.PI / 2, k); this.put.sol(X + 1, Z, Math.PI / 2, 3, 1.18, 2.55); } W.stamp('pallet', 702.6, 0, -73, .3); W.stamp('pallet', 702.4, .15, -73.2, .1); for (const X of [672, 700]) { W.stamp('flood', X, 0, -70.4, Math.PI); W.solid(X - .16, 0, -70.56, X + .16, 11, -70.24, 'metal'); W.glow(X, .05, -76, 9, 9, 0x3a2c18); }
     this.wallRun(W, 'fence', 665, -106, 665, -70, 4, 2.4, .05); W.b.far = true; this.sfill(W, r, 664, -166, 706, -157, { s: 'alley', e: 'road' }, { h: [6, 12] }); W.b.far = false;
-    this.spot('f_depot', g.x, D.z1 + 1.4, '閉ざされた倉庫を調べる', 'fdepot', 0, 2.6);
+    this.spot('f_depot', g.x, D.z1 + 1.4, 'アジトへ入る', 'fdepot', 0, 2.6);
   },
   // ---- 排水路の広場。侵入禁止区域の脱出口は、ここへつながる ----
   drainYard(W, r) {

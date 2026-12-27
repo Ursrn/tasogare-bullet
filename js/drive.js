@@ -4,7 +4,7 @@ Object.assign(Sound, { cars() { this.gen('car', 1.5, sr => { let l = 0; return t
 const Drive = {
   car: null, two: false, pd: {}, /* 押しているペダル */ // two: 出しているのがバイクか
   get act() { return this.car?.two ? { id: 'leaveB', act: 'leave', label: 'バイクを降りる' } : { id: 'leave', act: 'leave', label: '車を降りる' }; },
-  get id() { if (this.two) return Bike.id; const c = Life.s.car; return CARS[c] && !CARS[c].two && (!CARS[c].price || Life.s.cars[c]) ? c : 'std'; },
+  get id() { if (Race.on) return Race.kind; if (this.two) return Bike.id; const c = Life.s.car; return CARS[c] && !CARS[c].two && (!CARS[c].price || Life.s.cars[c]) ? c : 'std'; },
   mesh() { const id = this.id; if (this.car?.kind === id) return this.car; const c = this.car || { x: 0, z: 0, yaw: 0, v: 0, y: 0 }; if (c.g) { G.scene.remove(c.g); Rig.drop(c.g.rig); c.g.rig?.free(); } c.g = Car.make(id, CARS[id].col); c.kind = id; c.two = !!CARS[id].two; c.g.rotation.order = 'YXZ'; G.scene.add(c.g); return this.car = c; },
   // 近くの道ばたに車を回す。quiet: 街に着いたときの自動の配車
   call(quiet) {
@@ -28,7 +28,7 @@ const Drive = {
   },
   // その向きで、車体が何にも重ならずに置けるか
   fits(x, z, yaw, y, id) { const s = this.size(id); this.near8 = this.others(x, z); return [-s.l, 0, s.l].every(o => { const X = x - Math.sin(yaw) * o, Z = z - Math.cos(yaw) * o; let ok = !World.low(X, Z) && X > CITY.x0 + 2 && X < CITY.x1 - 2 && Z > CITY.z0 + 2 && Z < CITY.z1 - 2; this.touch(X, Z, s.r + .04, y, () => { ok = false; }); return ok; }); },
-  others(x, z) { return [...Traffic.cars.filter(q => q.on), ...Coop.here.map(m => m.car).filter(o => o?.g?.visible)].filter(o => Math.hypot(o.x - x, o.z - z) < 7); },
+  others(x, z) { return Race.on ? [] : [...Traffic.cars.filter(q => q.on), ...Coop.here.map(m => m.car).filter(o => o?.g?.visible)].filter(o => Math.hypot(o.x - x, o.z - z) < 7); },
   // 重なりを直す。side: 小さい物に正面から当たったとき、よける側。返り値は、進む向きをどれだけふさがれたか（0〜1）
   solve(c, side, step) {
     const S = this.size(c.kind), dir = Math.sign(c.v) || 1, R = S.r * (1 - .4 * (this.sq || 0)); let wall = 0;
@@ -46,12 +46,13 @@ const Drive = {
   lift(c) { const h = RIDE[c.kind]?.hover; return h ? h + Math.sin(G.time * 1.5) * .035 : 0; },
   // 前に人がいれば止まる（1）。前の車には、ゆっくり近づくだけにする（2）
   block() {
+    if (Race.on) return 0; // 競走中は、人も車もいない
     const c = this.car, S = this.size(c.kind), far = 3.2 + c.v * .42, side = S.r + .42, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), man = (x, z) => (x - c.x) * fx + (z - c.z) * fz > S.l * .6 && Traffic.ahead(c, x, z, far, side); for (const p of [...Object.values(Folk.cast), ...Folk.crowd, ...(Guard.list || []), ...(Deni.list || [])]) if (!p.off && !p.inn && p.root.visible && p.y0 < 1 && man(p.p.x, p.p.z)) return 1;
     for (const { info: o } of Coop.here) if (!o.ride && o.y < 1 && man(o.x, o.z)) return 1; for (const o of [...Coop.here.map(m => m.car).filter(o => o?.g?.visible), ...Traffic.cars.filter(q => q.on)]) if (Traffic.ahead(c, o.x, o.z, 4.7 + c.v * .4, S.r + .8)) return 2; return 0;
   },
   move(dt, lx, ly, x, y) {
     const c = this.car, K = CARS[c.kind], S = this.size(c.kind), P = G.player, C = G.camera; if (!G.safe && !Heat.car && !c.two) { this.leave(); return G.banner('ここからは歩こう', '戦闘区域に、車は入れない'); }
-    const pd = this.pd, key = G.input.keys, bk = pd.brake || key.Space; this.bh = bk && c.v < .4 ? (this.bh || 0) + dt : 0; /* ブレーキは、止まってから押し続けると後ろへ下がる */ const rev = this.bh > .45 && pd.brake, th = bk ? (rev ? -.8 : 0) : pd.gas ? 1 : clamp(-y * 1.15, -1, 1), st = clamp(x * 1.1, -1, 1); if (th > .08) c.v += (c.v < 0 ? 18 : K.acc * th * (1 - Math.max(0, c.v) / (K.top * Math.max(.35, th)))) * dt; else if (th < -.08) c.v += (c.v > .3 ? -20 : c.v > -6 ? -5 : 0) * -th * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (c.two ? 7 : 5) * dt); if (bk && !rev) c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (c.two ? 27 : 24) * dt);
+    const pd = Race.hold ? {} : this.pd, key = Race.hold ? {} : G.input.keys; if (Race.hold) x = y = 0; const bk = pd.brake || key.Space; this.bh = bk && c.v < .4 ? (this.bh || 0) + dt : 0; /* ブレーキは、止まってから押し続けると後ろへ下がる */ const rev = this.bh > .45 && pd.brake, th = bk ? (rev ? -.8 : 0) : pd.gas ? 1 : clamp(-y * 1.15, -1, 1), st = clamp(x * 1.1, -1, 1); if (th > .08) c.v += (c.v < 0 ? 18 : K.acc * th * (1 - Math.max(0, c.v) / (K.top * Math.max(.35, th)))) * dt; else if (th < -.08) c.v += (c.v > .3 ? -20 : c.v > -6 ? -5 : 0) * -th * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (c.two ? 7 : 5) * dt); if (bk && !rev) c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), (c.two ? 27 : 24) * dt);
     // ドリフト。曲げながら押すと後ろを滑らせ、少し速さを落として深く回る
     const dr = (pd.drift || key.ShiftLeft) && c.v > 7 && Math.abs(this.st || 0) > .2; this.dr = damp(this.dr || 0, dr ? 1 : 0, dr ? 7 : 4, dt); if (dr) c.v -= Math.max(0, c.v - 9) * .42 * dt;
     const b = c.v > 0 && this.block(), low = b === 1 ? 0 : 3; if (b && c.v > low) { c.v = Math.max(low, c.v - (c.two ? 46 : 34) * dt); if (b === 1 && !(this.said > G.time) && c.v < 1) { this.said = G.time + 8; G.feed('歩行者を優先して止まった'); } }

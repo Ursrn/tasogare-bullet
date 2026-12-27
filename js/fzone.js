@@ -178,7 +178,6 @@ Object.assign(Roam.DO, {
   frec: s => { const id = s.id.replace('f_rec', 'fr'); if (Life.s.info[id]) return; Life.learn(id); Life.gain(20); Sound.play('flip', { vol: .7 }); const n = fHas(); G.banner(INFO[id].name, n < 3 ? `合い言葉のかけら ${n}/3` : '3枚そろった。スラムの情報屋ミミに見せよう'); },
   fnote: s => { const id = s.id.replace('f_lore_', 'fn_'), I = INFO[id]; if (!I) return; Life.learn(id); G.banner(I.name, ''); G.muse(I.text); },
   fcage: () => Talk.open(Folk.cast.dote, { start: [[null, 'fight']], nodes: TALK.dote.nodes }), fdice: () => Fz.dice(),
-  fdepot: () => { Sound.play('fclank', { vol: .5 }); G.banner('旧第三倉庫', '錆びた鎖がかかっている。長いあいだ、誰も使っていないようだ'); },
 });
 Object.assign(Roam.ACT, { fgo: 'M4 20V5h10v15M14 8h6v12M10 12v2M3 20h18', fgate: 'M6 10V7a6 6 0 0 1 12 0v3M4 10h16v10H4zM12 14v3', fexit: 'M13 4H5v16h8M10 12h10M16 8l4 4-4 4', frec: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7', fcage: 'M5 4v16M10 4v16M14 4v16M19 4v16M3 4h18M3 20h18', fdice: 'M4 4h16v16H4zM8.500 8.500v.1M15.500 15.500v.1M12 12v.1' });
 
