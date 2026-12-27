@@ -27,7 +27,7 @@ const Star = {
   // ---- 当たったとき ----
   hit(w, e, p, d) {
     if (w.rush && this.at !== G.time) { this.at = G.time; this.rush = Math.min(20, this.rush + 1); this.rushT = 1.2; }
-    if (w.slash) Slash.add(w); if (!w.hop) return; const seen = new Set([e]); let from = e.alive ? e.chestP : p, L = 7.5;
+    if (w.slash) Slash.add(w); if (w.toll || w.frost) Lim.hit(w, e); if (!w.hop) return; const seen = new Set([e]); let from = e.alive ? e.chestP : p, L = 7.5;
     for (let k = 0; k < w.hop; k++) {
       let to = null, l = L; for (const q of G.enemies) { if (!q.alive || q.pal || seen.has(q)) continue; const r = q.chestP.distanceTo(from); if (r < l && World.los(from, q.chestP)) { l = r; to = q; } } if (!to) return;
       const D = to.chestP.clone().sub(from).normalize(), end = to.chestP.clone(); FX.streak.tracer(from, end, w.arm.c); FX.pops.add(end, POP.star2, .8, .12, [.8, 2.2, 2]); G.damage(to, w.dmg * .6, D, 'body', w.kind); Parts.hit(w, to, w.dmg * .6, D); seen.add(to); from = end;
@@ -35,8 +35,8 @@ const Star = {
   },
   miss(w) { if (w.rush) this.rush = Math.max(0, this.rush - 2); },
   // 自分が倒した。春雷を近くで決めたときは、まわりへ衝撃波が走る
-  kill(e) {
-    const w = G.gun.cur, P = G.player.p; if (!w?.wave || this.busy || G.gun.since > .6 || Range.course || Math.hypot(e.p.x - P.x, e.p.z - P.z) > 11) return; const c = e.chestP.clone(), R = 6.5; this.busy = true;
+  kill(e, head) {
+    Lim.kill(e, head); const w = G.gun.cur, P = G.player.p; if (!w?.wave || this.busy || G.gun.since > .6 || Range.course || Math.hypot(e.p.x - P.x, e.p.z - P.z) > 11) return; const c = e.chestP.clone(), R = 6.5; this.busy = true;
     for (const [s, l] of [[4, .26], [9, .4]]) FX.pops.add(e.p.clone().setY(e.p.y + .15), POP.ring, s, l, [2.4, 2.2, .8], { ring: 1, flat: 1 }); FX.pops.add(c, POP.star, 3, .14, [2.4, 2.3, 1.4]); Post.shock(c, 6, 1, .4); FX.flashLight(c, 90, .2, [6, 5.4, 2]); G.shake(.4); Sound.play('sniper', { vol: .5, rate: .6, pos: c, ref: 16 });
     for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; FX.streak.spark(c, new V3(Math.cos(a) * 15, rand(-.5, 2.5), Math.sin(a) * 15), rand(.2, .42), i % 2 ? [6, 5.4, 1.6] : [2, 4.6, 6]); }
     try { for (const q of G.enemies.slice()) { if (q === e || !q.alive || q.pal) continue; const l = q.chestP.distanceTo(c); if (l > R || !World.los(c, q.chestP)) continue; const D = q.p.clone().sub(e.p).setY(0).normalize(), n = w.wave * (1 - l / R * .5); if (q.shp > 0) Foes.chip(q, n); if (this.moves(q)) World.move(q.p, D.x * 1.3, D.z * 1.3, .35, 1.7); G.damage(q, n, D, 'body', 'shotgun'); } } finally { this.busy = false; }
@@ -56,14 +56,14 @@ const Star = {
   },
   // ---- 毎フレーム ----
   tick(dt) {
-    const g = G.gun, w = g.cur; if (!w) return; if (this.cw !== w) { this.cw = w; this.rush = 0; Slash.n = 0; } Slash.tick(dt); if ((this.rushT -= dt) < 0 && this.rush) this.rush = Math.max(0, this.rush - dt * 16);
+    const g = G.gun, w = g.cur; if (!w) return; if (this.cw !== w) { this.cw = w; this.rush = 0; Slash.n = Lim.n = 0; } Slash.tick(dt); if ((this.rushT -= dt) < 0 && this.rush) this.rush = Math.max(0, this.rush - dt * 16);
     // 朧月でのぞいている間は、壁の向こうの敵にも頭の上の印が付く
     if (w.wall && g.ads > .6 && !G.safe) { const f = new V3(0, 0, -1).applyQuaternion(G.camera.quaternion), c = G.camera.position, q = new V3(); for (const e of G.enemies) if (e.alive && !e.mark) { const l = q.copy(e.chestP).sub(c).length(); if (l < 80 && q.dot(f) / l > .94) e.shown = Math.max(e.shown || 0, .15); } }
     this.gauge(w, g);
   },
   // 弾数の下の細い帯。特性のたまり具合を見せる
   gauge(w, g) {
-    const k = w.slash ? Math.min(1, Slash.n / w.slash.n) : w.rush ? this.rush / 20 : w.hot ? g.since < .3 ? Math.min(1, g.shots / w.hot) : 0 : w.last ? w.ammo === 1 ? 1 : 0 : -1, t = k < 0 ? '' : `${Math.round(k * 25)}`; if (t === this.gt) return; this.gt = t; const e = $('wtr'); e.hidden = k < 0; e.classList.toggle('max', k >= .99); e.firstElementChild.style.width = k * 100 + '%';
+    const k = w.slash ? Math.min(1, Slash.n / w.slash.n) : w.toll ? Lim.n / w.toll.n : w.rush ? this.rush / 20 : w.hot ? g.since < .3 ? Math.min(1, g.shots / w.hot) : 0 : w.last ? w.ammo === 1 ? 1 : 0 : -1, t = k < 0 ? '' : `${Math.round(k * 25)}`; if (t === this.gt) return; this.gt = t; const e = $('wtr'); e.hidden = k < 0; e.classList.toggle('max', k >= .99); e.firstElementChild.style.width = k * 100 + '%';
   },
 
   // ---- 新しい7丁だけの飾り。銃のモデルに足す ----
