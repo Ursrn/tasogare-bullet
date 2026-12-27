@@ -119,7 +119,7 @@ const Photo = {
     const R = G.R, C = G.camera; G.body.root.visible = false; this.place(); if (!Coop.place) World.cull(C); Term.cull(C); G.sunFollow(this.base); if (G.touch) { R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; } this.grade(); Post.render(R, G.scene, C);
   },
   loop(n) {
-    if (!this.on) return; requestAnimationFrame(q => this.loop(q)); if (document.hidden || this.busy || !$('phshot').hidden) { this.last = 0; return; } const ms = this.last ? n - this.last : 33; if (ms < (Gfx.lite ? 45 : 24)) return; this.last = n; this.step(Math.min(.05, ms / 1000)); this.view();
+    if (!this.on) return; requestAnimationFrame(q => this.loop(q)); if (document.hidden || this.busy || !$('phshot').hidden) { this.last = 0; return; } const ms = this.last ? n - this.last : 50; if (ms < (Gfx.lite ? 45 : 24)) return; this.last = n; this.step(Math.min(.05, ms / 1000)); this.view();
   },
   step(dt) { const d = this.still ? 0 : dt; Post.update(d); Gfx.tick(dt, this.base); if (!d) return; this.act(d); FX.update(d, G.camera); City.update(d, G.camera.position); Env.tick(d, G.camera.position); },
 
