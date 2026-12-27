@@ -1,0 +1,11 @@
+/* 施設の案内：街に浮かぶ名前、地図のボタン */
+#signs{position:absolute;inset:0;pointer-events:none;overflow:hidden}body:not(.roam) #signs,.eating #signs,.padding #signs,.scoping #signs{display:none}
+#signs div{position:absolute;left:0;top:0;width:0;height:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px #0b090e,0 0 5px #0b090e}#signs div[hidden]{display:none}
+#signs span{flex:none}#signs i{flex:none;font:600 13px "Barlow Condensed",sans-serif;margin-left:5px;opacity:.9}#signs .cl{opacity:.6}#signs .cl i{font:700 10px "Zen Kaku Gothic New",sans-serif}
+#signs .key{font-size:13px;font-weight:900}#signs .key span{padding:3px 0 3px 5px;background:none}#signs .key svg{flex:none;width:20px;height:20px;padding:3px;border-radius:50%;background:var(--c);fill:none;stroke:#0b090e;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 0 0 1.5px #0b090e}
+#mark b{white-space:nowrap}#mark.pin b{left:-110px;width:220px;font-size:15px}
+.fi{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);color:#0b090e!important;display:grid;place-items:center;font-size:14px!important;font-weight:900}.fi svg{width:17px;height:17px;fill:none;stroke:#0b090e;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.fac{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fac button{min-height:42px;display:flex;align-items:center;gap:7px;padding:4px 6px;text-align:left;background:rgba(110,155,255,.16);border-radius:10px;font-size:13px;font-weight:900;line-height:1.2}.fac span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fac small{display:block;font-size:11px;font-weight:700;color:var(--cy)}.fac .cl small{color:#b9aec6}
+.gd{display:flex;gap:6px}.gd button{min-height:44px;border-radius:10px;background:rgba(110,155,255,.16);padding:4px 12px;font-size:14px;line-height:1.25}.gd [data-a=lead]{flex:1;min-width:0;background:#4ff4e0;color:#07121c;text-align:left}.gd [data-a=lead]:disabled{background:rgba(110,155,255,.16);color:inherit}.gd small{font-size:12px;font-weight:700}
+.link #mdists i{display:none}.link #mdists button{min-height:36px;padding:3px 9px;opacity:.9}
+#mapside h3 i{font-size:20px}
