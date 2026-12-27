@@ -46,8 +46,10 @@ const Groups = {
   tell(g, all) { const l = this.L.get(g.id); if (l?.u.size) netSend(l.hi, this.pres(g, all)); }, tellAll() { for (const g of this.s.gr) this.tell(g); },
   hello(g, l, d, u) {
     if (!d || !Pals.okCode(d.c)) return; l.u.set(u, { c: d.c, room: /^\d{6}$/.test(d.room) ? d.room : null }); let ch = this.join(g, { c: d.c, t: d.j, card: d.card }, 1); const s = d.s;
-    if (s && typeof s === 'object') { ch = this.name(g, s.g) || ch; for (const q of grA(s.m).slice(0, 41)) ch = this.join(g, q) || ch; const h = grA(s.h).slice(0, GLOG), H = new Set(h); this.got(g, d.c, h); this.give(g, l, u, g.log.filter(m => !H.has(m.i))); } if (ch) Hunter.save(); Pals.draw();
+    if (s && typeof s === 'object') { ch = this.name(g, s.g) || ch; for (const q of grA(s.m).slice(0, 41)) ch = this.join(g, q) || ch; const h = grA(s.h).slice(0, GLOG), H = new Set(h); this.got(g, d.c, h); this.give(g, l, u, g.log.filter(m => !H.has(m.i))); } if (ch) Hunter.save(); if (d.q) netSend(l.hi, this.pres(g, 1), u); Pals.draw();
   },
+  // 最初の合図が届かなかった人がいれば、もう一度送る
+  beat() { for (const g of this.s.gr) { const l = this.L.get(g.id); if (l?.hi && l.seat.peers().length > l.u.size) netSend(l.hi, { ...this.pres(g, 1), q: 1 }); } },
   // 足りない会話を渡す。その人が入る前の会話は渡さない
   give(g, l, u, L) { const c = l.u.get(u)?.c, t = c === this.me ? g.j : g.m.find(q => q.c === c)?.t; if (t === undefined) return; L = L.filter(m => !m.y && (m.a >= t || m.c === c)).map(m => ({ i: m.i, c: m.c, n: m.n, t: m.t, a: m.a, r: m.r })); if (L.length) netSend(l.sy, L, u); },
   got(g, c, ids) { const H = new Set(ids.slice(0, GLOG)); let ch = false; if (c === this.me) return; for (const m of g.log) if (m.c === this.me && H.has(m.i) && !m.g.includes(c)) { m.g.push(c); ch = true; } if (ch) { Hunter.save(); Pals.draw(); } },
@@ -68,7 +70,7 @@ const Groups = {
     const from = l.u.get(u)?.c; for (const [v, p] of l.u) if (v !== u && p.c !== from && !s?.includes(p.c)) this.give(g, l, v, L.filter(m => m.c !== p.c));
     const N = L.filter(m => m.c !== this.me), m = N.at(-1), seen = this.talking(g), k = 'fr_g:' + g.id; if (m) { const q = Link.note('messages', g.n, N.length > 1 ? `新しいメッセージが${N.length}件あります` : m.r ? `${m.n}に、いっしょに遊ぼうと誘われました` : `${m.n}：${m.t.slice(0, 40)}`, { k, go: k, one: 1, quiet: seen }); if (seen) { Link.read(p => p.id === q.id); Sound.play('lkNote', { vol: .2 }); } } Hunter.save(); Pals.draw();
   },
-  play(g) { if (!this.online(g)) return Link.say('だれかがゲームを開いているときに誘えます。'); if (!Pals.room()) return; this.send(g, 'いっしょに遊ぼう！', Coop.code); Link.say(`誘いを送りました。先に来た${Coop.MAX - Coop.size}人が入れます。`); },
+  play(g) { const on = this.online(g); if (!Pals.room()) return; if (on || !g.log.some(m => m.c === this.me && !m.g.length && m.r === Coop.code)) this.send(g, 'いっしょに遊ぼう！', Coop.code); Link.say(on ? `誘いを送りました。先に来た${Coop.MAX - Coop.size}人が入れます。` : 'いまはだれともつながっていません。つながった人から順に、誘いが届きます。'); },
 
   // ---- 作る、招待する、抜ける ----
   make() {
@@ -136,7 +138,7 @@ const Groups = {
     $('gcol').innerHTML = this.cols(g.co); if (document.activeElement?.id !== 'gname') $('gname').value = g.n; $('gquit').textContent = sure ? '本当に抜ける（この端末の会話も消えます）' : 'グループを抜ける';
   },
   drawTalk(g) {
-    const on = this.online(g), E = $('mlog'), k = 'g:' + g.id, end = E.scrollHeight - E.scrollTop - E.clientHeight < 60 || Pals.lc !== k; Pals.lc = k; let d = '', w = ''; this.head(g, `${this.size(g)}人　${on ? `ほかに${on}人がオンライン` : 'ほかの人はオフライン'}`, '<button data-ga="mem">メンバーと招待</button>');
+    const on = this.online(g), E = $('mlog'), k = 'g:' + g.id, end = E.scrollHeight - E.scrollTop - E.clientHeight < 60 || Pals.lc !== k; Pals.lc = k; let d = '', w = ''; this.head(g, `${this.size(g)}人　${on ? `ほかに${on}人がオンライン` : Pals.off(this.L.get(g.id)?.seat).replace(/^(?=オフ)/, 'ほかの人は').replace(/^(?=探)/, 'ほかの人を')}`, (on ? '' : '<button data-pa="re">つなぎ直す</button>') + '<button data-ga="mem">メンバーと招待</button>');
     E.innerHTML = g.log.map(m => { const q = Pals.day(m.a), me = m.c === this.me, h = q !== d ? `<p class="dy">${q}</p>` : ''; if (h) w = ''; d = q; if (m.y) { w = ''; return `${h}<p class="dy">${m.t}</p>`; } const c = this.card(g, m.c), who = me || w === m.c ? '' : `<b class="who" style="--c:${CARDCOL[c?.c] || '#fff'}">${c?.n || m.n}</b>`; w = m.c; const live = m.r && [...this.L.get(g.id)?.u.values() || []].some(p => p.c === m.c && p.room === m.r);
       return `${h}<div class="ms1 ${me ? 'me' : ''}">${who}${m.t}${m.r && !me ? `<button data-pj="${m.r}" ${live ? '' : 'disabled'}>${Coop.code === m.r ? '参加しています' : live ? '参加する' : 'この誘いは終わりました'}</button>` : ''}<time class="num">${me ? (m.g.length ? `${m.g.length}人に届きました　` : 'だれかが開くと届きます　') : ''}${Pals.time(m.a)}</time></div>`; }).join(''); if (end) E.scrollTop = 1e6; Pals.talkFoot(k, on);
   },

@@ -309,7 +309,11 @@ LINK≡ の SETTINGS（設定）の「セーブの引き継ぎ」で、進み具
 
 オンラインの機能を使うまで、部品は読み込まず、どこにも接続しません。つながった相手には IP アドレスが伝わります。
 
-部品は1つのファイルにまとめて `js/vendor/trystero.js` に置いています。作り直すときは、`export { joinRoom, getRelaySockets, defaultRelayUrls } from 'trystero';` と書いた `entry.js` を次のようにまとめます。
+- 中継所は `js/net.js` の RELAYS に12か所あり、部屋ごとに6か所を使います。どこを使うかは部屋の名前で決まります。中継所には送る回数の制限があるので、部屋ごとに散らし、経路の候補は1通にまとめて送ります。一覧を変えると違う版どうしが会えなくなるので、NETV も上げます。
+- 画面を閉じて戻ったとき、電波が戻ったとき、線が90秒だまったときは、中継所への線を引き直します。話せている相手とは切れません。フレンドの画面の「つなぎ直す」でも同じことができます。
+- 相手がオフラインでも誘えます。部屋で待っている間につながると、誘いが届きます。
+
+部品は1つのファイルにまとめて `js/vendor/trystero.js` に置いています。作り直すときは、`export { joinRoom, getRelaySockets, setRelayConnectivity, defaultRelayUrls } from 'trystero';` と書いた `entry.js` を次のようにまとめます。
 
 ```sh
 npm i trystero@0.27.0 esbuild

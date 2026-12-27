@@ -1,8 +1,11 @@
 // オンラインの土台：端末どうしを直接つなぐ。登録の要らない公開の中継所（Nostr）で相手を探し、つながったあとは中継所を通らない
 // 使うときだけ部品（js/vendor/trystero.js）を読み込む。何も使っていない人は、どこにも接続しない
-const NETV = 18;
+const NETV = 20;
+// 中継所。1つが止まっても、ほかで見つけられるように多めに持つ。全員が同じ一覧を使うこと。先頭の5つは版18までと同じ
+// 送る回数の制限にかからないように、部屋ごとに6つずつ（先頭の5つから2つ、残りから4つ）へ散らす。どれを使うかは部屋の名前だけで決まるので、同じ部屋の人は必ず同じ中継所に集まる
+const RELAYS = ['nostr.overmind.lol', 'fanfares.nostr1.com', 'yabu.me', 'bucket.coracle.social', 'relay.guggero.org', 'relay.primal.net', 'relay.nostr.net', 'relay.snort.social', 'nostr-pub.wellorder.net', 'relay.nostr.com', 'nostr-01.yakihonne.com', 'nostr.data.haus'].map(h => 'wss://' + h);
 const Net = {
-  APP: 'ursrn.github.io/tasogare-bullet', relays: null, seats: new Set(), leaving: {},
+  APP: 'ursrn.github.io/tasogare-bullet', relays: RELAYS, freshAt: 0, wakeAt: 0, lbl: 0, seats: new Set(), leaving: {},
   lib() { return this.wait ||= new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'js/vendor/trystero.js'; s.onload = () => window.Trystero ? ok(window.Trystero) : ng(new Error('部品が空です')); s.onerror = () => ng(new Error('部品を読み込めません')); document.head.append(s); }).catch(e => { this.wait = null; throw e; }); },
   id(n, set = '0123456789abcdefghijklmnopqrstuvwxyz') { let s = ''; const m = 256 - 256 % set.length; while (s.length < n) for (const b of crypto.getRandomValues(new Uint8Array(n * 2))) if (b < m && s.length < n) s += set[b % set.length]; return s; },
   // 文字を打っている間は、画面の大きさを変えない（キーボードで縦横の判定が変わるため）
@@ -10,12 +13,24 @@ const Net = {
   // 名札が変わったら、つながっている相手へ送り直す
   changed() { this.seen = JSON.stringify(Card.mine()); clearTimeout(this.ct); this.ct = setTimeout(() => { Coop.hello(); Pals.tellAll(); }, 500); },
   // スキン、レベル、格は遊んでいる途中でも変わる。1秒ごとに見くらべて、違っていたら送る
-  watch() { if (this.seats.size && JSON.stringify(Card.mine()) !== this.seen) this.changed(); },
+  watch() { if (!this.seats.size) return; if (JSON.stringify(Card.mine()) !== this.seen) this.changed(); if ((this.wn = (this.wn || 0) + 1) % 5) return; this.care(); if (this.wn % 10 === 0) Pals.beat(); },
+  near(id) { let h = 7; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; h = (h ^ h >>> 15) >>> 0; const L = this.relays, A = L.slice(0, 5), B = L.slice(5), P = (l, n, k) => l.length <= n ? l : Array.from({ length: n }, (_, i) => l[(k + i) % l.length]); return [...P(A, 2, h % 5), ...P(B, 4, (h >>> 8) % (B.length || 1))]; },
+  socks() { try { return Object.values(window.Trystero?.getRelaySockets?.() || {}); } catch (e) { return []; } }, open() { return this.socks().filter(s => s.readyState === 1).length; },
+  // 中継所の様子を見る。つながったままに見えて90秒なにも届かない線（端末が眠ったあとなどに残る）は、切れているとみなして引き直す。1つも残っていなければ、部屋ごと入り直す
+  care() {
+    const now = Date.now(), S = this.socks(), n = this.open(); let dead = false; for (const s of S) { if (!s._t) { s._t = now; s.addEventListener('message', () => { s._t = Date.now(); }); } if (s.readyState === 1 && now - s._t > 90000) dead = true; } if (n) this.upAt = now; else this.upAt ||= now;
+    if (!document.hidden && window.Trystero && now - this.freshAt > 120000) { if (dead) this.redial(); else if (!S.length && now - this.upAt > 30000) this.refresh(true); } const k = `${!n} ${[...this.seats].filter(s => now - s.at < 40000).length}`; this.lbl = n; if (k !== this.lk) { this.lk = k; Pals.draw(); }
+  },
+  // 中継所への線だけを引き直す。つながっている相手とは切れない
+  redial() { this.freshAt = Date.now(); const f = window.Trystero?.setRelayConnectivity; if (f) { f('offline'); f('auto'); } },
+  // つなぎ直す。相手と話せている部屋はそのまま残す。all: だれもいない部屋にも入り直す
+  refresh(all) { this.redial(); for (const s of [...this.seats]) s.check(all); },
+  wake() { const now = Date.now(); if (now - this.wakeAt < 3000) return; this.wakeAt = now; this.refresh(); },
   init() {
     setInterval(() => this.watch(), 1000); document.addEventListener('focusout', e => { if (e.target.matches?.('input[type=text]')) setTimeout(() => { if (this.typing()) return; scrollTo(0, 0); G.resize(); }, 120); });
     // 端末を閉じていた間に切れた接続は、戻ったときに作り直す
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidAt = Date.now(); else if (this.hidAt && Date.now() - this.hidAt > 15000) for (const s of this.seats) s.again(); });
-    addEventListener('online', () => { for (const s of this.seats) s.again(); }); Card.init(); Pals.init(); Coop.init();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.hidAt = Date.now(); else if (this.hidAt && Date.now() - this.hidAt > 15000) this.wake(); });
+    addEventListener('online', () => this.wake()); Card.init(); Pals.init(); Coop.init();
   },
 };
 // 部屋の席。切れたらつなぎ直し、離れたら片づける。set(room): つないだ直後の準備、fail(code): うまくいかないとき
@@ -24,11 +39,15 @@ class Seat {
   async go() {
     const n = ++this.n; try {
       const T = await Net.lib(); await Net.leaving[this.id]; if (n !== this.n || this.dead) return;
-      const r = this.room = T.joinRoom({ appId: Net.APP, identity: 'none', ...(this.max ? { maxUsers: this.max } : {}), relayConfig: { warnOnRelayFailure: false, ...(Net.relays ? { urls: Net.relays } : {}) } }, this.id); r.onError(e => { if (this.room === r) this.fail?.(e.code, e); }); this.set(r);
+      // trickleIce: 経路の候補を1通にまとめる。中継所へ送る回数が減り、回数の制限にかかりにくい
+      this.at = Date.now(); const r = this.room = T.joinRoom({ appId: Net.APP, identity: 'none', trickleIce: false, ...(this.max ? { maxUsers: this.max } : {}), relayConfig: { warnOnRelayFailure: false, urls: Net.near(this.id) } }, this.id); r.onError(e => { if (this.room === r) this.fail?.(e.code, e); }); this.set(r);
     } catch (e) { if (n !== this.n || this.dead) return; console.warn('オンラインの準備に失敗', e); this.fail?.('lib', e); this.rt = setTimeout(() => this.go(), 20000); }
   }
   drop() { this.n++; clearTimeout(this.rt); const r = this.room; this.room = null; if (r) { const p = Net.leaving[this.id] = Promise.resolve(r.leave()).catch(() => {}).then(() => { if (Net.leaving[this.id] === p) delete Net.leaving[this.id]; }); } this.reset?.(); }
   again() { if (this.dead) return; this.drop(); this.go(); }
+  peers() { return this.room ? Object.keys(this.room.getPeers()) : []; }
+  // だれとも話せなくなっていたら、入り直す
+  async check(all) { const r = this.room, L = this.peers(); if (!r) return; if (!L.length) return void (all && this.again()); const no = new Promise(ok => setTimeout(ok, 2500, 0)), up = (await Promise.all(L.map(p => Promise.race([r.ping(p).then(() => 1, () => 0), no])))).some(Boolean); if (!up && this.room === r) this.again(); }
   leave() { if (this.dead) return; this.dead = true; Net.seats.delete(this); this.drop(); }
 }
 // 送る。相手が離れた瞬間の失敗は無視する
