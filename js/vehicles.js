@@ -156,6 +156,13 @@
 
   // ---- 固有の動き ----
   const wake = (t, a, b) => smooth(a, b, t);
+  // 前が二輪の足。車体が傾いた分だけ、内側の前輪が縮み、外側が伸びる。X: 前輪の左右の位置
+  Rig.trike = (R, X) => {
+    const lean = clamp(R.lean, -.62, .62), tl = Math.tan(lean), sp = R.qs, q = R.q; for (const [n, S] of [['L', -1], ['R', 1]]) {
+      const b = R.p['fw' + n]; if (!b) return; const bump = Math.abs(R.v) > 2 ? Math.sin(R.t * 19 + S * 1.7) * .006 : 0, d = clamp(-S * X * tl, -.26, .26) + bump; b.position.set(b.at.x, b.at.y + d, b.at.z); b.quaternion.copy(q).multiply(sp); const k = R.p['kn' + n]; k.position.copy(b.position); k.quaternion.copy(q); const dy = d - R.sus.position.y, len = X - .2, a = Math.atan2(dy, len) * S, sc = Math.hypot(dy, len) / len;
+      for (const m of ['lo', 'up']) { const o = R.p[m + n]; o.position.set(o.at.x, o.at.y + R.sus.position.y, o.at.z); o.rotation.z = a; o.scale.x = sc; } const o = R.p['sp' + n], x = S * (.1 + len * .7) - o.at.x, y = .4 + d * .7 - (o.at.y + R.sus.position.y), L = Math.hypot(x, y); o.position.set(o.at.x, o.at.y + R.sus.position.y, o.at.z); o.rotation.z = Math.atan2(x, -y); o.scale.y = L / .4;
+    }
+  };
   Object.assign(Rig.own, {
     v_skyline(R, dt, s, set, hd) { const u = R.on; ['h1', 'h2', 'h3'].forEach((k, i) => set(k, hd ? .3 + 2.2 * wake(u, .12 + i * .2, .26 + i * .2) : .16)); },
     v_ogre(R, dt, s, set) { const b = Math.sin(R.t * 5.2) > .2 ? 1 : 0; set('warn', R.on > .1 ? .5 + b * 2.4 : .3); },
@@ -163,13 +170,7 @@
     // 重力制御リングは逆向きに回り、動力が高いほど速く明るくなる
     v_zenith(R, dt, s, set) { const w = 1.1 + R.on * 2.4 + R.amp * 15; R.g1 = (R.g1 || 0) + w * dt; if (R.p.g1) { R.p.g1.rotation.y = R.g1; R.p.g2.rotation.y = -R.g1 * 1.2; R.p._core.rotation.z = R.g1 * .8; const f = R.sus.position; R.p.g1.position.y = R.p.g1.at.y + f.y; R.p.g2.position.y = R.p.g2.at.y + f.y; } set('ring', .8 + wake(R.on, .1, 1.2) * 1.2 + R.amp * 2 + Math.sin(R.t * 2) * .12); set('core', .55 + wake(R.on, .3, 1.4) * 1.2 + R.amp * 2.2); },
     v_nightmare(R, dt, s, set, hd) { const u = R.on, f = u > .1 && u < .42 ? (Math.sin(u * 90) > 0 ? 1 : .1) : wake(u, .4, .5); set('head', hd ? .25 + 3 * f : .14); set('line', .45 + f * 1.1 + Math.sin(R.t * 3.1) * .15 * f + R.amp); },
-    // 車体が傾いた分だけ、内側の前輪が縮み、外側が伸びる
-    v_drift(R, dt, s) {
-      const X = .37, lean = clamp(R.lean, -.62, .62), tl = Math.tan(lean), sp = R.qs, q = R.q; for (const [n, S] of [['L', -1], ['R', 1]]) {
-        const b = R.p['fw' + n]; if (!b) return; const bump = Math.abs(R.v) > 2 ? Math.sin(R.t * 19 + S * 1.7) * .006 : 0, d = clamp(-S * X * tl, -.26, .26) + bump; b.position.set(b.at.x, b.at.y + d, b.at.z); b.quaternion.copy(q).multiply(sp); const k = R.p['kn' + n]; k.position.copy(b.position); k.quaternion.copy(q); const dy = d - R.sus.position.y, len = X - .2, a = Math.atan2(dy, len) * S, sc = Math.hypot(dy, len) / len;
-        for (const m of ['lo', 'up']) { const o = R.p[m + n]; o.position.set(o.at.x, o.at.y + R.sus.position.y, o.at.z); o.rotation.z = a; o.scale.x = sc; } const o = R.p['sp' + n], x = S * (.1 + len * .7) - o.at.x, y = .4 + d * .7 - (o.at.y + R.sus.position.y), L = Math.hypot(x, y); o.position.set(o.at.x, o.at.y + R.sus.position.y, o.at.z); o.rotation.z = Math.atan2(x, -y); o.scale.y = L / .4;
-      }
-    },
+    v_drift(R) { Rig.trike(R, .37); },
   });
   // ---- 固有のエフェクト ----
   const often = (R, k, dt, n) => { const o = R.em ||= {}; o[k] = (o[k] || 0) + dt * n; const c = o[k] | 0; o[k] -= c; return Math.min(c, 6); };
