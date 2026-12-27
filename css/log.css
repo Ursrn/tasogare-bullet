@@ -1,0 +1,4 @@
+/* 更新履歴（ニュースの中） */
+#nlist h4{flex:none;margin:8px 2px 2px;font-size:13px;font-weight:900;color:#bcd4ff}#nlist h4:first-child{margin-top:0}
+#nlist [data-u]{min-height:48px}#nlist [data-u] b{grid-column:auto;order:0}
+#nbody ul{margin:0;padding-left:1.2em;font-size:14.500px;line-height:1.75}#nbody li{margin-bottom:6px}

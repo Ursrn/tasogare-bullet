@@ -162,7 +162,7 @@ const Link = {
   },
   // はじめて端末を使うとき。いまの保存データから、会った人とニュースを引きつぐ
   wake() {
-    const s = this.s; for (const k in CAST) if (Life.s.heard['met_' + k] && !s.met[k]) s.met[k] = { d: Life.s.day, w: Contacts.placeOf(k) }; if (!s.met.minato) s.met.minato = { d: Life.s.day, w: '賞金稼ぎ事務所' }; Cal.sync(true);
+    const s = this.s; for (const k in CAST) if (Life.s.heard['met_' + k] && !s.met[k]) s.met[k] = { d: Life.s.day, w: Contacts.placeOf(k) }; if (!s.met.minato) s.met.minato = { d: Life.s.day, w: '賞金稼ぎ事務所' }; Cal.sync(true); Log.tell(!s.on);
     if (s.on) { if (Hunter.s.due.length && !this.unread('request', 'due')) this.due(true); return; } s.on = 1; s.chg = this.now(); s.next = this.now() + 20; Press.seed(); Mail.send('minato', ['smile|届きました？　新しい端末、「LINK≡」です。', '依頼も地図も装備も、これ一台にまとめておきました。通知は私が責任をもって鳴らします。'], { re: 'hello', quiet: 1 }); if (Hunter.s.due.length) this.due(true); Hunter.save();
   },
   due(quiet) { const L = Hunter.s.due; if (L.length) this.note('request', '報酬を受け取れます', `${L.length}件　${yen(L.reduce((a, d) => a + d.n, 0))}。事務所で報告してください`, { k: 'due', one: 1, quiet }); },
