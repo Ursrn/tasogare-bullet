@@ -1,7 +1,7 @@
 // BLACK DOSSIER：シリーズ専用の画面（一覧、試着、着替え）と、専用ガチャの演出
 // 確率と持ち物は、仕立屋の夜（Skin.pull、SKINPULL）とは別に持つ。結果は DOS.draw1 が先に決めて保存し、演出は見せるだけなので、飛ばしても閉じても中身は変わらない
 // 絵はゲームの描画器ひとつで描き、2Dの画面へ写す（VA と同じ）。衣装は、いま見せている1着だけを作る
-const DOSPULL = { cost: 5000, rate: { 4: .78, 5: .19, 6: .03 }, frag: SKINPULL.frag };
+const DOSPULL = { cost: 5000, rate: { 4: .8, 5: .19, 6: .01 }, frag: SKINPULL.frag };
 const DOS = {
   on: false, mode: '', id: null, busy: false, T: { 0: [.34, .37, .44], 4: [.2, .23, .3], 5: [.42, .05, .06], bd_god: [.23, .008, .034], bd_gik: [.42, .05, .012], off: [.01, .01, .012] },
   $(q) { return this.el.querySelector(q); },
