@@ -4,11 +4,11 @@
 const AUC = { lv: 20, n: 3, open: .3, call: 1.9, think: [.75, 1.5] };
 // 金持ち。like: 気に入っている種類（上限が上がる）、deep: 懐の深さ、hot: 一気に上げられたときの上限の変わり方（正なら意地になる）、jump: 二段上げる癖
 const RICH = [
-  { id: 'gouda', like: ['gun', 'bike', 'wheel'], deep: 1, hot: .03, jump: .4, hi: ['その品、うちの玄関に飾る。', '値段は見ん。見たら負けだ。', 'おう、賞金稼ぎ。また来たな。'], go: ['まだまだ！', '鉄より安いわ！', '上げろ、上げろ！'], hot2: ['なにを！　受けて立つ！'], low: ['む……鉄の相場が……', '……会社の者には言うなよ。'], out: ['ええい、くれてやる！'], win: ['はっはっは！　玄関が狭くなるな！'], lose: ['……いい上げっぷりだった。覚えておく。'] },
+  { id: 'gouda', like: ['gun', 'bike', 'wheel', 'bit'], deep: 1, hot: .03, jump: .4, hi: ['その品、うちの玄関に飾る。', '値段は見ん。見たら負けだ。', 'おう、賞金稼ぎ。また来たな。'], go: ['まだまだ！', '鉄より安いわ！', '上げろ、上げろ！'], hot2: ['なにを！　受けて立つ！'], low: ['む……鉄の相場が……', '……会社の者には言うなよ。'], out: ['ええい、くれてやる！'], win: ['はっはっは！　玄関が狭くなるな！'], lose: ['……いい上げっぷりだった。覚えておく。'] },
   { id: 'miyabi', like: ['skin', 'title', 'way'], deep: 1.02, hot: 0, jump: .1, hi: ['よい品は、向こうから来はります。', '今夜も静かに参りましょ。'], go: ['もう少しだけ。', 'ほな、上乗せを。', '惜しいと思うたら、負けですえ。'], hot2: ['あら、お急ぎで。'], low: ['ふう……扇子が重とうなってきました。', '蔵の戸、もう閉めましたのに。'], out: ['ここまでにしときます。'], win: ['蔵が、ひとつ賑やかになります。'], lose: ['似合うお人のところへ行きましたなあ。'] },
   { id: 'viola', like: ['skin', 'trail', 'gear'], deep: .92, hot: .015, jump: .3, hi: ['ねえ、それ、舞台で使えるかしら。', '今日の気分は、金色。'], go: ['ほしい！', 'もう一声、私が出すわ。', 'アンコールよ。'], hot2: ['やるじゃない。燃えてきた。'], low: ['次の公演、チケット代を上げなきゃ……', 'マネージャーが、にらんでるの。'], out: ['気が変わったわ。'], win: ['初日の衣装は、これで決まり！'], lose: ['いいわ、あなたの幕よ。'] },
   { id: 'shirogane', like: ['gear', 'wheel', 'fun'], deep: .9, hot: -.05, jump: 0, hi: ['適正価格までなら、出します。', '数字は、もう出ています。'], go: ['計算の範囲内です。', '一口だけ。', 'まだ割安です。'], hot2: ['……再計算します。'], low: ['利回りが、もうありません。', '指が、電卓から離れません。'], out: ['撤退します。合理的に。'], win: ['予定どおりです。'], lose: ['その値段は、私には出せません。'] },
-  { id: 'dairi', like: ['gun', 'title', 'bike', 'fun'], deep: 1.08, hot: -.01, jump: .15, hi: ['主の代わりに参りました。', '……'], go: ['主は、ご所望です。', '続けて。', '……一口。'], hot2: ['……電話を一本、よろしいか。'], low: ['受話器の向こうが、黙りました。', '……主が、ためらっておいでです。'], out: ['主は、お休みになりました。'], win: ['では、いただいてまいります。'], lose: ['主に、あなたの名を伝えます。'] },
+  { id: 'dairi', like: ['gun', 'title', 'bike', 'fun', 'bit'], deep: 1.08, hot: -.01, jump: .15, hi: ['主の代わりに参りました。', '……'], go: ['主は、ご所望です。', '続けて。', '……一口。'], hot2: ['……電話を一本、よろしいか。'], low: ['受話器の向こうが、黙りました。', '……主が、ためらっておいでです。'], out: ['主は、お休みになりました。'], win: ['では、いただいてまいります。'], lose: ['主に、あなたの名を伝えます。'] },
 ];
 
 const Auc = {
@@ -73,13 +73,13 @@ const Auc = {
   warm(i) { if (G.state !== 'auction' || i >= RICH.length * 3) return; Folk.portrait(RICH[i % 5].id, ['n', 'sad', 'smile'][i / 5 | 0]); setTimeout(() => this.warm(i + 1), 60); },
   // 品の姿。銃は指で回せる立体、スキンとバイクも立体、部品は自分のバイクに付けて見せる
   bike(l) { const id = CARS[Bike.id]?.two && Bike.id !== 'v_zenith' && (l.cat !== 'wheel' || Tune.can(Bike.id).wheel) ? Bike.id : 'b_hayabusa', v = Tune.code0(Tune.of(id)); v[l.part[0]] = l.part[1]; if (l.cat === 'way') v[1] = 0; if (l.cat === 'trail') v[9] = 0; return { ...ITEM[id], code: Tune.make(v), run: l.cat === 'trail' ? l.part[1] === 11 ? 2 : 1 : 0, lot: l.id }; },
-  // 札に載せる絵。ホイールとファンネルは寄って、トレイルは走っているところを写す
+  // 札に載せる絵。ホイールと吸気筒は寄って、トレイルは走っているところを写す
   snap(l) {
     const k = this.bike(l), id = `lot_${l.id}_${k.id}_${k.code}`; if (Thumb.img[id]) return Thumb.img[id]; const m = Bike.model(k), S = Thumb.stage(), R = m.g.rig, run = k.run; S.add(m.root); if (run) S.add(Bike.night(run)); m.turn(l.cat === 'wheel' ? 3.4 : l.cat === 'way' ? .75 : .5); for (let i = 0; i < (run ? 36 : 1); i++) m.tick(run ? .05 : .001);
     const at = l.cat === 'wheel' ? [Math.max(0, ...Object.keys(R.p).filter(q => /^rw/.test(q)).map(q => R.p[q].at?.z || 0)) || .7, .36, .5] : l.cat === 'fun' ? [0, .52, .55] : run ? [1.05, .6, 1.15] : [0, .56, .8], p = new V3(0, 0, at[0]).applyAxisAngle(new V3(0, 1, 0), m.root.rotation.y);
     const u = Thumb.img[id] = Thumb.shoot(360, 240, a => { const c = new THREE.PerspectiveCamera(27.5, a, .05, 60); c.position.set(p.x, at[1] + .55 * at[2], p.z + 4.5 * at[2]); c.lookAt(p.x, at[1], p.z); Post.render(G.R, S, c); }); m.free(); S.remove(m.root); if (run) S.remove(Bike._nt); return u;
   },
-  see(l) { if (l.cat === 'gun') return '<div class="spin"></div>'; if (l.cat === 'gear') return `<div class="augr">${Thumb.of(l.k)}</div>`; if (l.cat === 'title') return `<div class="autt"><span class="auchip cnm">${Feat.chip({ t: l.id })}</span><b>${Card.mine().n}</b></div>`; const k = l.part ? this.K?.lot === l.id ? this.K : this.K = this.bike(l) : l.k; return `<div class="fit">${k.slot === 'skin' ? Skin.lazy(k) : `<img src="${Car.icon(k.id, k.code || '')}" alt="">`}</div>`; },
+  see(l) { if (l.cat === 'gun') return '<div class="spin"></div>'; if (l.cat === 'gear') return `<div class="augr">${Thumb.of(l.k)}</div>`; if (l.cat === 'title') return `<div class="autt"><span class="auchip cnm">${Feat.chip({ t: l.id })}</span><b>${Card.mine().n}</b></div>`; const k = l.part ? this.K?.lot === l.id ? this.K : this.K = this.bike(l) : l.k; return `<div class="fit">${k.slot === 'skin' ? Skin.lazy(k) : k.slot === 'bit' ? Thumb.of(k) : `<img src="${Car.icon(k.id, k.code || '')}" alt="">`}</div>`; },
   mount(l) { const b = $('aubox'), s = b.querySelector('.spin'), f = b.querySelector('.fit'); if (s) { Fitting.stop(); Spin.mount(s, l.k); } else { Spin.stop(); f ? Fitting.mount(f, l.part ? this.K : l.k) : Fitting.stop(); } },
   thumb(l) { return l.cat === 'title' ? `<span class="auchip cnm">${Feat.chip({ t: l.id })}</span>` : l.part ? `<img src="${this.snap(l)}" alt="">` : l.cat === 'skin' ? Skin.lazy(l.k) : Thumb.lazy(l.k); },
   who(i) { return i === RICH.length ? 'あなた' : CAST[RICH[i].id].name; },

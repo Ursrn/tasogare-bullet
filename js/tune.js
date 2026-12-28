@@ -1,5 +1,5 @@
 // バイクの改造：塗装、ホイール、マフラー。見た目と音だけが変わり、速さは変わらない（レースと車種の性能の差をそのまま残すため）
-// 改造の内容は10文字（ファンネルを付けたら11文字）の合言葉ひとつ（code）。1文字ずつ [車体の色, 差し色, 塗り方, 仕上げ, ホイールの形, その色, マフラーの形, その仕上げ, トレイル, その色, ファンネル]。36進で、0 は純正。空の文字列なら全部純正
+// 改造の内容は10文字（吸気筒を付けたら11文字）の合言葉ひとつ（code）。1文字ずつ [車体の色, 差し色, 塗り方, 仕上げ, ホイールの形, その色, マフラーの形, その仕上げ, トレイル, その色, ファンネル]。36進で、0 は純正。空の文字列なら全部純正
 // 合言葉は、セーブ（Life.s.bmod）、友達へ送る位置の便、アジトの飾りにそのまま入る。だから下の一覧は、必ずうしろに足す（順番を変えたり消したりしない）
 // 買った色と部品は、どのバイクにも何度でも使える（Life.s.bown）
 // auc: 1 の付いた部品は、闇オークション（auction.js）で落とした人だけが使える。改造の画面では買えない
@@ -51,7 +51,7 @@ const Motif = {
   paint(L, k, to, n) { const c = new THREE.Color(); let lt = 0, m = 0; for (const [, i0, i1, , g] of L) for (let i = i0; i < i1; i += 9) { c.fromBufferAttribute(g.attributes.color, i); lt += c.r * .3 + c.g * .59 + c.b * .11; m++; } lt /= m || 1; const T = n ? to : new THREE.Color({ 3: lt < .04 ? 0xe8a020 : 0x0c0a10, 4: lt > .3 ? 0x2c4478 : 0xf0ece4, 5: 0xf0b430 }[k]); for (const [, i0, i1, , g] of L) { const p = g.attributes.position, C = g.attributes.color, o = g.at; for (let i = i0; i < i1; i++) { c.fromBufferAttribute(C, i).lerp(T, this.at(k, p.getX(i) + o[0], p.getY(i) + o[1], p.getZ(i) + o[2])); C.setXYZ(i, c.r, c.g, c.b); } } },
 };
 
-// ---- 競売品のファンネル（吸気筒）。エンジンの横、乗る人のひざより前に、外へ開いた口を並べる ----
+// ---- 競売品の吸気筒。エンジンの横、乗る人のひざより前に、外へ開いた口を並べる ----
 const Funnel = {
   can(id) { return !RIDE[id].hover; },
   // 車体の横のいちばん外側を、その高さと前後の位置で測る
@@ -175,7 +175,7 @@ const Tune = {
 
 // ---- 改造の画面。ガレージの鑑賞と同じ台座で、選んだそばから車体に付けて見せる。支払うのは「仕上げる」を押したとき ----
 Object.assign(Tune, {
-  TAB: { paint: '塗装', wheel: 'ホイール', muf: 'マフラー', fun: 'ファンネル', trail: 'トレイル' },
+  TAB: { paint: '塗装', wheel: 'ホイール', muf: 'マフラー', fun: '吸気筒', trail: 'トレイル' },
   open(id) { if (!Bike.has(id)) return; VA.shop = { id, tab: 'paint', sure: false }; this.v = this.code0(this.of(id)); this.back = VA.on ? 'garage' : 'end'; this._r = null; VA.view({ it: ITEM[id] }, 'garage'); VA.k.x = G.W > G.H ? .22 : 0; this.draw(); },
   code0: c => [...(c || '').padEnd(11, '0')].map(q => parseInt(q, 36)),
   // 画面を閉じる。仕上げていない分は消える

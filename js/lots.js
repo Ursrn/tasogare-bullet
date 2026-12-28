@@ -1,6 +1,6 @@
 // 闇オークションの品：ほかのどこにも出ない一点物。落とすと、もう出品されない。競りの進み方と画面は auction.js
 // 品を足すときは、下の LOTS に1行足す。v: 相場（落札はこの0.6〜1.3倍くらい）、big: 1 は目玉の枠に出る品
-// 銃と装備は lim と auc、スキンは auc、バイクは bike.js の auc: 1。柄、ホイール、トレイル、ファンネルは tune.js の LOTP
+// 銃と装備は lim と auc、スキンは auc、バイクは bike.js の auc: 1。柄、ホイール、トレイル、吸気筒は tune.js の LOTP。ファンネルは bits.js
 const AUCGUN = [
   { id: 'au_r', slot: 'rifle', star: 6, name: '競り上げ', note: '一度上がった値は、もう下がらない。', trait: ['高騰', '当て続けるほど連射が速くなる。弾倉の最後の1発は、威力が5倍になって敵を貫く。'], d: { cal: '競り上がりフルオート', dmg: 52, head: 4.2, rpm: 720, mag: 54, res: 324, hip: .016, ads: .001, kick: .0076, side: .003, reload: 1.9, reloadE: 2.3, speed: 1.05, flash: .3, rush: .8, last: 5, arm: { ...ARMS.rifle, c: [6, 4.4, 1], c2: [7, 5.6, 2.4] } }, pal: { tan: 0x141219, blk: 0x0f0d14, gm: 0xb8842c, st: 0xf2e2b8, dk: 0x08070b }, opt: { long: 1, glow: 0xffc040 }, orn: 'seri' },
   { id: 'au_s', slot: 'shotgun', star: 6, name: '木槌', note: '三度鳴ったら、もう取り消せない。', trait: ['落札', '3回当てるたびに木槌が鳴り、まわり8mへ衝撃が走る。近くで倒すと、衝撃波が広がる。'], d: { cal: '打ち鳴らしポンプ式', dmg: 30, pellets: 12, rpm: 104, mag: 9, res: 63, hip: .028, ads: .018, kick: .044, flash: .6, reload: .4, speed: 1.02, wave: 240, toll: { n: 3, dmg: 420, r: 8 }, arm: { ...ARMS.shotgun, c: [6.4, 2.6, .8], c2: [7, 5, 2] } }, pal: { wd: 0x5a2414, gm: 0x3a1c14, blk: 0x1a100e, st: 0xf0d8a0, dk: 0x0e0808, shell: 0xffc040 }, opt: { shroud: 0x6a2c18, glow: 0xffa030 }, orn: 'kizuchi' },
@@ -48,11 +48,12 @@ AUCDYES.forEach(d => addDye(d, 1)); for (const d of AUCDYES) d.auc = 1;
 const AUCNAME = [['au_t1', '値を付けられない人', '札を上げる手が、一度も迷わなかった人へ。', 900000], ['au_t2', '夜の大旦那', 'この街の夜を、まるごと買いかけた人へ。', 1600000], ['au_t3', '黒札の主', '名前を書かない札を持つ、ただ一人へ。', 2600000]];
 for (const [id, name] of AUCNAME) FEATS.push({ id, g: 'town', r: 4, name, text: '闇オークションでこの称号を落とす', f: () => Life.flag('ow_' + id) ? 1 : 0, n: 1 });
 
-const LOTCAT = { gun: '武器', gear: '装備', bike: 'バイク', skin: 'スキン', title: '称号', way: '柄', trail: 'トレイル', wheel: 'ホイール', fun: 'ファンネル' };
-const LOTPART = { way: ['s', 2, 'way', '塗り方'], wheel: ['w', 4, 'wheel', 'ホイール'], trail: ['t', 8, 'trail', 'トレイル'], fun: ['n', 10, 'fun', 'ファンネル'] }; // [持ち物の印, 合言葉の何文字目か, BTUNE の一覧, 改造の画面での場所]
+const LOTCAT = { gun: '武器', gear: '装備', bike: 'バイク', skin: 'スキン', title: '称号', way: '柄', trail: 'トレイル', wheel: 'ホイール', fun: '吸気筒', bit: 'ファンネル' };
+const LOTPART = { way: ['s', 2, 'way', '塗り方'], wheel: ['w', 4, 'wheel', 'ホイール'], trail: ['t', 8, 'trail', 'トレイル'], fun: ['n', 10, 'fun', '吸気筒'] }; // [持ち物の印, 合言葉の何文字目か, BTUNE の一覧, 改造の画面での場所]
 const LOTWAY = { 3: '虎の縞を、差し色で走らせる。暗い車体なら、縞は琥珀に光る。', 4: 'ちぎれ雲を、差し色でたなびかせる。二台と同じ形にはならない。', 5: 'ひび割れを金で継ぐ。傷のあるほうが、高い。' };
 const LOTS = [
   ...AUCGUN.map((k, i) => ({ id: k.id, cat: 'gun', big: 1, k, name: k.name, sub: `★6 ${KINDS[k.slot]}`, text: `${k.trait[0]}：${k.trait[1]}`, v: [3000000, 3400000, 3800000][i], got: '装備で持ち替えられます。', own: () => !!Hunter.s.owned[k.id], give: () => { Hunter.s.owned[k.id] = 1; } })),
+  ...BITS.map((k, i) => ({ id: k.id, cat: 'bit', big: 1, k, name: k.name, sub: '★6 ファンネル', text: `${k.note}見た目だけの飾りです。`, v: [2400000, 2000000, 2200000][i], got: '装備の「ファンネル」で付けられます。', own: () => !!Hunter.s.owned[k.id], give: () => { Hunter.s.owned[k.id] = 1; if (!Hunter.s.equip.bit) Hunter.s.equip.bit = k.id; } })),
   { id: 'v_yasou', cat: 'bike', big: 1, k: ITEM.v_yasou, name: ITEM.v_yasou.name, sub: '★6 バイク', text: `最高 152 km/h。${ITEM.v_yasou.note}`, v: 5000000, got: 'ガレージで選べます。', own: () => Bike.has('v_yasou'), give: () => { Life.s.bikes.v_yasou = 1; } },
   ...AUCDYES.map(k => ({ id: k.id, cat: 'skin', big: 1, k, name: k.name, sub: `★${k.star} スキン`, text: `${k.tint}。${k.note}`, v: k.star === 6 ? 3000000 : 1800000, got: 'キャラクターで着替えられます。', own: () => Skin.has(k.id), give: () => { Hunter.s.skins[k.id] = 1; } })),
   ...AUCGEAR.map((k, i) => ({ id: k.id, cat: 'gear', k, name: k.name, sub: `★5 ${{ armor: '上着', boots: '靴', gadget: '道具' }[k.slot]}`, text: `${Object.keys(k.fx).map(f => `${FX_TEXT[f][0]} ${FX_TEXT[f][1](k.fx[f])}`).join('、')}。${k.note}`, v: [1400000, 1100000, 1600000][i], got: '装備で身につけられます。', own: () => !!Hunter.s.owned[k.id], give: () => { Hunter.s.owned[k.id] = 1; } })),
