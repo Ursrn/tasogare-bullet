@@ -8,22 +8,23 @@ const BRANK = [
   { name: 'ゴールド', en: 'GOLD', need: 1000000, cap: 10000, off: .05, c: ['#ffdc7a', '#b5771a', '#2a1804'] }, { name: 'ブラック', en: 'BLACK', need: 10000000, cap: 30000, off: .1, c: ['#34323c', '#08070b', '#ffd98a'] },
 ];
 const RATE = .01; // 1日の利息
-const BKIND = { in: '預け入れ', out: '引き出し', over: '手持ちの上限をこえた分', int: '利息', send: '送金', recv: '受け取り', back: '送金の取り消し', buy: '地下金庫' };
+const BKIND = { in: '預け入れ', out: '引き出し', over: '手持ちの上限をこえた分', int: '利息', send: '送金', recv: '受け取り', back: '送金の取り消し', buy: '地下金庫', fix: '送金の精算' };
 
 const Bank = {
   tab: 'in', amt: 0, to: null, memo: '', ptab: 'send', ask: false, msg: '', bad: false,
   get s() { return Hunter.s.bank ||= this.fresh(); },
   // on: 口座がある、bal: 預金、top: 自分で貯めた預金の最高（ランクを決める）、net: 友達からもらった額 − 送った額、day: 最後に利息を付けた日、out: まだ届いていない送金、got: 受け取った送金の印
-  fresh() { return { on: 0, no: '', bal: 0, top: 0, net: 0, day: 0, log: [], out: [], got: [] }; },
+  // snt: 友達ごとの、送った額の合計、rcv: 友達ごとの、受け取った額の合計、owe: 精算でまだ引けていない額
+  fresh() { return { on: 0, no: '', bal: 0, top: 0, net: 0, day: 0, log: [], out: [], got: [], snt: {}, rcv: {}, owe: 0 }; },
   load(o) {
     const s = this.fresh(), n = v => Number.isFinite(v) ? clamp(Math.floor(v), 0, 1e12) : 0, A = v => Array.isArray(v) ? v : []; if (!o || typeof o !== 'object') return s; s.on = o.on ? 1 : 0; s.no = /^\d{7}$/.test(o.no) ? o.no : ''; s.bal = n(o.bal); s.top = n(o.top); s.net = Number.isFinite(o.net) ? clamp(Math.trunc(o.net), -1e12, 1e12) : 0; s.day = n(o.day);
     s.log = A(o.log).slice(-60).filter(q => q && Object.hasOwn(BKIND, q.k)).map(q => ({ a: n(q.a), k: q.k, n: n(q.n), b: n(q.b), t: Card.text(q.t, 60), m: Card.text(q.m, 30) })); s.got = A(o.got).filter(q => typeof q === 'string' && q.length < 40).slice(-400);
-    s.out = A(o.out).filter(q => q && Pals.okCode(q.c) && Pals.okId(q.i, 12) && n(q.n) > 0).slice(0, 30).map(q => ({ i: q.i, c: q.c, n: n(q.n), t: Card.text(q.t, 30), w: Card.text(q.w, 20), a: n(q.a), tx: q.tx ? 1 : 0 })); if (s.on && !s.no) s.no = Net.id(7, '0123456789'); return s;
+    s.out = A(o.out).filter(q => q && Pals.okCode(q.c) && Pals.okId(q.i, 12) && n(q.n) > 0).slice(0, 30).map(q => ({ i: q.i, c: q.c, n: n(q.n), t: Card.text(q.t, 30), w: Card.text(q.w, 20), a: n(q.a), tx: q.tx ? 1 : 0, k: q.k ? 1 : 0 })); s.owe = n(o.owe); for (const f of ['snt', 'rcv']) for (const c in o[f] || {}) if (Pals.okCode(c) && n(o[f][c])) s[f][c] = n(o[f][c]); if (s.on && !s.no) s.no = Net.id(7, '0123456789'); return s;
   },
   // ---- 口座 ----
   open() { const s = this.s; if (s.on) return; s.on = 1; s.no = Net.id(7, '0123456789'); s.day = Clock.day(); },
   log(k, n, t = '', m = '') {
-    const s = this.s, L = s.log, q = L.at(-1), now = Date.now(); if (k === 'over' && q?.k === k && now - q.a < 6e5) Object.assign(q, { n: q.n + n, b: s.bal, a: now }); else L.push({ a: now, k, n, b: s.bal, t, m }); if (L.length > 60) L.shift(); this.rise();
+    const s = this.s, L = s.log, q = L.at(-1), now = Date.now(); if (['over', 'fix'].includes(k) && q?.k === k && now - q.a < 6e5) Object.assign(q, { n: q.n + n, b: s.bal, a: now }); else L.push({ a: now, k, n, b: s.bal, t, m }); if (L.length > 60) L.shift(); this.rise();
   },
   // 友達からもらった分は、ランクに数えない（同じお金を回して全員がブラックになるのを防ぐ）
   own() { const s = this.s; return Math.max(0, s.bal - Math.max(0, s.net)); }, get rank() { const t = this.s.top; return BRANK.findLastIndex(r => t >= r.need); },
@@ -32,7 +33,7 @@ const Bank = {
   },
   // 手持ちの上限をこえた分を口座へ。口座がなければ作る
   sweep() {
-    const h = Hunter.s, over = h.money - WALLET; if (!(over > 0)) return; const first = !this.s.on; this.open(); h.money = WALLET; this.s.bal += over; this.over = (this.over || 0) + over; this.log('over', over);
+    this.settle(); const h = Hunter.s, over = h.money - WALLET; if (!(over > 0)) return; const first = !this.s.on; this.open(); h.money = WALLET; this.s.bal += over; this.over = (this.over || 0) + over; this.log('over', over);
     clearTimeout(this.oT); this.oT = setTimeout(() => { const n = this.over; this.over = 0; Link.note('atm', `${yen(n)}を口座に入れました`, `${first ? '極光銀行に口座を作りました。' : ''}手持ちは ${yen(WALLET)}までです`, { k: 'over', go: 'log', one: 1 }); Hunter.save(); }, 1500);
   },
   // 1日1回、その日に初めて遊んだときの利息。日付は日本時間
@@ -57,23 +58,37 @@ const Bank = {
   // ---- 友達への送金。預かるサーバーはないので、先に口座から引いて手元に残し、相手とつながったときに渡す。相手が保存できたと返すまで、同じ印で送り直す ----
   can(l) { return !!(l?.user && l.p); },
   send(c, n, t) {
-    const f = Pals.of(c), s = this.s; if (!f || !s.on || !Number.isInteger(n) || n < 1 || n > this.room('send') || s.out.length >= 30) return false; const w = Pals.card(f).n, o = { i: Net.id(12), c, n, t: Card.text(t, 30), w, a: Date.now(), tx: 0 }; s.bal -= n; s.net -= n; s.out.push(o); this.log('send', n, w, o.t);
-    if (!Hunter.save()) { s.out.pop(); s.log.pop(); s.bal += n; s.net += n; return false; } Life.stat('paid'); this.flush(f); return true;
+    const f = Pals.of(c), s = this.s; if (!f || !s.on || !Number.isInteger(n) || n < 1 || n > this.room('send') || s.out.length >= 30) return false; const w = Pals.card(f).n, o = { i: Net.id(12), c, n, t: Card.text(t, 30), w, a: Date.now(), tx: 0, k: 1 }; s.bal -= n; s.net -= n; s.snt[c] = (s.snt[c] || 0) + n; s.out.push(o); this.log('send', n, w, o.t);
+    if (!Hunter.save()) { s.out.pop(); s.log.pop(); s.bal += n; s.net += n; s.snt[c] -= n; return false; } Life.stat('paid'); this.flush(f); return true;
   },
-  flush(f) { const l = Pals.L.get(f.c), L = this.can(l) ? this.s.out.filter(o => o.c === f.c) : []; if (!L.length) return; for (const o of L) o.tx = 1; if (Hunter.save()) for (const o of L) netSend(l.pay, { i: o.i, n: o.n, t: o.t }, l.user); },
+  flush(f) { const l = Pals.L.get(f.c), L = this.can(l) ? this.s.out.filter(o => o.c === f.c) : []; if (!L.length) return; for (const o of L) o.tx = 1; if (Hunter.save()) for (const o of L) netSend(l.pay, { i: o.i, n: o.n, t: o.t, k: o.k }, l.user); },
   beat() { for (const f of Pals.s.fr) this.flush(f); },
   // 受け取る。同じ印は2度数えず、保存できたときだけ返事をする
   recv(f, l, d) {
     if (!d || !Pals.okId(d.i, 12) || !Number.isInteger(d.n) || d.n < 1 || d.n > WALLET) return; const s = this.s, id = f.c + d.i, now = Date.now();
     if (!s.got.includes(id)) {
-      l.pg = (l.pg || []).filter(t => now - t < 10000); if (l.pg.length > 40) return; l.pg.push(now); this.open(); const w = Pals.card(f).n, t = Card.text(d.t, 30); s.got.push(id); if (s.got.length > 400) s.got.shift(); s.bal += d.n; s.net += d.n; this.log('recv', d.n, w, t);
+      l.pg = (l.pg || []).filter(t => now - t < 10000); if (l.pg.length > 40) return; l.pg.push(now); this.open(); const w = Pals.card(f).n, t = Card.text(d.t, 30); s.got.push(id); if (s.got.length > 400) s.got.shift(); s.bal += d.n; s.net += d.n; if (d.k) s.rcv[f.c] = (s.rcv[f.c] || 0) + d.n; this.log('recv', d.n, w, t);
       Link.note('taso', `${w}から ${yen(d.n)}`, t || '口座に入りました', { k: 'recv', go: 'log' }); Sound.play('coin', { vol: .5 });
     } if (Hunter.save()) netSend(l.pok, d.i, l.user); this.redraw();
   },
-  acked(f, i) { const s = this.s, o = s.out.find(o => o.c === f.c && o.i === i); if (!o || !o.tx) return; s.out = s.out.filter(q => q !== o); Hunter.save(); if (G.state === 'taso') Link.say(`${o.w}に ${yen(o.n)}が届きました。`); this.redraw(); },
+  acked(f, i) { const s = this.s, o = s.out.find(o => o.c === f.c && o.i === i); if (!o || !o.tx) return; s.out = s.out.filter(q => q !== o); Hunter.save(); this.note(f.c); if (G.state === 'taso') Link.say(`${o.w}に ${yen(o.n)}が届きました。`); this.redraw(); },
   // 取り消せるのは、まだ一度も送り出していない分だけ
-  undo(i) { const s = this.s, o = s.out.find(o => o.i === i); if (!o || o.tx) return false; s.out = s.out.filter(q => q !== o); s.bal += o.n; s.net += o.n; this.log('back', o.n, o.w); Hunter.save(); return true; },
+  undo(i) { const s = this.s, o = s.out.find(o => o.i === i); if (!o || o.tx) return false; s.out = s.out.filter(q => q !== o); s.bal += o.n; s.net += o.n; if (o.k) s.snt[o.c] = Math.max(0, (s.snt[o.c] || 0) - o.n); this.log('back', o.n, o.w); Hunter.save(); return true; },
   unfriend(c) { for (const o of this.s.out.filter(o => o.c === c)) this.undo(o.i); this.s.out = this.s.out.filter(o => o.c !== c); },
+
+  // ---- 送ったあとに古い控えを読み込むと、送ったお金が手元に戻って増えてしまう。それを見つけて引く ----
+  // 送った合計（snt）が、届いた合計より少なければ、セーブが送金の前に戻っている。届いた合計は、この端末の控え（PAID。セーブの控えには入らず、読み込んでも消えない）と、相手が知らせてくる額（Pals.pres の rt）で確かめる
+  PAID: 'tb.paid',
+  paid() { try { const o = JSON.parse(localStorage.getItem(this.PAID)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } },
+  // 届いた分だけを端末に残す。まだ届いていない分は、送金の前に戻しても増えない
+  note(c) { const s = this.s, me = Pals.s.code, o = this.paid(), n = (s.snt[c] || 0) - s.out.filter(q => q.c === c && q.k).reduce((a, q) => a + q.n, 0); if (!me || !(n > (o[me]?.[c] || 0))) return; (o[me] ||= {})[c] = n; try { localStorage.setItem(this.PAID, JSON.stringify(o)); } catch (e) {} },
+  tally(c, n) {
+    const s = this.s, d = n - (s.snt[c] || 0); if (!Number.isSafeInteger(n) || n > 1e12 || d <= 0) return; s.snt[c] = n; s.net -= d; s.owe += d; this.settle(); Hunter.save();
+    Link.note('atm', '送金を精算しました', `前に送った ${yen(d)}が、控えの読み込みで戻っていました。${s.owe ? `残り ${yen(s.owe)}は、これから入るお金から引きます` : 'その分を引きました'}`, { k: 'fix', go: 'log', one: 1 }); this.redraw();
+  },
+  audit() { const L = this.paid()[Pals.s.code]; for (const c in L || {}) if (Pals.okCode(c)) this.tally(c, L[c]); },
+  // 口座から先に引き、足りなければ手持ちから引く。それでも足りない分は、次にお金が入ったときに引く
+  settle() { const s = this.s, h = Hunter.s; if (!(s.owe > 0)) return; const a = Math.min(s.owe, s.bal), b = Math.min(s.owe - a, h.money); if (!(a + b > 0)) return; s.bal -= a; h.money -= b; s.owe -= a + b; this.log('fix', a + b); },
 
   // ---- 画面。LINK≡ の ATM（#atm）、街のATMと窓口（駅の案内と同じ #term）、タソペイ（#taso）で、同じ中身を使う ----
   get box() { return G.state === 'atm' ? $('atmbox') : G.state === 'taso' ? $('tasobox') : G.state === 'term' && ['atm', 'vault'].includes(TUI.mode) ? $('tbody') : null; },
@@ -126,7 +141,7 @@ const Bank = {
     for (const id of ['atm', 'taso', 'tbody']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-bk]'); if (!b) return; e.stopPropagation(); if (!b.disabled) this.act(b.dataset.bk); });
     $('taso').addEventListener('input', e => { if (e.target.id === 'pmemo') this.memo = Card.text(e.target.value, 30); }); $('taso').addEventListener('keydown', e => { if (e.target.id === 'pmemo') { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) e.target.blur(); } });
     addEventListener('keydown', e => { if (!this.box || e.target.matches?.('input') || TUI.mode === 'vault' && G.state === 'term') return; const p = this.box.querySelector('.bpad'); if (!p) return; const k = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : null; if (k) { e.preventDefault(); this.act('k:' + k); } });
-    Hunter.save(); Home.purse(); setTimeout(() => this.daily(), 4000); setInterval(() => { if (!document.hidden) this.daily(); }, 30000); // 日付を公開元の時計と合わせてから
+    this.audit(); Hunter.save(); Home.purse(); setTimeout(() => this.daily(), 4000); setInterval(() => { if (!document.hidden) this.daily(); }, 30000); // 日付を公開元の時計と合わせてから
   },
 };
 
