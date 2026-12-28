@@ -199,7 +199,7 @@ Roam.DO.twout = () => Tower.out(); Roam.ACT.twout = Roam.ACT.quit;
   wrap(Duo, 'read', (g, o) => { const n = Roam.job; g(o); if (W(Roam.job) && Roam.job !== n && G.state === 'hall') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; } });
   wrap(Hall, 'depart', function (g) { const j = this.pick; if (!W(j)) return g(); if (G.fading) return; this.ready.clear(); this.cd = 0; if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; } Tower.build(); Sound.play('gate', { vol: .5 }); G.fade(() => { if (Roam.job) return; const f = Tower.make(j.f0); this.quit(); Roam.take(f); if (Roam.job !== f) return; Roam.arrive(Tower.spawnAt()); Offer.hide(); Tower.sign(f.f0); Tower.begin(f); G.banner('無限の塔', `${f.f0}階から登る`); }); });
   wrap(Hall, 'click', function (g, e) { const d = e.target.closest('button')?.dataset; if (d?.tw) { Tower.sel = +d.tw; Sound.ui('uiTap'); return this.draw(); } if (d?.twgo) return this.choose(Tower.make(+d.twgo)); g(e); });
-  wrap(Hall, 'pack', function (g) { const o = g(); if (o && W(this.pick)) o[0][7] = this.pick.f0; return o; }); wrap(Hall, 'read', function (g, d) { g(d); if (W(this.pick)) this.pick.f0 = coNum(d[0][7], 1, TOWERK.top) | 0; });
+  wrap(Hall, 'pack', function (g) { const o = g(); if (o && W(this.pick)) o[0][8] = this.pick.f0; return o; }); wrap(Hall, 'read', function (g, d) { g(d); if (W(this.pick)) this.pick.f0 = coNum(d[0][8], 1, TOWERK.top) | 0; });
   wrap(Roam, 'tick', (g, dt) => { Tower.watch(dt); g(dt); }); wrap(Roam, 'place', (g, q) => { g(q); Tower.veil(!!Tower.g && Tower.inside(q)); });
   wrap(Roam, 'fail', function (g, t) { if (!W(this.job)) return g(t); Duo.over('fail', t); Duo.cast = 0; this.drop(); Hunter.save(); G.banner(t, '記録は名札に残る'); this.evT = rand(60, 90); });
   wrap(Roam, 'faint', g => { const t = Tower.on; g(); if (t) Tower.end(); });
@@ -212,6 +212,6 @@ Roam.DO.twout = () => Tower.out(); Roam.ACT.twout = Roam.ACT.quit;
   wrap(G, 'press', (g, b, on, el) => /^tw\d$/.test(b) ? void (on && Tower.choose(+b[2])) : g(b, on, el));
   addEventListener('keydown', e => { const n = /^Digit([123])$/.exec(e.code); if (n && Tower.opt && G.state === 'play') { e.stopImmediatePropagation(); if (!e.repeat) Tower.choose(n[1] - 1); } }, true);
   // 名札：w が最高の階、o がひとりでの最高
-  const f = v => Number.isFinite(v) ? clamp(v | 0, 0, TOWERK.top) : 0; wrap(Card, 'read', (g, o) => ({ ...g(o), w: f(o?.w), o: f(o?.o) })); wrap(Card, 'mine', g => ({ ...g(), w: Tower.s.best, o: Tower.s.solo })); wrap(Card, 'view', (g, c) => c.w ? g(c).replace('<i class="num">Lv.', `<em class="twb">塔<b class="num">${c.w}</b>階</em><i class="num">Lv.`) : g(c));
+  const f = v => Number.isFinite(v) ? clamp(v | 0, 0, TOWERK.top) : 0; wrap(Card, 'read', (g, o) => ({ ...g(o), w: f(o?.w), o: f(o?.o) })); wrap(Card, 'mine', g => ({ ...g(), w: Tower.s.best, o: Tower.s.solo })); wrap(Card, 'view', (g, c) => c.w ? g(c).replace('<i class="num">', `<em class="twb">塔<b class="num">${c.w}</b>階</em><i class="num">`) : g(c));
   wrap(Hunter, 'fresh', g => ({ ...g(), tower: Tower.fresh() })); wrap(Hunter, 'read', function (g, o) { g(o); this.s.tower = Tower.load(o.tower); });
 }
