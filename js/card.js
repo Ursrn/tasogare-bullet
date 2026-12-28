@@ -15,15 +15,15 @@ const Card = {
   load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o); return { n: this.text(o.n, this.MAX), t: q.t, i: q.i, c: q.c }; },
   // 相手の名札
   read(o) {
-    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), l: n(v.l, 1, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
+    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), l: n(v.l, 1, 999), h: n(v.h, 0, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
   },
   get s() { return Hunter.s.card ||= this.fresh(); },
-  mine() { const s = this.s; return this.read({ ...s, t: this.has(s.t) ? s.t : 'rank', l: Life.level(), r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
+  mine() { const s = this.s; return this.read({ ...s, t: this.has(s.t) ? s.t : 'rank', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
   title(c) { return c.t === 'rank' ? RANKS[c.r][1] : FEATS.find(f => f.id === c.t).name; },
   // 称号は、賞金の通算で決まる「格」と、達成した実績の名前から選ぶ
   has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
   icon(c) { return `<span class="cic" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
-  view(c) { return `${this.icon(c)}<span class="cnm"><small class="${Feat.cls(c.t)}">${this.title(c)}</small><b>${c.n}</b></span><i class="num">Lv.${c.l}</i>`; },
+  view(c) { return `${this.icon(c)}<span class="cnm"><small class="${Feat.cls(c.t)}">${this.title(c)}</small><b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
   edit: false,
