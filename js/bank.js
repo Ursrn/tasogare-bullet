@@ -37,7 +37,7 @@ const Bank = {
   },
   // 1日1回、その日に初めて遊んだときの利息。日付は日本時間
   daily() {
-    const s = this.s, d = Clock.day(); if (!s.on || d <= s.day) return; s.day = d; const r = BRANK[this.rank], n = Math.min(r.cap, Math.floor(s.bal * RATE)); if (n > 0) { s.bal += n; this.log('int', n); Link.note('atm', `利息 ${yen(n)}がつきました`, `預金 ${yen(s.bal)}`, { k: 'int', go: 'log', one: 1 }); } Hunter.save(); this.redraw();
+    const s = this.s, d = Clock.day(); if (!s.on || d <= s.day) return; s.day = d; const n = this.interest(); if (n > 0) { s.bal += n; this.log('int', n); Link.note('atm', `利息 ${yen(n)}がつきました`, `${this.bonus ? '討伐者なので2倍。' : ''}預金 ${yen(s.bal)}`, { k: 'int', go: 'log', one: 1 }); } Hunter.save(); this.redraw();
   },
   // 預ける、引き出すで動かせる額
   room(k) { const h = Hunter.s; return k === 'in' ? h.money : k === 'out' ? Math.min(this.s.bal, WALLET - h.money) : Math.min(this.s.bal, WALLET); },
@@ -47,7 +47,10 @@ const Bank = {
   buy(id) { const g = VGOODS.find(g => g.id === id), s = this.s; if (!g || this.rank < 3 || g.no() || s.bal < g.price) return false; s.bal -= g.price; if (s.net > 0) s.net = Math.max(0, s.net - g.price); /* もらった分から先に使ったことにする */ g.give(); this.log('buy', g.price, g.name); Life.stat('buy'); Hunter.save(); Sound.play('grand', { vol: .6 }); return true; },
 
   // ---- 店の割引 ----
-  cut(n) { const f = this.s.on ? BRANK[this.rank].off : 0; return f && n ? Math.max(1, Math.ceil(n * (1 - f) - 1e-6)) : n; },
+  // レイドの討伐者（raid.js）は、倒した週のあいだ、ランクの割引に上乗せして引かれ、利息と利息の上限が2倍になる
+  get bonus() { return Raid.hunter ? RAIDPERK : null; }, get off() { return (this.s.on ? BRANK[this.rank].off : 0) + (this.bonus?.off || 0); },
+  interest() { const k = this.bonus?.rate || 1; return Math.min(BRANK[this.rank].cap * k, Math.floor(this.s.bal * RATE * k)); },
+  cut(n) { const f = this.off; return f && n ? Math.max(1, Math.ceil(n * (1 - f) - 1e-6)) : n; },
   deal(L) { return this.cut(1000) === 1000 ? L : L.map(w => w.price ? { ...w, price: this.cut(w.price), was: w.price } : w); },
   tag(w) { return w.was > w.price ? `<s>${w.was.toLocaleString()}</s> ` : ''; },
 
@@ -94,9 +97,9 @@ const Bank = {
   vAtm() {
     const s = this.s, h = Hunter.s, r = this.rank, nx = BRANK[r + 1], own = this.own(); if (!s.on) return `<div class="bnew"><div class="bcard" style="--a:${BRANK[0].c[0]};--b:${BRANK[0].c[1]};--t:${BRANK[0].c[2]}"><p><b>極光銀行</b><i>REGULAR</i></p><small>預金</small><strong class="num">0 G</strong><p><span class="num">*** ****</span><span>${Card.mine().n}</span></p></div><div><h3>口座を作りましょう</h3><ul><li>手持ちは ${yen(WALLET)}まで。口座には、いくらでも貯められます</li><li>毎日、預金の1%の利息がつきます</li><li>貯めるほどランクが上がり、店の割引や地下金庫が使えます</li><li>フレンドにお金を送れます</li></ul><button class="go" data-bk="new">口座を作る（無料）</button></div></div>`;
     const T = [['in', '預ける'], ['out', '引き出す'], ['log', '通帳'], ['rank', 'ランク']], k = this.tab, n = this.amt, no = !n || n > this.room(k);
-    const body = k === 'log' ? this.rows(s.log) : k === 'rank' ? `<div class="brk bscr">${BRANK.map((q, i) => `<div class="${i === r ? 'on' : i > r ? 'no' : ''}" style="--a:${q.c[0]};--b:${q.c[1]};--t:${q.c[2]}"><b>${q.name}</b><span><small>${q.need ? `預金 ${yen(q.need)}` : '口座を作る'}</small>利息 1日1%（${yen(q.cap)}まで）${q.off ? `・店が${q.off * 100}%引き` : ''}${i === 3 ? '・銀行の地下金庫' : ''}</span>${i === r ? '<em>いま</em>' : ''}</div>`).join('')}<p>一度上がったランクは、使って減っても下がりません。フレンドから届いた分は、ランクの預金に数えません。割引は街とスマホの店で、手持ちから払うときに効きます（ガチャ、改造、鉄火の誂えは対象外）。</p></div>`
+    const body = k === 'log' ? this.rows(s.log) : k === 'rank' ? `<div class="brk bscr">${BRANK.map((q, i) => `<div class="${i === r ? 'on' : i > r ? 'no' : ''}" style="--a:${q.c[0]};--b:${q.c[1]};--t:${q.c[2]}"><b>${q.name}</b><span><small>${q.need ? `預金 ${yen(q.need)}` : '口座を作る'}</small>利息 1日1%（${yen(q.cap)}まで）${q.off ? `・店が${q.off * 100}%引き` : ''}${i === 3 ? '・銀行の地下金庫' : ''}</span>${i === r ? '<em>いま</em>' : ''}</div>`).join('')}<p>一度上がったランクは、使って減っても下がりません。フレンドから届いた分は、ランクの預金に数えません。割引は街とスマホの店で、手持ちから払うときに効きます（ガチャ、改造、鉄火の誂えは対象外）。${this.bonus ? `いまは<b>討伐者</b>なので、店はさらに10%引き、利息と上限は2倍です（${Market.left(Market.monday(Market.week() + 1))}）。` : '3人レイドのボスを倒すと、その週は店がさらに10%引き、利息と上限が2倍になります。'}</p></div>`
       : this.keys(k, `<button class="go" data-bk="${k}" ${no ? 'disabled' : ''}>${k === 'in' ? '預ける' : '引き出す'}</button>`);
-    return `<div class="bl">${this.card()}<dl><dt>手持ち</dt><dd class="num">${yen(h.money)}<small> / ${WALLET / 10000}万</small></dd><dt>次の利息</dt><dd class="num">${yen(Math.min(BRANK[r].cap, Math.floor(s.bal * RATE)))}</dd></dl><div class="bnx">${nx ? `<u><i style="width:${clamp(own / nx.need * 100, 0, 100)}%"></i></u><small>${nx.name}まで あと ${yen(Math.max(0, nx.need - own))}</small>` : '<small>ブラック会員。銀行の地下金庫に入れます</small>'}</div></div><div class="br"><nav>${T.map(([q, t]) => `<button data-bk="t:${q}" aria-pressed="${q === k}">${t}</button>`).join('')}</nav>${body}</div>`;
+    return `<div class="bl">${this.card()}<dl><dt>手持ち</dt><dd class="num">${yen(h.money)}<small> / ${WALLET / 10000}万</small></dd><dt>次の利息</dt><dd class="num">${yen(this.interest())}${this.bonus ? '<small> 討伐者 2倍</small>' : ''}</dd></dl><div class="bnx">${nx ? `<u><i style="width:${clamp(own / nx.need * 100, 0, 100)}%"></i></u><small>${nx.name}まで あと ${yen(Math.max(0, nx.need - own))}</small>` : '<small>ブラック会員。銀行の地下金庫に入れます</small>'}</div></div><div class="br"><nav>${T.map(([q, t]) => `<button data-bk="t:${q}" aria-pressed="${q === k}">${t}</button>`).join('')}</nav>${body}</div>`;
   },
   vPay() {
     const s = this.s, F = Pals.s.fr, f = Pals.of(this.to), k = this.ptab; if (!s.on) return `<div class="bnone"><h3>タソペイ</h3><p>フレンドにお金を送れます。使うには、極光銀行の口座がいります。</p><button class="go" data-bk="new">口座を作る（無料）</button></div>`; if (!Pals.s.on || !F.length) return '<div class="bnone"><h3>まだフレンドがいません</h3><p>フレンドになると、お金を送り合えます。メッセージの「フレンド」で、コードを交換してください。</p><button class="go" data-bk="fr">フレンドを追加する</button></div>';
