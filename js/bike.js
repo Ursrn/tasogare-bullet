@@ -34,6 +34,8 @@ const BIKES = [
   { id: 'v_rusty', star: 3, name: 'RUSTY', mk: 'fut', cat: 'スクラップカスタム', top: 122 / 3.6, acc: 19, grip: 1.85, note: '七台ぶんの残りもので、一台になった。どの部品も、前より元気に回っている。', col: 0x8a4420, seat: { hip: [.92, .34], hand: [.36, 1.1, -.28], foot: [.23, .36, .02], lean: .12 } },
   { id: 'v_mimosa', star: 3, name: 'MIMOSA', mk: 'shi', cat: '小型レトロ', top: 125 / 3.6, acc: 20, grip: 1.9, note: '黄色い花の咲くころに、だれかの初めての一台になる。', col: 0xf4e4bc, seat: { hip: [.83, .3], hand: [.31, 1.0, -.3], foot: [.2, .32, .02], lean: .1 } },
   { id: 'v_kite', star: 3, name: 'KITE', mk: 'mit', cat: '小型逆三輪', top: 123 / 3.6, acc: 18, grip: 1.8, note: '前の二輪が、別々に道をたしかめる。風の強い日ほど、まっすぐ走る。', col: 0x18b4d8, seat: { hip: [.74, .36], hand: [.33, .94, -.26], foot: [.27, .32, -.2], lean: .1 } },
+  // 3人レイドの3体を倒した人だけがもらえる一台。raid が付いた車種は、ガチャにも欠片の交換にも出ない
+  { id: 'v_yowatari', big: 1.15, raid: 1, star: 6, name: '夜渡', mk: 'yor', cat: 'レイド討伐記念車', top: 154 / 3.6, acc: 28, grip: 1.86, note: '「よわたり」と読む。電車の窓、祭りの灯り、鯨の尾。三つの夜を越えた人にだけ、鍵が届く。', col: 0x18244e, seat: { hip: [.84, .36], hand: [.33, 1.0, -.34], foot: [.25, .36, -.06], lean: .3 } },
 ];
 // 作っている会社。mark は紋章（100×100）
 const MAKERS = {
@@ -45,6 +47,7 @@ const MAKERS = {
   hya: { name: '百鬼工房', en: 'HYAKKI WORKS', mark: 'M16 12l18 26 16-12 16 12 18-26-8 50-26 28-26-28zM34 52l12 6M66 52l-12 6' },
   mit: { name: '三叉レーシング', en: 'MITSUMATA RACING', mark: 'M50 92V44M50 56L20 34V10M50 56l30-22V10M50 44V8M36 92h28' },
   duc: { name: 'ドゥカティ', en: 'DUCATI', mark: 'M8 84L38 26l14 26 10-16 30 48zM30 84l20-22-10-8 14-14M20 14h60' },
+  yor: { name: '夜警組合', en: 'NIGHT WATCH GUILD', mark: 'M50 8C24 24 16 48 50 92 84 48 76 24 50 8zM30 44h40M34 60h32M50 8v84' },
   too: { name: '遠峰ツーリング', en: 'TOMINE TOURING', mark: 'M6 82l30-54 16 26 10-16 32 44zM36 28l-8 26 10-6 8 8' },
 };
 { const L = { b_tsubame: ['tas', '配達用'], b_yodaka: ['tas', 'ネイキッド'], b_ponta: ['tas', 'スクーター'], b_yamaarashi: ['too', 'オフロード'], b_hayabusa: ['tas', 'スーパースポーツ'], b_kurogane: ['fut', 'クルーザー'], b_ginrou: ['shi', 'カフェレーサー'], b_enrai: ['too', 'アドベンチャー'], b_gourai: ['fut', 'パワークルーザー'], b_shiden: ['hya', 'ストリート'], b_hakuji: ['kyo', '電動スポーツ'] }; for (const k of BIKES) if (L[k.id]) [k.mk, k.cat] = L[k.id]; }
@@ -161,7 +164,7 @@ const Bike = {
   model(k) { const root = new THREE.Group(), g = Car.make(k.id, k.col), h = RIDE[k.id]?.hover || 0; root.add(g); return { root, bike: 1, g, turn(a) { root.rotation.y = a - 2.3; }, tick(dt) { g.rig.tick(dt, { on: 1 }); g.position.y = .02 + (h ? h + Math.sin(g.rig.t * 1.5) * .035 : 0); }, free() { g.rig.free(); } }; },
 
   // ---- 専用ガチャ。持っているものも出る。かぶったら欠片をもらえる。BIKES に足した車種は、そのまま並ぶ ----
-  all() { return BIKES.filter(k => k.star); }, left() { return this.all().filter(k => !this.has(k.id)); },
+  all() { return BIKES.filter(k => k.star && !k.raid); }, left() { return this.all().filter(k => !this.has(k.id)); },
   odds() { return [6, 5, 4, 3].map(n => ({ n, p: BIKEPULL.rate[n], L: this.all().filter(k => k.star === n) })); },
   // n 回ぶんをまとめて決める。支払いと結果を先に保存するので、演出を飛ばしても途中で閉じても変わらない
   pull(n = 1, rnd = Math.random) {

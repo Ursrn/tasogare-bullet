@@ -20,7 +20,7 @@ const BTUNEKEY = [['p', 'color', 2], ['p', 'color', 2], ['s', 'way', 1], ['f', '
 const BTUNEZONE = {
   b_tsubame: { b: [0xf4f4f0] }, b_yodaka: { b: ['*2'] }, b_ponta: { b: [0xf4e6cc] }, b_yamaarashi: { b: [0xe8a020, 0xf4f4f8] }, b_hayabusa: { b: [0xe8b830, 0xf8f8fc] }, b_kurogane: { b: ['*2', '*3', 0xd8a030] }, b_ginrou: { b: [0x14503c] }, b_enrai: { b: ['*2', 0xe0a838] }, b_gourai: { b: ['*2', '*3', 0x16161c] }, b_shiden: { b: [0xffe23a] }, b_hakuji: { b: [0x242a38] },
   v_skyline: { b: [0x1a1c24] }, v_nightmare: { a: [0x0e0c14], b: [0x3a1660] }, v_ogre: { a: [0x1e2024], b: [0x3c4048] }, v_chronos: { b: [0x141216] }, v_drift: { b: [0xff7a18] }, v_zenith: { b: [0xc4ccda] },
-  v_gouten: { b: [0xff9a1c, 0xffe27a, 0xffc436, 0xf26410, 0xcf2c0c, 0xfff6cc, 0xffeb94, 0xffd048, 0xffa224] }, v_karasu: { b: [0x121318] }, v_regalia: { a: [0x101116], b: ['*', 0xd9b984] }, v_ironclad: { b: [0x4a4f2c] }, v_velvet: { b: [0x5a1f7a] }, v_pikes: { b: [0xf2f4f8] }, v_tombo: { b: [0xf0c010] }, v_mistral: { b: [0x18b4d4] }, v_kraken: { b: [0x3ad890] }, v_pulse: { b: [0xe0e5e2] }, v_rusty: { b: [0xa8622e, 0x4a6258] }, v_mimosa: { b: [0xe8761c] }, v_kite: { b: [0xe2e8ee] },
+  v_gouten: { b: [0xff9a1c, 0xffe27a, 0xffc436, 0xf26410, 0xcf2c0c, 0xfff6cc, 0xffeb94, 0xffd048, 0xffa224] }, v_karasu: { b: [0x121318] }, v_regalia: { a: [0x101116], b: ['*', 0xd9b984] }, v_ironclad: { b: [0x4a4f2c] }, v_velvet: { b: [0x5a1f7a] }, v_pikes: { b: [0xf2f4f8] }, v_tombo: { b: [0xf0c010] }, v_mistral: { b: [0x18b4d4] }, v_kraken: { b: [0x3ad890] }, v_pulse: { b: [0xe0e5e2] }, v_rusty: { b: [0xa8622e, 0x4a6258] }, v_mimosa: { b: [0xe8761c] }, v_kite: { b: [0xe2e8ee] }, v_yowatari: { b: [0xc8402c] },
 };
 
 const Tune = {

@@ -1,7 +1,7 @@
 // 3人レイド：週替わりの超巨大ボス（giants.js）に3人で挑み、討伐印を集めて専用の装備と交換する
 // 仕組みは3人用の依頼（trio.js）と同じで、街を貸している人の端末が進め、ほかの人はそれを写す。報酬は各自の端末で受けとる
 // 始めるには3人いる。始まったあとは2人でも続けられ、仕掛けは残った人数に合わせる
-Object.assign(JOBS, { raid: { name: '3人レイド', tab: 'raid', cls: 'boss', pay: 12000, up: 0, n: 0, max: 4, text: d => `${d}に現れた超巨大ボスを、3人で倒す。相手は毎週月曜に替わる。`, goal: '仕掛けを解き、超巨大ボスを倒す' } });
+Object.assign(JOBS, { raid: { name: '3人レイド', tab: 'raid', cls: 'boss', pay: 30000, up: 0, n: 0, max: 4, text: d => `${d}に現れた超巨大ボスを、3人で倒す。相手は毎週月曜に替わる。`, goal: '仕掛けを解き、超巨大ボスを倒す' } });
 TABS.splice(TABS.findIndex(t => t[0] === 'trio') + 1, 0, ['raid', 'レイド']); HALLTAB.unshift(['raid', 'レイド']);
 MINATO.kind.raid = ['……大きすぎて、計測器の画面に入りきりません。三人で、お願いします。', '光る輪や色のついた核が出たら、手を分けてください。ひとりでは、どれも解けません。', 'smile|帰ったら、三人ぶんのお茶をいれて待ってます。'];
 
@@ -18,6 +18,8 @@ const RAIDMOD = [
   { id: 'bare', name: 'むき出し', text: '弱点が1.35倍よく効く。受けるダメージも1.15倍。' },
 ];
 const RAIDT = { all: 720, ring: 45, color: 45, lure: 70, hold: 4, aim: 3.2, shot: 1.15, reach: 2.8, rest: 12, bust: 48 }; // 秒と、輪の広さ、しくじったときの痛み
+const RAIDGOLD = { first: 100000, again: 30000, best: 30000 }, RAIDBIKE = 'v_yowatari'; // 賞金：週の初討伐、2回目から、自己ベスト更新のおまけ（ボスごとに週1回）
+const RAIDPERK = { off: .1, rate: 2 }; // 討伐者（倒した週だけ）：店の割引の上乗せと、利息の倍率
 const RAIDPAY = { first: 3, each: 3, after: 1, gun: 12, gear: 6 }; // 週の最初の3回は討伐印3つ、そのあとは1つ。交換に要る数
 const GIMS = [null, { t: '三つの輪', s: '1人1つ、同時に立ち続ける' }, { t: '三色の核', s: '自分の色の核を撃つ' }, { t: '光の囮', s: '狙われた人が、光を柱へ引く' }];
 
@@ -57,16 +59,25 @@ Object.assign(PHASE, {
 
 const Raid = {
   rings: [], cores: [], marks: [], poles: [], M: null, sure: '',
-  fresh() { return { m: 0, w: 0, n: 0, won: {}, told: 0 }; },
-  load(o) { const s = this.fresh(), n = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; if (o && typeof o === 'object') { s.m = Math.min(9999, n(o.m)); s.w = n(o.w); s.n = n(o.n); s.told = n(o.told); for (const r of RAIDS) if (n(o.won?.[r.id])) s.won[r.id] = n(o.won[r.id]); } return s; },
+  // m: 討伐印、w と n: 最後に倒した週とその週の回数、won: 倒した回数、g: 週の初討伐の賞金をもらった週、best: 最速の秒、r: 更新のおまけをもらった週
+  fresh() { return { m: 0, w: 0, n: 0, won: {}, told: 0, g: 0, best: {}, r: {} }; },
+  load(o) { const s = this.fresh(), n = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; if (o && typeof o === 'object') { s.m = Math.min(9999, n(o.m)); s.w = n(o.w); s.n = n(o.n); s.told = n(o.told); for (const r of RAIDS) { if (n(o.won?.[r.id])) s.won[r.id] = n(o.won[r.id]); const b = +o.best?.[r.id]; if (b > 0 && b <= RAIDT.all) s.best[r.id] = b; if (n(o.r?.[r.id])) s.r[r.id] = n(o.r[r.id]); } s.g = n(o.g); } return s; },
   get s() { return Hunter.s.raid ||= this.fresh(); },
   // ---- 週の決まり。日本時間の月曜0時に替わる ----
   mod3(a, b) { return ((a % b) + b) % b; },
   week(k = 0) { const w = Market.week() + k, i = this.mod3(w, RAIDS.length); return { w, i, r: RAIDS[i], T: TITANS[RAIDS[i].id], k: this.mod3(w, RAIDMOD.length), m: RAIDMOD[this.mod3(w, RAIDMOD.length)], from: Market.monday(w), end: Market.monday(w + 1) }; },
+  // 討伐者か。倒した週の終わり（月曜0時）まで
+  get hunter() { const s = this.s; return s.w === Market.week() && s.n > 0; },
+  // 次に倒したときの賞金
+  gold() { return this.s.g === Market.week() ? RAIDGOLD.again : RAIDGOLD.first; },
+  time: t => `${Math.floor(t / 60)}分${String(Math.floor(t % 60)).padStart(2, '0')}秒${Math.floor(t * 10 % 10)}`,
+  get all() { return RAIDS.every(r => this.s.won[r.id]); },
+  // 3体とも倒した人へ、記念の一台を届ける
+  gift() { if (!this.all || Bike.has(RAIDBIKE)) return false; Life.s.bikes[RAIDBIKE] = 1; Hunter.save(); const k = ITEM[RAIDBIKE]; Link.note('request', `「${k.name}」が届きました`, '3体の超巨大ボスを倒した人だけのバイク。ガレージで選べます', { go: 'raid' }); this.quiet(() => G.banner(`「${k.name}」を手に入れた`, '三つの夜を越えた、レイド専用のバイク')); Sound.play('grand', { vol: .7 }); return true; },
   // 今週あと何回、討伐印を多くもらえるか
   rest() { const s = this.s; return Math.max(0, RAIDPAY.first - (s.w === Market.week() ? s.n : 0)); },
-  make(u = this.week()) { const d = DISTRICTS.find(d => d.id === u.r.d), j = Roam.make('raid', d, false, { at: { x: u.r.at[0], z: u.r.at[1] }, title: u.T.name, text: u.r.say, pay: JOBS.raid.pay, hard: 10, lv: 9 }); return j && Object.assign(j, { rb: u.i, rm: u.k, face: u.r.id }); },
-  board() { const L = Roam.list, i = L.findIndex(j => j.kind === 'raid'), u = this.week(); if (i >= 0 && L[i].rb === u.i && L[i].rm === u.k) return; if (i >= 0) L.splice(i, 1); if (Roam.job?.kind === 'raid') return; const j = this.make(u); if (j) L.push(j); },
+  make(u = this.week()) { const d = DISTRICTS.find(d => d.id === u.r.d), j = Roam.make('raid', d, false, { at: { x: u.r.at[0], z: u.r.at[1] }, title: u.T.name, text: u.r.say, pay: this.gold(), hard: 10, lv: 9 }); return j && Object.assign(j, { reward: this.gold(), rb: u.i, rm: u.k, face: u.r.id }); },
+  board() { const L = Roam.list, i = L.findIndex(j => j.kind === 'raid'), u = this.week(); if (i >= 0 && L[i].rb === u.i && L[i].rm === u.k) { L[i].reward = this.gold(); return; } if (i >= 0) L.splice(i, 1); if (Roam.job?.kind === 'raid') return; const j = this.make(u); if (j) L.push(j); },
 
   // ---- いまの戦い ----
   get job() { const j = Roam.job; return j?.kind === 'raid' && j.stage === 'on' ? j : null; },
@@ -148,9 +159,14 @@ const Raid = {
   },
 
   // ---- 勝ったあと。報酬の賞金と経験値は、ほかの依頼と同じ道（Roam.done）で入る ----
+  // 賞金を決める。Roam.done が払う前に呼ぶ。減額や賞金アップの道具は、ほかの依頼と同じに効く
+  bill(j) {
+    const s = this.s, w = Market.week(), id = RAIDS[j.rb].id, t = Math.max(1, Math.round((RAIDT.all - j.time) * 10) / 10), old = s.best[id], up = !!old && t < old, extra = up && s.r[id] !== w; j.tm = { t, old, up, first: s.g !== w, extra }; j.reward = this.gold() + (extra ? RAIDGOLD.best : 0); s.g = w; if (!old || up) s.best[id] = t; if (extra) s.r[id] = w;
+  },
   won(j) {
-    const s = this.s, w = Market.week(), r = RAIDS[j.rb]; if (s.w !== w) { s.w = w; s.n = 0; } const n = s.n < RAIDPAY.first ? RAIDPAY.each : RAIDPAY.after, first = !s.won[r.id], it = ITEM[r.gear]; s.n++; s.m = Math.min(9999, s.m + n); s.won[r.id] = (s.won[r.id] || 0) + 1; Life.stat('raid'); const got = first && !Hunter.s.owned[it.id]; if (got) Hunter.s.owned[it.id] = 1;
-    G.later(3.4, () => { this.quiet(() => G.banner(`討伐印 +${n}`, got ? `初めての討伐　「${it.name}」を手に入れた` : `いま${s.m}個　集会所で装備と交換できる`)); Sound.play('rare', { vol: .6 }); }); Link.note('request', `${TITANS[r.id].name}を討伐`, `討伐印 +${n}（いま${s.m}個）${got ? `　「${it.name}」を入手` : ''}`, { go: 'raid' }); Hunter.save();
+    const s = this.s, w = Market.week(), r = RAIDS[j.rb], q = j.tm; if (s.w !== w) { s.w = w; s.n = 0; } const hun = !s.n, n = s.n < RAIDPAY.first ? RAIDPAY.each : RAIDPAY.after, first = !s.won[r.id], it = ITEM[r.gear]; s.n++; s.m = Math.min(9999, s.m + n); s.won[r.id] = (s.won[r.id] || 0) + 1; Life.stat('raid'); const got = first && !Hunter.s.owned[it.id]; if (got) Hunter.s.owned[it.id] = 1; const tm = this.time(q.t);
+    const say = (t, a, b) => G.later(t, () => { this.quiet(() => G.banner(a, b)); Sound.play('rare', { vol: .6 }); }); say(3.4, q.up ? `最速記録 ${tm}` : `討伐タイム ${tm}`, q.up ? `前の記録は ${this.time(q.old)}${q.extra ? `　おまけ ${yen(RAIDGOLD.best)}` : ''}` : q.old ? `自己ベストは ${this.time(q.old)}` : 'はじめての記録'); say(6.8, `討伐印 +${n}`, got ? `初めての討伐　「${it.name}」を手に入れた` : `いま${s.m}個　集会所で装備と交換できる`); if (hun) say(10.2, '討伐者になった', '月曜0時まで、店がさらに10%引き、利息が2倍'); G.later(hun ? 13.6 : 10.2, () => this.gift());
+    Link.note('request', `${TITANS[r.id].name}を討伐　${tm}`, `討伐印 +${n}（いま${s.m}個）${got ? `　「${it.name}」を入手` : ''}${hun ? '　今週は討伐者：店がさらに10%引き、利息2倍' : ''}`, { go: 'raid' }); Hunter.save();
   },
   cost(it) { return isGun(it) ? RAIDPAY.gun : RAIDPAY.gear; },
   // 討伐印と交換する。1回目の押しは確認
@@ -162,7 +178,7 @@ const Raid = {
   // ---- 子へ写す ----
   pack(j) { if (j.stage !== 'on') return [j.rb, j.rm]; const n = v => coRnd(v || 0); return [j.rb, j.rm, j.g || 0, n(j.gt), n(j.gT), n(j.k), j.gr || 0, j.who || 0, n(j.lk), n(j.time), ...[0, 1, 2].map(i => (j.sl[i] ?? -1) + 1), ...j.m, ...j.cp.map(n), ...j.pts.flatMap(p => [n(p.x), n(p.z)])]; },
   read(j, e, was) {
-    if (!Array.isArray(e)) { j.stage = 'go'; return; } const n = (i, b = 1) => coNum(e[i], 0, b), g0 = j.g || 0; j.rb = n(0, RAIDS.length - 1) | 0; j.rm = n(1, RAIDMOD.length - 1) | 0; j.face = RAIDS[j.rb].id; if (!j.pre9) { j.pre9 = 1; Titan.get(j.face); Haz.init(); } if (j.stage !== 'on') return;
+    j.reward = this.gold(); if (!Array.isArray(e)) { j.stage = 'go'; return; } const n = (i, b = 1) => coNum(e[i], 0, b), g0 = j.g || 0; j.rb = n(0, RAIDS.length - 1) | 0; j.rm = n(1, RAIDMOD.length - 1) | 0; j.face = RAIDS[j.rb].id; if (!j.pre9) { j.pre9 = 1; Titan.get(j.face); Haz.init(); } if (j.stage !== 'on') return;
     const L = Math.min(6, Math.max(0, (e.length - 19) >> 1)), P = Array.from({ length: L }, (_, i) => ({ x: coNum(e[19 + i * 2], CITY.x0, CITY.x1), z: coNum(e[20 + i * 2], CITY.z0, CITY.z1) })); let g = n(2, 3) | 0; if ((g === 1 && L < 3) || (g === 3 && L < 6)) g = 0; Object.assign(j, { g, gt: n(3, 99), gT: Math.max(1, n(4, 99)), k: n(5), gr: n(6, 2) | 0, who: n(7, 9) | 0, lk: n(8, 9), time: n(9, 999), sl: [10, 11, 12].map(i => (n(i, 10) | 0) - 1), m: [n(13), n(14), n(15)], cp: [n(16), n(17), n(18)], pts: P }); if (g && g !== g0) this.M = null;
     if (was !== 'on') { Arena.clear(); Roam.ring(); }
   },
@@ -178,7 +194,7 @@ const Raid = {
   tidy() { this.M = null; for (const p of Pair.panels) p?.scale.setScalar(1); for (const L of [this.cores, this.marks, this.poles]) for (const m of L) if (m) m.visible = false; if (this.sg) this.sg.visible = false; if (this.el) this.el.hidden = true; document.body.classList.remove('rdgim'); $('bossbar').classList.remove('bar3'); const e = Titan.now; if (e?.raid && !(e.dieT > 0)) { e.alive = false; e.root.visible = false; if (e.tip) e.tip.visible = false; Haz.clear(); } },
   // 毎フレーム。全員の端末で動く
   tick(j, on, dt) {
-    const b = $('bossbar'); $('prog').hidden = true; if (!on) { b.hidden = true; return; } const e = this.boss, t = G.time, g = j.g || 0; if (Duo.guest) { j.time = Math.max(0, j.time - dt); if (g) j.gt = Math.max(0, j.gt - dt); if (j.lk > 0) j.lk = Math.max(0, j.lk - dt); } this.marked(dt); this.panel(j, g, e);
+    const b = $('bossbar'); $('prog').hidden = true; if (!on) { b.hidden = true; return; } const e = this.boss, t = G.time, g = j.g || 0; if (Duo.guest) { if (!e || e.alive) j.time = Math.max(0, j.time - dt); if (g) j.gt = Math.max(0, j.gt - dt); if (j.lk > 0) j.lk = Math.max(0, j.lk - dt); } this.marked(dt); this.panel(j, g, e);
     if (!e) { b.hidden = true; } else {
       if (!j.cut) { j.cut = 1; j.sup = 26; $('bossmk').dataset.t = e.titan; $('bossmk').innerHTML = e.D.ph.map(v => `<i style="left:${v * 100}%"></i>`).join(''); Music.play('boss'); Post.burst(1); G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 2); G.later(1.6, () => Radio.cutin(e.D.name, Titan.face(e.titan), CRY[e.titan])); }
       b.hidden = !e.alive && e.dieT > 3; b.classList.remove('ally'); b.classList.add('titan'); b.classList.toggle('bar3', !!g); b.classList.toggle('dn', e.downT > 0); $('bossname').textContent = e.D.name; $('bossfill').style.transform = `scaleX(${clamp(e.hp / e.maxHp, 0, 1)})`; $('bossst').style.transform = `scaleX(${clamp(e.stag / 100, 0, 1)})`;
@@ -206,17 +222,19 @@ const Raid = {
   },
 
   // ---- 集会所のレイドの画面 ----
+  look() { VA.view({ it: ITEM[RAIDBIKE] }, 'garage'); },
   page() {
     const u = this.week(), s = this.s, j = Roam.list.find(j => j.kind === 'raid'), p = Hall.pick, on = p?.kind === 'raid', few = Coop.size < 3, r = this.rest(), dots = Array.from({ length: RAIDPAY.first }, (_, i) => `<i class="${i < RAIDPAY.first - r ? 'on' : ''}"></i>`).join('');
     const shop = RAIDGEAR.map(it => { const own = Hunter.s.owned[it.id] || 0, max = own >= PULL.maxLv, c = this.cost(it), sure = this.sure === it.id; return `<li class="${own ? 'own' : ''}"><div class="pic">${Thumb.lazy(it)}</div><b>${it.name}<small>${slotTag(it)}${own ? `　Lv.${own}` : ''}</small></b><p>${it.trait ? `<strong>${it.trait[0]}</strong>${it.trait[1]}` : Object.entries(it.fx).map(([k, v]) => `${FX_TEXT[k][0]} ${FX_TEXT[k][1](v)}`).join('　')}</p><button data-rd="${it.id}" class="${s.m >= c && !max ? 'go' : ''}" ${max ? 'disabled' : ''}>${max ? '最大' : sure ? 'もう一度押す' : `印 ${c}個`}</button></li>`; }).join('');
-    return `<section class="rdtop"><img src="${Titan.face(u.r.id)}" alt="${u.T.name}"><div><small>今週のレイド　<span class="num">${Market.left(u.end)}</span></small><h3>${u.T.name}</h3><p>${u.r.say}</p><p class="md"><b>今週の異変　${u.m.name}</b>${u.m.text}</p><footer><b class="num">${yen(JOBS.raid.pay)}</b><span class="rdw">討伐印 ${r ? `+${RAIDPAY.each}` : `+${RAIDPAY.after}`}<em>${dots}</em></span><button data-h="pick" data-i="${Roam.list.indexOf(j)}" class="${few ? '' : 'go'}" ${on || !j ? 'disabled' : ''}>${on ? '選択中' : few ? '3人で' : 'これにする'}</button></footer></div></section><p class="rdn">${[1, 2].map(k => this.week(k)).map((q, i) => `<span>${i ? '再来週' : '来週'}　<b>${q.T.name}</b>　${q.m.name}</span>`).join('')}</p><h4 class="rdh">討伐印の交換所<span>討伐印 <b class="num">${s.m}</b>個</span></h4><ul class="rdshop">${shop}</ul><p class="rdn">討伐印は、週の最初の${RAIDPAY.first}回は${RAIDPAY.each}個ずつ、そのあとは${RAIDPAY.after}個ずつもらえます。それぞれのボスを初めて倒すと、${RAIDS.map(q => `${TITANS[q.id].name}は「${ITEM[q.gear].name}」`).join('、')}がもらえます。ここの装備は、ガチャには出ません。</p>`;
+    return `<section class="rdtop"><img src="${Titan.face(u.r.id)}" alt="${u.T.name}"><div><small>今週のレイド　<span class="num">${Market.left(u.end)}</span></small><h3>${u.T.name}</h3><p>${u.r.say}</p><p class="md"><b>今週の異変　${u.m.name}</b>${u.m.text}</p><footer><span class="rdg0"><small>${s.g === u.w ? '2回目から' : '週の初討伐'}</small><b class="num">${yen(this.gold())}</b></span><span class="rdw">討伐印 ${r ? `+${RAIDPAY.each}` : `+${RAIDPAY.after}`}<em>${dots}</em></span><button data-h="pick" data-i="${Roam.list.indexOf(j)}" class="${few ? '' : 'go'}" ${on || !j ? 'disabled' : ''}>${on ? '選択中' : few ? '3人で' : 'これにする'}</button></footer></div></section><p class="rdn">${[1, 2].map(k => this.week(k)).map((q, i) => `<span>${i ? '再来週' : '来週'}　<b>${q.T.name}</b>　${q.m.name}</span>`).join('')}</p><div class="rdget"><button data-rb="1" class="bk ${Bike.has(RAIDBIKE) ? 'own' : ''}"><img src="${Car.icon(RAIDBIKE)}" alt=""><span><small>3体を倒した人だけ</small><b>${ITEM[RAIDBIKE].name}</b>${Bike.has(RAIDBIKE) ? '獲得済み' : `あと${RAIDS.filter(q => !s.won[q.id]).length}体`}</span></button><div class="pk ${this.hunter ? 'act' : ''}"><small>倒した週だけの権利</small><b>討伐者</b><span>店がさらに10%引き、銀行の利息が2倍</span><em>${this.hunter ? Market.left(u.end) : '今週はまだ'}</em></div></div><ul class="rdrec">${RAIDS.map(q => `<li class="${s.won[q.id] ? 'act' : ''}"><img src="${Titan.face(q.id)}" alt=""><span><b>${TITANS[q.id].name}</b><small>討伐 ${s.won[q.id] || 0}回</small></span><em class="num">${s.best[q.id] ? this.time(s.best[q.id]) : '記録なし'}</em></li>`).join('')}</ul><h4 class="rdh">討伐印の交換所<span>討伐印 <b class="num">${s.m}</b>個</span></h4><ul class="rdshop">${shop}</ul><p class="rdn">賞金は、週の初討伐が${yen(RAIDGOLD.first)}、2回目からは${yen(RAIDGOLD.again)}。自己ベストを縮めると、ボスごとに週1回、おまけの${yen(RAIDGOLD.best)}が付きます。討伐印は、週の最初の${RAIDPAY.first}回は${RAIDPAY.each}個ずつ、そのあとは${RAIDPAY.after}個ずつもらえます。それぞれのボスを初めて倒すと、${RAIDS.map(q => `${TITANS[q.id].name}は「${ITEM[q.gear].name}」`).join('、')}がもらえます。ここの装備は、ガチャには出ません。</p>`;
   },
   // 週が替わったことを、街にいるときに一度だけ知らせる
-  tell(dt) { if (this.s.told === Market.week() || Roam.job || Roam.fight || !G.safe || Talk.on || Fz.key || !Hunter.s.how) return; if ((this.nT = (this.nT ?? 40) - dt) > 0) return; const u = this.week(); this.s.told = u.w; Link.note('request', `今週のレイド　${u.T.name}`, `${u.m.name}　集会所から3人で挑める`, { go: 'raid', k: 'raid', one: 1 }); Hunter.save(); },
+  tell(dt) { if (this.all && !Roam.job && !Roam.fight && G.state === 'play' && (this.gT = (this.gT ?? 20) - dt) < 0) { this.gT = 20; this.gift(); } if (this.s.told === Market.week() || Roam.job || Roam.fight || !G.safe || Talk.on || Fz.key || !Hunter.s.how) return; if ((this.nT = (this.nT ?? 40) - dt) > 0) return; const u = this.week(); this.s.told = u.w; Link.note('request', `今週のレイド　${u.T.name}`, `${u.m.name}　集会所から3人で挑める`, { go: 'raid', k: 'raid', one: 1 }); Hunter.save(); },
 };
 DUOPART.push('c0', 'c1', 'c2');
 Quest.raid = (j, dt, D, mine) => Raid.raid(j, dt, D, mine); Quest.raid.own = 1;
-FEATS.push({ id: 'raid1', g: 'pal', r: 2, name: '三人の夜', text: '3人レイドで、超巨大ボスを倒す', k: 'raid', n: 1 }, { id: 'raid3', g: 'pal', r: 3, name: '三夜の討伐', text: '3体の超巨大ボスを、すべて倒す', f: () => Object.keys(Raid.s.won).length, n: 3 });
+for (const [id, name, text] of [['train', '終電を止めた者', '終電喰いを倒す'], ['lantern', '百夜の灯守', '百夜提灯を倒す'], ['whale', '鯨を落とした者', '夜鯨を倒す']]) FEATS.push({ id: 'rd_' + id, g: 'pal', r: 2, name, text: '3人レイドで、' + text, f: () => Math.min(1, Raid.s.won[id] || 0), n: 1 });
+FEATS.push({ id: 'raid1', g: 'pal', r: 2, name: '三人の夜', text: '3人レイドで、超巨大ボスを倒す', k: 'raid', n: 1 }, { id: 'raid3', g: 'pal', r: 3, name: '三夜を越えし者', text: '3体の超巨大ボスを、すべて倒す', f: () => Object.keys(Raid.s.won).length, n: 3 });
 MSGS.push({ id: 'a31', from: 'minato', if: () => Life.n('jobs') > 2, t: ['とても大きな相手の目撃が、毎週ひとつずつ届いています。', '集会所の掲示板に「レイド」を作りました。三人そろったら、見てみてください。'], g: ['map', 'central', '中央繁華街を見る'] });
 
 // ---- ほかの仕組みへの差しこみ ----
@@ -229,9 +247,9 @@ MSGS.push({ id: 'a31', from: 'minato', if: () => Life.n('jobs') > 2, t: ['とて
   // 子が選んだときも、中身は親の週の決まりから作る。セーブからは再開しない
   wrap(Duo, 'job', (g, o) => o?.kind === 'raid' ? Coop.size < 3 ? 4 : Object.assign(Raid.make() || {}, { pal: 1 }) : g(o)); wrap(Roam, 'build', (g, o) => o?.kind === 'raid' ? null : g(o)); wrap(Again, 'keep', (g, j) => R(j) ? undefined : g(j));
   wrap(Duo, 'play', (g, d) => d[0] === 'rm' ? Raid.mark(d[1] ? 'share' : 'split', coNum(d[2], 0, 9) | 0, coNum(d[3], .5, 6)) : g(d));
-  wrap(Roam, 'done', function (g) { const j = this.job, ok = R(j) && !Duo.out; g(); if (ok) Raid.won(j); });
+  wrap(Roam, 'done', function (g) { const j = this.job, ok = R(j) && !Duo.out; if (ok) Raid.bill(j); g(); if (ok) Raid.won(j); });
   wrap(G, 'damage', (g, e, n, dir, part, kind) => e.raid && Raid.block(e, n, dir, part, kind) ? undefined : g(e, n, dir, part, kind));
   wrap(Thumb, 'face', (g, n) => own(TITANS, n) ? Titan.face(n) : g(n));
   wrap(Hunter, 'fresh', g => ({ ...g(), raid: Raid.fresh() })); wrap(Hunter, 'read', function (g, o) { g(o); this.s.raid = Raid.load(o.raid); });
-  wrap(Hall, 'click', (g, e) => { const b = e.target.closest('[data-rd]'); if (b) return Raid.buy(b.dataset.rd); Raid.sure = ''; return g(e); });
+  wrap(Hall, 'click', (g, e) => { const b = e.target.closest('[data-rd]'); if (b) return Raid.buy(b.dataset.rd); Raid.sure = ''; if (e.target.closest('[data-rb]')) { Sound.ui('uiTap'); return Raid.look(); } return g(e); });
 }
