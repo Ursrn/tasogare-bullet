@@ -34,7 +34,7 @@ const Roam = {
   spawn(o) { const n = Number.isFinite; if (!o || !n(o.x) || !n(o.z) || o.x < CITY.x0 + 2 || o.x > CITY.x1 - 2 || o.z < CITY.z0 + 2 || o.z > CITY.z1 - 2) return; const c = World.cell(o.x, o.z), k = World.grid[c] ? World.near(c) : c; const a = areaAt(o.x, o.z), t = (DINFO[a?.id] || a)?.at; if (World.grid[k] && !t) return; const q = World.grid[k] ? World.pos(World.near(World.cell(t[0], t[1]))) : k === c ? o : World.pos(k); this.at = { x: q.x, z: q.z, yaw: n(o.yaw) ? o.yaw : 0 }; },
   // 受けている仕事の控え。続きから始めるときは、現場へ向かうところからになる
   note(j) { if (j.burst || j.run) return null; const o = { d: j.d.id, foe: j.boss?.name || '', to: j.to && { x: j.to.x, z: j.to.z } }; for (const k of this.JOB) if (j[k] !== undefined && j[k] !== null) o[k] = j[k]; return o; },
-  JOB: ['kind', 'x', 'z', 'lv', 'hard', 'title', 'text', 'who', 'story', 'info', 'reward', 'face', 'left', 'limit', 'id', 'ev', 'req', 'sudden', 'life', 'mix', 'saga', 'tt', 'pre', 'again', 'tale', 'marks', 'nm'],
+  JOB: ['kind', 'x', 'z', 'lv', 'hard', 'title', 'text', 'who', 'story', 'info', 'reward', 'face', 'left', 'limit', 'id', 'ev', 'req', 'sudden', 'life', 'mix', 'saga', 'tt', 'pre', 'again', 'tale', 'marks', 'nm', 'pl'],
   resume(o) { const j = this.build(o); if (!j) { Hunter.s.job = null; return; } this.job = j; Again.keep(j); this.list = this.list.filter(q => !(j.id && q.id === j.id) && !(j.ev && q.ev === j.ev)); if (j.boss) Thumb.face(j.boss.geo); },
   // 控えから仕事を組み立てる。続けられない控えなら null
   build(o) {
@@ -86,8 +86,10 @@ const Roam = {
   // ---- 仕事 ----
   make(kind, d, near, o = {}) {
     const J = JOBS[kind], P = G.player.p, danger = d.danger; let q = o.at || (near ? this.spot(P.x, P.z, 55, 110) || this.spot(P.x, P.z, 40, 130) : this.spot(P.x, P.z, this.on ? 60 : 0, 0, d) || this.spot(P.x, P.z, 20, 0, d)); if (!q) return null; if (near) d = districtAt(q.x, q.z); const up = o.hard || kind === 'dread' ? 0 : pick([-1, 0, 0, 0, 1, 1, 2]), hard = o.hard || (kind === 'dread' ? 5 : clamp(danger + 1 + up, 1, 5)), b = o.foe ? o.foe : kind === 'duel' ? pick(DUEL) : kind === 'dread' ? DREAD[o.boss ?? (Math.random() * 2 | 0)] : kind === 'bounty' || kind === 'chase' ? pick(WANTED) : null; let to = null; if (kind === 'escort') { to = o.to || this.spot(q.x, q.z, 58, 105) || this.spot(q.x, q.z, 40, 120); if (!to) return null; }
-    return { kind, J, d, x: q.x, z: q.z, to, lv: o.lv || (kind === 'dread' ? 8 : clamp(1 + danger * 2 + up * 1.5, 1, 9)), hard, boss: b, title: o.title || (b && kind !== 'chase' ? b.name : J.name), text: o.text, who: o.who, story: o.story, info: o.info, reward: o.pay || Math.round((J.pay + J.up * (danger - 1) + up * 90 + rand(50)) * (J.mul || 1) * (o.k || 1) / 10) * 10, stage: 'go', face: b ? b.geo : (Math.random() * 3) | 0, t: 0, left: J.n, limit: J.limit || 0 };
+    return { kind, J, d, x: q.x, z: q.z, to, lv: o.lv || (kind === 'dread' ? 8 : clamp(1 + danger * 2 + up * 1.5, 1, 9)), hard, boss: b, title: o.title || (b && kind !== 'chase' ? b.name : J.name), text: o.text, who: o.who, story: o.story, info: o.info, reward: o.pay || Math.round((J.pay + J.up * (danger - 1) + up * 90 + rand(50)) * (J.mul || 1) * (o.k || 1) * this.rise() / 10) * 10, stage: 'go', face: b ? b.geo : (Math.random() * 3) | 0, t: 0, left: J.n, limit: J.limit || 0 };
   },
+  // 街の依頼の賞金は、評判に合わせて上がる（Lv.3 までは元の額、Lv.30 で10倍）
+  rise() { return clamp(Life.level() / 3, 1, 10); },
   // 会話から受ける仕事
   order(kind, d, o = {}) { let j; for (let i = 0; i < 6 && !j; i++) j = this.make(kind, DISTRICTS.find(q => q.id === d), o.near, o); if (j) this.take(j); return j; },
   board() { // 掲示板。足りない種類を足す。古い依頼はときどき入れ替わる

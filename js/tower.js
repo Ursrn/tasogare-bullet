@@ -8,7 +8,7 @@ HALLTAB.unshift(['tower', '塔']); MINATO.kind.tower = ['上の階から、ま�
 const TOWERK = {
   hp: n => .8 * 1.068 ** (n - 1), dm: n => .7 * 1.035 ** n, tdm: n => .8 * 1.02 ** n, boss: n => 900 * 1.08 ** n, titan: n => .42 * 1.062 ** n,
   count: n => Math.min(16, 5 + Math.floor(n * .3)), max: n => Math.min(6, 3 + Math.floor(n / 4)), men: [1, 1.5, 2],
-  pay: n => Math.min(5000, 300 + 100 * n), prize: k => k * 10000, xp: n => Math.min(120, 12 + 2 * n), step: 10, rest: 4, pick: 14, top: 999,
+  pay: n => Math.min(10000, 300 + 100 * n), prize: k => k * 10000, xp: n => Math.min(120, 12 + 2 * n), step: 10, rest: 4, pick: 14, top: 999,
 };
 // [この階から出る, 敵の種類]。刃物の敵は出さない
 const TOWERFOE = [[1, 'gun'], [2, 'rush'], [4, 'bomber'], [6, 'shield'], [7, 'sniper'], [9, 'heavy'], [11, 'twin'], [13, 'medic'], [15, 'shade'], [17, 'flame'], [19, 'caller'], [22, 'veil'], [25, 'mortar'], [28, 'bulwark'], [36, 'oni']];

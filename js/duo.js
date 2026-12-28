@@ -62,7 +62,7 @@ const Duo = {
     j.duo ||= ++this.no; const n = v => Number.isFinite(v) ? coRnd(v) : undefined, o = { id: j.duo, k: j.kind, d: j.d.id, t: j.title, f: j.boss?.name, st: j.stage, pr: j.pre, tt: j.tt, sg: j.saga }; for (const k of this.NUM) o[k] = n(j[k]); if (j.to) o.to = [n(j.to.x), n(j.to.z)]; if (j.at) o.at = [n(j.at.x), n(j.at.z)]; if (j.bk) o.bk = j.bk.id; if (j.nm) { o.nm = j.nm; o.ni = j.id; } if (j.kind === 'defuse' && j.pts) o.p = j.pts.map(q => [n(q.x), n(q.z), q.ok ? 1 : 0, n(q.k || 0)]); if (j.kind === 'probe' && j.stage === 'on') o.c = (Roam.clue || []).map(q => [n(q.x), n(q.z), q.m.visible ? 1 : 0]);
     const p = j.p; if (p && ['escort', 'probe', 'rescue'].includes(j.kind) && j.stage !== 'go') o.a = [p.id || '', n(p.p.x), n(p.p.z), n(p.yaw), n(p.crouch), p.post === 'fear' ? 1 : 0, p.mute ? 1 : 0]; if (Pair.is(j)) o.e = Pair.pack(j); if (j.outs?.length) o.ot = j.outs; return o;
   },
-  NUM: ['x', 'z', 'lv', 'hard', 'reward', 'face', 'left', 'gauge', 'hp', 'got', 'need', 'time', 'limit', 'trap', 'up', 'live', 'burst', 'amb', 'ok', 'gap', 'yaw', 'bag'],
+  NUM: ['x', 'z', 'lv', 'hard', 'reward', 'face', 'left', 'gauge', 'hp', 'got', 'need', 'time', 'limit', 'trap', 'up', 'live', 'burst', 'amb', 'ok', 'gap', 'yaw', 'bag', 'pl'],
   // 依頼を進める。親の画面に出た知らせは、子にも出す
   work(dt) { const j = Roam.job; if (Coop.on && j.stage !== 'go' && !j.rule) { j.rule = 1; if (!j.falls) G.feed(`${FALL.max}回倒れるとホームへ。1回ごとに報酬 -${FALL.cut * 100}%`); } if (this.guest) return this.show(j, dt); if (this.host && j.stage === 'go' && performance.now() < Muster.rest) return; this.cast = this.host ? 1 : 0; try { Roam.work(dt); } finally { this.cast = 0; } },
   tell(k, a, b) { if (this.cast && this.host) this.send('bn', [k, String(a), String(b ?? '')]); },
@@ -173,16 +173,16 @@ const Duo = {
   ask(j) { if (Roam.job) { G.banner('いまの依頼を終えてから', '一緒に受けられるのは1件ずつ'); return Sound.play('dry', { vol: .6 }); } const o = j.saga ? { sg: j.saga, ag: j.again ? 1 : 0 } : Roam.note(j); if (!o) return; this.asked = j; Roam.list = Roam.list.filter(p => p !== j); Book.out(j); this.send('ak', ['take', this.slip(o)]); G.feed('みんなに参加を聞いている'); },
   // 始まらなかった依頼を、自分の一覧へ戻す
   unask() { const j = this.asked; this.asked = null; if (j && !j.saga && !j.bk && !j.nm && !Roam.list.includes(j)) Roam.list.push(j); },
-  slip(o) { const q = {}; for (const k of ['sg', 'ag', 'kind', 'x', 'z', 'lv', 'hard', 'title', 'reward', 'left', 'limit', 'id', 'mix', 'd', 'foe', 'to', 'nm']) if (o[k] !== undefined && o[k] !== null) q[k] = o[k]; return q; },
+  slip(o) { const q = {}; for (const k of ['sg', 'ag', 'kind', 'x', 'z', 'lv', 'hard', 'title', 'reward', 'left', 'limit', 'id', 'mix', 'd', 'foe', 'to', 'nm', 'pl']) if (o[k] !== undefined && o[k] !== null) q[k] = o[k]; return q; },
   accept(o, m) {
     const R = Roam, no = k => this.send('ak', ['no', k], m); if (!o || typeof o !== 'object') return no(2); if (R.job) return no(0); if (Muster.cur) return no(5); if (Arena.shut || G.state === 'dying') return no(3); if (!R.on) return no(1);
-    if (o.sg) { const i = (o.sg | 0) - 1; if (!CHAPS[i]) return no(2); const mine = this.step(i), j = Saga.make(i, !mine && !!o.ag); if (!mine) { j.again = 1; j.reward = CHAPS[i].again; } j.pal = 1; return Muster.start(j, m.key); }
+    if (o.sg) { const i = (o.sg | 0) - 1; if (!CHAPS[i]) return no(2); const mine = this.step(i), j = Saga.make(i, !mine && !!o.ag); if (!mine) { j.again = 1; j.reward = Saga.again(i); } j.pal = 1; return Muster.start(j, m.key); }
     const j = this.job(o); j.kind ? Muster.start(j, m.key) : no(j);
   },
   // 届いた中身から依頼を組み立てる。組み立てられないときは、断る理由の番号を返す
   job(o) {
     const J = own(JOBS, o.kind) && JOBS[o.kind], d = [...DISTRICTS, ...WARDS, ...KWARDS, ...FWARDS].find(q => q.id === o.d), b = o.foe && this.boss(o.foe), n = (v, a, c) => coNum(v, a, c), P = q => q && Number.isFinite(q.x) && Number.isFinite(q.z) ? World.pos(World.near(World.cell(clamp(q.x, CITY.x0 + 3, CITY.x1 - 3), clamp(q.z, CITY.z0 + 3, CITY.z1 - 3)))) : null, at = P(o), to = P(o.to); if (J && Pair.is({ J }) && Coop.size < Pair.need({ J })) return 4; if (!J || o.kind === 'titan' || o.kind === 'riot' || J.street || !d || !at || (o.foe && !b) || (o.kind === 'escort' && !to)) return 2;
-    const mix = Array.isArray(o.mix) ? o.mix.filter(k => own(FOES, k)).slice(0, 10) : null; return Book.fit({ kind: o.kind, J, d, x: at.x, z: at.z, to: o.kind === 'escort' ? to : null, lv: n(o.lv, 1, 14), hard: n(o.hard, 1, 10), boss: b || null, title: Card.text(o.title, 24) || J.name, reward: Math.round(n(o.reward, 0, 30000)), stage: 'go', face: b ? b.geo : 0, t: 0, left: n(o.left, 0, 20) | 0, limit: J.limit || (o.kind === 'courier' ? 0 : n(o.limit, 0, 300)), pal: 1, ...(mix?.length ? { mix } : {}), ...(DIRE.some(q => q.id === o.id) || (Object.hasOwn(BOOKID, o.id) && BOOKID[o.id].kind === o.kind) ? { id: o.id, ...(o.nm ? { nm: o.nm } : {}) } : {}) }, 1);
+    const mix = Array.isArray(o.mix) ? o.mix.filter(k => own(FOES, k)).slice(0, 10) : null, F = j => Pair.PAY[J.tab] ? Pair.fit(j, n(o.pl, 1, 30)) : Book.fit(j, 1); return F({ kind: o.kind, J, d, x: at.x, z: at.z, to: o.kind === 'escort' ? to : null, lv: n(o.lv, 1, 14), hard: n(o.hard, 1, 10), boss: b || null, title: Card.text(o.title, 24) || J.name, reward: Math.round(n(o.reward, 0, 30000)), stage: 'go', face: b ? b.geo : 0, t: 0, left: n(o.left, 0, 20) | 0, limit: J.limit || (o.kind === 'courier' ? 0 : n(o.limit, 0, 300)), pal: 1, ...(mix?.length ? { mix } : {}), ...(DIRE.some(q => q.id === o.id) || (Object.hasOwn(BOOKID, o.id) && BOOKID[o.id].kind === o.kind) ? { id: o.id, ...(o.nm ? { nm: o.nm } : {}) } : {}) });
   },
 
   // ---- 倒れたとき ----

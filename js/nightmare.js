@@ -12,7 +12,7 @@ const NMARE = [
   { id: 'solo', w: 1, name: '丸腰', text: 'グレネードも相棒も使えない' },
   { id: 'dodge', w: 1, name: '逃げ足なし', text: '回避が使えない' },
 ];
-const NMT = { pay: .2, all: 5, xp: .1, dmg: 1.6, hp: 2, mob: 1.5, more: 3, head: .5, fast: 2, flee: 1.4 }; // all: 8つすべて重ねたときの賞金の倍率
+const NMT = { pay: .2, all: 5, duel: 2, xp: .1, dmg: 1.6, hp: 2, mob: 1.5, more: 3, head: .5, fast: 2, flee: 1.4 }; // all: 8つすべて重ねたときの賞金の倍率
 const NM = {
   ALL: (1 << NMARE.length) - 1, MAX: NMARE.reduce((a, c) => a + c.w, 0),
   j: null, via: '', hp0: null, was: 0,
@@ -24,7 +24,8 @@ const NM = {
   has(b, id) { return !!(b >> NMARE.findIndex(c => c.id === id) & 1); },
   list(b) { return NMARE.filter((c, i) => b >> i & 1); },
   w(b) { return this.list(b).reduce((a, c) => a + c.w, 0); },
-  mul(b) { return b === this.ALL ? NMT.all : 1 + this.w(b) * NMT.pay; },
+  // 決闘は1人倒せば終わるので、倍率は最大でも NMT.duel 倍
+  mul(b, j) { if (j?.kind === 'duel' || BOOKID[j?.id]?.kind === 'duel') return 1 + this.w(b) / (this.MAX - this.w(this.bans({ kind: 'duel' }))) * (NMT.duel - 1); return b === this.ALL ? NMT.all : 1 + this.w(b) * NMT.pay; },
   // 元の依頼。依頼帳か高難度のもの
   of(id) { return typeof id === 'string' && (Object.hasOwn(BOOKID, id) ? { id, t: BOOKID[id], req: BOOKID[id].req, title: BOOKID[id].title } : (q => q && { id, d: q, req: q.req, title: q.title })(DIRE.find(q => q.id === id))) || null; },
   all() { return this.ids ||= [...DIRE, ...BOOK].map(q => q.id); },
@@ -42,7 +43,7 @@ const NM = {
   // 仕事に縛りを当てはめる。何度呼んでも同じ結果になる
   fit(j) {
     const q = this.of(j.id), b = j.nm = q ? this.bits(j.nm) & ~this.bans(j) : 0; if (!b) { delete j.nm; return j; } const mob = this.has(b, 'mob'), n = v => mob ? Math.ceil(v * NMT.mob) : v, J = q.t ? q.t.J : JOBS[q.d.kind];
-    j.t0 = q.title; j.title = '悪夢・' + q.title; j.reward = Math.round((q.t ? Book.rank(q.t).reward : q.d.pay) * this.mul(b) / 10) * 10; j.J = { ...J, n: n(J.n), max: J.max + (mob ? NMT.more : 0) }; if (j.stage === 'go') j.left = j.J.n; if (q.t?.wv) j.bk = { ...q.t, wv: q.t.wv.map(n) }; return j;
+    j.t0 = q.title; j.title = '悪夢・' + q.title; j.reward = Math.round((q.t ? Book.rank(q.t).reward : q.d.pay) * this.mul(b, j) / 10) * 10; j.J = { ...J, n: n(J.n), max: J.max + (mob ? NMT.more : 0) }; if (j.stage === 'go') j.left = j.J.n; if (q.t?.wv) j.bk = { ...q.t, wv: q.t.wv.map(n) }; return j;
   },
   make(j, b) { return this.fit({ ...j, nm: b }); },
 
@@ -76,7 +77,7 @@ const NM = {
     const j = this.j, b = this.set, w = this.w(b), ban = this.bans(j), L = this.list(b), q = this.of(j.id), n = b ? this.make(j, b) : null, base = q.t ? Book.rank(q.t).reward : q.d.pay, best = this.best(j.id), [f, t] = b ? Minato.split(this.SAY.filter(s => w >= s[0]).pop()[1]) : ['n', '縛りを選んでください。重ねるほど、賞金も経験値も増えます。'];
     $('nm').innerHTML = `<div id="nmp" role="dialog" aria-modal="true" aria-labelledby="nmt"><header><h2 id="nmt"><i>NIGHTMARE</i>${j.title}</h2><p>${j.J.goal}</p><button data-x="1" aria-label="閉じる">閉じる</button></header>
       <div class="ncs">${NMARE.map((c, i) => { const no = ban >> i & 1; return `<button data-c="${i}" aria-pressed="${!!(b >> i & 1)}" ${no ? 'disabled' : ''}><b>${c.name}</b><em class="num" aria-label="重さ ${c.w}">${c.w}</em><span>${no ? '一対一の決闘には付けられない' : c.text}</span></button>`; }).join('')}</div>
-      <aside><div class="nw"><span>重さ</span><b class="num">${w}</b><small class="num">/ ${this.MAX}</small><i class="num">×${this.mul(b).toFixed(1)}</i></div><div class="nbar"><s style="width:${w / this.MAX * 100}%"></s>${best ? `<u style="left:${best / this.MAX * 100}%"></u>` : ''}</div>
+      <aside><div class="nw"><span>重さ</span><b class="num">${w}</b><small class="num">/ ${this.MAX}</small><i class="num">×${this.mul(b, j).toFixed(1)}</i></div><div class="nbar"><s style="width:${w / this.MAX * 100}%"></s>${best ? `<u style="left:${best / this.MAX * 100}%"></u>` : ''}</div>
       <dl><div><dt>賞金</dt><dd class="num">${yen(n ? n.reward : base)}</dd></div><div><dt>経験値</dt><dd class="num">+${Book.xp(n || j).toLocaleString()}</dd></div><div><dt>自己ベスト</dt><dd class="num">${best || 'なし'}</dd></div></dl>
       <p class="nsay"><img src="${Folk.portrait('minato', f)}" alt="ミナト">${t}</p><div class="nbt"><button data-all="1">${b === (this.ALL & ~ban) ? 'すべて外す' : 'ぜんぶ重ねる'}</button><button data-go="1" class="ngo" ${b ? '' : 'disabled'}>${this.via === 'hall' ? 'これにする' : '挑む'}</button></div></aside></div>`;
   },
