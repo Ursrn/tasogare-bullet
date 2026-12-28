@@ -76,10 +76,10 @@ const Auc = {
   // 札に載せる絵。ホイールと吸気筒は寄って、トレイルは走っているところを写す
   snap(l) {
     const k = this.bike(l), id = `lot_${l.id}_${k.id}_${k.code}`; if (Thumb.img[id]) return Thumb.img[id]; const m = Bike.model(k), S = Thumb.stage(), R = m.g.rig, run = k.run; S.add(m.root); if (run) S.add(Bike.night(run)); m.turn(l.cat === 'wheel' ? 3.4 : l.cat === 'way' ? .75 : .5); for (let i = 0; i < (run ? 36 : 1); i++) m.tick(run ? .05 : .001);
-    const at = l.cat === 'wheel' ? [Math.max(0, ...Object.keys(R.p).filter(q => /^rw/.test(q)).map(q => R.p[q].at?.z || 0)) || .7, .36, .5] : l.cat === 'fun' ? [0, .52, .55] : run ? [1.05, .6, 1.15] : [0, .56, .8], p = new V3(0, 0, at[0]).applyAxisAngle(new V3(0, 1, 0), m.root.rotation.y);
+    const at = l.cat === 'wheel' ? [Math.max(0, ...Object.keys(R.p).filter(q => /^rw/.test(q)).map(q => R.p[q].at?.z || 0)) || .7, .36, .5] : l.cat === 'fun' ? [0, .52, .55] : l.cat === 'bit' ? [.12, .76, 1] : run ? [1.05, .6, 1.15] : [0, .56, .8], p = new V3(0, 0, at[0]).applyAxisAngle(new V3(0, 1, 0), m.root.rotation.y);
     const u = Thumb.img[id] = Thumb.shoot(360, 240, a => { const c = new THREE.PerspectiveCamera(27.5, a, .05, 60); c.position.set(p.x, at[1] + .55 * at[2], p.z + 4.5 * at[2]); c.lookAt(p.x, at[1], p.z); Post.render(G.R, S, c); }); m.free(); S.remove(m.root); if (run) S.remove(Bike._nt); return u;
   },
-  see(l) { if (l.cat === 'gun') return '<div class="spin"></div>'; if (l.cat === 'gear') return `<div class="augr">${Thumb.of(l.k)}</div>`; if (l.cat === 'title') return `<div class="autt"><span class="auchip cnm">${Feat.chip({ t: l.id })}</span><b>${Card.mine().n}</b></div>`; const k = l.part ? this.K?.lot === l.id ? this.K : this.K = this.bike(l) : l.k; return `<div class="fit">${k.slot === 'skin' ? Skin.lazy(k) : k.slot === 'bit' ? Thumb.of(k) : `<img src="${Car.icon(k.id, k.code || '')}" alt="">`}</div>`; },
+  see(l) { if (l.cat === 'gun') return '<div class="spin"></div>'; if (l.cat === 'gear') return `<div class="augr">${Thumb.of(l.k)}</div>`; if (l.cat === 'title') return `<div class="autt"><span class="auchip cnm">${Feat.chip({ t: l.id })}</span><b>${Card.mine().n}</b></div>`; const k = l.part ? this.K?.lot === l.id ? this.K : this.K = this.bike(l) : l.k; return `<div class="fit">${k.slot === 'skin' ? Skin.lazy(k) : `<img src="${Car.icon(k.id, k.code || '')}" alt="">`}</div>`; },
   mount(l) { const b = $('aubox'), s = b.querySelector('.spin'), f = b.querySelector('.fit'); if (s) { Fitting.stop(); Spin.mount(s, l.k); } else { Spin.stop(); f ? Fitting.mount(f, l.part ? this.K : l.k) : Fitting.stop(); } },
   thumb(l) { return l.cat === 'title' ? `<span class="auchip cnm">${Feat.chip({ t: l.id })}</span>` : l.part ? `<img src="${this.snap(l)}" alt="">` : l.cat === 'skin' ? Skin.lazy(l.k) : Thumb.lazy(l.k); },
   who(i) { return i === RICH.length ? 'あなた' : CAST[RICH[i].id].name; },
@@ -162,7 +162,11 @@ City.inAuction = function (W, r, L, q, h) {
   const wrap = (o, k, f) => { const g = o[k]; o[k] = function (...a) { return f.call(this, g.bind(this), ...a); }; };
   wrap(City, 'dress', (g, S, m) => { g(S, m); const s = Auc.sg, t = Range.text; if (!s) return; Range.board(t([['第五倉庫', 74, 78], ['関係者のほか、立ち入りを禁ず', 148, 28, '#c8a878']], 620, 190, '#1a1014', '#ffd070'), 3.4, 1.04, s.x + Math.sin(s.ry) * .3, 3.5, s.z + Math.cos(s.ry) * .3, s.ry, G.scene, 1.15); });
   Object.assign(Roam.DO, { auction: () => Auc.open() }); Object.assign(Roam.ACT, { auction: FACI.gavel });
-  wrap(Hunter, 'fresh', g => ({ ...g(), auc: Auc.fresh() })); wrap(Hunter, 'read', function (g, o) { g(o); this.s.auc = Auc.load(o.auc); });
+  wrap(Hunter, 'fresh', g => ({ ...g(), auc: Auc.fresh() })); wrap(Hunter, 'read', function (g, o) {
+    // v91 のファンネルは人に付ける品だった。持ち物と出品の印を、バイクの部品の印へ書きかえる
+    const old = { bt_hane: 'b1', bt_hachi: 'b2', bt_tate: 'b3' }, A = o.auc; if (Array.isArray(A?.L)) o = { ...o, auc: { ...A, L: A.L.map(k => old[k] || k), r: Object.fromEntries(Object.entries(A.r || {}).map(([k, v]) => [old[k] || k, v])), cur: A.cur && { ...A.cur, id: old[A.cur.id] || A.cur.id } } };
+    g(o); for (const k in old) if (o.owned?.[k]) Life.s.bown[old[k]] = 1; this.s.auc = Auc.load(o.auc);
+  });
   // 競りの最中に戻るを押したら、まず札を伏せる。もう一度で出る（競りは残り、続きから戻れる）
   wrap(Home, 'back', g => { if (G.state === 'auction') { if (Auc.wait) return; if (Auc.res) { Auc.res = null; return Auc.draw(); } if (Auc.live && !Auc.live.ask) { Auc.live.ask = 1; Auc.live.log = 'もう一度「戻る」を押すと、席を立ちます。続きは、あとでもできます。'; Sound.ui('uiTap'); return Auc.draw(); } Auc.live = null; Auc.shown = null; } return g(); });
   wrap(Shop, 'init', g => { g(); Auc.init(); });
