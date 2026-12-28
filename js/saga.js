@@ -32,7 +32,7 @@ const Saga = {
   card(c = this.chap()) { if (!c) return; const e = $('chap'); e.innerHTML = `<i>THE LONG NIGHT</i><small>${c.no}</small><b>${c.name}</b><p>${c.lines}</p>`; e.hidden = false; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.play('down', { vol: .5 }); clearTimeout(this.cT); this.cT = setTimeout(() => { e.hidden = true; }, 4600); },
   // ---- 依頼 ----
   make(i, again) { const c = CHAPS[i], q = c.steps.find(s => s.job).job, j = Roam.make('titan', DISTRICTS.find(d => d.id === q.d), false, { at: { x: q.x, z: q.z }, title: again ? `再戦　${TITANS[c.boss].name}` : q.title, text: q.text, who: q.who, pay: again ? c.again : c.pay, hard: c.hard, lv: q.lv }); Object.assign(j, { saga: i + 1, tt: c.boss, pre: again ? '' : q.pre, left: again ? 0 : q.n, mix: q.mix, again: again ? 1 : 0 }); return j; },
-  go(i = this.s.ch - 1, again) { const j = this.make(i, again); if (i === 3 && Life.phase() !== 'night' && !Duo.guest) Life.until('night'); Roam.take(j); Titan.get(j.tt); Haz.init(); return j; },
+  go(i = this.s.ch - 1, again) { const j = this.make(i, again); if (i === 3 && Life.phase() !== 'night' && !Coop.on) Life.until('night'); Roam.take(j); Titan.get(j.tt); Haz.init(); return j; },
   // 会話の途中から仕事に出る
   start() { this.go(); },
   free() { return !Roam.job; },
