@@ -12,18 +12,18 @@ const Card = {
   // 画面にそのまま入れても崩れない文字だけにする。記号は全角に替え、見えない制御文字は消す
   text(v, n) { return [...String(v ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/[<>&"']/g, c => ({ '<': '＜', '>': '＞', '&': '＆', '"': '”', "'": '’' })[c])].slice(0, n).join('').trim(); },
   fresh() { return { n: '', t: 'rank', i: 0, c: 4 }; },
-  load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o); return { n: this.text(o.n, this.MAX), t: q.t, i: q.i, c: q.c }; },
+  load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o); return { n: this.text(o.n, this.MAX), t: o.t === 'dev' ? 'dev' : q.t, i: q.i, c: q.c }; },
   // 相手の名札
   read(o) {
     const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), l: n(v.l, 1, 999), h: n(v.h, 0, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
   },
   get s() { return Hunter.s.card ||= this.fresh(); },
-  mine() { const s = this.s; return this.read({ ...s, t: this.has(s.t) ? s.t : 'rank', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
-  title(c) { return c.t === 'rank' ? RANKS[c.r][1] : FEATS.find(f => f.id === c.t).name; },
+  mine() { const s = this.s, k = s.t === 'dev' && Dev.me ? Dev.keep : o => this.read(o); return k({ ...s, t: this.has(s.t) ? s.t : 'rank', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
+  title(c) { return c.t === 'dev' ? Dev.NAME : c.t === 'rank' ? RANKS[c.r][1] : FEATS.find(f => f.id === c.t).name; },
   // 称号は、賞金の通算で決まる「格」と、達成した実績の名前から選ぶ
-  has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
-  icon(c) { return `<span class="cic" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
-  view(c) { return `${this.icon(c)}<span class="cnm"><small class="${Feat.cls(c.t)}">${this.title(c)}</small><b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
+  has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (t === 'dev' && Dev.me) || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
+  icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
+  view(c) { return `${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : `<small class="${Feat.cls(c.t)}">${this.title(c)}</small>`}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
   edit: false,
@@ -31,7 +31,7 @@ const Card = {
   form() {
     const s = this.s, T = [{ id: 'rank', name: Hunter.rank(), text: '通算の賞金で変わる、いまの格' }, ...FEATS.filter(f => this.has(f.id))], left = FEATS.length + 1 - T.length;
     return `<div class="ped"><label for="cname">名前<span>${this.MAX}文字まで</span></label><input id="cname" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${this.NAME}" value="${s.n}"><h4>アイコン</h4><div class="cis">${CARDICON.map(([n], i) => `<button data-ci="${i}" aria-label="${n}" aria-pressed="${i === s.i}">${this.icon({ i, c: s.c })}</button>`).join('')}</div><div class="ccs">${CARDCOL.map((c, i) => `<button data-cc="${i}" aria-label="色 ${i + 1}" aria-pressed="${i === s.c}" style="--c:${c}"></button>`).join('')}</div>
-      <h4>称号${left ? `<span>あと${left}個は、実績を達成すると選べます</span>` : ''}</h4><div class="cts">${T.map(f => `<button data-ct="${f.id}" aria-pressed="${f.id === (this.has(s.t) ? s.t : 'rank')}">${f.r ? `<i>${FEATR[f.r]}</i>` : ''}${f.name}</button>`).join('')}</div></div>`;
+      <h4>称号${left ? `<span>あと${left}個は、実績を達成すると選べます</span>` : ''}</h4><div class="cts">${Dev.me ? `<button data-ct="dev" class="dvt" aria-pressed="${s.t === 'dev'}">${Dev.MARK}${Dev.NAME}</button>` : ''}${T.map(f => `<button data-ct="${f.id}" aria-pressed="${f.id === (this.has(s.t) ? s.t : 'rank')}">${f.r ? `<i>${FEATR[f.r]}</i>` : ''}${f.name}</button>`).join('')}</div></div>`;
   },
   // 名前の入力中は、欄を作り直さずに見本だけ替える
   put(k, v) { this.s[k] = v; Hunter.save(); $('mycard').innerHTML = this.view(this.mine()); Net.changed(); },

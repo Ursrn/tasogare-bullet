@@ -12,7 +12,7 @@ const Pals = {
     for (const p of A(o.pend).slice(0, 5)) if (p && this.okCode(p.c) && this.okId(p.n, 16)) s.pend.push({ c: p.c, n: p.n }); Groups.load(s, o); return s;
   },
   msg(m) { if (!m || !this.okId(m.i, 8, 20)) return null; const t = Card.text(m.t, 200), r = /^\d{6}$/.test(m.r) ? m.r : undefined; return t || r ? { i: m.i, t, a: Number.isFinite(m.a) ? m.a : Date.now(), me: m.me ? 1 : 0, ok: m.ok ? 1 : 0, r } : null; },
-  of(c) { return this.s.fr.find(f => f.c === c); }, card(f) { return Card.read(f.card); }, online(c) { return !!this.L.get(c)?.user; },
+  of(c) { return this.s.fr.find(f => f.c === c); }, card(f) { return Dev.keep(f.card); }, online(c) { return !!this.L.get(c)?.user; },
   fmt(c) { return c.slice(0, 4) + '-' + c.slice(4); },
 
   // ---- つなぐ ----
@@ -44,22 +44,22 @@ const Pals = {
   // ---- 2人の部屋 ----
   link(f, wait) {
     if (this.L.has(f.c)) return; const l = { user: null, room: null, got: [] }; this.L.set(f.c, l); l.seat = new Seat('p:' + f.k, { wait, reset: () => { l.user = l.room = null; this.draw(); }, set: r => {
-      l.hi = r.makeAction('hi'); l.tx = r.makeAction('msg'); l.ack = r.makeAction('ack'); l.gi = r.makeAction('gi'); l.ga = r.makeAction('ga'); l.pay = r.makeAction('pay'); l.pok = r.makeAction('pok'); r.onUserJoin(({ userId }) => netSend(l.hi, this.pres(), userId)); r.onUserLeave(({ userId }) => { if (l.user === userId) { l.user = l.room = null; this.draw(); } });
-      l.hi.onMessage((d, { userId }) => { if (d?.c !== f.c) return; const first = l.user !== userId; l.user = userId; l.v = Number.isFinite(d.v) ? d.v : 0; l.p = !!d.p; l.room = /^\d{6}$/.test(d.room) ? d.room : null; f.card = Card.read(d.card); if (d.q) netSend(l.hi, this.pres(), userId); if (first) { Hunter.save(); for (const m of f.log) if (m.me && !m.ok && this.live(m)) this.push(l, m); Groups.deliver(f, l); Bank.flush(f); } this.draw(); });
+      l.hi = r.makeAction('hi'); l.tx = r.makeAction('msg'); l.ack = r.makeAction('ack'); l.gi = r.makeAction('gi'); l.ga = r.makeAction('ga'); l.pay = r.makeAction('pay'); l.pok = r.makeAction('pok'); r.onUserJoin(({ userId }) => netSend(l.hi, this.pres(l), userId)); r.onUserLeave(({ userId }) => { if (l.user === userId) { l.user = l.room = null; this.draw(); } });
+      l.hi.onMessage((d, { userId }) => { if (d?.c !== f.c) return; const first = l.user !== userId; l.user = userId; l.v = Number.isFinite(d.v) ? d.v : 0; l.p = !!d.p; l.room = /^\d{6}$/.test(d.room) ? d.room : null; f.card = Dev.card(d.card, userId, l.seat.id, c => { if (f.card === c) { Hunter.save(); this.draw(); } }); if (d.q) netSend(l.hi, this.pres(l), userId); if (first) { Hunter.save(); for (const m of f.log) if (m.me && !m.ok && this.live(m)) this.push(l, m); Groups.deliver(f, l); Bank.flush(f); } this.draw(); });
       l.pay.onMessage((d, { userId }) => { if (userId === l.user) Bank.recv(f, l, d); }); l.pok.onMessage((i, { userId }) => { if (userId === l.user) Bank.acked(f, i); });
       l.gi.onMessage((d, { userId }) => { if (userId === l.user) Groups.invited(f, l, d); }); l.ga.onMessage((d, { userId }) => { if (userId === l.user) Groups.answered(f, d); });
       l.tx.onMessage((d, { userId }) => { if (userId === l.user) this.take(f, l, d); }); l.ack.onMessage((i, { userId }) => { const m = userId === l.user && f.log.find(m => m.me && m.i === i); if (m && !m.ok) { m.ok = 1; Hunter.save(); this.draw(); } });
     } });
   },
-  pres() { return { v: NETV, p: 1, /* 送金を受け取れる */ c: this.s.code, card: Card.mine(), room: Coop.open ? Coop.code : null }; },
+  pres(l) { return Dev.seal({ v: NETV, p: 1, /* 送金を受け取れる */ c: this.s.code, card: Card.mine(), room: Coop.open ? Coop.code : null }, l.seat); },
   // まだ届ける意味のあるもの。誘いは、その部屋で待っている間だけ
   live(m) { return !m.r || (m.r === Coop.code && Coop.open); },
   // 最初の合図が届かなかった相手に、もう一度合図を送る。q: 返事がほしい
-  beat() { for (const l of this.L.values()) if (!l.user && l.hi && l.seat.peers().length) netSend(l.hi, { ...this.pres(), q: 1 }); Groups.beat(); Bank.beat(); },
+  beat() { for (const l of this.L.values()) if (!l.user && l.hi && l.seat.peers().length) netSend(l.hi, { ...this.pres(l), q: 1 }); Groups.beat(); Bank.beat(); },
   // 相手がいないときに出す言葉。まだ調べている間は、オフラインと言い切らない
   off(seat) { return !Net.lbl ? '接続しています…' : seat && (!seat.at || Date.now() - seat.at < 40000) ? '探しています…' : 'オフライン'; },
   redo() { Net.refresh(true); Link.say('つなぎ直しています。相手もゲームを開いていれば、少し待つとつながります。'); this.draw(); },
-  tellAll() { for (const l of this.L.values()) if (l.user) netSend(l.hi, this.pres(), l.user); Groups.tellAll(); },
+  tellAll() { for (const l of this.L.values()) if (l.user) netSend(l.hi, this.pres(l), l.user); Groups.tellAll(); },
   push(l, m) { netSend(l.tx, { i: m.i, t: m.t, a: m.a, r: m.r }, l.user); },
   put(f, m) { f.log.push(m); if (f.log.length > 60) f.log.splice(0, f.log.length - 60); Hunter.save(); },
   take(f, l, d) {
