@@ -2,8 +2,8 @@
 const PHASES = [['dawn', '朝', 300], ['noon', '昼', 600], ['dusk', '夕方', 960], ['night', '夜', 1170]];
 const Life = {
   get s() { return Hunter.s.life ||= this.fresh(); },
-  fresh() { return { min: 1000, day: 1, xp: 0, flags: {}, info: {}, heard: {}, stat: {}, log: [], tune: {}, parts: Parts.fresh(), news: {}, bag: {}, cars: {}, car: 'std', bikes: {}, bike: 'b_tsubame', bmod: {}, bown: {}, blog: [], exam: { t: 0, n: 0 }, link: Link.fresh() }; },
-  load(o) { const s = this.fresh(), n = v => Number.isFinite(v) ? v : 0; if (o && typeof o === 'object') { s.min = clamp(n(o.min), 0, 1439); s.day = Math.max(1, n(o.day) | 0); s.xp = Math.max(0, n(o.xp) | 0); s.car = String(o.car || 'std'); s.bike = String(o.bike || 'b_tsubame'); if (Array.isArray(o.blog)) s.blog = o.blog.filter(q => Array.isArray(q) && ITEM[q[0]]?.slot === 'bike').slice(0, BIKEPULL.log).map(q => [q[0], n(+q[1]), q[2] ? 1 : 0]); for (const k of ['flags', 'info', 'heard', 'stat', 'news', 'bag', 'cars', 'bikes']) for (const i in o[k] || {}) s[k][i] = n(+o[k][i]); for (const i in o.tune || {}) if (ITEM[i]) s.tune[i] = String(o.tune[i]); if (o.exam) s.exam = { t: Math.max(0, n(o.exam.t)), n: clamp(n(o.exam.n) | 0, 0, 99) }; s.parts = Parts.load(o.parts); Tune.load(o, s); if (Array.isArray(o.log)) s.log = o.log.slice(-40).map(l => ({ d: n(l?.d), t: String(l?.t || '').slice(0, 60), p: n(l?.p) })); s.link = Link.load(o.link); } return s; },
+  fresh() { return { min: 1000, day: 1, xp: 0, flags: {}, info: {}, heard: {}, stat: {}, log: [], tune: {}, parts: Parts.fresh(), news: {}, bag: {}, cars: {}, car: 'std', bikes: {}, bike: 'b_tsubame', bmod: {}, bown: {}, blog: [], exam: { t: 0, n: 0 }, link: Link.fresh(), hof: Hof.fresh() }; },
+  load(o) { const s = this.fresh(), n = v => Number.isFinite(v) ? v : 0; if (o && typeof o === 'object') { s.min = clamp(n(o.min), 0, 1439); s.day = Math.max(1, n(o.day) | 0); s.xp = Math.max(0, n(o.xp) | 0); s.car = String(o.car || 'std'); s.bike = String(o.bike || 'b_tsubame'); if (Array.isArray(o.blog)) s.blog = o.blog.filter(q => Array.isArray(q) && ITEM[q[0]]?.slot === 'bike').slice(0, BIKEPULL.log).map(q => [q[0], n(+q[1]), q[2] ? 1 : 0]); for (const k of ['flags', 'info', 'heard', 'stat', 'news', 'bag', 'cars', 'bikes']) for (const i in o[k] || {}) s[k][i] = n(+o[k][i]); for (const i in o.tune || {}) if (ITEM[i]) s.tune[i] = String(o.tune[i]); if (o.exam) s.exam = { t: Math.max(0, n(o.exam.t)), n: clamp(n(o.exam.n) | 0, 0, 99) }; s.parts = Parts.load(o.parts); Tune.load(o, s); if (Array.isArray(o.log)) s.log = o.log.slice(-40).map(l => ({ d: n(l?.d), t: String(l?.t || '').slice(0, 60), p: n(l?.p) })); s.link = Link.load(o.link); s.hof = Hof.load(o.hof); } return s; },
   // ---- 時計。歩いている間はゆっくり、移動や仕事ではまとめて進む ----
   phase(m = this.s.min) { return m < 300 || m >= 1170 ? 'night' : m >= 960 ? 'dusk' : m >= 600 ? 'noon' : 'dawn'; },
   look() { const m = this.s.min; return m >= 60 && m < 300 ? 'late' : this.phase(); },
@@ -12,6 +12,8 @@ const Life = {
   until(p) { const t = PHASES.find(q => q[0] === p)[2] + 20; this.pass((t - this.s.min + 1440) % 1440 || 1440, true); },
   // ---- 評判 ----
   level(x = this.s.xp) { let l = 1; while (x >= this.need(l + 1)) l++; return l; },
+  // いちばん高かった評判。殿堂入りで評判を戻しても、一度開いた店や場所は閉じない。依頼と敵は、いまの level で決まる
+  peak() { return Math.max(this.level(), this.s.hof.n ? HOF.lv : 1); },
   need(l) { return 60 * l * (l - 1); },
   gain(n) { const a = this.level(); this.s.xp += n; const b = this.level(); if (b > a) { for (let l = a + 1; l <= b; l++) Link.on('level', l); setTimeout(() => { if (G.state === 'play') G.banner(`評判 Lv.${b}`, '街で顔が売れてきた'); }, 2600); Sound.play('rare', { vol: .4, delay: 2.4 }); } },
   stat(k, n = 1) { this.s.stat[k] = (this.s.stat[k] || 0) + n; this.check(); },

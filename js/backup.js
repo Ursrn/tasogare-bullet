@@ -25,7 +25,7 @@ const Backup = {
   },
   // 本番と同じ読み方で試し読みし、見比べるための要点を取り出す。今のセーブには触らない
   sum(t) { const o = JSON.parse(t); if (!o || typeof o !== 'object' || !o.equip || !o.owned) throw new Error('保存データの形が違います'); const h = Object.create(Hunter); h.s = h.fresh(); h.read(o); return this.gist(h.s); },
-  gist(s) { return { n: s.card.n || Card.NAME, lv: Life.level(s.life.xp), day: s.life.day, money: s.money, bank: s.bank.bal, guns: Object.keys(s.owned).length }; },
+  gist(s) { return { n: s.card.n || Card.NAME, lv: Life.level(s.life.xp), hof: s.life.hof.n, day: s.life.day, money: s.money, bank: s.bank.bal, guns: Object.keys(s.owned).length }; },
 
   // ---- 戻す ----
   undo() { try { const o = JSON.parse(localStorage.getItem(this.UNDO)); o.sum = this.sum(o.d[Hunter.KEY]); return o; } catch (e) { return null; } },
@@ -57,7 +57,7 @@ const Backup = {
   },
   done(t) { G.opt.bkAt = Date.now(); G.save(); $('bklast').textContent = `最後の控え ${this.when(G.opt.bkAt)}`; this.say(t); Sound.play('coin', { vol: .4 }); },
   async save() {
-    const d = new Date(), n = v => String(v).padStart(2, '0'), name = `tasogare-${d.getFullYear()}${n(d.getMonth() + 1)}${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}.txt`, g = this.gist(Hunter.s), f = new File([`黄昏バレットのセーブの控え\n${this.when(+d)}　${g.n}　Lv.${g.lv}　${g.day}日目　${g.money} G（口座 ${g.bank} G）\n設定の「セーブの引き継ぎ」で、このファイルを選ぶと戻せます。\n\n${this.code}\n`], name, { type: 'text/plain' });
+    const d = new Date(), n = v => String(v).padStart(2, '0'), name = `tasogare-${d.getFullYear()}${n(d.getMonth() + 1)}${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}.txt`, g = this.gist(Hunter.s), f = new File([`黄昏バレットのセーブの控え\n${this.when(+d)}　${g.n}　${g.hof ? `★${g.hof} ` : ''}Lv.${g.lv}　${g.day}日目　${g.money} G（口座 ${g.bank} G）\n設定の「セーブの引き継ぎ」で、このファイルを選ぶと戻せます。\n\n${this.code}\n`], name, { type: 'text/plain' });
     if (G.touch && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return this.done('控えを渡しました。保存先にファイルがあるか確かめてください。'); } catch (e) { if (e.name === 'AbortError') return this.say('控えの保存をやめました。'); } }
     const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); this.done(`「${name}」をダウンロードしました。`);
   },
@@ -65,7 +65,7 @@ const Backup = {
   async paste() { const i = $('bktext'); if (!i.value.trim()) { try { i.value = await navigator.clipboard.readText(); } catch (e) { i.focus(); return this.say('欄を長押しして、コードを貼り付けてください。'); } } this.check(i.value); },
   async check(t) { document.activeElement?.blur?.(); $('bktext').value = ''; try { this.ask(await this.unpack(t), '読み込む控え'); } catch (e) { this.say(e.say || '控えを読めませんでした。', 1); } },
   ask(o, t) {
-    const C = (h, w, g) => `<div><h3>${h}</h3><small>${w}</small><b>${g.n}</b><p>Lv.${g.lv}　${g.day}日目</p><p>${g.money.toLocaleString()} G</p><p>口座 ${g.bank.toLocaleString()} G</p><p>武器と装備 ${g.guns}個</p></div>`; this.view(o);
+    const C = (h, w, g) => `<div><h3>${h}</h3><small>${w}</small><b>${g.n}</b><p>${Hof.star(g.hof)}Lv.${g.lv}　${g.day}日目</p><p>${g.money.toLocaleString()} G</p><p>口座 ${g.bank.toLocaleString()} G</p><p>武器と装備 ${g.guns}個</p></div>`; this.view(o);
     $('bkcmp').innerHTML = C('今のセーブ', 'この端末', this.gist(Hunter.s)) + '<i aria-hidden="true">→</i>' + C(t, this.when(o.at) || '日時なし', o.sum); $('bknote').textContent = Hunter.s.how ? '今のセーブと入れ替わります。今のセーブも1つ前としてこの端末に残るので、あとから戻せます。' : 'この控えの続きから始めます。'; $('bkyes').focus({ preventScroll: true });
   },
   go() { if (!this.found) return; let ok = false; try { ok = this.put(this.found); } catch (e) { console.warn(e); } if (!ok) { this.view(null); return this.say('この端末に保存できませんでした。今のセーブは変わっていません。空き容量や、プライベートブラウズでないかを確かめてください。', 1); } $('bkyes').disabled = $('bkno').disabled = true; $('bknote').textContent = '読み込んでいます…'; location.reload(); },
