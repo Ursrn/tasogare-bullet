@@ -133,17 +133,17 @@ const Atelier = {
   id: 't_rifle', sure: false, msg: '',
   // 店の中にいて、店主が店に出ているか
   here() { return Roam.on && !Range.on && Enter.id === 'gunshop' && Folk.open('gunshop') && !Coop.place; },
-  can() { return Life.level() >= TEKKA.lv; }, passed(k) { return Life.flag('tk_' + k); }, own(id) { return !!Hunter.s.owned[id]; },
+  can() { return Life.peak() >= TEKKA.lv; }, passed(k) { return Life.flag('tk_' + k); }, own(id) { return !!Hunter.s.owned[id]; },
   open(id) { if (!this.here()) return Sound.play('dry', { vol: .5 }); if (id) this.id = id; this.sure = false; this.msg = ''; Shop.id = null; Shop.via = 'gunshop'; Home.street = true; G.go('forge'); this.draw(); Sound.ui('uiGo'); },
   // 店の棚のいちばん上に出す、奥の棚への入口
   banner() { const n = TEKKA.ids.filter(i => this.own(i)).length; return `<button class="fgban" data-forge="1"><svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26q14-16 28 0t28-4 28 6 28-8 28 6 28-4 28 6 28-8 28 4 28 0 28-6 28 6 28-4 40 2"/></svg><i>MASTERWORK</i><b>鉄火の誂え</b><span>武器種ごとに、一丁だけ。${n ? `持っているのは ${n}/7 丁。` : 'この店でしか買えない。'}</span></button>`; },
   draw() {
-    Home.purse(); const it = ITEM[this.id], k = it.slot, w = Hunter.weapon(it, 1, 1), X = EXAMS['x_' + k], lv = Life.level(), A = this.can(), B = this.passed(k), own = this.own(it.id), poor = Hunter.s.money < TEKKA.price, C = CUTS[it.id].c, box = $('fgbox'), sx = box.querySelector('.fgrow')?.scrollLeft || 0;
+    Home.purse(); const it = ITEM[this.id], k = it.slot, w = Hunter.weapon(it, 1, 1), X = EXAMS['x_' + k], lv = Life.peak(), A = this.can(), B = this.passed(k), own = this.own(it.id), poor = Hunter.s.money < TEKKA.price, C = CUTS[it.id].c, box = $('fgbox'), sx = box.querySelector('.fgrow')?.scrollLeft || 0;
     const bar = (n, v, m, t) => `<div class="bar"><span>${n}</span><i><u style="width:${clamp(v / m * 100, 3, 100).toFixed(0)}%"></u></i><b class="num">${t}</b></div>`, st = (ok, t, s) => `<li class="${ok ? 'ok' : ''}"><i aria-hidden="true">${ok ? '✓' : ''}</i><b>${t}</b><span>${s}</span></li>`;
     box.style.setProperty('--a', C[0]); box.style.setProperty('--b', C[1]); box.style.setProperty('--c', C[2]);
     box.innerHTML = `<div class="fgst"><b class="fgbig" aria-hidden="true">${it.name}</b><p class="fgn ${this.msg ? 'on' : ''}" role="status">${this.msg || it.note}</p><div class="spin" role="img" aria-label="${it.name}の立体表示"></div><h3><small>${KINDS[k]}　${stars(it.star)}</small>${it.name}<i>${it.yomi}</i></h3><button class="try" data-fgt="try">試し撃ち</button></div>
 <div class="fgin"><div class="fgsc"><p class="trait"><b>${it.trait[0]}</b>${it.trait[1]}</p><div class="fgbars">${bar('威力', w.dmg * (w.pellets || 1), 380, Math.round(w.dmg) + (w.pellets ? `×${w.pellets}` : ''))}${bar('連射', w.rpm, 1200, w.rpm)}${bar('弾数', w.mag, 160, w.mag)}${bar('斬光', w.slash.dmg, 900, w.slash.dmg)}</div>
-<ul class="fgc">${st(A || own, `評判 Lv.${TEKKA.lv}`, `いま Lv.${lv}`)}${st(B || own, `認定試験「${X.name}」`, B || own ? '合格' : `${X.n}枚中${X.need}枚で合格`)}${st(own || !poor, yen(TEKKA.price), own ? '購入ずみ' : poor ? `あと ${yen(TEKKA.price - Hunter.s.money)}` : '用意できている')}</ul></div>
+<ul class="fgc">${st(A || own, `評判 Lv.${TEKKA.lv}`, Life.s.hof.n ? "殿堂入り" : `いま Lv.${lv}`)}${st(B || own, `認定試験「${X.name}」`, B || own ? '合格' : `${X.n}枚中${X.need}枚で合格`)}${st(own || !poor, yen(TEKKA.price), own ? '購入ずみ' : poor ? `あと ${yen(TEKKA.price - Hunter.s.money)}` : '用意できている')}</ul></div>
 <div class="fgbt">${own ? '<button disabled>購入ずみ。装備で持てます</button>' : B ? `<button class="go ${this.sure ? 'sure' : ''} ${poor ? 'poor' : ''}" data-fgt="buy">${this.sure ? 'もう一度押すと購入' : '購入する'}<span class="num">${yen(TEKKA.price)}</span></button>` : `<button class="go" data-fgt="exam" ${A ? '' : 'disabled'}><span>${A ? '認定試験を受ける' : `評判 Lv.${TEKKA.lv} で挑戦できる`}<small>${X.rule}</small></span></button>`}</div></div>
 <div class="fgrow">${TEKKA.ids.map(i => `<button data-fgi="${i}" aria-pressed="${i === it.id}">${Thumb.lazy(ITEM[i])}<b>${ITEM[i].name}</b><small>${this.own(i) ? '所持' : this.passed(ITEM[i].slot) ? '合格ずみ' : KINDS[ITEM[i].slot]}</small></button>`).join('')}</div>`;
     box.querySelector('.fgrow').scrollLeft = sx; Spin.mount(box.querySelector('.spin'), it);
@@ -175,4 +175,4 @@ const Atelier = {
 const TKSAY = { ok: ['smile|認める。あの棚の銃は、あんたが持っていい。', 'surprise|……合格。採点を間違えたか、二度見した。'], no: ['まだ早い。銃が泣く。', '惜しいとは言わない。でも、また来て。'] };
 SHOPS.gunshop.top = () => Atelier.banner();
 FEATS.push({ id: 'tek1', name: '鉄火の目利き', text: '鉄火の認定試験に1つ合格する', f: () => Object.values(EXAMS).filter(x => Atelier.passed(x.kind)).length, n: 1 }, { id: 'tek7', name: '七つの銘', text: '鉄火の誂えを7丁すべてそろえる', f: () => TEKKA.ids.filter(i => Atelier.own(i)).length, n: 7 });
-MSGS.push({ id: 'a25', from: 'ritsu', if: () => Life.level() >= TEKKA.lv, t: ['奥の棚を開けた。武器種ごとに一丁ずつ、私の最高の仕事。', '売るのは店の中だけ。それと、先に腕を見せてもらう。'], g: ['map', 'central', '中央繁華街を見る'] });
+MSGS.push({ id: 'a25', from: 'ritsu', if: () => Life.peak() >= TEKKA.lv, t: ['奥の棚を開けた。武器種ごとに一丁ずつ、私の最高の仕事。', '売るのは店の中だけ。それと、先に腕を見せてもらう。'], g: ['map', 'central', '中央繁華街を見る'] });
