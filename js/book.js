@@ -126,7 +126,7 @@ const Book = {
   // まだ達成していない、受けられる依頼の数
   fresh() { const l = Life.level(); return BOOK.filter(t => t.req <= l && !this.n(t.id)).length; },
   // もらえる経験値。難しいほど増える。どの種類も、前の計算より少なくはしない
-  xp(j) { const was = 30 + j.reward / 40 | 0, q = j.J?.tab === 'dire' && DIRE.find(q => q.title === j.title); return j.bk ? Math.max(40, 30 * j.bk.req) * (this.first(j) ? 2 : 1) : Math.max(was, q ? 30 * q.req : [40, 50, 65, 85, 110][clamp(j.hard || 1, 1, 5) - 1] * (j.J?.mul || 1)); },
+  xp(j) { const was = j.J?.street ? 0 : 30 + j.reward / 40 | 0, /* 街の事件は報酬が大きいので、経験値は危険度だけで決める */ q = j.J?.tab === 'dire' && DIRE.find(q => q.title === j.title); return j.bk ? Math.max(40, 30 * j.bk.req) * (this.first(j) ? 2 : 1) : Math.max(was, q ? 30 * q.req : [40, 50, 65, 85, 110][clamp(j.hard || 1, 1, 5) - 1] * (j.J?.mul || 1)); },
   // 依頼の強さに合わせて、受ける傷を増減する
   dm() { const j = Roam.on && Roam.job; return j && j.stage !== 'go' && j.dmx || 1; },
   // 評判が上がって、受けられるようになった依頼と、街に出てくるようになった敵

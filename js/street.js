@@ -1,10 +1,11 @@
 // 街の突発イベント：歩いていると目の前で事件が起きる。近づけばそのまま加勢でき、素通りしてもかまわない
 // 起きてから加わるまでは now（事件）、加わったあとは Roam.job（仕事）として進む。2人以上のときは部屋を作った人の端末で進め、ほかの人は写す
 // 値段と回数はここで変える。first: 街に出てから最初の事件まで、gap: 次の事件まで（街を歩いている秒数）、life: 加わらないと終わる秒数、join: 加わる近さ（m）
-const STREET = { first: 45, gap: [140, 230], life: 90, join: 30, near: 46, far: 88, keep: .4, bag: 25 }; // keep: 輸送車の現金が残りわずかでも出る割合、bag: 持ち逃げした強盗を追える秒数
+// 報酬は地区の危険度で決まる（1で pay、1上がるごとに up を足し、cap まで）
+const STREET = { cap: 30000, first: 45, gap: [140, 230], life: 90, join: 30, near: 46, far: 88, keep: .4, bag: 25 }; // keep: 輸送車の現金が残りわずかでも出る割合、bag: 持ち逃げした強盗を追える秒数
 Object.assign(JOBS, {
-  cashvan: { name: '現金輸送車の襲撃', tab: '', street: 1, cls: 'survive', pay: 420, up: 110, n: 7, max: 4, text: d => `${d}で、現金輸送車が襲われている。`, goal: '強盗から輸送車を守る' },
-  intruder: { name: '賞金首の乱入', tab: '', street: 1, cls: 'boss', pay: 480, up: 120, n: 3, max: 4, text: d => `${d}の通りで、賞金首が暴れている。`, goal: '賞金首を倒す' },
+  cashvan: { name: '現金輸送車の襲撃', tab: '', street: 1, cls: 'survive', pay: 10000, up: 10000, n: 7, max: 4, text: d => `${d}で、現金輸送車が襲われている。`, goal: '強盗から輸送車を守る' },
+  intruder: { name: '賞金首の乱入', tab: '', street: 1, cls: 'boss', pay: 10000, up: 10000, n: 3, max: 4, text: d => `${d}の通りで、賞金首が暴れている。`, goal: '賞金首を倒す' },
 });
 // 街に乱入してくる賞金首。cry: 登場のひとこと
 const INTRUDERS = [
@@ -43,7 +44,7 @@ const Street = {
   begin(k) {
     const P = G.player.p, q = k === 'cashvan' ? this.road(P) : Roam.spot(P.x, P.z, STREET.near, STREET.far); if (!q || !World.path(P.x, P.z, q.x, q.z).length || TURF.some(t => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 52)) return false;
     const d = districtAt(q.x, q.z), w = wardAt(q.x, q.z), J = JOBS[k], L = Life.level(); if (!d.foes || (w && !w.hot)) return false; const up = Math.min(5, L / 5 | 0), b = k === 'intruder' ? this.who() : null, hard = clamp(d.danger + 1 + (up > 2), 1, 5);
-    const s = { no: ++this.no, k, x: q.x, z: q.z, yaw: q.yaw || 0, d, hard, lv: clamp(1 + d.danger * 2 + up, 1, 12), hp: 100, t: 0, boss: b && { ...b, hp: Math.round(b.hp * (1 + Math.min(L, 30) * .05)) }, reward: Math.round((J.pay + J.up * (d.danger - 1) + up * 70 + rand(50)) / 10) * 10 };
+    const s = { no: ++this.no, k, x: q.x, z: q.z, yaw: q.yaw || 0, d, hard, lv: clamp(1 + d.danger * 2 + up, 1, 12), hp: 100, t: 0, boss: b && { ...b, hp: Math.round(b.hp * (1 + Math.min(L, 30) * .05)) }, reward: Math.min(STREET.cap, J.pay + J.up * (d.danger - 1)) };
     this.now = s; this.last = k; Roam.evT = Math.max(Roam.evT, 60); G.wave = s.lv; if (k === 'cashvan') this.raise(s); const n = k === 'cashvan' ? 3 : 2; for (let i = 0; i < n; i++) { const e = Roam.tag(Roam.foe(s, k === 'cashvan' ? 6 : 7, true)); if (e) e.home.r = 12; } if (b) { Thumb.face(b.geo); Roam.tag(Roam.foe(s, 4, true, s.boss)); }
     if (!this.foes().length) { this.now = null; return false; } this.tell(s); return true;
   },
@@ -135,7 +136,7 @@ const Street = {
   // ---- 2人以上のとき。加わる前の事件を伝える（加わったあとは、仕事として伝わる） ----
   pack() { const s = this.now; return s ? [s.no, s.k, coRnd(s.x), coRnd(s.z), coRnd(s.yaw, 1000), s.reward, Math.round(s.hp), s.boss?.name || ''] : 0; },
   read(o) {
-    if (!Array.isArray(o) || !Object.hasOwn(JOBS, o[1]) || !JOBS[o[1]].street) { if (this.now?.mir) { this.now = null; this.mark(); } return; } let s = this.now; const x = coNum(o[2], CITY.x0, CITY.x1), z = coNum(o[3], CITY.z0, CITY.z1); if (!s?.mir || s.no !== o[0]) { s = this.now = { mir: 1, no: o[0], k: o[1], x, z, yaw: coNum(o[4], -7, 7), d: districtAt(x, z), reward: coNum(o[5], 0, 9999), t: 0, boss: INTRUDERS.find(b => b.name === o[7]) || null }; if (!Coop.place) this.tell(s); } s.hp = coNum(o[6], 0, 100);
+    if (!Array.isArray(o) || !Object.hasOwn(JOBS, o[1]) || !JOBS[o[1]].street) { if (this.now?.mir) { this.now = null; this.mark(); } return; } let s = this.now; const x = coNum(o[2], CITY.x0, CITY.x1), z = coNum(o[3], CITY.z0, CITY.z1); if (!s?.mir || s.no !== o[0]) { s = this.now = { mir: 1, no: o[0], k: o[1], x, z, yaw: coNum(o[4], -7, 7), d: districtAt(x, z), reward: coNum(o[5], 0, 99999), t: 0, boss: INTRUDERS.find(b => b.name === o[7]) || null }; if (!Coop.place) this.tell(s); } s.hp = coNum(o[6], 0, 100);
   },
 
   // ---- 表示 ----
