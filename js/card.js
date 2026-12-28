@@ -7,22 +7,28 @@ const CARDICON = [
   ['灯', '<path d="M10 1h4v3h-4zM7 5h10l2 4H5zM6 10h12l-2 9H8zM7 20h10v2H7z"/>'], ['雫', '<path d="M12 1c4 6 7 9 7 13.500a7 7 0 0 1-14 0C5 10 8 7 12 1z"/>'], ['丼', '<path d="M2 11h20c0 5-3 8-6 9v2H8v-2c-3-1-6-4-6-9zM13 9l7-8 1.500 1.200L16 9zM8 9l7-8 1.500 1.200L11 9z"/>'], ['歯車', '<path fill-rule="evenodd" d="M10 1h4l.6 3 2.200.9L19.400 3 22 5.700l-1.800 2.500.9 2.200 2.900.6v3l-2.900.6-.9 2.200 1.800 2.500-2.600 2.700-2.600-1.900-2.200.9L14 23h-4l-.6-3-2.200-.9L4.600 21 2 18.300l1.800-2.500-.9-2.200L0 13v-2l2.900-.6.9-2.200L2 5.700 4.600 3l2.600 1.900L9.400 4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>'],
 ];
 const CARDCOL = ['#ff3f68', '#ff8a2a', '#ffc22e', '#4ad08a', '#35c8e0', '#5a8cff', '#a478ff', '#e8e4f0'];
+// 名札の地。見た目は css/plate.css の .pb-（id）。u: 使える条件を返す関数、how: 使えないときに出す言葉。u を書かなければ、はじめから選べる
+const PLATE = [
+  { id: 'none', name: 'いつもの' }, { id: 'hi', name: '漆黒と緋' }, { id: 'yuu', name: '夕焼け' }, { id: 'yoi', name: '宵闇' }, { id: 'kyo', name: '極光' }, { id: 'sakura', name: '夜桜' }, { id: 'hoshi', name: '星空' }, { id: 'yuki', name: '雪明かり' },
+  { id: 'ame', name: '雨の路地' }, { id: 'nami', name: '青海波' }, { id: 'ichi', name: '市松' }, { id: 'take', name: '青竹' }, { id: 'sumi', name: '墨流し' }, { id: 'tetsu', name: '鉄板' }, { id: 'toge', name: '立入禁止' }, { id: 'kin', name: '金襴' },
+];
 const Card = {
   MAX: 10, NAME: '賞金稼ぎ',
   // 画面にそのまま入れても崩れない文字だけにする。記号は全角に替え、見えない制御文字は消す
   text(v, n) { return [...String(v ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/[<>&"']/g, c => ({ '<': '＜', '>': '＞', '&': '＆', '"': '”', "'": '’' })[c])].slice(0, n).join('').trim(); },
-  fresh() { return { n: '', t: 'rank', i: 0, c: 4 }; },
-  load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o); return { n: this.text(o.n, this.MAX), t: o.t === 'dev' ? 'dev' : q.t, i: q.i, c: q.c }; },
+  fresh() { return { n: '', t: 'rank', i: 0, c: 4, b: 'none' }; },
+  load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o); return { n: this.text(o.n, this.MAX), t: o.t === 'dev' ? 'dev' : q.t, i: q.i, c: q.c, b: q.b }; },
   // 相手の名札
   read(o) {
-    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), l: n(v.l, 1, 999), h: n(v.h, 0, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
+    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), b: PLATE.some(p => p.id === v.b) ? v.b : 'none', l: n(v.l, 1, 999), h: n(v.h, 0, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
   },
   get s() { return Hunter.s.card ||= this.fresh(); },
-  mine() { const s = this.s, k = s.t === 'dev' && Dev.me ? Dev.keep : o => this.read(o); return k({ ...s, t: this.has(s.t) ? s.t : 'rank', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
+  mine() { const s = this.s, k = s.t === 'dev' && Dev.me ? Dev.keep : o => this.read(o); return k({ ...s, t: this.has(s.t) ? s.t : 'rank', b: this.can(s.b) ? s.b : 'none', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
   title(c) { return c.t === 'dev' ? Dev.NAME : c.t === 'rank' ? RANKS[c.r][1] : FEATS.find(f => f.id === c.t).name; },
   // 称号は、賞金の通算で決まる「格」と、達成した実績の名前から選ぶ
   has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (t === 'dev' && Dev.me) || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
-  icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : Feat.top(c.t) ? ' gki' : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
+  can(id) { const p = PLATE.find(p => p.id === id); return !!p && (!p.u || !!p.u()); },
+  icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : Feat.top(c.t) ? ' gki' : ''}${c.b && c.b !== 'none' ? ' pb pb-' + c.b : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
   view(c) { return `${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : Feat.chip(c)}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
@@ -31,12 +37,13 @@ const Card = {
   form() {
     const s = this.s, T = [{ id: 'rank', name: Hunter.rank(), text: '通算の賞金で変わる、いまの格' }, ...FEATS.filter(f => this.has(f.id))], left = FEATS.length + 1 - T.length;
     return `<div class="ped"><label for="cname">名前<span>${this.MAX}文字まで</span></label><input id="cname" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${this.NAME}" value="${s.n}"><h4>アイコン</h4><div class="cis">${CARDICON.map(([n], i) => `<button data-ci="${i}" aria-label="${n}" aria-pressed="${i === s.i}">${this.icon({ i, c: s.c })}</button>`).join('')}</div><div class="ccs">${CARDCOL.map((c, i) => `<button data-cc="${i}" aria-label="色 ${i + 1}" aria-pressed="${i === s.c}" style="--c:${c}"></button>`).join('')}</div>
+      <h4>名札の地<span>友達の画面にも出ます</span></h4><div class="cbs">${PLATE.map(p => { const ok = this.can(p.id); return `<button data-cb="${p.id}" class="${ok ? '' : 'no'}" ${ok ? '' : 'disabled'} aria-pressed="${p.id === this.mine().b}"><i class="pb pb-${p.id}"></i><b>${p.name}</b>${ok ? '' : `<small>${p.how || ''}</small>`}</button>`; }).join('')}</div>
       <h4>称号${left ? `<span>あと${left}個は、実績を達成すると選べます</span>` : ''}</h4><div class="cts">${Dev.me ? `<button data-ct="dev" class="dvt" aria-pressed="${s.t === 'dev'}">${Dev.MARK}${Dev.NAME}</button>` : ''}${T.map(f => `<button data-ct="${f.id}" aria-pressed="${f.id === (this.has(s.t) ? s.t : 'rank')}">${f.r ? `<i>${FEATR[f.r]}</i>` : ''}${f.name}</button>`).join('')}</div></div>`;
   },
   // 名前の入力中は、欄を作り直さずに見本だけ替える
   put(k, v) { this.s[k] = v; Hunter.save(); $('mycard').innerHTML = this.view(this.mine()); Net.changed(); },
   init() {
-    $('pbox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (b.id === 'cardb') { this.edit = !this.edit; $('feats').scrollTop = 0; return Home.profile(); } const k = ['ci', 'cc', 'ct'].find(k => d[k] !== undefined); if (!k) return; this.put({ ci: 'i', cc: 'c', ct: 't' }[k], k === 'ct' ? d.ct : +d[k]); const y = $('feats').scrollTop; $('feats').innerHTML = this.form(); $('feats').scrollTop = y; });
+    $('pbox').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (b.id === 'cardb') { this.edit = !this.edit; $('feats').scrollTop = 0; return Home.profile(); } const k = ['ci', 'cc', 'ct', 'cb'].find(k => d[k] !== undefined); if (!k) return; this.put({ ci: 'i', cc: 'c', ct: 't', cb: 'b' }[k], k === 'ct' || k === 'cb' ? d[k] : +d[k]); const y = $('feats').scrollTop; $('feats').innerHTML = this.form(); $('feats').scrollTop = y; });
     $('pbox').addEventListener('input', e => { if (e.target.id === 'cname' && !e.isComposing) this.put('n', this.text(e.target.value, this.MAX)); });
     for (const t of ['compositionend', 'focusout']) $('pbox').addEventListener(t, e => { if (e.target.id !== 'cname') return; this.put('n', this.text(e.target.value, this.MAX)); if (t === 'focusout') e.target.value = this.s.n; });
     $('pbox').addEventListener('keydown', e => { if (e.target.id === 'cname' && e.key === 'Enter' && !e.isComposing) e.target.blur(); });

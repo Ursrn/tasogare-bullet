@@ -526,6 +526,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/hall.js`、`css/hall.css` | 集会所（部屋、依頼選び、準備と出発） |
 | `js/tale.js`、`css/tale.css` | 旧払暁市の物語「異常なし」（章と手順、日誌の頁、置いてある物、戦いの続き） |
 | `js/saga.js`、`css/saga.css` | 物語「長い夜」、ボス戦の依頼、相棒とボスの表示 |
+| `css/plate.css` | 名札の地。種類と使える条件は `js/card.js` の PLATE |
 | `js/feats.js`、`css/feats.css` | 実績の追加分、分類と格、達成のしらせ、称号の札、マイページの一覧 |
 | `js/dev.js`、`css/dev.css` | 開発者の称号（本人の確認、署名、専用の名札の見た目） |
 | `js/bank.js`、`css/bank.css` | 銀行の口座、利息、ランク、ATM、タソペイの送金、銀行の建物、地下金庫 |
