@@ -34,7 +34,7 @@ const Roam = {
   spawn(o) { const n = Number.isFinite; if (!o || !n(o.x) || !n(o.z) || o.x < CITY.x0 + 2 || o.x > CITY.x1 - 2 || o.z < CITY.z0 + 2 || o.z > CITY.z1 - 2) return; const c = World.cell(o.x, o.z), k = World.grid[c] ? World.near(c) : c; const a = areaAt(o.x, o.z), t = (DINFO[a?.id] || a)?.at; if (World.grid[k] && !t) return; const q = World.grid[k] ? World.pos(World.near(World.cell(t[0], t[1]))) : k === c ? o : World.pos(k); this.at = { x: q.x, z: q.z, yaw: n(o.yaw) ? o.yaw : 0 }; },
   // 受けている仕事の控え。続きから始めるときは、現場へ向かうところからになる
   note(j) { if (j.burst || j.run) return null; const o = { d: j.d.id, foe: j.boss?.name || '', to: j.to && { x: j.to.x, z: j.to.z } }; for (const k of this.JOB) if (j[k] !== undefined && j[k] !== null) o[k] = j[k]; return o; },
-  JOB: ['kind', 'x', 'z', 'lv', 'hard', 'title', 'text', 'who', 'story', 'info', 'reward', 'face', 'left', 'limit', 'id', 'ev', 'req', 'sudden', 'life', 'mix', 'saga', 'tt', 'pre', 'again', 'tale', 'marks'],
+  JOB: ['kind', 'x', 'z', 'lv', 'hard', 'title', 'text', 'who', 'story', 'info', 'reward', 'face', 'left', 'limit', 'id', 'ev', 'req', 'sudden', 'life', 'mix', 'saga', 'tt', 'pre', 'again', 'tale', 'marks', 'nm'],
   resume(o) { const j = this.build(o); if (!j) { Hunter.s.job = null; return; } this.job = j; Again.keep(j); this.list = this.list.filter(q => !(j.id && q.id === j.id) && !(j.ev && q.ev === j.ev)); if (j.boss) Thumb.face(j.boss.geo); },
   // 控えから仕事を組み立てる。続けられない控えなら null
   build(o) {
