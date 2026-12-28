@@ -22,8 +22,8 @@ const Card = {
   title(c) { return c.t === 'dev' ? Dev.NAME : c.t === 'rank' ? RANKS[c.r][1] : FEATS.find(f => f.id === c.t).name; },
   // 称号は、賞金の通算で決まる「格」と、達成した実績の名前から選ぶ
   has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (t === 'dev' && Dev.me) || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
-  icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
-  view(c) { return `${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : `<small class="${Feat.cls(c.t)}">${this.title(c)}</small>`}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
+  icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : Feat.top(c.t) ? ' gki' : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
+  view(c) { return `${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : Feat.chip(c)}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
   edit: false,
