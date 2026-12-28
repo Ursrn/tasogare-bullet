@@ -9,7 +9,7 @@ const Groups = {
 
   // ---- 保存。相手から届いた中身も、必ずここの読み方を通す ----
   load(s, o) {
-    for (const g of grA(o.gr).slice(0, GRMAX)) { const q = this.base(g); if (!q || s.gr.some(p => p.id === q.id)) continue; q.j = grNum(g.j); q.log = grA(g.log).slice(-GLOG).map(m => this.msg(m)).filter(Boolean); q.inv = grA(g.inv).slice(0, GMMAX).filter(v => v && Pals.okCode(v.c) && Pals.okId(v.n, 16)).map(v => ({ c: v.c, n: v.n, d: v.d ? 1 : 0 })); s.gr.push(q); }
+    for (const g of grA(o.gr).slice(0, GRMAX)) { const q = this.base(g); if (!q || s.gr.some(p => p.id === q.id)) continue; q.j = grNum(g.j); for (const m of q.m) m.card = Dev.keep(grA(g.m).find(p => p?.c === m.c)?.card); q.log = grA(g.log).slice(-GLOG).map(m => this.msg(m)).filter(Boolean); q.inv = grA(g.inv).slice(0, GMMAX).filter(v => v && Pals.okCode(v.c) && Pals.okId(v.n, 16)).map(v => ({ c: v.c, n: v.n, d: v.d ? 1 : 0 })); s.gr.push(q); }
     for (const e of grA(o.gi).slice(-8)) { const q = this.offer(e, e?.c); if (q) { q.no = e.no ? 1 : 0; s.gi.push(q); } }
     for (const q of grA(o.gl).slice(-6)) if (q && Pals.okId(q.k, 32)) s.gl.push({ k: q.k, t: grNum(q.t) });
   },
@@ -41,11 +41,11 @@ const Groups = {
   },
   flood(l, u) { const now = Date.now(), L = (l.got.get(u) || []).filter(t => now - t < 10000); if (L.length > 60) return true; L.push(now); l.got.set(u, L); return false; },
   // 自分のこと。つながった直後は、グループの名前、メンバー、持っている会話の一覧も添える
-  pres(g, all) { return { v: NETV, c: this.me, j: g.j, card: Card.mine(), room: Coop.open ? Coop.code : null, s: all ? { g: { n: g.n, co: g.co, nt: g.nt }, m: this.pack(g), h: g.log.filter(m => !m.y).map(m => m.i) } : undefined }; },
+  pres(g, all) { return Dev.seal({ v: NETV, c: this.me, j: g.j, card: Card.mine(), room: Coop.open ? Coop.code : null, s: all ? { g: { n: g.n, co: g.co, nt: g.nt }, m: this.pack(g), h: g.log.filter(m => !m.y).map(m => m.i) } : undefined }, this.L.get(g.id)?.seat); },
   pack(g) { return [...g.m, { c: this.me, t: g.j, x: 0, card: Card.mine() }]; },
   tell(g, all) { const l = this.L.get(g.id); if (l?.u.size) netSend(l.hi, this.pres(g, all)); }, tellAll() { for (const g of this.s.gr) this.tell(g); },
   hello(g, l, d, u) {
-    if (!d || !Pals.okCode(d.c)) return; l.u.set(u, { c: d.c, room: /^\d{6}$/.test(d.room) ? d.room : null }); let ch = this.join(g, { c: d.c, t: d.j, card: d.card }, 1); const s = d.s;
+    if (!d || !Pals.okCode(d.c)) return; l.u.set(u, { c: d.c, room: /^\d{6}$/.test(d.room) ? d.room : null }); let ch = this.join(g, { c: d.c, t: d.j, card: d.card }, 1); const s = d.s, e = g.m.find(q => q.c === d.c); if (e) e.card = Dev.card(d.card, u, 'g:' + g.k, c => { if (e.card === c) { Hunter.save(); Pals.draw(); } });
     if (s && typeof s === 'object') { ch = this.name(g, s.g) || ch; for (const q of grA(s.m).slice(0, 41)) ch = this.join(g, q) || ch; const h = grA(s.h).slice(0, GLOG), H = new Set(h); this.got(g, d.c, h); this.give(g, l, u, g.log.filter(m => !H.has(m.i))); } if (ch) Hunter.save(); if (d.q) netSend(l.hi, this.pres(g, 1), u); Pals.draw();
   },
   // 最初の合図が届かなかった人がいれば、もう一度送る

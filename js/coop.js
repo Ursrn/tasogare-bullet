@@ -95,7 +95,7 @@ const Coop = {
   get open() { return this.st === 'wait' || (this.on && this.L.length < this.MAX - 1); },
   // もう入れないか。通信の途切れた人の席は、空いているとみなす
   full(u) { const now = performance.now(); return !this.L.some(m => m.id === u) && this.L.filter(m => now - m.heard < 4000).length >= this.MAX - 1; },
-  me() { return { v: NETV, card: Card.mine(), k: this.key, m: this.made ? 1 : 0, h: this.hk }; }, hello() { this.cast('hi', this.me()); },
+  me() { return Dev.seal({ v: NETV, card: Card.mine(), k: this.key, m: this.made ? 1 : 0, h: this.hk }, this.seat); }, hello() { this.cast('hi', this.me()); },
   // いま遊んでいる街の持ち主の合い札
   get hk() { return this.on ? this.host ? this.key : this.hm.key : 0; },
 
@@ -124,7 +124,7 @@ const Coop = {
     if (!d || typeof d !== 'object') return; if (d.v !== NETV) { const old = d.v > NETV; this.stale = old; if (old) Fresh.look(1); this.msg = old ? 'このゲームが古い版です。読み込み直すと、一緒に遊べます。' : '相手のゲームが古い版です。相手に読み込み直してもらってください。'; return this.show(); } const key = coNum(d.k, 0, 1); let m = this.L.find(m => m.id === u);
     if (!m) { const o = key && this.L.find(m => m.key === key); if (o) { o.id = u; o.via = via || null; o.fresh(); m = o; this.to(m, 'hi', this.me()); } } // 同じ人がつなぎ直してきた
     const first = !m; if (first) { if (this.full(u)) return via ? undefined : netSend(this.A.no, 1, u); if (this.L.length >= this.MAX - 1) this.drop(this.L.reduce((a, b) => a.heard < b.heard ? a : b)); m = new Pal(u, via); } else if (!via) m.via = null;
-    m.key = key; m.made = !!d.m; m.hk = coNum(d.h, 0, 1); m.dress(Card.read(d.card)); if (!first) { this.elect(); return this.show(); } this.L.push(m); delete this.lost[u]; this.msg = ''; this.to(m, 'hi', this.me()); const was = this.on, h = this.hm; this.elect(); this.tellRo();
+    m.key = key; m.made = !!d.m; m.hk = coNum(d.h, 0, 1); m.dress(Dev.card(d.card, u, 'r:' + this.code, c => { if (m.card === c) { m.dress(c); this.show(); } })); if (!first) { this.elect(); return this.show(); } this.L.push(m); delete this.lost[u]; this.msg = ''; this.to(m, 'hi', this.me()); const was = this.on, h = this.hm; this.elect(); this.tellRo();
     if (was && this.on && this.hm === h) { if (this.host) this.number(); Duo.plus(m); G.banner(m.card.n, `仲間に加わった　${this.size}人`); if (Link.is(G.state)) Link.say(`${m.card.n}が加わりました。${this.size}人で遊べます。`); Sound.play('chime', { vol: .5 }); } this.show(); Pals.tellAll();
   },
   // だれの街で遊ぶかを決める。部屋を作った人がいればその人、いなければ合い札の大きい人
