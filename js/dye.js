@@ -68,7 +68,7 @@ const Dye = {
       for (const m of M) if (m.userData.hero) one(m, () => { if (m.vertexColors) { if (m.map) one(m.map, t => this.pic(k, t)); return; } if (!m.map || m.color.getHex() !== W) this.col(k, m.color); else one(m.map, t => this.pic(k, t)); });
     });
   },
-  has: k => Skin.has(k.id), own() { return [...DYES, ...VDYES].filter(k => Skin.has(k.id)); },
+  has: k => Skin.has(k.id), own() { return [...DYES, ...VDYES, ...AUCDYES].filter(k => Skin.has(k.id)); },
 };
 
 // ---- 店主 ----
@@ -143,7 +143,7 @@ const Iro = {
   open(k) { this.sel = k?.id || null; this.base = this.ask = false; Shop.open('iro'); },
   got(k) { Hunter.s.skins[k.id] = 1; Hunter.s.seen[k.id] = 1; this.key = ''; Life.stat('buy'); },
   draw() {
-    const P = k => Bank.cut(k.price), s = SHOPS.iro, k = ITEM[this.sel]?.dyed && !ITEM[this.sel].vault ? ITEM[this.sel] : DYES.find(q => !Skin.has(q.id)) || DYES[0], o = ITEM[k.of], own = Skin.has(k.id), on = Skin.now === k, m = Hunter.s.money, e = $('iro'), y = e.querySelector('.irl')?.scrollTop || 0, hx = n => '#' + n.toString(16).padStart(6, '0'); this.sel = k.id; $('shopname').innerHTML = `<i>${s.en}</i>${s.name}`; $('shop').style.setProperty('--c', CAST.some.col);
+    const P = k => Bank.cut(k.price), s = SHOPS.iro, k = ITEM[this.sel]?.dyed && !ITEM[this.sel].vault && !ITEM[this.sel].auc ? ITEM[this.sel] : DYES.find(q => !Skin.has(q.id)) || DYES[0], o = ITEM[k.of], own = Skin.has(k.id), on = Skin.now === k, m = Hunter.s.money, e = $('iro'), y = e.querySelector('.irl')?.scrollTop || 0, hx = n => '#' + n.toString(16).padStart(6, '0'); this.sel = k.id; $('shopname').innerHTML = `<i>${s.en}</i>${s.name}`; $('shop').style.setProperty('--c', CAST.some.col);
     const bt = on ? '<button disabled>着用中</button>' : own ? '<button class="go" data-a="wear">この色に着替える</button>' : m < P(k) ? `<button disabled><span class="num">${yen(P(k))}</span><small>あと ${yen(P(k) - m)}</small></button>` : this.ask ? `<div class="irq"><button data-a="no">やめる</button><button class="go" data-a="yes"><span class="num">${yen(P(k))}</span><small>で買う</small></button></div>` : `<button class="go" data-a="buy"><span class="num">${yen(P(k))}</span><small>${P(k) < k.price ? `<s>${k.price.toLocaleString()}</s> ` : ''}買う</small></button>`;
     e.innerHTML = `<div class="irl">${[6, 5, 4].map(n => `<h4 class="s${n}">★${n}<b class="num">${yen(DYEPRICE[n])}</b></h4>${DYES.filter(q => q.star === n).map(q => `<button data-k="${q.id}" class="s${n}" aria-pressed="${q === k}"><span>${Skin.lazy(q)}</span><b>${q.name}</b>${q === Skin.now ? '<em>着用中</em>' : Skin.has(q.id) ? '<em>購入済み</em>' : ''}</button>`).join('')}`).join('')}</div>
       <div class="irs s${k.star}"><div class="fit">${Skin.lazy(this.base ? o : k)}</div><button data-a="base" aria-pressed="${this.base}">${this.base ? '色違いに戻す' : '元の色と見比べる'}</button></div>

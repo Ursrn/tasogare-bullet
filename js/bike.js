@@ -34,6 +34,8 @@ const BIKES = [
   { id: 'v_rusty', star: 3, name: 'RUSTY', mk: 'fut', cat: 'スクラップカスタム', top: 122 / 3.6, acc: 19, grip: 1.85, note: '七台ぶんの残りもので、一台になった。どの部品も、前より元気に回っている。', col: 0x8a4420, seat: { hip: [.92, .34], hand: [.36, 1.1, -.28], foot: [.23, .36, .02], lean: .12 } },
   { id: 'v_mimosa', star: 3, name: 'MIMOSA', mk: 'shi', cat: '小型レトロ', top: 125 / 3.6, acc: 20, grip: 1.9, note: '黄色い花の咲くころに、だれかの初めての一台になる。', col: 0xf4e4bc, seat: { hip: [.83, .3], hand: [.31, 1.0, -.3], foot: [.2, .32, .02], lean: .1 } },
   { id: 'v_kite', star: 3, name: 'KITE', mk: 'mit', cat: '小型逆三輪', top: 123 / 3.6, acc: 18, grip: 1.8, note: '前の二輪が、別々に道をたしかめる。風の強い日ほど、まっすぐ走る。', col: 0x18b4d8, seat: { hip: [.74, .36], hand: [.33, .94, -.26], foot: [.27, .32, -.2], lean: .1 } },
+  // 闇オークションでだけ出る一台。auc が付いた車種も、ガチャと欠片の交換には出ない
+  { id: 'v_yasou', big: 1.15, auc: 1, star: 6, name: '夜想', mk: 'shi', cat: '流線形クルーザー', top: 152 / 3.6, acc: 27, grip: 1.88, note: '九十年前の図面から、一台だけ起こした流線形。前の持ち主の名は、どの書類にも墨が引いてある。', col: 0x15131c, seat: { hip: [.86, .36], hand: [.34, 1.0, -.22], foot: [.24, .32, -.14], lean: .16 } },
   // 3人レイドの3体を倒した人だけがもらえる一台。raid が付いた車種は、ガチャにも欠片の交換にも出ない
   { id: 'v_yowatari', big: 1.15, raid: 1, star: 6, name: '夜渡', mk: 'yor', cat: 'レイド討伐記念車', top: 154 / 3.6, acc: 28, grip: 1.86, note: '「よわたり」と読む。電車の窓、祭りの灯り、鯨の尾。三つの夜を越えた人にだけ、鍵が届く。', col: 0x18244e, seat: { hip: [.84, .36], hand: [.33, 1.0, -.34], foot: [.25, .36, -.06], lean: .3 } },
 ];
@@ -163,10 +165,14 @@ const Bike = {
     w.byaw = w.yaw = R.y + Math.PI; w.sp = damp(w.sp, clamp(v / 26, 0, 1.15), 5, dt); w.spd = 0; w.up = 0; w.low = .5; w.leanX = tuck; w.lag = damp(w.lag, clamp(-R.z, -.5, .5), 6, dt); w.air = w.sl = 0; w.root.updateMatrixWorld(true); for (const q of w.cloths) q.wave(G.time); if (w.dress.any) w.dress.tick(G.time, w, w.scale0());
   },
   // 画面の中で回して見せる形（Fitting が使う）
-  model(k) { const root = new THREE.Group(), g = Car.make(k.id, k.col), h = RIDE[k.id]?.hover || 0; root.add(g); return { root, bike: 1, g, turn(a) { root.rotation.y = a - 2.3; }, tick(dt) { g.rig.tick(dt, { on: 1 }); g.position.y = .02 + (h ? h + Math.sin(g.rig.t * 1.5) * .035 : 0); }, free() { g.rig.free(); } }; },
+  // 走った跡の光は、透けた地には写らない。光を見せる絵には、うしろに夜の色の板を立てる。墨の色なら、紙の色の板
+  night(run) { const m = this._nt ||= new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: 0x1a1024 })); m.position.set(0, 0, -3.6); m.material.color.set(run === 2 ? 0xd8cdb8 : 0x1a1024); return m; },
+  model(k) { // code: 付けて見せる改造の内容、run: 走っているときの光も見せる
+    const root = new THREE.Group(), g = Car.make(k.id, k.col, k.code), h = RIDE[k.id]?.hover || 0; root.add(g); return { root, bike: 1, g, turn(a) { root.rotation.y = a - 2.3; }, tick(dt) { g.rig.tick(dt, { on: 1, v: k.run ? 13 : 0, th: k.run ? 1 : 0 }); if (k.run && dt) { g.rig.flow = 1; Wake.run(g.rig, dt); } g.position.y = .02 + (h ? h + Math.sin(g.rig.t * 1.5) * .035 : 0); }, free() { g.rig.free(); } };
+  },
 
   // ---- 専用ガチャ。持っているものも出る。かぶったら欠片をもらえる。BIKES に足した車種は、そのまま並ぶ ----
-  all() { return BIKES.filter(k => k.star && !k.raid); }, left() { return this.all().filter(k => !this.has(k.id)); },
+  all() { return BIKES.filter(k => k.star && !k.raid && !k.auc); }, left() { return this.all().filter(k => !this.has(k.id)); },
   // k 週あとのピックアップ。その★が出たとき、半分は up の車両になる
   up(k = 0) { const w = SkLim.week(k), n = w - SkLim.FIRST; return { up: [6, 5].map(s => BIKEUP[s][n % BIKEUP[s].length]), from: Market.monday(w), end: Market.monday(w + 1), key: 'bike' + w }; },
   odds() { const { up } = this.up(); return [6, 5, 4, 3].map(n => { const L = this.all().filter(k => k.star === n); return { n, p: BIKEPULL.rate[n], L, U: L.filter(k => up.includes(k.id)), R: L.filter(k => !up.includes(k.id)) }; }); },
@@ -177,6 +183,6 @@ const Bike = {
     GLog.add('bike', out); Hunter.save(); return out;
   },
   // バイクの欠片で、持っていない★6を1台選んで受けとる
-  trade(id) { const s = Hunter.s, it = ITEM[id]; if (it?.slot !== 'bike' || it.star !== 6 || it.raid || this.has(id) || s.bfrag < BIKEPULL.swap) return null; s.bfrag -= BIKEPULL.swap; s.life.bikes[id] = 1; Hunter.save(); return { it, isNew: true, lv: 1, back: 0, frag: 0, trade: 1 }; },
+  trade(id) { const s = Hunter.s, it = ITEM[id]; if (it?.slot !== 'bike' || it.star !== 6 || it.raid || it.auc || this.has(id) || s.bfrag < BIKEPULL.swap) return null; s.bfrag -= BIKEPULL.swap; s.life.bikes[id] = 1; Hunter.save(); return { it, isNew: true, lv: 1, back: 0, frag: 0, trade: 1 }; },
 };
 const RAD90 = Math.PI / 2;
