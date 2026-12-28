@@ -66,7 +66,7 @@ const Hall = {
     const h = this.pick ? `<b>${this.pick.title}</b><span>${this.pick.J.goal}</span><span>準備 <i class="num">${M.filter(m => this.ready.has(m[0])).length}/${M.length}</i></span>` : `<b>集会所</b><span>${M.length > 1 ? `${M.length}人が集まっている` : '奥の掲示板で依頼を選ぶ'}</span>`; if (h !== this.last) { this.last = h; $('hlh').innerHTML = h; if (G.state === 'hall') this.draw(); } $('hlh').hidden = false;
   },
   // 出発できるか。ここにいる全員の準備ができていて、人数も足りている
-  go() { const M = this.men(); return M.length >= this.need(this.pick) && M.every(m => this.ready.has(m[0])); }, need(j) { return Pair.is(j) ? Pair.need(j) : 1; },
+  go() { const M = this.men(); return !Muster.cur && M.length >= this.need(this.pick) && M.every(m => this.ready.has(m[0])); }, need(j) { return Pair.is(j) ? Pair.need(j) : 1; },
   goal() { return this.pick ? this.ready.has(this.no) ? 'ほかの人の準備を待つ' : '真ん中の机で準備完了にする' : Duo.guest || Coop.size > 1 ? 'みんなで依頼を選ぶ' : '依頼を選ぶ'; },
   // 依頼を選ぶ。子が選んだときは、街を貸している人に伝える
   choose(j) {
@@ -77,8 +77,8 @@ const Hall = {
   toggle(v = !this.ready.has(this.no)) { if (!this.pick) return; v ? this.ready.add(this.no) : this.ready.delete(this.no); Sound.play(v ? 'chime' : 'swap', { vol: .4 }); if (this.boss) Duo.tSt = 0; else { this.rT = performance.now(); Duo.send('ak', ['hall', 'ready', v ? 1 : 0]); } this.draw(); },
   // 全員で現場の手前へ。戦いが始まらない距離に、並んで着く
   depart() {
-    const j = this.pick, T = [82, 104, 76, 130], q = Roam.spot(j.x, j.z, T[0], T[1]) || Roam.spot(j.x, j.z, T[2], T[3]); if (!q || G.fading) { this.reset(); return G.feed('道が見つからなかった。もう一度選ぼう'); } const M = Coop.here, n = this.need(j); this.ready.clear(); this.cd = 0; const at = i => { const a = World.pos(World.near(World.cell(q.x + [0, 1.5, -1.5, 0][i], q.z + [0, 1, 1, 2][i]))); return { x: a.x, z: a.z, yaw: Math.atan2(a.x - j.x, a.z - j.z) }; };
-    for (const m of M) { const a = at(m.no); Duo.send('ak', ['hall', 'go', coRnd(a.x), coRnd(a.z), coRnd(a.yaw, 1000)], m); } this.ride(at(0), () => { if (Coop.size < n || Roam.job) return; j.pal = 1; Roam.list = Roam.list.filter(p => p !== this.mine); Roam.take(j); });
+    const j = this.pick, q = Muster.spot(j) || Roam.spot(j.x, j.z, 76, 130); if (!q || G.fading) { this.reset(); return G.feed('道が見つからなかった。もう一度選ぼう'); } const M = Coop.here, L = Coop.L.filter(m => !m.near), n = this.need(j); this.ready.clear(); this.cd = 0; const at = i => Muster.stand(q, j, i);
+    for (const m of M) { const a = at(m.no); Duo.send('ak', ['hall', 'go', coRnd(a.x), coRnd(a.z), coRnd(a.yaw, 1000)], m); } this.ride(at(0), () => { if (Coop.size < n || Roam.job) return; j.pal = 1; Roam.list = Roam.list.filter(p => p !== this.mine); Muster.take(j); Muster.others(L, q, j); });
   },
   ride(a, f) { if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; } Sound.play('train', { vol: .5 }); G.fade(() => { this.quit(); Roam.arrive(a); f?.(); }); },
 
