@@ -1,6 +1,7 @@
 // 鉄火の「誂え」：武器種ごとに1丁だけの最高級の銃。斬光（刃のように飛ぶ光）、銃だけの飾り、奥の棚の画面、店主の認定試験
 // 銃の性能は bounty.js の t_ で始まる品。売るのは鉄火の店内だけで、LINK≡ のショップには並ばない
-const TEKKA = { price: 100000, lv: 20, ids: ['t_rifle', 't_smg', 't_shotgun', 't_sniper', 't_lmg', 't_launcher', 't_pistol'] };
+// fee: 認定試験1回の試験料。試験は7種類を合わせて、span（ミリ秒）ごとに tries 回まで
+const TEKKA = { price: 100000, lv: 20, fee: 10000, tries: 5, span: 3 * 36e5, ids: ['t_rifle', 't_smg', 't_shotgun', 't_sniper', 't_lmg', 't_launcher', 't_pistol'] };
 
 // ---- 認定試験。改造していない店の銃で受ける。need: 倒す枚数、kind: 使う銃の種類、hp: 的の丈夫さ、head: 頭だけが効く ----
 const EXAMS = {
@@ -134,6 +135,16 @@ const Atelier = {
   // 店の中にいて、店主が店に出ているか
   here() { return Roam.on && !Range.on && Enter.id === 'gunshop' && Folk.open('gunshop') && !Coop.place; },
   can() { return Life.peak() >= TEKKA.lv; }, passed(k) { return Life.flag('tk_' + k); }, own(id) { return !!Hunter.s.owned[id]; },
+  // ---- 試験の回数。最初の1回から span たつと、5回に戻る ----
+  sat() { const e = Life.s.exam, now = Clock.now(); if (e.t > now) e.t = now; if (e.n && now >= e.t + TEKKA.span) e.n = 0; return e; },
+  rest() { return Math.max(0, TEKKA.tries - this.sat().n); },
+  wait() { const t = this.sat().t + TEKKA.span, m = Math.max(1, Math.ceil((t - Clock.now()) / 6e4)), d = new Date(t - Clock.off); return `次は ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} から（あと${m >= 60 ? `${m / 60 | 0}時間` : ''}${m % 60 || m < 60 ? `${m % 60}分` : ''}）`; },
+  bar() { return !this.rest() ? `試験は${TEKKA.span / 36e5}時間に${TEKKA.tries}回まで。${this.wait()}` : Hunter.s.money < TEKKA.fee ? `試験料があと ${yen(TEKKA.fee - Hunter.s.money)} 足りません。` : ''; },
+  // 試験料を払って始める。途中でやめても、試験料と回数は戻らない
+  sit(x) { const e = this.sat(); if (this.bar() || Coop.on) return false; if (!e.n) e.t = Clock.now(); e.n++; Hunter.s.money -= TEKKA.fee; Hunter.save(); Sound.play('coin', { vol: .5 }); Range.start(x); return true; },
+  again(x) { const no = Coop.on ? '友達と一緒のときは受けられません。' : this.bar(); if (no) { Sound.play('dry', { vol: .5 }); Range.draw(); return Link.say(no); } this.sit(x); },
+  // 試験のボタン。c: ボタンの属性、t: 文字、s: 下の小さな文字
+  btn(c, t, s) { return this.rest() ? `<button class="go ${Hunter.s.money < TEKKA.fee ? 'poor' : ''}" ${c}><span>${t}<small>${s}</small></span><span class="num">${yen(TEKKA.fee)}</span></button>` : `<button disabled><span>${TEKKA.span / 36e5}時間の${TEKKA.tries}回を使いきった<small data-fgw>${this.wait()}</small></span></button>`; },
   open(id) { if (!this.here()) return Sound.play('dry', { vol: .5 }); if (id) this.id = id; this.sure = false; this.msg = ''; Shop.id = null; Shop.via = 'gunshop'; Home.street = true; G.go('forge'); this.draw(); Sound.ui('uiGo'); },
   // 店の棚のいちばん上に出す、奥の棚への入口
   banner() { const n = TEKKA.ids.filter(i => this.own(i)).length; return `<button class="fgban" data-forge="1"><svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26q14-16 28 0t28-4 28 6 28-8 28 6 28-4 28 6 28-8 28 4 28 0 28-6 28 6 28-4 40 2"/></svg><i>MASTERWORK</i><b>鉄火の誂え</b><span>武器種ごとに、一丁だけ。${n ? `持っているのは ${n}/7 丁。` : 'この店でしか買えない。'}</span></button>`; },
@@ -143,8 +154,8 @@ const Atelier = {
     box.style.setProperty('--a', C[0]); box.style.setProperty('--b', C[1]); box.style.setProperty('--c', C[2]);
     box.innerHTML = `<div class="fgst"><b class="fgbig" aria-hidden="true">${it.name}</b><p class="fgn ${this.msg ? 'on' : ''}" role="status">${this.msg || it.note}</p><div class="spin" role="img" aria-label="${it.name}の立体表示"></div><h3><small>${KINDS[k]}　${stars(it.star)}</small>${it.name}<i>${it.yomi}</i></h3><button class="try" data-fgt="try">試し撃ち</button></div>
 <div class="fgin"><div class="fgsc"><p class="trait"><b>${it.trait[0]}</b>${it.trait[1]}</p><div class="fgbars">${bar('威力', w.dmg * (w.pellets || 1), 380, Math.round(w.dmg) + (w.pellets ? `×${w.pellets}` : ''))}${bar('連射', w.rpm, 1200, w.rpm)}${bar('弾数', w.mag, 160, w.mag)}${bar('斬光', w.slash.dmg, 900, w.slash.dmg)}</div>
-<ul class="fgc">${st(A || own, `評判 Lv.${TEKKA.lv}`, Life.s.hof.n ? "殿堂入り" : `いま Lv.${lv}`)}${st(B || own, `認定試験「${X.name}」`, B || own ? '合格' : `${X.n}枚中${X.need}枚で合格`)}${st(own || !poor, yen(TEKKA.price), own ? '購入ずみ' : poor ? `あと ${yen(TEKKA.price - Hunter.s.money)}` : '用意できている')}</ul></div>
-<div class="fgbt">${own ? '<button disabled>購入ずみ。装備で持てます</button>' : B ? `<button class="go ${this.sure ? 'sure' : ''} ${poor ? 'poor' : ''}" data-fgt="buy">${this.sure ? 'もう一度押すと購入' : '購入する'}<span class="num">${yen(TEKKA.price)}</span></button>` : `<button class="go" data-fgt="exam" ${A ? '' : 'disabled'}><span>${A ? '認定試験を受ける' : `評判 Lv.${TEKKA.lv} で挑戦できる`}<small>${X.rule}</small></span></button>`}</div></div>
+<ul class="fgc">${st(A || own, `評判 Lv.${TEKKA.lv}`, Life.s.hof.n ? "殿堂入り" : `いま Lv.${lv}`)}${st(B || own, `認定試験「${X.name}」`, B || own ? '合格' : `${X.n}枚中${X.need}枚で合格　残り${this.rest()}/${TEKKA.tries}回`)}${st(own || !poor, yen(TEKKA.price), own ? '購入ずみ' : poor ? `あと ${yen(TEKKA.price - Hunter.s.money)}` : '用意できている')}</ul></div>
+<div class="fgbt">${own ? '<button disabled>購入ずみ。装備で持てます</button>' : B ? `<button class="go ${this.sure ? 'sure' : ''} ${poor ? 'poor' : ''}" data-fgt="buy">${this.sure ? 'もう一度押すと購入' : '購入する'}<span class="num">${yen(TEKKA.price)}</span></button>` : A ? this.btn('data-fgt="exam"', '認定試験を受ける', X.rule) : `<button class="go" disabled><span>評判 Lv.${TEKKA.lv} で挑戦できる<small>${X.rule}</small></span></button>`}</div></div>
 <div class="fgrow">${TEKKA.ids.map(i => `<button data-fgi="${i}" aria-pressed="${i === it.id}">${Thumb.lazy(ITEM[i])}<b>${ITEM[i].name}</b><small>${this.own(i) ? '所持' : this.passed(ITEM[i].slot) ? '合格ずみ' : KINDS[ITEM[i].slot]}</small></button>`).join('')}</div>`;
     box.querySelector('.fgrow').scrollLeft = sx; Spin.mount(box.querySelector('.spin'), it);
   },
@@ -159,18 +170,22 @@ const Atelier = {
   },
   // ---- 認定試験 ----
   exam() {
-    const k = ITEM[this.id].slot; if (!this.here() || !this.can()) return; const no = Coop.on ? '友達と一緒のときは受けられません。' : Roam.locked() || Roam.job?.limit ? 'いまの仕事を終えてから受けられます。' : ''; if (no) { Sound.play('dry', { vol: .5 }); return this.say(no); }
-    Shop.via = null; Home.street = false; Roam.back(); Range.enter(() => { Range.start('x_' + k); Enter.last = 'range'; Enter.away = 0; }, 1);
+    const k = ITEM[this.id].slot; if (!this.here() || !this.can()) return; const no = Coop.on ? '友達と一緒のときは受けられません。' : Roam.locked() || Roam.job?.limit ? 'いまの仕事を終えてから受けられます。' : this.bar(); if (no) { Sound.play('dry', { vol: .5 }); return this.say(no); }
+    Shop.via = null; Home.street = false; Roam.back(); Range.enter(() => { this.sit('x_' + k); Enter.last = 'range'; Enter.away = 0; }, 1);
   },
   graded(R) {
     const k = R.course, X = EXAMS[k], ok = R.down >= X.need && !R.pals; R.res = { exam: k, ok, down: R.down, pals: R.pals }; if (ok) { Life.set('tk_' + X.kind); Life.check(); Hunter.save(); } R.free(); R.open('result'); Sound.play(ok ? 'rare' : 'down', { vol: .6 }); if (ok) Sound.play('grand', { vol: .5, delay: .2 }); R.say(pick(TKSAY[ok ? 'ok' : 'no']), 2);
   },
   result(b, q) {
-    const X = EXAMS[q.exam]; b.innerHTML = `<div class="rgr fgr ${q.ok ? 'ok' : ''}"><small>CERTIFICATION</small><b>${q.ok ? '合格' : '不合格'}</b><span>認定試験「${X.name}」</span></div><div class="rgs"><p class="big"><i class="num">${q.down}</i>/ ${X.n}枚<small>合格は${X.need}枚</small></p><p class="nx">${q.ok ? `「${ITEM['t_' + X.kind].name}」を買えるようになった。` : q.pals ? '客を撃つと、その場で不合格。' : `あと${X.need - q.down}枚で合格だった。何度でも受けられる。`}</p><div class="row">${q.ok ? '' : `<button class="go" data-c="${q.exam}">もう一度受ける</button>`}<button class="${q.ok ? 'go' : ''}" data-fg="${X.kind}">誂えの棚へ戻る</button></div></div>`;
+    const X = EXAMS[q.exam]; b.innerHTML = `<div class="rgr fgr ${q.ok ? 'ok' : ''}"><small>CERTIFICATION</small><b>${q.ok ? '合格' : '不合格'}</b><span>認定試験「${X.name}」</span></div><div class="rgs"><p class="big"><i class="num">${q.down}</i>/ ${X.n}枚<small>合格は${X.need}枚</small></p><p class="nx">${q.ok ? `「${ITEM['t_' + X.kind].name}」を買えるようになった。` : q.pals ? '客を撃つと、その場で不合格。' : `あと${X.need - q.down}枚で合格だった。`}${q.ok ? '' : `<br>試験は7種類を合わせて${TEKKA.span / 36e5}時間に${TEKKA.tries}回まで。残り${this.rest()}回。`}</p><div class="row">${q.ok ? '' : this.btn(`data-c="${q.exam}"`, 'もう一度受ける', '試験料')}<button class="${q.ok ? 'go' : ''}" data-fg="${X.kind}">誂えの棚へ戻る</button></div></div>`;
   },
   // 試験のあと、店の奥の棚へ戻る
   back(kind) { if (G.fading) return; Home.street = false; Roam.back(); G.fade(() => { Range.out(); Enter.id = 'gunshop'; this.here() ? this.open('t_' + kind) : G.feed('鉄火はもう閉まっている'); }); },
-  init() { $('fgbox').onclick = e => this.click(e); },
+  init() {
+    $('fgbox').onclick = e => this.click(e);
+    // 待ち時間の表示を進め、回数が戻ったら画面を作り直す
+    setInterval(() => { const e = !document.hidden && ['forge', 'range'].includes(G.state) && $(G.state === 'forge' ? 'fgbox' : 'rgbox').querySelector('[data-fgw]'); if (!e) return; if (!this.rest()) e.textContent = this.wait(); else G.state === 'forge' ? this.draw() : Range.draw(); }, 5000);
+  },
 };
 const TKSAY = { ok: ['smile|認める。あの棚の銃は、あんたが持っていい。', 'surprise|……合格。採点を間違えたか、二度見した。'], no: ['まだ早い。銃が泣く。', '惜しいとは言わない。でも、また来て。'] };
 SHOPS.gunshop.top = () => Atelier.banner();
