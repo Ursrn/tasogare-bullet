@@ -1,5 +1,5 @@
 // バイクの改造：塗装、ホイール、マフラー。見た目と音だけが変わり、速さは変わらない（レースと車種の性能の差をそのまま残すため）
-// 改造の内容は10文字（吸気筒を付けたら11文字）の合言葉ひとつ（code）。1文字ずつ [車体の色, 差し色, 塗り方, 仕上げ, ホイールの形, その色, マフラーの形, その仕上げ, トレイル, その色, ファンネル]。36進で、0 は純正。空の文字列なら全部純正
+// 改造の内容は10文字（吸気筒を付けたら11文字、ファンネルを付けたら12文字）の合言葉ひとつ（code）。1文字ずつ [車体の色, 差し色, 塗り方, 仕上げ, ホイールの形, その色, マフラーの形, その仕上げ, トレイル, その色, 吸気筒, ファンネル]。36進で、0 は純正。空の文字列なら全部純正
 // 合言葉は、セーブ（Life.s.bmod）、友達へ送る位置の便、アジトの飾りにそのまま入る。だから下の一覧は、必ずうしろに足す（順番を変えたり消したりしない）
 // 買った色と部品は、どのバイクにも何度でも使える（Life.s.bown）
 // auc: 1 の付いた部品は、闇オークション（auction.js）で落とした人だけが使える。改造の画面では買えない
@@ -17,9 +17,11 @@ const BTUNE = {
   trail: [['純正', 0], ['光の帯', 15000, '尾灯から、太い光が一本のびる。'], ['二筋', 15000, '左右に細い光。曲がると弧を描く。'], ['炎の轍', 30000, '走ったあとの道が燃える。'], ['稲妻', 30000, 'ぎざぎざの光が、後ろで暴れる。'], ['桜吹雪', 24000, '花びらが舞い上がる。'], ['星屑', 24000, 'きらきら光る星をまく。'], ['色煙', 18000, 'もくもくの煙。好きな色に染められる。'], ['虹', 48000, '七色の帯。色は替えられない。'], ['なし', 0, '光の筋を何も出さない。'], LOTP('札吹雪', 1000000, 'お札が舞う。拾えない。'), LOTP('流れ墨', 1500000, '筆の跡のような帯。端がかすれて消える。'), LOTP('天の川', 2000000, '夜空の色の太い帯に、星が流れる。')],
   // 吸気筒。[名前, 値段, 説明]
   fun: [['なし', 0, '何も付けない。'], LOTP('六連喇叭', 800000, '磨いた小さな喇叭が、左右に三つずつ。'), LOTP('大喇叭', 1200000, '蓄音機のように大きな口が、左右にひとつずつ。'), LOTP('風車', 2000000, '口の中で光る羽根が回る。吹かすと速くなる。')],
+  // ファンネル。形と動きは bits.js の BITS。見た目だけの飾り
+  bit: [['なし', 0, '何も浮かべない。'], LOTP('六花の羽', 2400000, '白と金の羽が六枚、後ろで扇のように開く。羽ばたかない。'), LOTP('群れ蜂', 2000000, '黒と琥珀の蜂が十匹、車体のまわりを回りつづける。刺さない。'), LOTP('四ツ盾', 2200000, '緋色の盾が四枚、車体の横に浮く。守っているのは、体面だけ。')],
   mfin: [['純正の色', 0], ['磨き銀', 6000, 0xd4dae4], ['黒染め', 6000, 0x1a1b20], ['赤銅', 9000, 0xb0663a], ['黄金', 15000, 0xe0a62c], ['焼き色', 18000, 0xc8ccd6]],
 };
-const BTUNEKEY = [['p', 'color', 2], ['p', 'color', 2], ['s', 'way', 1], ['f', 'finish', 1], ['w', 'wheel', 1], ['p', 'color', 2], ['m', 'muf', 1], ['x', 'mfin', 1], ['t', 'trail', 1], ['p', 'color', 2], ['n', 'fun', 1]]; // 合言葉の1文字ごとの [持ち物の印, 一覧, 値段の場所]
+const BTUNEKEY = [['p', 'color', 2], ['p', 'color', 2], ['s', 'way', 1], ['f', 'finish', 1], ['w', 'wheel', 1], ['p', 'color', 2], ['m', 'muf', 1], ['x', 'mfin', 1], ['t', 'trail', 1], ['p', 'color', 2], ['n', 'fun', 1], ['b', 'bit', 1]]; // 合言葉の1文字ごとの [持ち物の印, 一覧, 値段の場所]
 // 車種ごとの塗り分け。a: 車体の色に塗るところ（書かなければ、その車種の色の部分）、b: 差し色に塗るところ。'*2' は、車種の色の部品のうち2番目、'*' は全部。b が2色以上なら、最初の色との明るさの差を残して染める
 const BTUNEZONE = {
   b_tsubame: { b: [0xf4f4f0] }, b_yodaka: { b: ['*2'] }, b_ponta: { b: [0xf4e6cc] }, b_yamaarashi: { b: [0xe8a020, 0xf4f4f8] }, b_hayabusa: { b: [0xe8b830, 0xf8f8fc] }, b_kurogane: { b: ['*2', '*3', 0xd8a030] }, b_ginrou: { b: [0x14503c] }, b_enrai: { b: ['*2', 0xe0a838] }, b_gourai: { b: ['*2', '*3', 0x16161c] }, b_shiden: { b: [0xffe23a] }, b_hakuji: { b: [0x242a38] },
@@ -72,16 +74,18 @@ const Funnel = {
 const Tune = {
   // ---- 合言葉 ----
   read(c) { const v = [...c].map(q => parseInt(q, 36)); return { v, fade: v[2], finish: v[3], wheel: v[4], wcol: v[5], muf: v[6], mfin: v[7], burn: v[7] === 5, fun: v[10] || 0 }; },
-  // 形に関わる分だけの合言葉。トレイルは形を変えないので、純正と同じに書きかえる
+  // 形に関わる分だけの合言葉。ファンネルは別の部品として浮かべるので入れない。トレイルは形を変えないので、純正と同じに書きかえる
   body(c) { if (!c) return ''; const b = c.slice(0, 8), f = c[10] || '0'; return f !== '0' ? b + '00' + f : b === '00000000' ? '' : b; },
+  // 絵を覚えておくための印。ファンネルも写るので、形の合言葉に添える
+  pic(c) { const b = this.body(c), f = c?.[11]; return f ? b.padEnd(11, '0') + f : b; },
   // 純正の光の筋を消すか
   plain: R => !!R.code && R.code[8] !== '0',
   // 知らない内容は、純正と同じに扱う
-  ok(c) { return typeof c === 'string' && /^[0-9a-z]{10}[1-9a-z]?$/.test(c) && c !== '0000000000' && [...c].every((q, i) => parseInt(q, 36) < BTUNE[BTUNEKEY[i][1]].length) ? c : ''; },
-  make(v) { return this.ok(v.map(n => n.toString(36)).join('').replace(/^(.{10})0$/, '$1')); },
+  ok(c) { return typeof c === 'string' && /^[0-9a-z]{10}([1-9a-z]|[0-9a-z][1-9a-z])?$/.test(c) && c !== '0000000000' && [...c].every((q, i) => parseInt(q, 36) < BTUNE[BTUNEKEY[i][1]].length) ? c : ''; },
+  make(v) { return this.ok(v.map(n => n.toString(36)).join('').replace(/^(.{10}.??)0+$/, '$1')); },
   of(id) { return Life.s.bmod?.[id] || ''; },
   // セーブから読む
-  load(o, s) { s.bmod = {}; s.bown = {}; for (const k in o?.bmod || {}) if (ITEM[k]?.slot === 'bike' && this.ok(o.bmod[k])) s.bmod[k] = o.bmod[k]; for (const k in o?.bown || {}) if (/^[psfwmxtn]\d{1,2}$/.test(k)) s.bown[k] = 1; },
+  load(o, s) { s.bmod = {}; s.bown = {}; for (const k in o?.bmod || {}) if (ITEM[k]?.slot === 'bike' && this.ok(o.bmod[k])) s.bmod[k] = o.bmod[k]; for (const k in o?.bown || {}) if (/^[psfwmxtnb]\d{1,2}$/.test(k)) s.bown[k] = 1; },
   // 持っていない物の一覧 [印, 名前, 値段]。同じ色を2か所に使っても1度だけ
   need(v) { const L = [], S = Life.s.bown; v.forEach((n, i) => { const [k, t, p] = BTUNEKEY[i], q = BTUNE[t][n]; if (n && q[p] && !S[k + n] && !L.some(o => o[0] === k + n)) L.push([k + n, q[0], q[p], q.auc]); }); return L; },
   // 改造できるところ。電動と、浮いている車両は限られる
@@ -175,9 +179,9 @@ const Tune = {
 
 // ---- 改造の画面。ガレージの鑑賞と同じ台座で、選んだそばから車体に付けて見せる。支払うのは「仕上げる」を押したとき ----
 Object.assign(Tune, {
-  TAB: { paint: '塗装', wheel: 'ホイール', muf: 'マフラー', fun: '吸気筒', trail: 'トレイル' },
+  TAB: { paint: '塗装', wheel: 'ホイール', muf: 'マフラー', fun: '吸気筒', trail: 'トレイル', bit: 'ファンネル' },
   open(id) { if (!Bike.has(id)) return; VA.shop = { id, tab: 'paint', sure: false }; this.v = this.code0(this.of(id)); this.back = VA.on ? 'garage' : 'end'; this._r = null; VA.view({ it: ITEM[id] }, 'garage'); VA.k.x = G.W > G.H ? .22 : 0; this.draw(); },
-  code0: c => [...(c || '').padEnd(11, '0')].map(q => parseInt(q, 36)),
+  code0: c => [...(c || '').padEnd(12, '0')].map(q => parseInt(q, 36)),
   // 画面を閉じる。仕上げていない分は消える
   leave() { VA.shop = null; this._r = null; },
   // 選んだ内容を車体に付ける。向きや音は変えない
@@ -187,19 +191,19 @@ Object.assign(Tune, {
   list(i, t, note) { const T = BTUNE[BTUNEKEY[i][1]]; return `${t ? `<h4>${t}</h4>` : ''}<div class="tnl">${T.map((_, n) => this.item(i, n, (q, w) => `<b>${q[0]}</b><small class="num">${w}</small>${note ? `<span>${q[2] || (t === '種類' ? 'この車両のもとの光。' : 'この車両のもとの姿。')}</span>` : ''}`)).join('')}</div>`; },
   draw() {
     const S = VA.shop, id = S.id, e = VA.$('.tnb'), y = S.was === S.tab && e ? e.scrollTop : 0, can = S.can ||= this.can(id), L = this.need(this.v), sum = L.reduce((a, q) => a + q[2], 0), same = this.make(this.v) === this.of(id), m = Hunter.s.money, Z = BTUNEZONE[id] || {}; S.was = S.tab;
-    const body = { paint: () => this.swatch(0, '車体の色') + (Z.b ? this.swatch(1, '差し色') : '') + this.list(2, '塗り方') + (this.v[2] ? `<p>車体の色から、${this.v[1] ? '差し色' : '黒'}へ移ります。</p>` : '') + this.list(3, '仕上げ'), wheel: () => can.wheel ? this.list(4, '形', 1) + this.swatch(5, 'ホイールの色') : `<p>${can.wheels}</p>`, muf: () => (can.muf ? this.list(6, '形', 1) : can.fin ? '<p>管の形はこの車両の顔なので、色だけを替えられます。</p>' : '<p>排気の出ない車両なので、マフラーはありません。</p>') + (can.fin ? this.list(7, '色') : ''), fun: () => can.fun ? this.list(10, '形', 1) : '<p>空気を吸う口のない車両なので、ファンネルは付けられません。</p>', trail: () => this.list(8, '種類', 1) + (this.v[8] && ![8, 9].includes(this.v[8]) ? this.swatch(9, 'トレイルの色') : '') }[S.tab]();
+    const body = { paint: () => this.swatch(0, '車体の色') + (Z.b ? this.swatch(1, '差し色') : '') + this.list(2, '塗り方') + (this.v[2] ? `<p>車体の色から、${this.v[1] ? '差し色' : '黒'}へ移ります。</p>` : '') + this.list(3, '仕上げ'), wheel: () => can.wheel ? this.list(4, '形', 1) + this.swatch(5, 'ホイールの色') : `<p>${can.wheels}</p>`, muf: () => (can.muf ? this.list(6, '形', 1) : can.fin ? '<p>管の形はこの車両の顔なので、色だけを替えられます。</p>' : '<p>排気の出ない車両なので、マフラーはありません。</p>') + (can.fin ? this.list(7, '色') : ''), fun: () => can.fun ? this.list(10, '形', 1) : '<p>空気を吸う口のない車両なので、吸気筒は付けられません。</p>', bit: () => this.list(11, '種類', 1) + '<p>見た目だけの飾りです。速さは変わりません。</p>', trail: () => this.list(8, '種類', 1) + (this.v[8] && ![8, 9].includes(this.v[8]) ? this.swatch(9, 'トレイルの色') : '') }[S.tab]();
     VA.panel(`<div class="vinfo vtn"><p class="tnh"><b>${ITEM[id].name}</b><span class="num">${yen(m)}</span></p><nav>${Object.entries(this.TAB).map(([k, t]) => `<button data-u="tab:${k}" aria-pressed="${k === S.tab}">${t}</button>`).join('')}</nav><div class="tnb">${body}</div></div>
       <div class="vact"><button data-u="back">戻る</button><button data-u="reset" ${this.v.some(n => n) ? '' : 'disabled'}>純正に戻す</button><button data-u="done" class="go" ${same || sum > m ? 'disabled' : ''}>${same ? '仕上げ済み' : S.sure ? 'もう一度押すと支払う' : '仕上げる'}${same ? '' : `<small class="num">${sum > m ? `あと ${yen(sum - m)}` : sum ? yen(sum) : '無料'}</small>`}</button></div>
       <div class="vtool"><button data-c="0">正面</button><button data-c="1">側面</button><button data-c="2">背面</button><button data-t="lamp" aria-pressed="${VA.lamp}">ライト</button><button data-t="eng" aria-pressed="${VA.engOn}">エンジン</button><button data-t="rev">吹かす</button></div>`); VA.$('.tnb').scrollTop = y;
   },
   click(u) {
     const S = VA.shop; if (!S) return; const [a, b] = u.split(':'); if (a === 'back') return VA.esc(); if (a === 'done') return this.done(); S.sure = false;
-    if (a === 'tab') { S.tab = b; VA.zoom = 1; Sound.ui('uiTab'); if (b === 'trail') { VA.auto = false; VA.aim = 2.42; VA.zoom = .8; } else if (b !== 'paint') { VA.auto = false; VA.aim = Math.PI / 2 * (b === 'muf' && ['b_hakuji'].includes(S.id) ? -1 : 1); } return this.draw(); }
+    if (a === 'tab') { S.tab = b; VA.zoom = 1; Sound.ui('uiTab'); if (b === 'trail') { VA.auto = false; VA.aim = 2.42; VA.zoom = .8; } else if (b === 'bit') { VA.auto = true; VA.zoom = .8; } else if (b !== 'paint') { VA.auto = false; VA.aim = Math.PI / 2 * (b === 'muf' && ['b_hakuji'].includes(S.id) ? -1 : 1); } return this.draw(); }
     if (a === 'reset') this.v = this.code0(''); else this.v[+a] = +b; Sound.ui('uiTap'); this.fit(); this.draw();
   },
   done() {
     const S = VA.shop, s = Life.s, L = this.need(this.v); if (L.some(q => q[3])) return Sound.play('dry', { vol: .6 }); const sum = L.reduce((a, q) => a + q[2], 0), c = this.make(this.v); if (c === this.of(S.id) || sum > Hunter.s.money) return Sound.play('dry', { vol: .6 }); if (sum && !S.sure) { S.sure = true; Sound.ui('uiTap'); return this.draw(); }
-    S.sure = false; Hunter.s.money -= sum; for (const q of L) s.bown[q[0]] = 1; delete Thumb.img['car_' + S.id + this.body(this.of(S.id))]; if (c) s.bmod[S.id] = c; else delete s.bmod[S.id]; Hunter.save(); Home.purse(); this.worn(S.id, c); Sound.play('bolt', { vol: .7 }); Sound.play(sum ? 'rare' : 'swap', { vol: .5, delay: .12 }); VA.tell(c ? `${ITEM[S.id].name}を仕上げました` : `${ITEM[S.id].name}を純正に戻しました`); this.draw();
+    S.sure = false; Hunter.s.money -= sum; for (const q of L) s.bown[q[0]] = 1; delete Thumb.img['car_' + S.id + this.pic(this.of(S.id))]; if (c) s.bmod[S.id] = c; else delete s.bmod[S.id]; Hunter.save(); Home.purse(); this.worn(S.id, c); Sound.play('bolt', { vol: .7 }); Sound.play(sum ? 'rare' : 'swap', { vol: .5, delay: .12 }); VA.tell(c ? `${ITEM[S.id].name}を仕上げました` : `${ITEM[S.id].name}を純正に戻しました`); this.draw();
   },
   // 街に出しているバイクと、アジトに飾ったバイクにも、その場で付ける
   worn(id, c) { if (Drive.car?.kind === id) { Drive.mesh(); Drive.set(); } const n = Card.mine().n, h = Base.cur, on = q => q && q[0] === id && q[1] === n; if (h?.l.b.some(on)) Base.put('l', h => { h.l.b = h.l.b.map(q => on(q) ? this.bay(id, n) : q); }); },
