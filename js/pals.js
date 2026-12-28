@@ -43,15 +43,15 @@ const Pals = {
   remove(f) { this.L.get(f.c)?.seat.leave(); this.L.delete(f.c); this.s.fr = this.s.fr.filter(q => q !== f); Groups.unfriend(f.c); Bank.unfriend(f.c); Link.read(q => q.k === 'fr_' + f.c); this.cur = null; Hunter.save(); this.draw(); },
   // ---- 2人の部屋 ----
   link(f, wait) {
-    if (this.L.has(f.c)) return; const l = { user: null, room: null, got: [] }; this.L.set(f.c, l); l.seat = new Seat('p:' + f.k, { wait, reset: () => { l.user = l.room = null; this.draw(); }, set: r => {
+    if (this.L.has(f.c)) return; const l = { c: f.c, user: null, room: null, got: [] }; this.L.set(f.c, l); l.seat = new Seat('p:' + f.k, { wait, reset: () => { l.user = l.room = null; this.draw(); }, set: r => {
       l.hi = r.makeAction('hi'); l.tx = r.makeAction('msg'); l.ack = r.makeAction('ack'); l.gi = r.makeAction('gi'); l.ga = r.makeAction('ga'); l.pay = r.makeAction('pay'); l.pok = r.makeAction('pok'); r.onUserJoin(({ userId }) => netSend(l.hi, this.pres(l), userId)); r.onUserLeave(({ userId }) => { if (l.user === userId) { l.user = l.room = null; this.draw(); } });
-      l.hi.onMessage((d, { userId }) => { if (d?.c !== f.c) return; const first = l.user !== userId; l.user = userId; l.v = Number.isFinite(d.v) ? d.v : 0; l.p = !!d.p; l.room = /^\d{6}$/.test(d.room) ? d.room : null; f.card = Dev.card(d.card, userId, l.seat.id, c => { if (f.card === c) { Hunter.save(); this.draw(); } }); if (d.q) netSend(l.hi, this.pres(l), userId); if (first) { Hunter.save(); for (const m of f.log) if (m.me && !m.ok && this.live(m)) this.push(l, m); Groups.deliver(f, l); Bank.flush(f); } this.draw(); });
+      l.hi.onMessage((d, { userId }) => { if (d?.c !== f.c) return; const first = l.user !== userId; l.user = userId; l.v = Number.isFinite(d.v) ? d.v : 0; l.p = !!d.p; Bank.tally(f.c, d.rt); l.room = /^\d{6}$/.test(d.room) ? d.room : null; f.card = Dev.card(d.card, userId, l.seat.id, c => { if (f.card === c) { Hunter.save(); this.draw(); } }); if (d.q) netSend(l.hi, this.pres(l), userId); if (first) { Hunter.save(); for (const m of f.log) if (m.me && !m.ok && this.live(m)) this.push(l, m); Groups.deliver(f, l); Bank.flush(f); } this.draw(); });
       l.pay.onMessage((d, { userId }) => { if (userId === l.user) Bank.recv(f, l, d); }); l.pok.onMessage((i, { userId }) => { if (userId === l.user) Bank.acked(f, i); });
       l.gi.onMessage((d, { userId }) => { if (userId === l.user) Groups.invited(f, l, d); }); l.ga.onMessage((d, { userId }) => { if (userId === l.user) Groups.answered(f, d); });
       l.tx.onMessage((d, { userId }) => { if (userId === l.user) this.take(f, l, d); }); l.ack.onMessage((i, { userId }) => { const m = userId === l.user && f.log.find(m => m.me && m.i === i); if (m && !m.ok) { m.ok = 1; Hunter.save(); this.draw(); } });
     } });
   },
-  pres(l) { return Dev.seal({ v: NETV, p: 1, /* 送金を受け取れる */ c: this.s.code, card: Card.mine(), room: Coop.open ? Coop.code : null }, l.seat); },
+  pres(l) { return Dev.seal({ v: NETV, p: 1, /* 送金を受け取れる */ c: this.s.code, card: Card.mine(), room: Coop.open ? Coop.code : null, rt: Bank.s.rcv[l.c] || 0 /* この相手から受け取った合計 */ }, l.seat); },
   // まだ届ける意味のあるもの。誘いは、その部屋で待っている間だけ
   live(m) { return !m.r || (m.r === Coop.code && Coop.open); },
   // 最初の合図が届かなかった相手に、もう一度合図を送る。q: 返事がほしい
