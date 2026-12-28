@@ -3,14 +3,14 @@
 // pts: ★が付くまでに倒す人数、cap: 同時に来る人数、gap: 次が来るまでの秒数、need: 見つからずにいる秒数、pay: 逃げ切りの賭け金、lv: 追っ手の強さ
 const HEAT = [
   { pts: 0, cap: 0, gap: 9, need: 8, pay: 0, lv: 4, mix: ['gun'] },
-  { pts: 3, cap: 2, gap: 7, need: 8, pay: 200, lv: 4, mix: ['gun', 'gun', 'rush'] },
-  { pts: 7, cap: 3, gap: 6, need: 10, pay: 500, lv: 5, mix: ['gun', 'rush', 'bomber'] },
-  { pts: 13, cap: 4, gap: 5, need: 13, pay: 1000, lv: 7, mix: ['gun', 'rush', 'shield', 'sniper'] },
-  { pts: 21, cap: 5, gap: 4.2, need: 19, pay: 1900, lv: 9, mix: ['rush', 'shield', 'bomber', 'sniper', 'heavy'] },
-  { pts: 31, cap: 6, gap: 3.5, need: 26, pay: 3200, lv: 11, mix: ['shade', 'shade', 'heavy', 'sniper', 'bomber', 'rush'] },
+  { pts: 3, cap: 2, gap: 7, need: 8, pay: 1000, lv: 4, mix: ['gun', 'gun', 'rush'] },
+  { pts: 7, cap: 3, gap: 6, need: 10, pay: 2500, lv: 5, mix: ['gun', 'rush', 'bomber'] },
+  { pts: 13, cap: 4, gap: 5, need: 13, pay: 6000, lv: 7, mix: ['gun', 'rush', 'shield', 'sniper'] },
+  { pts: 21, cap: 5, gap: 4.2, need: 19, pay: 12000, lv: 9, mix: ['rush', 'shield', 'bomber', 'sniper', 'heavy'] },
+  { pts: 31, cap: 6, gap: 3.5, need: 26, pay: 20000, lv: 11, mix: ['shade', 'shade', 'heavy', 'sniper', 'bomber', 'rush'] },
 ];
 // ★5で出てくる追っ手の頭。倒すと賭け金が増える
-const HUNTER5 = { name: '掟番のクロガネ', geo: 11, hp: 2600, burst: 7, dmg: 1, type: 'heavy' }, HUNTER5PAY = 800;
+const HUNTER5 = { name: '掟番のクロガネ', geo: 11, hp: 2600, burst: 7, dmg: 1, type: 'heavy' }, HUNTER5PAY = 5000;
 Object.assign(RADIO, {
   heat1: ['minato', 3, 20, 'surprise|手配がかかりました！　追っ手が来ます。見えない所まで逃げて！', 'surprise|顔が割れました。戦うか、姿をくらますか、決めてください！'],
   heat3: ['minato', 3, 30, 'surprise|追っ手が本気になってきました。盾と狙撃に気をつけて！', '人数が増えています。夕闇市の門を出れば、追っ手は増えません！'],

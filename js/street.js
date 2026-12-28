@@ -41,10 +41,12 @@ const Street = {
   },
 
   // ---- 事件が起きる ----
+  // 謝礼。始めたばかりのうちは少なめ。一度上がった評判（Life.peak）で見るので、殿堂入りしても下がらない
+  fee(J, d) { const l = Life.peak(), n = Math.min(STREET.cap, J.pay + J.up * (d.danger - 1)); return l < 10 ? 5000 : l < 20 ? Math.min(20000, 5000 + n / 2) : n; },
   begin(k) {
     const P = G.player.p, q = k === 'cashvan' ? this.road(P) : Roam.spot(P.x, P.z, STREET.near, STREET.far); if (!q || !World.path(P.x, P.z, q.x, q.z).length || TURF.some(t => Math.hypot(t.x - q.x, t.z - q.z) < t.r + 52)) return false;
     const d = districtAt(q.x, q.z), w = wardAt(q.x, q.z), J = JOBS[k], L = Life.level(); if (!d.foes || (w && !w.hot)) return false; const up = Math.min(5, L / 5 | 0), b = k === 'intruder' ? this.who() : null, hard = clamp(d.danger + 1 + (up > 2), 1, 5);
-    const s = { no: ++this.no, k, x: q.x, z: q.z, yaw: q.yaw || 0, d, hard, lv: clamp(1 + d.danger * 2 + up, 1, 12), hp: 100, t: 0, boss: b && { ...b, hp: Math.round(b.hp * (1 + Math.min(L, 30) * .05)) }, reward: Math.min(STREET.cap, J.pay + J.up * (d.danger - 1)) };
+    const s = { no: ++this.no, k, x: q.x, z: q.z, yaw: q.yaw || 0, d, hard, lv: clamp(1 + d.danger * 2 + up, 1, 12), hp: 100, t: 0, boss: b && { ...b, hp: Math.round(b.hp * (1 + Math.min(L, 30) * .05)) }, reward: this.fee(J, d) };
     this.now = s; this.last = k; Roam.evT = Math.max(Roam.evT, 60); G.wave = s.lv; if (k === 'cashvan') this.raise(s); const n = k === 'cashvan' ? 3 : 2; for (let i = 0; i < n; i++) { const e = Roam.tag(Roam.foe(s, k === 'cashvan' ? 6 : 7, true)); if (e) e.home.r = 12; } if (b) { Thumb.face(b.geo); Roam.tag(Roam.foe(s, 4, true, s.boss)); }
     if (!this.foes().length) { this.now = null; return false; } this.tell(s); return true;
   },

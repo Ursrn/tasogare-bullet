@@ -1,5 +1,5 @@
 // 2人からの依頼：ひとりでは先へ進めない仕掛けを、2人か3人で分担して解く。duo.js の上で動き、親が進めて、子はそれを写す。3人用の依頼は trio.js
-// mul: 人数を集めて息を合わせるぶん、賞金と経験値にかける倍率。2人用は3倍、3人用は4倍
+// mul: 人数を集めて息を合わせるぶん、経験値にかける倍率。2人用は3倍、3人用は4倍（賞金は Pair.fit で決める）
 // gate: 片方が操作盤に立っている間だけ扉が開く。twin: 離れた2つの鍵を同時に押さえる。haul: 片方が金庫を運び、もう片方が守る
 Object.assign(JOBS, {
   gate: { name: '二重扉の保管庫', tab: 'pair', mul: 3, cls: 'survive', pay: 900, up: 120, n: 0, max: 4, text: () => '操作盤に立っている間だけ、扉が開く。片方が開けて守り、もう片方が中へ。金庫の中身を持ち出し、全員で外へ出る。', goal: '扉を開けあって金庫を開ける' },
@@ -32,7 +32,13 @@ const Pair = {
   boxed(p, m = 0) { const S = this.S; return !!S && p.x > S.x + VAULT.x0 - m && p.x < S.x + VAULT.x1 + m && p.z > S.z + VAULT.z0 - m && p.z < S.z + VAULT.z1 + m; },
 
   // ---- 依頼の一覧 ----
-  board() { if (!Roam.on) return; const L = Roam.list, ds = DISTRICTS.filter(d => d.foes); for (const k of ['gate', 'twin', 'haul', 'tri', 'fort', 'shell']) if (!L.some(j => j.kind === k) && Roam.job?.kind !== k) { const v = k === 'gate' && pick(VAULTS), j = Roam.make(k, v ? DISTRICTS.find(d => d.id === v[2]) : pick(ds), false, v ? { at: { x: v[0], z: v[1] } } : k === 'shell' ? { foe: pick(SHELLS), title: J3.shell } : {}); if (j) L.push(Object.assign(j, { face: { gate: 3, twin: 1, haul: 4, tri: 5, fort: 11, shell: 15 }[k] })); } },
+  // 賞金と敵の強さは、受ける人の評判（pl）で決まる。賞金は同じ Lv. の依頼帳の、2人用が1.5倍、3人用が2倍
+  PAY: { pair: 1.5, trio: 2 },
+  fit(j, l = Life.level()) {
+    const L = j.pl = clamp(l | 0, 1, 30), q = Book.rank({ req: L }), mix = BOOK.filter(t => t.kind === 'sweep' && t.req <= L).pop().mix; Object.assign(j, q, { mix, reward: Math.round(q.reward * this.PAY[j.J.tab] / 10) * 10 });
+    if (j.boss) { const b = SHELLS.find(b => b.name === j.boss.name) || j.boss; j.boss = { ...b, hp: Math.round(b.hp * (1 + (L - 1) * .1)) }; } return j;
+  },
+  board() { if (!Roam.on) return; for (const j of Roam.list) if (j.pl && j.pl !== Math.min(30, Life.level())) this.fit(j); const L = Roam.list, ds = DISTRICTS.filter(d => d.foes); for (const k of ['gate', 'twin', 'haul', 'tri', 'fort', 'shell']) if (!L.some(j => j.kind === k) && Roam.job?.kind !== k) { const v = k === 'gate' && pick(VAULTS), j = Roam.make(k, v ? DISTRICTS.find(d => d.id === v[2]) : pick(ds), false, v ? { at: { x: v[0], z: v[1] } } : k === 'shell' ? { foe: pick(SHELLS), title: J3.shell } : {}); if (j) L.push(Object.assign(this.fit(j), { face: { gate: 3, twin: 1, haul: 4, tri: 5, fort: 11, shell: 15 }[k] })); } },
   // つながっていないときは、受けるボタンの代わりに、つなぐ画面への入口を出す
   open() { if (!Link.deny()) Pals.show('fr_room'); },
   deny(j) { if (!this.is(j) || Coop.size >= this.need(j)) return false; G.banner(`${this.need(j)}人${this.need(j) < 3 ? 'から' : 'そろって'}の依頼`, '「いっしょに遊ぶ」でつながると受けられる'); Sound.play('dry', { vol: .6 }); return true; },
