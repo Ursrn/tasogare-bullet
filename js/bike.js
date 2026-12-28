@@ -53,8 +53,10 @@ const MAKERS = {
 { const L = { b_tsubame: ['tas', '配達用'], b_yodaka: ['tas', 'ネイキッド'], b_ponta: ['tas', 'スクーター'], b_yamaarashi: ['too', 'オフロード'], b_hayabusa: ['tas', 'スーパースポーツ'], b_kurogane: ['fut', 'クルーザー'], b_ginrou: ['shi', 'カフェレーサー'], b_enrai: ['too', 'アドベンチャー'], b_gourai: ['fut', 'パワークルーザー'], b_shiden: ['hya', 'ストリート'], b_hakuji: ['kyo', '電動スポーツ'] }; for (const k of BIKES) if (L[k.id]) [k.mk, k.cat] = L[k.id]; }
 const RANK = { 0: 'STANDARD', 3: 'R', 4: 'SR', 5: 'SSR', 6: '特別SSR' };
 for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: k.top || 36, acc: k.acc || 21, grip: k.grip || 1.75 }; }
-// frag: かぶったときにもらえる欠片
-const BIKEPULL = { cost: 25000, rate: { 3: .42, 4: .32, 5: .23, 6: .03 }, frag: { 3: 10, 4: 20, 5: 50, 6: 100 }, log: 50 };
+// frag: かぶったときにもらえる「バイクの欠片」（s.bfrag。武器の欠片 s.frag とは別）、swap: ★6の1台と交換できる数。全部かぶると1回に平均2.5個なので、約200回で1台になり、★6の0.5%とつり合う
+const BIKEPULL = { cost: 25000, rate: { 3: .445, 4: .32, 5: .23, 6: .005 }, frag: { 3: 1, 4: 2, 5: 5, 6: 50 }, swap: 500, max: 99999, log: 50 };
+// 週替わりのピックアップの順番。月曜0時（日本時間）に1つずつ進む。★6か★5の車種を足したら、ここにも足す
+const BIKEUP = { 6: ['v_pikes', 'v_gouten', 'v_zenith'], 5: ['v_karasu', 'b_hayabusa', 'v_regalia', 'b_shiden', 'v_velvet', 'b_ginrou', 'v_ironclad', 'b_gourai', 'b_hakuji', 'b_enrai', 'b_kurogane'] };
 
 {
   const K = 0x17161b, M = 0xc4c8d2, D = 0x3a3c46, RZ = Math.PI / 2;
@@ -165,12 +167,16 @@ const Bike = {
 
   // ---- 専用ガチャ。持っているものも出る。かぶったら欠片をもらえる。BIKES に足した車種は、そのまま並ぶ ----
   all() { return BIKES.filter(k => k.star && !k.raid); }, left() { return this.all().filter(k => !this.has(k.id)); },
-  odds() { return [6, 5, 4, 3].map(n => ({ n, p: BIKEPULL.rate[n], L: this.all().filter(k => k.star === n) })); },
+  // k 週あとのピックアップ。その★が出たとき、半分は up の車両になる
+  up(k = 0) { const w = SkLim.week(k), n = w - SkLim.FIRST; return { up: [6, 5].map(s => BIKEUP[s][n % BIKEUP[s].length]), from: Market.monday(w), end: Market.monday(w + 1), key: 'bike' + w }; },
+  odds() { const { up } = this.up(); return [6, 5, 4, 3].map(n => { const L = this.all().filter(k => k.star === n); return { n, p: BIKEPULL.rate[n], L, U: L.filter(k => up.includes(k.id)), R: L.filter(k => !up.includes(k.id)) }; }); },
   // n 回ぶんをまとめて決める。支払いと結果を先に保存するので、演出を飛ばしても途中で閉じても変わらない
   pull(n = 1, rnd = Math.random) {
     const s = Hunter.s, cost = BIKEPULL.cost * n; if (s.money < cost) return null; s.money -= cost; const o = this.odds(), out = [];
-    for (let i = 0; i < n; i++) { let q = rnd(); const { L } = o.find(g => (q -= g.p) < 0) || o[3], it = L[Math.min(L.length - 1, rnd() * L.length | 0)], had = this.has(it.id), frag = had ? BIKEPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.life.bikes[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
+    for (let i = 0; i < n; i++) { let q = rnd(); const it = SkLim.pick(o.find(g => (q -= g.p) < 0) || o[3], rnd), had = this.has(it.id), frag = had ? BIKEPULL.frag[it.star] : 0; s.bfrag = Math.min(BIKEPULL.max, s.bfrag + frag); s.life.bikes[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
     GLog.add('bike', out); Hunter.save(); return out;
   },
+  // バイクの欠片で、持っていない★6を1台選んで受けとる
+  trade(id) { const s = Hunter.s, it = ITEM[id]; if (it?.slot !== 'bike' || it.star !== 6 || it.raid || this.has(id) || s.bfrag < BIKEPULL.swap) return null; s.bfrag -= BIKEPULL.swap; s.life.bikes[id] = 1; Hunter.save(); return { it, isNew: true, lv: 1, back: 0, frag: 0, trade: 1 }; },
 };
 const RAD90 = Math.PI / 2;

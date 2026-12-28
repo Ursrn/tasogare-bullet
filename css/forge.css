@@ -14,3 +14,5 @@
 .fgr b{font:inherit!important;font-weight:900!important;font-size:min(72px,20cqh)!important;white-space:nowrap;color:#c8bcd0}.fgr.ok b{color:#e0ac48}
 @container (max-height:460px){.fgst h3{font-size:32px}.fgin{gap:5px;padding:6px 14px 7px}}
 @container (max-aspect-ratio:1/1){#fgbox{grid-template-columns:1fr;grid-template-rows:minmax(0,.8fr) minmax(0,1fr) 66px}.fgrow{grid-column:1}.fgban{flex-wrap:wrap;gap:2px 12px}}
+/* 試験の結果の「もう一度受ける」。料金と、次に受けられる時刻 */
+.fgr~.rgs .row button:has(small){display:flex;align-items:center;gap:14px}.fgr~.rgs .row small{display:block;font-size:13px;margin:2px 0 0;color:inherit}.fgr~.rgs .row button:disabled{opacity:1;background:#3a3038;color:#f0e4d8}
