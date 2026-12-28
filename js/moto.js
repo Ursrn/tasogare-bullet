@@ -37,6 +37,7 @@ const RIDE = {
   v_rusty: { lean: .56, quick: 5.6, dive: .008, stiff: 40, soft: 5.5, rough: .015, vib: .0055, tuck: .05, eng: ['tri', .78], clean: 1 },
   v_mimosa: { lean: .56, quick: 9, dive: .004, stiff: 70, soft: 10, rough: .007, vib: .0014, tuck: .04, eng: ['chr', 1.72], r: .27 },
   v_kite: { lean: .22, quick: 7, dive: .003, stiff: 100, soft: 13, rough: .003, vib: .0014, tuck: .05, eng: ['tri', 1.3], r: .27, three: 1 },
+  v_yowatari: { lean: .62, quick: 6.4, dive: .0045, stiff: 78, soft: 12, rough: .003, vib: .0024, tuck: .1, eng: ['ogre', 1.24], r: .36, clean: 1 },
   b_tsubame: { vib: .0008, eng: ['sky', .82] }, b_yodaka: { eng: ['chr', 1.12] }, b_ponta: { vib: .0007, eng: ['sky', .9] }, b_yamaarashi: { rough: .009, stiff: 60, eng: ['chr', 1.3] }, b_hayabusa: { quick: 9, eng: ['mare', .86] }, b_kurogane: { quick: 4.6, vib: .0034, eng: ['ogre', 1.18] }, b_ginrou: { eng: ['chr', .92] },
   b_enrai: { quick: 5.4, rough: .008, eng: ['zero', .8] }, b_gourai: { quick: 4.2, vib: .003, eng: ['ogre', 1.32] }, b_shiden: { quick: 10, eng: ['mare', .74] }, b_hakuji: { vib: 0, eng: ['sky', 1.7] },
 };
