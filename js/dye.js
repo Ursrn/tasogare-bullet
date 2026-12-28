@@ -30,12 +30,13 @@ const DYES = [
   { of: 'bd_was', id: 'c_was', name: 'WASTED 赤錆', tint: '赤錆 × 青緑の布', note: '雨ざらしの戦車から起こした板。首の布だけは、毎晩洗っている。', ramp: [0x140a06, 0x5e2e18, 0x98522c, 0xe0b890], glow: 0x5ac8c0, acc: 0x2a7470 },
 ];
 const DYEKEY = ['glow', 'acc', 'mark', 'plate'];
-for (const d of DYES) {
+const addDye = (d, price) => {
   const b = ITEM[d.of], A = b.ramp.map((c, i) => [c, d.ramp[i]]); for (const q of DYEKEY) if (b[q] !== undefined && d[q] !== undefined) A.push([b[q], d[q]]); A.push(...d.x || []);
   // 同じ元の色が2度出てきたら、先に書いたほうを使う
   const dye = { ...d, P: A.filter((a, i) => A.findIndex(q => q[0] === a[0]) === i) };
-  Object.assign(d, { ...b, id: d.id, name: d.name, note: d.note, tint: d.tint, sub: undefined, series: undefined, lim: undefined, dye, dyed: 1, price: DYEPRICE[b.star] }); ITEM[d.id] = d; if (IDLES[d.of]) IDLES[d.id] = IDLES[d.of];
-}
+  Object.assign(d, { ...b, id: d.id, name: d.name, note: d.note, tint: d.tint, sub: undefined, series: undefined, lim: undefined, dye, dyed: 1, price: price || DYEPRICE[b.star] }); ITEM[d.id] = d; if (IDLES[d.of]) IDLES[d.id] = IDLES[d.of];
+};
+DYES.forEach(d => addDye(d));
 
 // ---- 染める ----
 const Dye = {
@@ -67,7 +68,7 @@ const Dye = {
       for (const m of M) if (m.userData.hero) one(m, () => { if (m.vertexColors) { if (m.map) one(m.map, t => this.pic(k, t)); return; } if (!m.map || m.color.getHex() !== W) this.col(k, m.color); else one(m.map, t => this.pic(k, t)); });
     });
   },
-  has: k => Skin.has(k.id), own() { return DYES.filter(k => Skin.has(k.id)); },
+  has: k => Skin.has(k.id), own() { return [...DYES, ...VDYES].filter(k => Skin.has(k.id)); },
 };
 
 // ---- 店主 ----
@@ -142,8 +143,8 @@ const Iro = {
   open(k) { this.sel = k?.id || null; this.base = this.ask = false; Shop.open('iro'); },
   got(k) { Hunter.s.skins[k.id] = 1; Hunter.s.seen[k.id] = 1; this.key = ''; Life.stat('buy'); },
   draw() {
-    const s = SHOPS.iro, k = ITEM[this.sel]?.dyed ? ITEM[this.sel] : DYES.find(q => !Skin.has(q.id)) || DYES[0], o = ITEM[k.of], own = Skin.has(k.id), on = Skin.now === k, m = Hunter.s.money, e = $('iro'), y = e.querySelector('.irl')?.scrollTop || 0, hx = n => '#' + n.toString(16).padStart(6, '0'); this.sel = k.id; $('shopname').innerHTML = `<i>${s.en}</i>${s.name}`; $('shop').style.setProperty('--c', CAST.some.col);
-    const bt = on ? '<button disabled>着用中</button>' : own ? '<button class="go" data-a="wear">この色に着替える</button>' : m < k.price ? `<button disabled><span class="num">${yen(k.price)}</span><small>あと ${yen(k.price - m)}</small></button>` : this.ask ? `<div class="irq"><button data-a="no">やめる</button><button class="go" data-a="yes"><span class="num">${yen(k.price)}</span><small>で買う</small></button></div>` : `<button class="go" data-a="buy"><span class="num">${yen(k.price)}</span><small>買う</small></button>`;
+    const P = k => Bank.cut(k.price), s = SHOPS.iro, k = ITEM[this.sel]?.dyed && !ITEM[this.sel].vault ? ITEM[this.sel] : DYES.find(q => !Skin.has(q.id)) || DYES[0], o = ITEM[k.of], own = Skin.has(k.id), on = Skin.now === k, m = Hunter.s.money, e = $('iro'), y = e.querySelector('.irl')?.scrollTop || 0, hx = n => '#' + n.toString(16).padStart(6, '0'); this.sel = k.id; $('shopname').innerHTML = `<i>${s.en}</i>${s.name}`; $('shop').style.setProperty('--c', CAST.some.col);
+    const bt = on ? '<button disabled>着用中</button>' : own ? '<button class="go" data-a="wear">この色に着替える</button>' : m < P(k) ? `<button disabled><span class="num">${yen(P(k))}</span><small>あと ${yen(P(k) - m)}</small></button>` : this.ask ? `<div class="irq"><button data-a="no">やめる</button><button class="go" data-a="yes"><span class="num">${yen(P(k))}</span><small>で買う</small></button></div>` : `<button class="go" data-a="buy"><span class="num">${yen(P(k))}</span><small>${P(k) < k.price ? `<s>${k.price.toLocaleString()}</s> ` : ''}買う</small></button>`;
     e.innerHTML = `<div class="irl">${[6, 5, 4].map(n => `<h4 class="s${n}">★${n}<b class="num">${yen(DYEPRICE[n])}</b></h4>${DYES.filter(q => q.star === n).map(q => `<button data-k="${q.id}" class="s${n}" aria-pressed="${q === k}"><span>${Skin.lazy(q)}</span><b>${q.name}</b>${q === Skin.now ? '<em>着用中</em>' : Skin.has(q.id) ? '<em>購入済み</em>' : ''}</button>`).join('')}`).join('')}</div>
       <div class="irs s${k.star}"><div class="fit">${Skin.lazy(this.base ? o : k)}</div><button data-a="base" aria-pressed="${this.base}">${this.base ? '色違いに戻す' : '元の色と見比べる'}</button></div>
       <div class="ird"><p class="irm" role="status"><img src="${Folk.portrait('some', Shop.mood)}" alt=""><span><b>ソメ</b>${Shop.line}</span></p><small class="s${k.star}">${stars(k.star)}</small><h3>${k.name}</h3><p class="irt">${k.dye.ramp.concat(k.dye.glow, k.dye.acc).map(n => `<i style="background:${hx(n)}"></i>`).join('')}<span>${k.tint}</span></p><p>${k.note}</p><p class="irn">「${o.name}」の色違い。形と待機モーションは同じです。強さは変わりません。</p>${this.ask && !own ? '<p class="irw" role="alert">この品を買いますか？　返品はできません。</p>' : ''}${bt}</div>`;
@@ -151,7 +152,7 @@ const Iro = {
   },
   click(e) {
     const c = e.target.closest('[data-k]'), a = e.target.closest('[data-a]')?.dataset.a, k = ITEM[this.sel], S = Shop; if (c) { this.sel = c.dataset.k; this.base = this.ask = false; return this.draw(); } if (!a) return; if (a === 'base') this.base = !this.base; if (a === 'buy') { this.ask = true; this.base = false; } if (a === 'no') this.ask = false; if (a === 'wear') Skin.wear(k.id);
-    if (a === 'yes') { this.ask = false; if (Skin.has(k.id)) return this.draw(); if (Hunter.s.money < k.price) { S.line = SHOPS.iro.no; S.mood = 'sad'; Sound.play('dry', { vol: .6 }); } else { S.pay({ price: k.price, buy: () => this.got(k) }); S.line = SHOPS.iro.ty; S.mood = 'smile'; Sound.play(k.star === 6 ? 'grand' : 'rare', { vol: .7, delay: .15 }); Home.purse(); } } this.draw();
+    if (a === 'yes') { this.ask = false; if (Skin.has(k.id)) return this.draw(); if (Hunter.s.money < Bank.cut(k.price)) { S.line = SHOPS.iro.no; S.mood = 'sad'; Sound.play('dry', { vol: .6 }); } else { S.pay({ price: Bank.cut(k.price), buy: () => this.got(k) }); S.line = SHOPS.iro.ty; S.mood = 'smile'; Sound.play(k.star === 6 ? 'grand' : 'rare', { vol: .7, delay: .15 }); Home.purse(); } } this.draw();
   },
 };
 SHOPS.iro.page = Iro;
