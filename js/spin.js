@@ -15,8 +15,8 @@ const Spin = {
     if (!isGun(it)) { this.free(); host.classList.add('flat'); host.innerHTML = `<div class="spcard">${Thumb.of(it)}</div>`; } else { const c = this.cv, s = Gfx.lite ? 1 : 2; if (c.width !== this.W * s) { c.width = this.W * s; c.height = this.H * s; this.drawn = false; } c.style.opacity = this.drawn ? 1 : 0; host.replaceChildren(c); }
     this.dirty = true; if (!this.on) { this.on = true; this.last = 0; requestAnimationFrame(n => this.loop(n)); }
   },
-  stop() { if (!this.on && !this.m) return; this.on = false; this.it = this.host = this.cut = null; this.pts.clear(); this.free(); if (this._c) { this._c.width = this._c.height = 0; this._c.remove(); } if (G.state === 'gacha' || G.state === 'forge') Thumb.back(); },
-  loop(n) { if (!this.on) return; requestAnimationFrame(q => this.loop(q)); if (document.hidden || !this.host?.isConnected || !(Link.solid || G.state === 'forge')) { this.last = 0; return; } const ms = this.last ? n - this.last : 33; if (ms < (this.held || this.cut ? 10 : 30)) return; this.last = n; this.step(Math.min(.05, ms / 1000)); },
+  stop() { if (!this.on && !this.m) return; this.on = false; this.it = this.host = this.cut = null; this.pts.clear(); this.free(); if (this._c) { this._c.width = this._c.height = 0; this._c.remove(); } if (G.state === 'gacha' || ['forge', 'auction'].includes(G.state)) Thumb.back(); },
+  loop(n) { if (!this.on) return; requestAnimationFrame(q => this.loop(q)); if (document.hidden || !this.host?.isConnected || !(Link.solid || ['forge', 'auction'].includes(G.state))) { this.last = 0; return; } const ms = this.last ? n - this.last : 33; if (ms < (this.held || this.cut ? 10 : 30)) return; this.last = n; this.step(Math.min(.05, ms / 1000)); },
   // 触るまでは、ゆっくり1周だけ回って見せる。止まっている間は描かない
   step(dt) {
     this.t += dt; if (this.cut) return this.stepCut(dt); const auto = !this.touched && this.t < 8.5 && G.opt.fxs && !Gfx.lite; if (auto) this.yaw += dt * .74; if (!this.held) { this.yaw += this.vy * dt; this.pitch += this.vp * dt; const k = Math.exp(-dt * 3.4); this.vy *= k; this.vp *= k; if (Math.hypot(this.vy, this.vp) < .03) this.vy = this.vp = 0; }
@@ -32,7 +32,7 @@ const Spin = {
   // ---- 指とマウス ----
   init() {
     const at = e => { const p = G.pt(e); return { x: p.x, y: p.y, t: e.timeStamp }; }, gap = () => { const [a, b] = [...this.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-    for (const box of [$('show'), $('forge')]) {
+    for (const box of [$('show'), $('forge'), $('auction')]) {
     box.addEventListener('pointerdown', e => { if (!e.target.closest('.spin') || !this.on || this.pts.size > 1) return; this.pts.set(e.pointerId, at(e)); this.held = this.touched = true; this.vy = this.vp = 0; try { box.setPointerCapture(e.pointerId); } catch (x) {} if (this.pts.size === 2) this.g0 = gap() / this.zoom; });
     box.addEventListener('pointermove', e => {
       const o = this.pts.get(e.pointerId); if (!o || !this.on) return; const p = at(e), dt = Math.max(4, p.t - o.t) / 1000, k = .0115; this.pts.set(e.pointerId, p); if (this.pts.size === 2) { this.zoom = clamp(gap() / this.g0, 1, 2.6); this.dirty = true; return; } const x = (p.x - o.x) * k, y = (p.y - o.y) * k; this.yaw += x; this.pitch += y; this.vy = lerp(this.vy, x / dt, .4); this.vp = lerp(this.vp, y / dt, .4); this.dirty = true; this.mt = p.t;

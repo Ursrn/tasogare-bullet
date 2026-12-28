@@ -37,6 +37,7 @@ const RIDE = {
   v_rusty: { lean: .56, quick: 5.6, dive: .008, stiff: 40, soft: 5.5, rough: .015, vib: .0055, tuck: .05, eng: ['tri', .78], clean: 1 },
   v_mimosa: { lean: .56, quick: 9, dive: .004, stiff: 70, soft: 10, rough: .007, vib: .0014, tuck: .04, eng: ['chr', 1.72], r: .27 },
   v_kite: { lean: .22, quick: 7, dive: .003, stiff: 100, soft: 13, rough: .003, vib: .0014, tuck: .05, eng: ['tri', 1.3], r: .27, three: 1 },
+  v_yasou: { lean: .58, quick: 5.4, dive: .005, stiff: 62, soft: 11, rough: .003, vib: .002, tuck: .06, eng: ['chr', .74], r: .36, clean: 1 },
   v_yowatari: { lean: .62, quick: 6.4, dive: .0045, stiff: 78, soft: 12, rough: .003, vib: .0024, tuck: .1, eng: ['ogre', 1.24], r: .36, clean: 1 },
   b_tsubame: { vib: .0008, eng: ['sky', .82] }, b_yodaka: { eng: ['chr', 1.12] }, b_ponta: { vib: .0007, eng: ['sky', .9] }, b_yamaarashi: { rough: .009, stiff: 60, eng: ['chr', 1.3] }, b_hayabusa: { quick: 9, eng: ['mare', .86] }, b_kurogane: { quick: 4.6, vib: .0034, eng: ['ogre', 1.18] }, b_ginrou: { eng: ['chr', .92] },
   b_enrai: { quick: 5.4, rough: .008, eng: ['zero', .8] }, b_gourai: { quick: 4.2, vib: .003, eng: ['ogre', 1.32] }, b_shiden: { quick: 10, eng: ['mare', .74] }, b_hakuji: { vib: 0, eng: ['sky', 1.7] },
@@ -51,13 +52,13 @@ const Rig = {
   // 形を部品ごとに分けて組む。同じ車種の2台目からは使いまわす
   // code: 改造の内容（tune.js）。空なら純正のまま
   cast(id, col, code = '') { // code: 形に関わる8文字（Tune.body）
-    const parts = {}, T = code && Tune.read(code), neo = id[0] === 'v' || !!T?.finish, { L: L0, piv } = T ? Tune.raw(id) : this.calls(id), L = T ? Tune.dress(id, L0, T, col) : L0, fade = [];
+    const parts = {}, T = code && Tune.read(code), neo = id[0] === 'v' || !!T?.finish, { L: L0, piv: P0 } = T ? Tune.raw(id) : this.calls(id), piv = { ...P0 }, L = T ? Tune.dress(id, L0, T, col) : L0, fade = [];
     for (const { n, m, g, q, c, kd, z, ex } of L) {
       let k; const lit = m.startsWith('lit'); if (lit) { k = m.slice(4); if (!k) { const h = g.clone(); if (q) h.applyMatrix4(q); h.computeBoundingBox(); const b = h.boundingBox; k = b.max.z < -.4 && b.min.y > .5 && b.max.z - b.min.z < .12 ? 'head' : b.min.z > .5 && b.max.z - b.min.z < .1 && new THREE.Color(c).r > .6 && new THREE.Color(c).g < .2 ? 'tail' : 'line'; } k = 'lit:' + k; } else k = m[0] === '*' || m === 'paint' ? 'paint' : 'mech';
       const B = (parts[n] ||= {})[k] ||= new Builder(), v = B.nv || 0; B.add('g', g, q, m[0] === '*' && c === undefined ? col : c, 0, neo && !lit ? kd ?? this.KIND[m] : 0); if (T && !lit) { const p = B.parts.g; B.nv = v + p[p.length - 1].g.attributes.position.count; if ((z && T.fade) || (ex && T.burn) || kd !== undefined) fade.push([B, v, B.nv, ex ? 1 : 0, 0, z, kd]); }
     }
-    const out = []; for (const n in parts) for (const k in parts[n]) { const B = parts[n][k], g = B.geometry('g', .5), p = piv[n]; B.out = g; if (fade.length) for (const f of fade) if (f[0] === B) f[4] = g; g.translate(-p[0], -p[1], -p[2]); g.at = p; out.push({ n, k, g }); }
-    if (fade.length) Tune.fade(fade, T, col); for (const { g } of out) { g.computeBoundingSphere(); g.computeBoundingBox(); } return { out, piv, neo };
+    const fan = T && T.fun === 3 && Funnel.piv; if (fan) for (const n in fan) piv[n] = fan[n].at; const out = []; for (const n in parts) for (const k in parts[n]) { const B = parts[n][k], g = B.geometry('g', .5), p = piv[n]; B.out = g; if (fade.length) for (const f of fade) if (f[0] === B) f[4] = g; g.translate(-p[0], -p[1], -p[2]); g.at = p; out.push({ n, k, g }); }
+    if (fade.length) Tune.fade(fade, T, col); for (const { g } of out) { g.computeBoundingSphere(); g.computeBoundingBox(); } return { out, piv, neo, fan: fan && { ...fan } };
   },
   // 形の中で呼ばれた順に、部品を書きとめる。A.ex(先の一覧, 中身) で囲んだところがマフラー
   calls(id) { const L = [], piv = { body: [0, 0, 0] }, can = []; let at = 'body', ex = 0; const A = (m, g, q, c) => { L.push({ n: at, m, g, q, c: m[0] === '*' ? undefined : c, ex }); }; A.on = (n, p, f) => { const was = at; at = n; piv[n] ||= p; f(); at = was; }; A.ex = (P, f) => { can.push(...P.map(p => ({ n: at, p }))); ex = 1; f(); ex = 0; }; Car.shape[id](A); return { L, piv, can }; },
@@ -67,7 +68,7 @@ const Rig = {
       const o = R.p[n] ||= (() => { const e = new THREE.Group(); e.position.set(...S.piv[n]); e.at = e.position.clone(); (/^(body|eng|st)$/.test(n) || n[0] === '_' ? sus : g).add(e); return e; })(), lit = k.startsWith('lit'), m = new THREE.Mesh(q, lit ? R.lit[k.slice(4)] ||= this.basic(0xffffff, { vertexColors: true }) : S.neo ? this.mat : World.mats.metal);
       m.lay = lit ? 3 : k === 'paint' ? 2 : /^(fw|rw|g\d)/.test(n) ? 1 : 0; if (!lit) m.castShadow = m.receiveShadow = true; o.add(m); R.mesh.push(m);
     }
-    R.tick = (dt, s) => this.tick(R, dt, s); S.use = (S.use || 0) + 1; R.free = () => { if (R.gone) return; R.gone = 1; Wake.drop(R); for (const k in R.lit) R.lit[k].dispose(); if (!--S.use && body && this.geo[key] === S) { delete this.geo[key]; for (const o of S.out) o.g.dispose(); } }; // 改造した形は1台ごとに違うので、使い終えたら手放す
+    R.fan = S.fan; R.tick = (dt, s) => this.tick(R, dt, s); S.use = (S.use || 0) + 1; R.free = () => { if (R.gone) return; R.gone = 1; Wake.drop(R); for (const k in R.lit) R.lit[k].dispose(); if (!--S.use && body && this.geo[key] === S) { delete this.geo[key]; for (const o of S.out) o.g.dispose(); } }; // 改造した形は1台ごとに違うので、使い終えたら手放す
     this.tick(R, 0, {}); return g;
   },
   // s: v 速さ、st 舵（-1〜1）、th アクセル、on 動いているか、lean 車体の傾き、slip 横すべり、show 展示中
@@ -81,6 +82,7 @@ const Rig = {
     const sh = on * K.vib * (1 + R.th * 1.6); R.sus.position.set(Math.sin(t * 71) * sh * .5, R.y + Math.sin(t * 93) * sh * .6, 0); R.sus.rotation.set(R.pt, 0, Math.sin(t * 61) * sh * .8); if (p.eng) p.eng.position.copy(p.eng.at).add(R.e ||= new V3()), R.e.set(Math.sin(t * 109) * sh * .9, Math.sin(t * 127) * sh * 1.1, 0);
     // 灯り。止めてある間は暗く、かけると順につく
     const L = R.lit, up = R.on, br = (s.th || 0) < -.1 || R.a < -6 ? 1 : 0, set = (k, n) => { if (L[k]) L[k].color.setScalar(n); }, hd = s.head === undefined ? 1 : s.head ? 1 : 0; set('line', .5 + 1.3 * smooth(.1, .9, up) + R.amp * .4); set('head', hd ? .35 + 2.3 * smooth(.15, .4, up) : .16); set('tail', .5 + smooth(.3, .7, up) * .7 + br * on * 1.8); set('core', .4 + 1.4 * smooth(.2, 1.1, up) + R.amp * 1.6);
+    if (R.fan) { R.fa = (R.fa || 0) + dt * on * (6 + R.th * 26 + u * .6); for (const n in R.fan) p[n]?.quaternion.setFromAxisAngle((R.fx ||= {})[n] ||= new V3(...R.fan[n].ax), R.fa); } // 風車のファンネル
     this.own[R.id]?.(R, dt, s, set, hd);
   },
   own: {},

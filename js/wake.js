@@ -11,13 +11,17 @@ const WAKE = {
   6: { c: 0xffd86a, bit: 'star', n: 5, cap: 70, life: .65 },
   7: { c: 0xb8bfd0, bit: 'puff', n: 4, cap: 56, life: .6 },
   8: { c: 0xffffff, w: .2, life: .75, s: [[0, .7, 1]], sh: 1 },
+  // 競売品（9 は「なし」）。sh 8 は筆の跡、9 は星の流れる夜空の帯。10 の札は、緑のほかの色にも染まる
+  10: { c: 0x7ac08a, bit: 'bill', n: 4.5, cap: 70, life: 1.05 },
+  11: { c: 0x0c0a12, w: .17, life: .95, s: [[0, .62, 1]], sh: 8 },
+  12: { c: 0x7a5cff, w: .21, life: 1.05, s: [[0, .72, 1]], sh: 9, bit: 'star', bc: [1.5, 1.4, 1.7], bs: .62, n: 4, cap: 44 },
   // 車種だけの純正のトレイル（鍵は車種の id。改造では買えない）。bc: 粒の色、bx: 粒を左右へ離す幅、bs: 粒の大きさの倍率
   // v_pikes: 赤地に白い線、上下に市松の旗。足もとから雲がわく
   v_pikes: { c: 0xe01420, w: .2, life: .95, s: [[0, .8, 1]], sh: 7, bit: 'puff', bc: [.8, .86, .95], bx: [.2, .4], bs: .72, n: 6, cap: 64 },
 };
 class Wake {
   constructor(kind, col) {
-    this.k = WAKE[kind]; const c = new THREE.Color(col ?? this.k.c), l = c.r * .3 + c.g * .59 + c.b * .11; Object.assign(this, { kind, L: [], B: [], d: 0, e: 0, t: 0, zz: 0, u: 0 }); this.dark = l < .03; this.c = this.dark ? c : c.multiplyScalar(this.k.bit === 'petal' || this.k.bit === 'puff' ? 1 : 1.5 / Math.max(.55, Math.max(c.r, c.g, c.b)));
+    this.k = WAKE[kind]; const c = new THREE.Color(col ?? this.k.c), l = c.r * .3 + c.g * .59 + c.b * .11; Object.assign(this, { kind, L: [], B: [], d: 0, e: 0, t: 0, zz: 0, u: 0 }); this.dark = l < .03; this.c = this.dark ? c : c.multiplyScalar(this.k.bit === 'petal' || this.k.bit === 'puff' || this.k.bit === 'bill' ? 1 : 1.5 / Math.max(.55, Math.max(c.r, c.g, c.b)));
     const n = this.max = 120, g = this.g = new THREE.BufferGeometry(), at = (k, s) => { const b = new THREE.BufferAttribute(new Float32Array(n * 4 * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b.array; }, I = new Uint16Array(n * 6); this.P = at('position', 3); this.D = at('dir', 3); this.O = at('off', 2); this.Q = at('quv', 2); this.C = at('tint', 4); this.S = at('kind', 1);
     for (let i = 0; i < n; i++) I.set([0, 1, 2, 2, 1, 3].map(v => v + i * 4), i * 6); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setDrawRange(0, 0); const m = this.mesh = new THREE.Mesh(g, Wake.mat ||= Wake.shade()); m.frustumCulled = false; m.renderOrder = 6;
   }
@@ -34,6 +38,9 @@ class Wake {
       else if(k<3.5){float w=.62*sqrt(max(0.,1.-q.y*q.y))*(1.-.3*q.y);m=step(abs(q.x),w)*step(.16,abs(q.x)*1.4+(1.-q.y));col*=q.x>0.?1.:.82;o=1.;}
       else if(k<4.5){float s=max(0.,1.-r)*(1./(1.+22.*abs(q.x*q.y))-.12)*1.7;m=clamp(s,0.,1.);col=mix(col,vec3(b),smoothstep(.45,.9,s));}
       else if(k<5.5){float n=r+.05*sin(atan(q.y,q.x)*7.+c.a*4.);m=smoothstep(.92,.86,n);col*=length(q-vec2(-.18,.3))<.78?1.:.8;o=1.;}
+      else if(k>9.5){float x=abs(q.x),e=max(x/.98,y/.52);m=step(e,1.);float r2=length(vec2(q.x*1.7,q.y*1.5));col=mix(col*.62,col*1.05+.12,step(e,.86));col=mix(col,vec3(b)*1.1+.1,step(r2,.52));col=mix(col,c.rgb*.4,step(r2,.4)*step(.27,r2));o=1.;}
+      else if(k>8.5){float g=1.-y;vec2 p=vec2(q.x*7.,q.y*3.);vec2 i=floor(p),f=fract(p)-.5;float h=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5),s=smoothstep(.34,.0,length(f+vec2(h-.5,fract(h*7.)-.5)*.5))*step(.45,h);float n=.5+.5*sin(q.x*5.+q.y*4.+sin(q.x*2.3)*2.);col=mix(vec3(.03,.03,.14),col*.55,n*g)+vec3(1.3,1.25,1.5)*s;m=smoothstep(0.,.3,g);o=.95;}
+      else if(k>7.5){float s=fract(sin(floor(q.y*17.)*12.9898)*43758.5),d=c.a;m=smoothstep(1.,.93,y)*step(s*.95,d*1.5+(1.-y)*.35);col*=.7+.6*s;o=.97;}
       else if(k>6.5){m=smoothstep(1.,.95,y);float e=step(.52,y),h=mod(floor(q.x*8.)+floor((y-.52)/.241)+step(0.,q.y),2.),l=step(.14,y)*step(y,.3);col=mix(mix(col,vec3(1.05),l),vec3(mix(.02,1.05,h)),e);o=1.;}
       else{m=smoothstep(1.,0.,y);m*=m;o=.2;}
       float a=m*c.a*smoothstep(.7,2.4,z);if(k>4.5&&k<5.5)a=m*smoothstep(0.,.35,c.a)*min(1.,c.a*1.4)*smoothstep(.7,2.4,z);if(b<.12)o=.9;if(a<.004)discard;gl_FragColor=vec4(col,1.);
@@ -56,10 +63,10 @@ class Wake {
     }
     // 粒
     if (K.bit) {
-      for (const b of this.B) { b.t += dt; const f = Math.exp(-dt * 1.6); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt + back; b.vx *= f; b.vz *= f; b.r += b.w * dt; if (b.k === 3) { b.vy -= dt * .7; b.x += Math.sin(b.t * 5 + b.w) * dt * .4; } } this.B = this.B.filter(b => b.t < b.l);
+      for (const b of this.B) { b.t += dt; const f = Math.exp(-dt * 1.6); b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt + back; b.vx *= f; b.vz *= f; b.r += b.w * dt; if (b.k === 3 || b.k === 10) { b.vy -= dt * .7; b.x += Math.sin(b.t * 5 + b.w) * dt * .4; } } this.B = this.B.filter(b => b.t < b.l);
       const cap = Gfx.lite ? K.cap * .55 : K.cap; if (on > 0) this.e = Math.min(9, this.e + Math.min(go * K.n, dt * cap / K.life) * on); for (; this.e >= 1; this.e--) {
-        if (this.B.length >= cap) this.B.shift(); const F = { fire: 2, petal: 3, star: 4, puff: 5 }[K.bit], h = K.bit === 'fire' ? .16 : K.bit === 'puff' ? .22 : rand(.25, .95), w = K.bit === 'fire' ? .1 : K.bit === 'puff' ? .1 : .5, p = pt(K.bx ? rand(...K.bx) * (this.sd = -(this.sd || 1)) : rand(-w, w), Math.max(.21, h), -rand(0, go)); if (K.bit === 'fire') p.y = pt(0, .04).y + .17;
-        this.B.push({ k: F, x: p.x, y: p.y, z: p.z, vx: rand(-.5, .5), vy: F === 2 ? rand(.5, 1.1) : F === 5 ? .5 : rand(-.1, .55), vz: rand(-.5, .5), t: 0, l: K.life * rand(.7, 1.1) * (F === 2 ? .75 : 1), s: { 2: rand(.15, .27), 3: rand(.07, .115), 4: rand(.12, .27), 5: rand(.22, .34) }[F] * (K.bs || 1), r: F === 2 ? rand(-.2, .2) : F === 4 ? 0 : rand(6.28), w: F === 2 || F === 4 ? 0 : rand(-4, 4) });
+        if (this.B.length >= cap) this.B.shift(); const F = { fire: 2, petal: 3, star: 4, puff: 5, bill: 10 }[K.bit], h = K.bit === 'fire' ? .16 : K.bit === 'puff' ? .22 : rand(.25, .95), w = K.bit === 'fire' ? .1 : K.bit === 'puff' ? .1 : .5, p = pt(K.bx ? rand(...K.bx) * (this.sd = -(this.sd || 1)) : rand(-w, w), Math.max(.21, h), -rand(0, go)); if (K.bit === 'fire') p.y = pt(0, .04).y + .17;
+        this.B.push({ k: F, x: p.x, y: p.y, z: p.z, vx: rand(-.5, .5), vy: F === 2 ? rand(.5, 1.1) : F === 5 ? .5 : rand(-.1, .55), vz: rand(-.5, .5), t: 0, l: K.life * rand(.7, 1.1) * (F === 2 ? .75 : 1), s: { 2: rand(.15, .27), 3: rand(.07, .115), 4: rand(.12, .27), 5: rand(.22, .34), 10: rand(.085, .115) }[F] * (K.bs || 1), r: F === 2 ? rand(-.2, .2) : F === 4 ? 0 : rand(6.28), w: F === 2 || F === 4 ? 0 : rand(-4, 4) });
       }
     }
     // 板へ書きこむ
