@@ -44,6 +44,8 @@ const Feat = {
   ok(f) { return Life.flag('f_' + f.id) || Life.val(f) >= f.n; },
   count() { return FEATS.filter(f => Life.flag('f_' + f.id)).length; },
   // 称号の札。格で色が変わる。id が rank（通算の賞金で決まる格）のときは、色を付けない
+  chip(c) { const t = Card.title(c); return this.top(c.t) ? `<small class="${this.cls(c.t)}${G.opt.fxs && !Gfx.lite ? ' mv' : ''}"><span class="gk" aria-hidden="true">極</span><span class="gt">${t}</span></small>` : `<small class="${this.cls(c.t)}">${t}</small>`; },
+  top(id) { return this.of(id)?.r === 4; },
   cls(id) { return id === 'rank' ? '' : 'tg tg' + (this.of(id)?.r || 1); },
 
   // ---- 達成の確認 ----
