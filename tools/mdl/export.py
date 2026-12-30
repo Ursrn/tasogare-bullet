@@ -35,6 +35,10 @@ def aosdf(f,p,n,R=(.004,.010,.022)):
 def warp(v):
     # 仕上げの等身。すねと腿を伸ばし、頭とフードを小さくする
     v=np.array(v,float);y=v[...,1].copy();up=np.clip((y-.24)/.71,0,1)*.120;t=ss(1.47,1.60,y)[...,None];c=V(0,1.50,.0);w=c+(v-c)*V(.85,.865,.87);v=v*(1-t)+w*t;v[...,1]+=up;return v
+LOW={'mask','skull','gaiter','hood','neck'}
+def low(v):
+    # 首が長く見えないよう、頭まわりを襟へ沈め、少し大きくする
+    v=np.array(v,float);t=ss(1.47,1.62,v[...,1])[...,None];c=V(0,1.70,0);return v+t*((c+(v-c)*1.07-V(0,.058,0))-v)
 def pack(sz,W=2048):
     o=sorted(range(len(sz)),key=lambda i:-sz[i][0]);x=y=h=0;R=[None]*len(sz)
     for i in o:
@@ -70,7 +74,7 @@ def export(name,parts,W=2048,Hmax=2048):
     for t,(x,y) in zip(im,R):A[y:y+t.shape[0]+2*G,x:x+t.shape[1]+2*G]=np.pad(t,((G,G),(G,G),(0,0)),mode='edge')
     o=0;PO=[];NO=[];UV=[];SI=[];SW=[];KD=[];F=[];rng=[]
     for i,v,f,uv,n,ix,w,kd,nm in M:
-        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(warp(v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
+        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(warp(low(v) if nm in LOW else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
     cat=np.concatenate;P=cat(PO).astype('<f4');N=np.round(cat(NO)*127).astype('i1');N=np.pad(N,((0,0),(0,1)));u=np.round(np.clip(cat(UV),0,1)*65535).astype('<u2');F=cat(F).astype('<u4' if o>65535 else '<u2')
     open(f'out/{name}.bin','wb').write(b''.join([P.tobytes(),N.tobytes(),u.tobytes(),cat(SI).astype('u1').tobytes(),cat(SW).astype('u1').tobytes(),cat(KD).astype('u1').tobytes(),b'\0'*((4-o%4)%4),F.tobytes()]))
     json.dump(dict(n=o,i=int(F.size),big=int(o>65535),J={k:list(map(float,warp(v))) for k,v in J.items()}),open(f'out/{name}.json','w'))
