@@ -4,7 +4,7 @@ const SLOTS = [
   { id: 'armor', name: '上着' }, { id: 'boots', name: '靴' }, { id: 'gadget', name: '道具' },
 ];
 // 持ち歩ける武器は3つまで。種類の組み合わせは自由
-const GUNS = ['w1', 'w2', 'w3'], KINDS = { rifle: 'アサルト', smg: 'サブマシンガン', shotgun: 'ショットガン', sniper: 'スナイパー', lmg: '機関銃', launcher: 'ランチャー', pistol: 'ピストル' }, isGun = it => !!KINDS[it?.slot];
+const GUNS = ['w1', 'w2', 'w3'], KINDS = { rifle: 'アサルト', smg: 'サブマシンガン', shotgun: 'ショットガン', sniper: 'スナイパー', lmg: '機関銃', launcher: 'ランチャー', pistol: 'ピストル', throw: '投げナイフ' }, isGun = it => !!KINDS[it?.slot];
 // d: WDEF から変える性能、pal: 色、opt: 追加の部品（weapons.js の Models が読む）
 const ITEMS = [
   { id: 'r0', slot: 'rifle', star: 0, name: '相棒', note: '長年使っている、くせのない一丁。' },
@@ -108,7 +108,7 @@ const TUNE = {
   mag: { name: '拡張弾倉', text: '弾数が増える。リロードは遅くなる', cost: 350, fn: w => { w.mag = Math.round(w.mag * 1.3); w.res = Math.round(w.res * 1.15); w.reload *= 1.18; if (w.reloadE) w.reloadE *= 1.18; } },
   grip: { name: '安定グリップ', text: '反動が減る。動きは少し重くなる', cost: 350, fn: w => { w.kick *= .76; w.side *= .76; w.speed = (w.speed || 1) * .95; } },
 };
-const PULL = { one: 300, ten: 2700, rate: { 3: .79, 4: .18, 5: .03 }, pity: 50, maxLv: 5, back: { 3: 60, 4: 200, 5: 1000 } };
+const PULL = { one: 300, ten: 2700, lim: { one: 1000, ten: 9000 }, rate: { 3: .79, 4: .18, 5: .03 }, pity: 50, maxLv: 5, back: { 3: 60, 4: 200, 5: 1000 } };
 // 欠片（フラグメント）：武器と装備のガチャを1回引くごとにたまり、好きな★5と交換できる
 const FRAG = { per: 1, cost: 100, max: 99999 };
 const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [15000, '腕利き'], [35000, '凄腕'], [80000, '黄昏の伝説']];
@@ -149,7 +149,7 @@ const Hunter = {
   // 武器は枠を指定して持つ。別の枠にある物を選んだら入れ替える
   slotOf(id) { const E = this.s.equip; return GUNS.find(k => E[k] === id) || GUNS.find(k => ITEM[E[k]].slot === ITEM[id].slot) || [...GUNS].sort((a, b) => ITEM[E[a]].star - ITEM[E[b]].star)[0]; },
   equip(id, to) { const it = ITEM[id], E = this.s.equip; if (!this.s.owned[id]) return; if (isGun(it)) { to = GUNS.includes(to) ? to : this.slotOf(id); const at = GUNS.find(k => E[k] === id); if (at && at !== to) E[at] = E[to]; E[to] = id; } else E[it.slot] = id; this.s.seen[id] = 1; this.save(); },
-  hero() { const E = this.s.equip; return ITEM[E[GUNS.find(k => !['pistol', 'launcher'].includes(ITEM[E[k]].slot)) || 'w1']]; }, // ホームで主人公が構える一丁
+  hero() { const E = this.s.equip; return ITEM[E[GUNS.find(k => !['pistol', 'launcher', 'throw'].includes(ITEM[E[k]].slot)) || 'w1']]; }, // ホームで主人公が構える一丁
   unequip(slot) { if (['armor', 'boots', 'gadget'].includes(slot)) { this.s.equip[slot] = null; this.save(); } },
   // 強化1段ごとに、武器の威力は6%、装備の効果は15%上がる
   weapon(it, lv = this.s.owned[it.id] || 1, bare) { const w = { ...WDEF[it.slot], ...it.d, name: it.name }; w.dmg *= 1 + .06 * (lv - 1); w.res = Math.max(w.mag, Math.round(w.res * AMMOT.carry)); if (bare) return w; const t = TUNE[Parts.tune(it.id)]; if (t) t.fn(w); return Parts.apply(w, it); },
@@ -164,7 +164,7 @@ const Hunter = {
   },
   // 支払いと結果を先に保存するので、演出の途中で閉じても失われない
   pull(n, rnd) {
-    const cost = n === 10 ? PULL.ten : PULL.one; if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
+    const cost = Market.fee(n); if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
     for (let i = 0; i < n; i++) out.push(this.roll(n === 10 && i === 9 && !out.some(r => r.it.star >= 4) ? 4 : 3, rnd)); GLog.add(Market.tab, out); this.save(); return out;
   },
   // 欠片で★5をもらう。持っていれば強化が1つ進む。確定までの回数は変わらない

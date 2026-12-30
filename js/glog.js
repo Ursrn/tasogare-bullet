@@ -1,6 +1,6 @@
 // ガチャの時短と記録：演出の見かた（全部、★5から、結果だけ）、引いた履歴、同じ品を引いた回数
 // 抽選と確率には触れない。各ガチャが結果を決めたあとに GLog.add で書きとめるだけ
-const GPOOL = { pick: '週替わり', day: '日替わり', lim: '限定装備', std: '常設', skup: 'スキン週替わり', sklim: '期間限定スキン', skin: '仕立屋の夜', dos: 'BLACK DOSSIER', bike: '車両調達' };
+const GPOOL = { pick: '週替わり', day: '日替わり', lim: '限定装備', std: '常設', skup: 'スキン週替わり', sklim: '期間限定スキン', skin: '仕立屋の夜', dos: 'BLACK DOSSIER', bike: '車両調達', real: 'REAL MACHINE' };
 const GLog = {
   MAX: 100, SHOW: [['全部見る', '最初から最後まで見ます'], ['★5から', '★5と★6の登場だけ見ます'], ['結果だけ', '演出なしで、すぐに結果が出ます']], KIND: { '': 'すべて', gear: '武器と装備', skin: 'スキン', bike: 'バイク' }, tab: 'log', kind: '',
   // ---- 演出の見かた。0 全部、1 ★5から、2 結果だけ。画面の演出を切っている人は、いつも結果だけ ----
@@ -16,7 +16,7 @@ const GLog = {
   load(o, s) {
     const n = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; s.glog = []; s.got = {};
     if (Array.isArray(o.glog)) { for (const q of o.glog.slice(0, this.MAX)) if (Array.isArray(q) && Object.hasOwn(GPOOL, q[1]) && Array.isArray(q[2]) && q[2].length && q[2].length <= 10 && q[2].every(i => Object.hasOwn(ITEM, i))) s.glog.push([n(q[0]), q[1], [...q[2]], n(q[3])]); for (const k in o.got || {}) if (Object.hasOwn(ITEM, k) && n(o.got[k])) s.got[k] = n(o.got[k]); return; }
-    for (const k in s.owned) if (ITEM[k].star >= 3 && !ITEM[k].made && !ITEM[k].auc) s.got[k] = s.owned[k]; for (const k in s.skins) if (ITEM[k].star && !ITEM[k].shop && !ITEM[k].dyed) s.got[k] = 1;
+    for (const k in s.owned) if (ITEM[k].star >= 3 && !ITEM[k].made && !ITEM[k].tek && !ITEM[k].auc) s.got[k] = s.owned[k]; for (const k in s.skins) if (ITEM[k].star && !ITEM[k].shop && !ITEM[k].dyed) s.got[k] = 1;
     const L = s.life.blog || []; for (const [id] of L) if (ITEM[id].star) s.got[id] = (s.got[id] || 0) + 1; for (const k in s.life.bikes) if (ITEM[k]?.star && !s.got[k]) s.got[k] = 1;
     for (const [id, t, isNew] of L) { let g = s.glog[s.glog.length - 1]; if (!g || g[0] !== t || g[2].length > 9) s.glog.push(g = [t, 'bike', [], 0]); g[2].unshift(id); g[3] = g[3] << 1 | (isNew ? 1 : 0); }
   },
@@ -35,7 +35,7 @@ const GLog = {
   init() {
     const b = (k, v, t) => `<button data-${k}="${v}">${t}</button>`, e = Object.assign(document.createElement('div'), { id: 'glog', className: 'panel', hidden: true, innerHTML: `<header><h2>ガチャの記録</h2><nav>${b('gt', 'log', '引いた履歴')}${b('gt', 'dup', 'かぶり数')}</nav><button id="glx">閉じる</button></header><div id="gltop"><nav>${Object.entries(this.KIND).map(([k, t]) => b('gk', k, t)).join('')}</nav><p id="glsum"></p></div><div id="glbody"></div><p id="glnote"></p>` }); e.setAttribute('role', 'dialog'); e.setAttribute('aria-label', 'ガチャの記録'); $('bk').after(e);
     e.onclick = q => { const c = q.target.closest('button'); if (!c) return; if (c.id === 'glx') return this.close(); const d = c.dataset; if (d.gt) this.tab = d.gt; else this.kind = d.gk; Sound.ui('uiTab'); this.draw(); };
-    $('gset').onclick = q => { const c = q.target.closest('button'); if (!c) return; if (c.dataset.sk === undefined) return this.open(Market.tab === 'frag' ? '' : Market.tab === 'bike' ? 'bike' : Market.tab === 'dos' || SkLim.is(Market.tab) ? 'skin' : 'gear'); G.opt.gskip = +c.dataset.sk; G.save(); Sound.ui('uiTab'); this.bar(); };
+    $('gset').onclick = q => { const c = q.target.closest('button'); if (!c) return; if (c.dataset.sk === undefined) return this.open(Market.tab === 'frag' ? '' : ['bike', 'real'].includes(Market.tab) ? 'bike' : Market.tab === 'dos' || SkLim.is(Market.tab) ? 'skin' : 'gear'); G.opt.gskip = +c.dataset.sk; G.save(); Sound.ui('uiTab'); this.bar(); };
     addEventListener('keydown', q => { if (e.hidden || q.code !== 'Escape') return; q.stopImmediatePropagation(); this.close(); }, true);
   },
 };

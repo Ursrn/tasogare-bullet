@@ -1,5 +1,5 @@
 // 街の土台：当たり判定、経路探索、広い街を軽く描く仕組みと、広場の組み立て（街全体の配置は city.js）
-const CITY = { x0: -400, x1: 1220, z0: -168, z1: 146 }, RIM = 520; // RIM: 黄昏市、夕闇市、極光市の東の端。その先は旧払暁市（fugyo.js）
+const CITY = { x0: -400, x1: 1220, z0: -168, zn: -234, z1: 146 }, RIM = 520; // RIM: 黄昏市、夕闇市、極光市の東の端。その先は旧払暁市（fugyo.js）。zn: 極光市中央駅だけは、街の北の端よりさらに奥までのびる
 // 近くは細かい部品、遠くは建物の形だけを、区画ごとにまとめて描く
 class CityBuilder {
   constructor() { this.m = new Map(); this.far = false; }
@@ -9,7 +9,7 @@ class CityBuilder {
     (c.b.parts[mat] ||= []).push({ g, c: q, bone: 0 }); return this;
   }
 }
-const HC = 8, HX = CITY.x0 - 24, HZ = CITY.z0 - 24, HW = Math.ceil((CITY.x1 - CITY.x0 + 48) / HC), HH = Math.ceil((CITY.z1 - CITY.z0 + 48) / HC);
+const HC = 8, HX = CITY.x0 - 24, HZ = CITY.zn - 14, HW = Math.ceil((CITY.x1 - CITY.x0 + 48) / HC), HH = Math.ceil((CITY.z1 - HZ + 24) / HC);
 const hx = x => clamp((x - HX) / HC | 0, 0, HW - 1), hz = z => clamp((z - HZ) / HC | 0, 0, HH - 1);
 const World = {
   boxes: [], tall: [], barrels: [], pits: [], cells: Array.from({ length: HW * HH }, () => []), qid: 0, prefabs: {}, chunks: [],
@@ -48,7 +48,7 @@ const World = {
       p[ax] += d; const lo = p.y + step, hi = p.y + h;
       this.near4(p.x - r, p.z - r, p.x + r, p.z + r, b => { if (b.y1 <= lo || b.y0 >= hi || p.x + r <= b.x0 || p.x - r >= b.x1 || p.z + r <= b.z0 || p.z - r >= b.z1) return; if (d > 0) p[ax] = b[ax + '0'] - r - 1e-4; else if (d < 0) p[ax] = b[ax + '1'] + r + 1e-4; });
     }
-    p.x = clamp(p.x, CITY.x0 + r, CITY.x1 - r); p.z = clamp(p.z, CITY.z0 + r, CITY.z1 - r);
+    p.x = clamp(p.x, CITY.x0 + r, CITY.x1 - r); p.z = clamp(p.z, (p.x > 300 && p.x < 420 ? CITY.zn : CITY.z0) + r, CITY.z1 - r);
   },
   // ---- 経路探索（1mグリッドA*） ----
   buildNav() {
@@ -90,8 +90,8 @@ const World = {
   // 視点の近くにあって、画面に入りうるものだけを残す
   cull(cam, force) {
     const p = cam.position, e = cam.matrixWorld.elements, L = this.last ||= { x: 1e9, z: 0, a: 0, b: 0 }; if (!force && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) + Math.abs(p.y - (L.y ?? p.y)) < 1.2 && e[8] * L.a + e[10] * L.b > .993) return; L.x = p.x; L.z = p.z; L.y = p.y; const l = Math.hypot(e[8], e[10]) || 1; L.a = e[8] / l; L.b = e[10] / l;
-    const q = this.quality ?? 1, east = inFugyo(p.x); for (const c of this.chunks) { if (inFugyo(c.x) !== east || (east && Fug.veil(c, p))) { c.g.visible = false; continue; } // 旧払暁市と、ほかの街は同時に描かない
-      const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - c.s / 2; c.g.visible = d < c.r * (c.far ? this.reach ?? 1 : q); }
+    const q = this.quality ?? 1, east = inFugyo(p.x); for (const c of this.chunks) { if (inFugyo(c.x) !== east || (east && Fug.veil(c, p))) { c.on = c.g.visible = false; continue; } // 旧払暁市と、ほかの街は同時に描かない
+      const d = Math.max(Math.abs(c.x - p.x), Math.abs(c.z - p.z)) - c.s / 2; c.on = c.g.visible = d < c.r * (c.far ? this.reach ?? 1 : q); }
     const F = this.fr ||= new THREE.Frustum(), M = this.fm ||= new THREE.Matrix4(), S = this.fs ||= new THREE.Sphere(); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, this.fv ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, this.fv.copy(cam.matrixWorld).invert())); S.radius = 27; S.center.y = 4;
     const ci = Math.floor(p.x / 24), cj = Math.floor(p.z / 24), vis = []; for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const x = (ci + i + .5) * 24, z = (cj + j + .5) * 24, d = Math.hypot(x - p.x, z - p.z); if (d > 180) continue; S.center.x = x; S.center.z = z; if (d < 36 || F.intersectsSphere(S)) vis.push([d - 12, (ci + i) + ',' + (cj + j)]); } vis.sort((a, b) => a[0] - b[0]);
     for (const k in this.prefabs) { const P = this.prefabs[k], A = P.at.array, C = P.ct.array, R = P.r * q; let n = 0; for (const [d, key] of vis) { if (d > R) break; const a = P.cells.get(key); if (a) for (const o of a) { if (n >= P.cap) break; A.set(o.m, n * 16); C.set(o.c, n * 3); n++; } } P.at.needsUpdate = P.ct.needsUpdate = true; P.at.updateRange = { offset: 0, count: Math.max(16, n * 16) }; for (const m of P.meshes) { m.count = n; m.visible = n > 0; } }
@@ -253,7 +253,7 @@ const World = {
   },
 };
 // GPUへ送ったあとは要らないので、手元の頂点データを手放してメモリを空ける
-const slim = g => { g.computeBoundingSphere(); if (g.attributes.normal?.itemSize === 3) g.setAttribute('normal', tiny(g.attributes.normal.array)); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; };
+const slim = g => { g.computeBoundingSphere(); g.computeBoundingBox(); if (g.attributes.normal?.itemSize === 3) g.setAttribute('normal', tiny(g.attributes.normal.array)); for (const k in g.attributes) g.attributes[k].onUpload(function () { this.array = null; }); return g; };
 const SMALL = new Set(['lantern', 'ac', 'bayD', 'unit', 'beer', 'crate']);
 const UVS = { plaster: .33, concrete: .5, wood: .85, corr: .34, metal: .5, cloth: 1.5, leaf: 1, pave: .2, tower: 1 / 16, zak: 1 / 16, apart: 1 / 16, brick: .5, shop: .28, glass: 1, lit: 1 }, NOCAST = new Set(['tower', 'zak', 'apart', 'lit', 'pave', 'shop']);
 const pick2 = (r, a) => a[r() * a.length | 0];

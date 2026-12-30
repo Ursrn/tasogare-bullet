@@ -1,12 +1,6 @@
 // 調達の画面：週替わりと日替わりのピックアップ、限定装備、常設、スキン（ピックアップ、期間限定、仕立屋の夜）。切り替わるのは日本時間の0時（週替わりと限定装備は月曜）。日替わりと限定装備の中身は limited.js、スキンの回は skinlim.js
 const PICKUPS = [
-  { t: '彗星、接近中', s: '尾を引く一撃が、今週だけ街の上を通る', five: 'n3', four: ['n2', 'a6'], c: ['#0c1a4a', '#2f6ae0', '#8ae8ff'] },
-  { t: '夜行列車、発車', s: '終点まで止まらない弾幕、改札はこちら', five: 'l3', four: ['l2', 'g7'], c: ['#1a1030', '#c04820', '#ffb84a'] },
-  { t: '鬼灯まつり', s: '提灯の下、散弾が咲く七日間', five: 's3', four: ['s2', 's4'], c: ['#30081a', '#d8303a', '#ffb060'] },
-  { t: '流星群の夜', s: '願いごとは、弾倉が空になる前に', five: 'm3', four: ['m2', 'b5'], c: ['#141048', '#7a3ae0', '#ffd84a'] },
-  { t: '千秋楽', s: '幕を下ろすのは、いつもこの音', five: 'k2', four: ['k1', 'g7'], c: ['#2c0a30', '#e0307a', '#ffc84a'] },
-  { t: '韋駄天、走る', s: '当て続けた人だけが、追いつける速さ', five: 'r6', four: ['r2', 'b5'], c: ['#081a48', '#0a8ae0', '#7af4ff'] },
-  { t: '朧月夜', s: '壁の向こうにも、月明かりは届く', five: 'n4', four: ['n2', 'g3'], c: ['#0a1030', '#4a5ab8', '#e4e8ff'] },
+  { t: '不知火の見える夜', s: '沖の灯が、ひとつに集まって街を貫く', five: 'r7', four: ['r3', 'a6'], c: ['#04122e', '#1470d0', '#a0f0ff'] },
   { t: '千鳥が飛ぶ', s: '一羽めが当たれば、あとは続いて飛ぶ', five: 'm4', four: ['m2', 'a6'], c: ['#06281e', '#10a078', '#b8ffd8'] },
   { t: '野火、広がる', s: '火の粉のうちに止められなかった七日間', five: 'l4', four: ['l2', 'g7'], c: ['#2a0a04', '#e04010', '#ffc040'] },
   { t: '渦潮の見ごろ', s: '近づいた人から、まんなかへどうぞ', five: 'k3', four: ['k1', 'b2'], c: ['#04143c', '#1068d0', '#80e8ff'] },
@@ -14,6 +8,14 @@ const PICKUPS = [
   { t: '切り札は最後に', s: '七発がまんした人への、ごほうび', five: 'p5', four: ['p2', 'p4'], c: ['#26040e', '#c01038', '#ffd870'] },
   { t: '残照フェア', s: '撃ち続けるほど、街が夕日に染まる', five: 'r4', four: ['r2', 'r3'], c: ['#38101c', '#ff6a28', '#ffe07a'] },
   { t: '明けの明星', s: '小さな一丁に、いちばん明るい星を', five: 'p3', four: ['p2', 'p4'], c: ['#102a44', '#20a8a0', '#ffe48a'] },
+  { t: '彗星、接近中', s: '尾を引く一撃が、今週だけ街の上を通る', five: 'n3', four: ['n2', 'a6'], c: ['#0c1a4a', '#2f6ae0', '#8ae8ff'] },
+  { t: '夜行列車、発車', s: '終点まで止まらない弾幕、改札はこちら', five: 'l3', four: ['l2', 'g7'], c: ['#1a1030', '#c04820', '#ffb84a'] },
+  { t: '鬼灯まつり', s: '提灯の下、散弾が咲く七日間', five: 's3', four: ['s2', 's4'], c: ['#30081a', '#d8303a', '#ffb060'] },
+  { t: '流星群の夜', s: '願いごとは、弾倉が空になる前に', five: 'm3', four: ['m2', 'b5'], c: ['#141048', '#7a3ae0', '#ffd84a'] },
+  { t: '千秋楽', s: '幕を下ろすのは、いつもこの音', five: 'k2', four: ['k1', 'g7'], c: ['#2c0a30', '#e0307a', '#ffc84a'] },
+  { t: '韋駄天、走る', s: '当て続けた人だけが、追いつける速さ', five: 'r6', four: ['r2', 'b5'], c: ['#081a48', '#0a8ae0', '#7af4ff'] },
+  { t: '朧月夜', s: '壁の向こうにも、月明かりは届く', five: 'n4', four: ['n2', 'g3'], c: ['#0a1030', '#4a5ab8', '#e4e8ff'] },
+  { t: '比翼、舞い降りる', s: '左右の羽が、交互にはばたく七日間', five: 'p6', four: ['p2', 'b5'], c: ['#2a0c34', '#d8408c', '#ffd0ec'] },
 ];
 const WEEK = 7 * 864e5;
 const Market = {
@@ -28,6 +30,8 @@ const Market = {
   moved() { return !!this.shown && G.state === 'gacha' && this.up()?.key !== this.shown; },
   date(t) { const d = new Date(t + JST); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${'日月火水木金土'[d.getUTCDay()]}）${d.getUTCHours()}時`; },
   // ★5が必ず出るまでの数え方。限定装備だけは別に数える
+  // 限定装備だけ値段がちがう（りんさんの決まり、2026-12-31）
+  fee(n) { return (this.tab === 'lim' ? PULL.lim : PULL)[n === 10 ? 'ten' : 'one']; },
   get count() { return this.tab === 'lim' ? 'sinceL' : 'since5'; },
   pool(star) { return this.tab === 'lim' && star === 5 ? this.up().five.map(i => ITEM[i]) : ITEMS.filter(i => i.star === star && !i.lim); },
   left(end) { const e = end - Clock.now(), d = e / 864e5 | 0, h = e % 864e5 / 36e5 | 0; return d ? `あと${d}日${h}時間` : h ? `あと${h}時間` : `あと${Math.max(1, e / 6e4 | 0)}分`; },
@@ -37,9 +41,9 @@ const Market = {
   },
   art(u) { return `--a:${u.c[0]};--b:${u.c[1]};--c:${u.c[2]}`; },
   draw() {
-    const s = Hunter.s, T = this.tab, M = $('gacha'); M.dataset.t = T; $('deal').querySelector('summary').textContent = T === 'frag' ? '交換のきまり' : '出る確率'; $('deal').firstElementChild.hidden = T === 'frag'; $('bans').innerHTML = [...(NY.on ? [['skny', '正月限定スキン', SkLim.at('skny').t]] : []), ['pick', '週替わり', this.now().t], ['day', '日替わり', ITEM[Lim.day().five[0]].name], ['lim', '限定装備', Lim.at().t], ['std', '常設', '夕暮れ問屋'], ['skup', 'スキン週替わり', SkLim.at('skup').t], ['sklim', '期間限定スキン', SkLim.at('sklim').t], ['skin', 'スキン', '仕立屋の夜'], ['dos', '極秘名簿', 'BLACK DOSSIER'], ['bike', 'バイク週替わり', ITEM[Bike.up().up[0]].name], ['frag', '交換', '欠片の店']].map(([k, a, b]) => `<button data-b="${k}" aria-pressed="${k === T}" class="ban ${k === 'lim' ? 'ltd' : k}" style="${['pick', 'day', 'lim', 'skup', 'sklim', 'skny'].includes(k) ? this.art(this.up(k)) : ''}"><i>${a}</i><b>${b}</b></button>`).join(''); const U = this.up(); this.shown = U?.key; { const n = $('bans'), b = n.querySelector('[aria-pressed=true]'); if (b.offsetLeft < n.scrollLeft || b.offsetLeft + b.offsetWidth > n.scrollLeft + n.clientWidth) n.scrollLeft = b.offsetLeft - 40; }
+    const s = Hunter.s, T = this.tab, M = $('gacha'); M.dataset.t = T; $('deal').querySelector('summary').textContent = T === 'frag' ? '交換のきまり' : '出る確率'; $('deal').firstElementChild.hidden = T === 'frag'; $('bans').innerHTML = [...(NY.on ? [['skny', '正月限定スキン', SkLim.at('skny').t]] : []), ['pick', '週替わり', this.now().t], ['day', '日替わり', ITEM[Lim.day().five[0]].name], ['lim', '限定装備', Lim.at().t], ['std', '常設', '夕暮れ問屋'], ['skup', 'スキン週替わり', SkLim.at('skup').t], ['sklim', '期間限定スキン', SkLim.at('sklim').t], ['skin', 'スキン', '仕立屋の夜'], ['dos', '極秘名簿', 'BLACK DOSSIER'], ['bike', 'バイク週替わり', ITEM[Bike.up().up[0]].name], ['real', '実車', 'REAL MACHINE'], ['frag', '交換', '欠片の店']].map(([k, a, b]) => `<button data-b="${k}" aria-pressed="${k === T}" class="ban ${k === 'lim' ? 'ltd' : k}" style="${['pick', 'day', 'lim', 'skup', 'sklim', 'skny'].includes(k) ? this.art(this.up(k)) : ''}"><i>${a}</i><b>${b}</b></button>`).join(''); const U = this.up(); this.shown = U?.key; { const n = $('bans'), b = n.querySelector('[aria-pressed=true]'); if (b.offsetLeft < n.scrollLeft || b.offsetLeft + b.offsetWidth > n.scrollLeft + n.clientWidth) n.scrollLeft = b.offsetLeft - 40; }
     const btn = (id, n, c, off) => { const e = $(id); e.hidden = false; e.disabled = !!off; e.innerHTML = `<b>${n}</b><span class="num">${yen(c)}</span>`; e.classList.toggle('poor', s.money < c); e.classList.remove('sure'); }; $('pullmsg').textContent = ''; GLog.bar();
-    if (SkLim.is(T)) { Spin.stop(); return this.skins(btn); } if (T === 'bike') { Spin.stop(); return this.bikes(btn); } if (T === 'dos') { Spin.stop(); return this.dossier(btn); } Fitting.stop(); if (T === 'frag') return this.frags(btn); btn('pull1', '1回', PULL.one); btn('pull10', '10回', PULL.ten); const since = s[this.count], left = PULL.pity - since, five = U && ITEM[U.five[0]], miss = T === 'day' ? s.missD : s.miss5, lim = T === 'lim';
+    if (SkLim.is(T)) { Spin.stop(); return this.skins(btn); } if (T === 'bike' || T === 'real') { Spin.stop(); return this.bikes(btn, T); } if (T === 'dos') { Spin.stop(); return this.dossier(btn); } Fitting.stop(); if (T === 'frag') return this.frags(btn); btn('pull1', '1回', this.fee(1)); btn('pull10', '10回', this.fee(10)); const since = s[this.count], left = PULL.pity - since, five = U && ITEM[U.five[0]], miss = T === 'day' ? s.missD : s.miss5, lim = T === 'lim';
     if (U) { const L = [...U.five, ...U.four], it = ITEM[L.includes(this.sel[T]) ? this.sel[T] : L[0]]; this.view(it, `<p class="lim"><b>${{ pick: '週替わりピックアップ', day: '日替わりピックアップ', lim: `限定装備　${U.t}` }[T]}</b><span class="num" data-left>${this.left(U.end)}</span></p>`, U.c, T === 'pick' && it === five ? `<b>${U.t}</b>${five.trait ? five.trait[1] : U.s}` : '', L); }
     else this.view(ITEM[this.sel.std], '<p class="lim"><b>夕暮れ問屋の★5</b></p>', null, '', this.tops());
     $('pity').innerHTML = `<span class="gauge ${left <= 10 ? 'hot' : ''}" style="display:block;--p:${since / (PULL.pity - 1) * 100}%"><u></u></span>あと${left}回以内に★5が必ず出ます（${lim ? '限定装備だけで数え、次の回にも引き継ぎます' : '週替わり、日替わり、常設で共通'}）。1回引くごとに欠片が1個たまり、${FRAG.cost}個で好きな★5と交換できます。10回まとめて回すと★4以上が1つ確定。${U ? `<br>${this.date(U.end)}まで（日本時間）。だれの端末でも同じ期間、同じ品ぞろえです。` : ''}${lim ? '<br><b>★5は、上の限定装備3つのどれかです。</b>' : U ? `<br><b>${miss ? `次の★5は「${five.name}」で確定。` : `★5の半分は「${five.name}」。外れたら、その次の★5で確定します。`}</b>` : ''}`;
@@ -47,7 +51,7 @@ const Market = {
     $('odds').innerHTML = [5, 4, 3].map(row).join('') + (T === 'pick' ? `<p>次の週は「${ITEM[this.next().five].name}」。月曜0時（日本時間）に替わります。</p>` : T === 'day' ? `<p>あすは「${ITEM[Lim.day(1).five[0]].name}」。毎日0時（日本時間）に替わります。</p>` : lim ? `<p>限定装備は、ほかのガチャや欠片の交換には出ません。${[1, 2, 3].map(k => Lim.at(k)).map(q => `${this.date(q.from)}から「${q.t}」`).join('、')}。そのあとは、また最初から順に出ます。</p>` : '') + `<p>同じ物が出ると強化されます（最大Lv.${PULL.maxLv}）。最大まで強化した物は G に換わります（★3 ${PULL.back[3]}、★4 ${PULL.back[4]}、★5 ${PULL.back[5]}）。</p>`;
   },
   // 指定の品が見えるタブを開く。いまのタブに並んでいれば、そのまま
-  show(id) { if (ITEM[id].lim) { this.tab = 'lim'; this.sel.lim = id; return; } const u = this.up(), T = this.tab; if (SkLim.is(T) || ['bike', 'dos'].includes(T) || (u && ![...u.five, ...u.four].includes(id))) this.tab = 'std'; if (ITEM[id].star === 5 || this.up()) this.sel[this.tab] = id; },
+  show(id) { if (ITEM[id].lim) { this.tab = 'lim'; this.sel.lim = id; return; } const u = this.up(), T = this.tab; if (SkLim.is(T) || ['bike', 'real', 'dos'].includes(T) || (u && ![...u.five, ...u.four].includes(id))) this.tab = 'std'; if (ITEM[id].star === 5 || this.up()) this.sel[this.tab] = id; },
   // 立体の表示。L: 下に並べる品。触ると切り替わる
   tops() { const o = Object.keys(KINDS), n = i => isGun(i) ? o.indexOf(i.slot) : 9; return ITEMS.filter(i => i.star === 5 && !i.lim).sort((a, b) => n(a) - n(b) || !!b.trait - !!a.trait).map(i => i.id); },
   view(it, top, c, say, L) {
@@ -86,14 +90,15 @@ const Market = {
     $('odds').innerHTML = DOS.odds().map(({ n, p, L: l }) => `<p><b class="s${n}">★${n}　${+(p * 100).toFixed(1)}%</b>（1着あたり${(p * 100 / l.length).toFixed(2)}%）<br>${l.map(i => i.name).join('、')}</p>`).join('') + '<p>仕立屋の夜とは別の品ぞろえと確率です。確率はいつも同じで、何回引いたら必ず出る、という回数はありません。10件まとめて調達しても、1件ごとの確率は変わりません。</p>';
   },
   // ---- バイクのガチャ（VEHICLE ACQUISITION）。演出と結果、ガレージは acquire.js ----
-  bikes(btn) {
-    const o = Bike.odds(), U = Bike.up(), L = Bike.left(), all = Bike.all(), up = k => U.up.includes(k.id), f = ITEM[this.look]?.slot === 'bike' ? ITEM[this.look] : ITEM[U.up[0]], six = all.filter(k => k.star === 6), have = Hunter.s.bfrag, need = BIKEPULL.swap, pc = v => +(v * 100).toFixed(3), own = Bike.has(f.id), end = !L.length, F = BIKEPULL.frag;
-    $('show').innerHTML = `<div class="sks bks r${f.star}"><p class="lim"><b>週替わり</b><span class="num"><span data-left>${this.left(U.end)}</span>　${all.length - L.length}/${all.length}台${end ? '　完成' : ''}</span></p><div class="bigsk">${VA.im(f.id)}</div><div class="nm"><h3><small>${RANK[f.star]}　${stars(f.star)}</small>${f.name}</h3><p class="mk">${MAKERS[f.mk].name}　${f.cat}${own ? '　<b>所持</b>' : ''}</p></div><div class="row12">${[...all].sort((a, b) => up(b) - up(a) || b.star - a.star).map(k => `<figure data-k="${k.id}" class="s${k.star} ${k === f ? 'on' : ''}" title="${k.name}">${VA.im(k.id)}${Bike.has(k.id) ? '<i>済</i>' : ''}${up(k) ? '<figcaption>UP</figcaption>' : ''}</figure>`).join('')}</div></div>`;
+  // T: 'real' はREAL MACHINE。ピックアップも期限もなく、いつでも引ける（演出は showroom.js）
+  bikes(btn, T) {
+    const RL = T === 'real', o = Bike.odds(T), U = RL ? { up: [] } : Bike.up(), L = Bike.left(T), all = Bike.all(T), up = k => U.up.includes(k.id), f = all.includes(ITEM[this.look]) ? ITEM[this.look] : RL ? all.find(k => k.real) : ITEM[U.up[0]], six = all.filter(k => k.star === 6), have = Hunter.s.bfrag, need = BIKEPULL.swap, pc = v => +(v * 100).toFixed(3), own = Bike.has(f.id), end = !L.length, F = BIKEPULL.frag;
+    $('show').innerHTML = `<div class="sks bks r${f.star}${RL ? ' rl' : ''}"><p class="lim"><b>${RL ? 'REAL MACHINE' : '週替わり'}</b><span class="num">${RL ? '' : `<span data-left>${this.left(U.end)}</span>　`}${all.length - L.length}/${all.length}台${end ? '　完成' : ''}</span></p><div class="bigsk">${VA.im(f.id)}</div><div class="nm"><h3><small>${RANK[f.star]}　${stars(f.star)}</small>${f.name}</h3><p class="mk">${MAKERS[f.mk].name}　${f.cat}${own ? '　<b>所持</b>' : ''}</p></div><div class="row12">${[...all].sort((a, b) => up(b) - up(a) || b.star - a.star).map(k => `<figure data-k="${k.id}" class="s${k.star} ${k === f ? 'on' : ''}" title="${k.name}">${VA.im(k.id)}${Bike.has(k.id) ? '<i>済</i>' : ''}${up(k) ? '<figcaption>UP</figcaption>' : ''}</figure>`).join('')}</div></div>`;
     Fitting.mount($('show').querySelector('.bigsk'), f); VA.sure = false; clearTimeout(this.bt); const fill = () => { const q = G.state === 'gacha' && Fitting.m && !VA.on ? $('show').querySelector('.row12 img[data-car]') : null; if (q) { q.src = Car.icon(q.dataset.car); q.removeAttribute('data-car'); } if ($('show').querySelector('.row12 img[data-car]') && G.state === 'gacha') this.bt = setTimeout(fill, q ? 20 : 150); }; this.bt = setTimeout(fill, 60);
     btn('pull1', '1回引く', BIKEPULL.cost); btn('pull10', '10回引く', BIKEPULL.cost * 10); $('pull1').classList.remove('sure');
     const swap = `<div class="bsw"><p><b>バイクの欠片</b><span class="num">${have.toLocaleString()} / ${need}</span></p><span class="gauge" style="display:block;--p:${Math.min(100, have / need * 100)}%"><u></u></span><div>${six.map(k => { const h = Bike.has(k.id); return `<button data-bsw="${k.id}" class="${have < need ? 'poor' : ''} ${this.bask === k.id ? 'sure' : ''}" ${h ? 'disabled' : ''}>${k.name}<small>${h ? '所持' : this.bask === k.id ? 'もう一度押すと交換' : `欠片 ${need}個で交換`}</small></button>`; }).join('')}</div></div>`;
-    $('pity').innerHTML = `<b>今週は「${U.up.map(i => ITEM[i].name).join('」と「')}」がピックアップ。★6か★5が出たとき、半分はこの車両です。</b><br>${this.date(U.end)}まで（日本時間）。${swap}<span class="vbt"><button data-va="garage">ガレージ</button></span>${end ? `全${all.length}台がそろいました。いま引くと、かならずかぶります。<br>` : ''}持っている車両も出ます。かぶると「バイクの欠片」をもらえます（★3 ${F[3]}個、★4 ${F[4]}個、★5 ${F[5]}個、★6 ${F[6]}個）。武器の★5と交換する欠片とは別に数えます。`;
-    $('odds').innerHTML = o.map(({ n, p, U: u, R: r }) => { const h = u.length ? p / 2 : p; return `<p><b class="s${n}">★${n} ${RANK[n]}　${pc(p)}%</b>${u.length ? `<br><b>ピックアップ ${u.map(i => i.name).join('、')}</b>（${pc(h / u.length)}%）` : ''}<br>${r.map(i => i.name).join('、')}（1台あたり${pc(h / r.length)}%）</p>`; }).join('') + `<p>次の週は「${Bike.up(1).up.map(i => ITEM[i].name).join('」と「')}」。月曜0時（日本時間）に替わります。</p><p>★の確率はいつも同じです。何回引いたら必ず出る、という回数はありません。10回引いても1回ごとの確率は変わりません。</p>`;
+    $('pity').innerHTML = `${RL ? '<b>★6は、実在する3台だけ。このガチャでしか出ません。</b><br>いつでも引けます。★5から★3は、バイク週替わりと同じ車両です。' : `<b>今週は「${U.up.map(i => ITEM[i].name).join('」と「')}」がピックアップ。★6か★5が出たとき、半分はこの車両です。</b><br>${this.date(U.end)}まで（日本時間）。`}${swap}<span class="vbt"><button data-va="garage">ガレージ</button></span>${end ? `全${all.length}台がそろいました。いま引くと、かならずかぶります。<br>` : ''}持っている車両も出ます。かぶると「バイクの欠片」をもらえます（★3 ${F[3]}個、★4 ${F[4]}個、★5 ${F[5]}個、★6 ${F[6]}個）。武器の★5と交換する欠片とは別に数えます。`;
+    $('odds').innerHTML = o.map(({ n, p, U: u, R: r }) => { const h = u.length ? p / 2 : p; return `<p><b class="s${n}">★${n} ${RANK[n]}　${pc(p)}%</b>${u.length ? `<br><b>ピックアップ ${u.map(i => i.name).join('、')}</b>（${pc(h / u.length)}%）` : ''}<br>${r.map(i => i.name).join('、')}（1台あたり${pc(h / r.length)}%）</p>`; }).join('') + `${RL ? '' : `<p>次の週は「${Bike.up(1).up.map(i => ITEM[i].name).join('」と「')}」。月曜0時（日本時間）に替わります。</p>`}<p>★の確率はいつも同じです。何回引いたら必ず出る、という回数はありません。10回引いても1回ごとの確率は変わりません。</p>`;
   },
   // バイクの欠片で★6と交換。2回押して決まる
   swap(id) {

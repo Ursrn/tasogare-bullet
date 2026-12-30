@@ -5,7 +5,7 @@ const Spin = {
   get cv() { return this._c ||= Object.assign(document.createElement('canvas'), { className: 'spcv' }); },
   // ---- 1丁ぶんの用意と片づけ ----
   build(it) {
-    const k = Parts.key(it), m = buildGun(it.slot, it, k === it.id ? null : Parts.fit(it.id)), S = Thumb.stage(), piv = new THREE.Group(); for (const o of [m.hand, m.rh, m.shell]) if (o) o.visible = false; const b = new THREE.Box3(); m.g.updateMatrixWorld(true); m.g.traverseVisible(o => { if (o.isMesh) b.union(new THREE.Box3().setFromObject(o)); });
+    const k = Parts.key(it), m = buildGun(it.slot, it, k === it.id ? null : Parts.fit(it.id)), S = Thumb.stage(), piv = new THREE.Group(); m.show?.(); for (const o of [m.hand, m.rh, m.rh2, m.shell]) if (o) o.visible = false; const b = new THREE.Box3(); m.g.updateMatrixWorld(true); m.g.traverseVisible(o => { if (o.isMesh) b.union(new THREE.Box3().setFromObject(o)); });
     const c = b.getCenter(new V3()); m.g.position.copy(c).negate(); piv.add(m.g); S.add(piv); this.box = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) this.box.push(new V3(x, y, z).sub(c)); Object.assign(this, { m, S, piv, cam: this.cam || new THREE.PerspectiveCamera(20, this.W / this.H, .012, 12), empty: this.empty || new THREE.Scene() });
   },
   free() { if (!this.m) return; this.piv.traverse(o => { o.geometry?.dispose(); if (o.material && !Object.values(GunMats).includes(o.material)) o.material.dispose(); }); this.m = this.S = this.piv = this.box = null; },
@@ -49,7 +49,7 @@ const Spin = {
     this.stop(); this.mount(host, it); const C = CUTS[it.id], m = this.m || (this.build(it), this.m), P = [], body = m.g.children[0], put = (o, at, x, y, z, s) => { if (o) P.push({ o, at, off: new V3(x, y, z), p: o.position.clone(), r: o.rotation.clone(), s }); }, by = k => body.children.filter(o => o.material === GunMats[k]), D = C.from;
     // 骨組み、外側、弾倉、遊底の順。向きは銃ごとに変える
     for (const o of by('metal')) put(o, .1, D[0], D[1], D[2]); for (const o of by('poly')) put(o, .34, -D[0], D[1] * .6, -D[2], 'swap'); put(m.mag, .62, 0, -.5, .06, 'magin'); put(m.pump, .62, 0, -.12, -.7, 'magin'); put(m.bolt, .9, .4, .08, .2, 'bolt'); this.glows = []; m.g.traverse(o => { if (o.isMesh && o.material === GunMats.glow) { this.glows.push(o); o.visible = false; } });
-    for (const o of m.g.children) if (o !== body && ![m.mag, m.bolt, m.pump, m.hand, m.rh, m.shell].includes(o)) put(o, .78, 0, .5, -.1, 'swap'); this.cut = { t: 0, C, P, slam: false }; this.yaw = C.to[0] + C.spin; this.pitch = C.to[1]; this.cv.style.opacity = 1;
+    for (const o of m.g.children) if (o !== body && ![m.mag, m.bolt, m.pump, m.hand, m.rh, m.rh2, m.shell].includes(o)) put(o, .78, 0, .5, -.1, 'swap'); this.cut = { t: 0, C, P, slam: false }; this.yaw = C.to[0] + C.spin; this.pitch = C.to[1]; this.cv.style.opacity = 1;
   },
   stepCut(dt) {
     const q = this.cut, C = q.C; q.t += dt; const t = q.t, T = this.T; for (const o of q.P) { const k = clamp((t - o.at) / .34, 0, 1), e = Math.pow(1 - k, 3); o.o.visible = k > 0; o.o.position.copy(o.p).addScaledVector(o.off, e); o.o.rotation.set(o.r.x + e * 2.4 * Math.sign(o.off.y || 1), o.r.y, o.r.z + e * 1.6); if (k >= 1 && !o.done) { o.done = true; if (o.s) Sound.play(o.s, { vol: .8 }); } }
