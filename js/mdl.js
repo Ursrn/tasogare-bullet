@@ -1,0 +1,83 @@
+// 新しい体（見本）。形は mdl/*.bin、絵は mdl/*.webp。骨組みと動きは Walker のまま使い、関節の位置、腕の振り、手首と指を足す
+// 読めなかったときと超軽量では、今までの体のまま動く。作り方は tools/mdl/ にある
+const RIG0 = { hy: .945, hd: [0, .5, .012], sh: [.228, .392, 0], l1: .3136, l2: .3136, k1: .44, k2: .42, hx: .092, st: .115 };
+const Mdl = {
+  D: {}, SKIN: { k_base: 'base' }, off: false, kao: false, // kao: 顔を出した姿（見本）
+  of(k) { return this.off || Gfx.lite ? null : (this.kao && k?.id === 'k_base' && this.D.hito) || this.D[this.SKIN[k?.id]] || null; },
+  async load(n) {
+    const v = '?v=1', [j, b, t, c] = await Promise.all([fetch(`mdl/${n}.json${v}`).then(r => r.json()), fetch(`mdl/${n}.bin${v}`).then(r => r.arrayBuffer()), this.tex(`mdl/${n}.webp${v}`), this.tex(`mdl/base-coat.webp${v}`)]);
+    const g = new THREE.BufferGeometry(), N = j.n; let o = 0; const at = (k, T, s, norm) => { const a = new T(b, o, N * s); o += a.byteLength; g.setAttribute(k, new THREE.BufferAttribute(a, s, norm)); };
+    at('position', Float32Array, 3, false); at('normal', Int8Array, 4, true); at('uv', Uint16Array, 2, true); at('skinIndex', Uint8Array, 4, false); at('skinWeight', Uint8Array, 4, true); at('kd', Uint8Array, 1, false); o = Math.ceil(o / 4) * 4; g.setIndex(new THREE.BufferAttribute(new (j.big ? Uint32Array : Uint16Array)(b, o, j.i), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
+    const last = 'outgoingLight=mix(tx.rgb*1.25,outgoingLight,smoothstep(.55,.95,tx.a));', M = (map, key, kd, side) => Toon.mat({ map }, { flat: 0, rim: .5, spec: 0, cool: .6, kd, key, last, vertexColors: false, side });
+    return this.D[n] = { g, m: M(t, 'mdl', 'v', THREE.FrontSide), c: M(c, 'mdlc', KD.cloth, THREE.FrontSide), ...this.rest(j.J) };
+  },
+  async tex(u) { const i = new Image(); i.src = u; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; },
+  // 形を作ったときの関節の位置から、骨の元の姿勢を決める
+  rest(J) {
+    const P = (k, s = 1) => new V3(J[k][0] * s, J[k][1], J[k][2]), F = new V3(0, 0, 1), k = BONE, W = [], loc = [], par = [], T = p => new THREE.Matrix4().setPosition(p), aim = (a, b) => new THREE.Matrix4().makeRotationFromQuaternion(aimBone(new THREE.Quaternion(), b.clone().sub(a), F)).setPosition(a);
+    const hip = P('hip'), kn = P('knee'), an = P('ankle'), sh = P('sho'), el = P('elb'), wr = P('wri'), hy = hip.y + .025, cy = hy + .088, rig = { new: 1, hy: hy - .012, hd: [0, .452, .0], sh: [sh.x, sh.y - cy, sh.z], l1: sh.distanceTo(el), l2: el.distanceTo(wr), k1: hip.distanceTo(kn), k2: kn.distanceTo(an), hx: hip.x, st: .150 };
+    W[0] = T(new V3(0, hy, 0)); W[1] = T(new V3(0, cy, 0)); W[2] = T(new V3(...rig.hd).add(new V3(0, cy, 0))); W[k.gun] = W[1];
+    for (const [s, u, f, t, l, a, h] of [[1, k.ual, k.fal, k.thl, k.shl, k.ftl, 14], [-1, k.uar, k.far, k.thr, k.shr, k.ftr, 29]]) {
+      const p = (n) => P(n, s); W[u] = aim(p('sho'), p('elb')); W[f] = aim(p('elb'), p('wri')); W[t] = aim(p('hip'), p('knee')); W[l] = aim(p('knee'), p('ankle')); W[a] = T(p('ankle')); const q = new THREE.Matrix4().extractRotation(W[f]), J2 = n => q.clone().setPosition(p(n)); W[h] = J2('wri'); par[h] = f;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { W[h + 1 + i * 3 + j] = J2('f' + i + j); par[h + 1 + i * 3 + j] = j ? h + i * 3 + j : h; } W[h + 13] = J2('t0'); par[h + 13] = h; W[h + 14] = J2('t1'); par[h + 14] = h + 13;
+    }
+    for (let i = 14; i < 44; i++) { const m = W[par[i]].clone().invert().multiply(W[i]); loc[i] = new V3().setFromMatrixPosition(m); } return { rig, inv: W.map(m => m.clone().invert()), loc, par };
+  },
+  // Walker の体を、新しい体に替える
+  dress(w, d) {
+    w.rig = d.rig; const B = w.bones, k = BONE; for (let i = 14; i < 44; i++) { const b = new THREE.Bone(); b.position.copy(d.loc[i]); B.push(b); B[d.par[i]].add(b); }
+    B[k.head].clear(); for (const c of w.cloths) c.removeFromParent(); w.cloths = []; for (const c of [...w.root.children]) if (c.isSkinnedMesh && c !== w.mesh) c.visible = false; const m = new THREE.SkinnedMesh(d.g, d.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
+    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.coat = new Coat(w, d); w.cloths = [w.coat]; if (d === this.D.hito) w.cloths.push(w.kao = new KaoFace(w)); w.hand = { l: 0, r: 0 };
+  },
+  // 手首と指。grip: 1 で銃をにぎる、0 で力を抜いて下ろす
+  E: new THREE.Euler(), Q: new THREE.Quaternion(), Q2: new THREE.Quaternion(), M: new THREE.Matrix4(),
+  hands(w, gq, wl, wr, gr, sup, fist) {
+    const B = w.bones, q = this.Q, M = this.M, set = (h, s, fq, want, g, C) => {
+      const H = B[h], rel = this.Q2.setFromEuler(this.E.set(-.10, s * -.28, s * .10)); H.quaternion.copy(rel); if (want && g > .01) H.quaternion.slerp(q.copy(fq).invert().multiply(want), g);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const a = lerp(lerp([.20, .27, .33, .40][i] * [1, 1.25, .8][j], [1.25, 1.45, .95][j], fist), C(i, j), g); B[h + 1 + i * 3 + j].rotation.set((1.5 - i) * -.035 * (1 - g), 0, -s * a); } const t = Math.max(g, fist * .8); B[h + 13].rotation.set(-.1 - .25 * t, s * -.45 * t, -s * lerp(.12, .45, t)); B[h + 14].rotation.set(0, 0, -s * lerp(.18, .62, t));
+    };
+    const basis = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(M.makeBasis(x, y, z)), R = this.gR ||= (() => { const f = new V3(.10, -.34, .93).normalize(), y = f.clone().negate(), x = new V3(1, 0, 0); x.addScaledVector(y, -x.dot(y)).normalize(); return basis(x, y, new V3().crossVectors(x, y)); })(), L = this.gL ||= (() => { const f = new V3(-.42, .16, .89).normalize(), y = f.clone().negate(), x = new V3(.62, -.78, 0); x.addScaledVector(y, -x.dot(y)).normalize(); return basis(x, y, new V3().crossVectors(x, y)); })();
+    set(29, -1, wr, gq.clone().multiply(R), gr, (i, j) => i ? [1.15, 1.45, .8][j] : [.55, .75, .35][j]); set(14, 1, wl, gq.clone().multiply(L), sup, (i, j) => [.55, .75, .5][j]);
+  },
+};
+// 背中のコート。4枚に割れた布を、粒と糸で計算する。体の動きに遅れてついてきて、脚にぶつかると持ち上がる
+class Coat {
+  constructor(w, d) {
+    this.w = w; const C = this.C = 7, R = this.R = 11, HEM = [[0, .80], [.045, 1], [.13, .82], [.2, .74], [.3, .95], [.4, .66], [.5, .52], [.6, .68], [.69, .92], [.76, .94], [.8, .70], [.87, .85], [.955, 1], [1, .78]], hem = u => { let i = 0; while (i < HEM.length - 2 && u > HEM[i + 1][0]) i++; const a = HEM[i], b = HEM[i + 1]; return lerp(a[1], b[1], clamp((u - a[0]) / (b[0] - a[0]), 0, 1)); };
+    this.P = [[-.004, .212, .60], [.188, .5, .44], [.5, .81, .66], [.788, 1.004, 0]]; this.n = this.P.length * C * R; this.x = new Float32Array(this.n * 3); this.o = new Float32Array(this.n * 3); this.r = new Float32Array(this.n * 3); this.uv0 = []; const at = (u, v, i) => { const a = lerp(lerp(1.98, 1.62, v), lerp(4.30, 4.66, v), u), l = v * 1.10, s = this.r; s[i] = Math.sin(a) * lerp(.182, .33, v); s[i + 1] = .392 - .02 * Math.abs(Math.sin(a)) - l; s[i + 2] = Math.cos(a) * lerp(.156, .27, v) - .018 - .03 * v; };
+    this.P.forEach((p, k) => { for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const u = clamp(lerp(p[0], p[1], i / (C - 1)), 0, 1), v = j / (R - 1) * hem(u); at(u, v, (k * C * R + j * C + i) * 3); this.uv0.push(u, v); } });
+    const L = this.L = [], D = (a, b) => Math.hypot(this.r[a * 3] - this.r[b * 3], this.r[a * 3 + 1] - this.r[b * 3 + 1], this.r[a * 3 + 2] - this.r[b * 3 + 2]), add = (a, b, k) => L.push([a, b, D(a, b), k]), I = (k, j, i) => k * C * R + j * C + i;
+    this.P.forEach((p, k) => { for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { if (i < C - 1) add(I(k, j, i), I(k, j, i + 1), .9); if (j < R - 1) add(I(k, j, i), I(k, j + 1, i), 1); if (i < C - 1 && j < R - 1) { add(I(k, j, i), I(k, j + 1, i + 1), .35); add(I(k, j, i + 1), I(k, j + 1, i), .35); } if (i < C - 2) add(I(k, j, i), I(k, j, i + 2), .30); if (j < R - 2) add(I(k, j, i), I(k, j + 2, i), .22); } if (k) for (let j = 0; j < R; j++) if (j / (R - 1) < this.P[k - 1][2]) add(I(k - 1, j, C - 1), I(k, j, 0), .8); });
+    // 描く網は、計算する網の3倍細かくする。裏地は同じ点の裏返し
+    const S = this.S = 3, c = this.c = (C - 1) * S + 1, q = this.q = (R - 1) * S + 1, m = this.m = this.P.length * c * q, U = new Float32Array(m * 4), X = []; this.pos = new Float32Array(m * 6); this.nor = new Float32Array(m * 6); this.P.forEach((p, k) => { for (let j = 0; j < q; j++) for (let i = 0; i < c; i++) { const u = clamp(lerp(p[0], p[1], i / (c - 1)), 0, 1), v = j / (q - 1) * hem(u), a = k * c * q + j * c + i; U[a * 2] = U[(a + m) * 2] = u * .996 + .002; U[a * 2 + 1] = .002 + v * .494; U[(a + m) * 2 + 1] = .503 + v * .494; if (i < c - 1 && j < q - 1) { const b = a + 1, e = a + c, f = e + 1; X.push(a, f, b, a, e, f, a + m, b + m, f + m, a + m, f + m, e + m); } } });
+    const g = this.g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(X); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2); const e = this.mesh = new THREE.Mesh(g, d.c); e.castShadow = e.receiveShadow = true; e.frustumCulled = false; w.root.add(e); this.t = 0; this.cap = []; this.live = false;
+  }
+  removeFromParent() { this.mesh.removeFromParent(); }
+  wave(time) {
+    const w = this.w, C = this.C, R = this.R, n = this.n, x = this.x, o = this.o, r = this.r, k = BONE, M = w.bones[k.chest].matrixWorld.elements, dt = clamp(time - this.t, 0, .05); this.t = time; const put = (i, a) => { const X = r[i], Y = r[i + 1], Z = r[i + 2]; for (let q = 0; q < 3; q++) a[i + q] = M[q] * X + M[4 + q] * Y + M[8 + q] * Z + M[12 + q]; };
+    const T = [0, 0, 0]; { const a = T; const X = r[0], Y = r[1], Z = r[2]; for (let q = 0; q < 3; q++) a[q] = M[q] * X + M[4 + q] * Y + M[8 + q] * Z + M[12 + q]; } if (!this.live || Math.hypot(T[0] - x[0], T[1] - x[1], T[2] - x[2]) > 1.2) { for (let i = 0; i < n * 3; i += 3) { put(i, x); put(i, o); } this.live = true; } else if (this.pt) { const X = (T[0] - this.pt[0]) * .55, Z = (T[2] - this.pt[2]) * .55; for (let i = 0; i < n * 3; i += 3) { x[i] += X; o[i] += X; x[i + 2] += Z; o[i + 2] += Z; } } this.pt = T; /* 進んだ分の半分は体と一緒に運ぶ。全部を風として受けると、走ったとき水平まで跳ね上がる */
+    // 体の形：胴は板のような円柱、脚は丸い棒
+    const cap = this.cap; cap.length = 0; const J = (b, y) => { const e = w.bones[b].matrixWorld.elements; return [e[12] - e[4] * y, e[13] - e[5] * y, e[14] - e[6] * y]; }; for (const [a, b] of [[k.thl, k.shl], [k.thr, k.shr]]) cap.push([J(a, 0), J(a, w.rig.k1), .108], [J(b, 0), J(b, w.rig.k2 * .8), .092]); const hp = w.bones[0].matrixWorld.elements;
+    const steps = Math.max(1, Math.round(dt / .0125)), h = dt / steps, wind = Math.sin(time * .9) * .5 + Math.sin(time * 2.3) * .3; const col = (e, y0, y1, rx, rz, i) => { const dx = x[i] - e[12], dy = x[i + 1] - e[13], dz = x[i + 2] - e[14], ly = dx * e[4] + dy * e[5] + dz * e[6]; if (ly < y0 || ly > y1) return; const lx = dx * e[0] + dy * e[1] + dz * e[2], lz = dx * e[8] + dy * e[9] + dz * e[10], d = Math.hypot(lx / rx, lz / rz); if (d >= 1 || d < .01) return; const s = 1 / d - 1; for (let q = 0; q < 3; q++) x[i + q] += (e[q] * lx + e[8 + q] * lz) * s; };
+    for (let s = 0; s < steps && dt > 0; s++) {
+      const dp = Math.exp(-2.6 * h); for (let i = 0; i < n * 3; i += 3) { const j = ((i / 3) % (C * R)) / C | 0; if (!j) { put(i, x); continue; } const v = j / (R - 1), f = Math.sin(time * 3.1 + this.uv0[i / 3 * 2] * 9 - v * 3) * .55 + wind; for (let q = 0; q < 3; q++) { const p = x[i + q], u = (p - o[i + q]) * dp; o[i + q] = p; x[i + q] = p + clamp(u, -.09, .09); } x[i + 1] -= 9.2 * h * h; x[i] += (M[8] * -.5 * v + M[0] * f * .35 * v) * h * h * 1.8; x[i + 2] += (M[10] * -.5 * v + M[2] * f * .35 * v) * h * h * 1.8; }
+      for (let it = 0; it < 5; it++) {
+        for (const [a, b, l, kk] of this.L) { const A = a * 3, B = b * 3, dx = x[B] - x[A], dy = x[B + 1] - x[A + 1], dz = x[B + 2] - x[A + 2], d = Math.hypot(dx, dy, dz) || 1e-6, wa = (a % (C * R)) < C ? 0 : 1, wb = (b % (C * R)) < C ? 0 : 1; if (!(wa + wb)) continue; const m = (d - l) / d * kk / (wa + wb); x[A] += dx * m * wa; x[A + 1] += dy * m * wa; x[A + 2] += dz * m * wa; x[B] -= dx * m * wb; x[B + 1] -= dy * m * wb; x[B + 2] -= dz * m * wb; }
+        if (it % 2 === 0) for (let i = 0; i < n * 3; i += 3) { if ((i / 3) % (C * R) < C) continue; col(M, -.16, .42, .222, .178, i); col(hp, -.20, .10, .190, .166, i); for (const [a, b, rr] of cap) { const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2], t = clamp(((x[i] - a[0]) * ex + (x[i + 1] - a[1]) * ey + (x[i + 2] - a[2]) * ez) / (ex * ex + ey * ey + ez * ez), 0, 1), dx = x[i] - a[0] - ex * t, dy = x[i + 1] - a[1] - ey * t, dz = x[i + 2] - a[2] - ez * t, d = Math.hypot(dx, dy, dz); if (d < rr && d > 1e-4) { const z = rr / d - 1; x[i] += dx * z; x[i + 1] += dy * z; x[i + 2] += dz * z; } } const gy = w.root.position.y + .03; if (x[i + 1] < gy) x[i + 1] = gy; }
+      }
+    }
+    this.draw();
+  }
+  // 計算した点のあいだを、なめらかな曲線でつないで描く
+  draw() {
+    const { C, R, S, c, q, m, x, pos, nor } = this, I = this.inv ||= new THREE.Matrix4(); I.copy(this.w.root.matrixWorld).invert(); const e = I.elements, cr = (a, b, d, f, t) => { const t2 = t * t, t3 = t2 * t; return .5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - f) * t2 + (3 * b - a - 3 * d + f) * t3); }, tmp = this.tmp ||= new Float32Array(c * R * 3);
+    for (let k = 0; k < this.P.length; k++) {
+      const K = k * C * R * 3; for (let j = 0; j < R; j++) for (let i = 0; i < c; i++) { const a = Math.min(C - 2, i / S | 0), t = i / S - a, g = v => K + (j * C + clamp(v, 0, C - 1)) * 3; for (let z = 0; z < 3; z++) tmp[(j * c + i) * 3 + z] = cr(x[g(a - 1) + z], x[g(a) + z], x[g(a + 1) + z], x[g(a + 2) + z], t); }
+      for (let j = 0; j < q; j++) { const a = Math.min(R - 2, j / S | 0), t = j / S - a; for (let i = 0; i < c; i++) { const g = v => (clamp(v, 0, R - 1) * c + i) * 3, A = (k * c * q + j * c + i) * 3; const X = cr(tmp[g(a - 1)], tmp[g(a)], tmp[g(a + 1)], tmp[g(a + 2)], t), Y = cr(tmp[g(a - 1) + 1], tmp[g(a) + 1], tmp[g(a + 1) + 1], tmp[g(a + 2) + 1], t), Z = cr(tmp[g(a - 1) + 2], tmp[g(a) + 2], tmp[g(a + 1) + 2], tmp[g(a + 2) + 2], t); for (let z = 0; z < 3; z++) pos[A + z] = e[z] * X + e[4 + z] * Y + e[8 + z] * Z + e[12 + z]; } }
+      for (let j = 0; j < q; j++) for (let i = 0; i < c; i++) { const b = k * c * q, P = (jj, ii) => (b + clamp(jj, 0, q - 1) * c + clamp(ii, 0, c - 1)) * 3, l = P(j, i - 1), r2 = P(j, i + 1), u = P(j - 1, i), d = P(j + 1, i), ax = pos[r2] - pos[l], ay = pos[r2 + 1] - pos[l + 1], az = pos[r2 + 2] - pos[l + 2], bx = pos[d] - pos[u], by = pos[d + 1] - pos[u + 1], bz = pos[d + 2] - pos[u + 2]; let nx = az * by - ay * bz, ny = ax * bz - az * bx, nz = ay * bx - ax * by; const L = Math.hypot(nx, ny, nz) || 1, A = P(j, i), D = A + m * 3; nor[A] = nx /= L; nor[A + 1] = ny /= L; nor[A + 2] = nz /= L; for (let z = 0; z < 3; z++) { nor[D + z] = -nor[A + z]; pos[D + z] = pos[A + z] - nor[A + z] * .004; } }
+    }
+    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
+  }
+}
+// 起動のあとに読み、着ている服が新しい体のものなら作り直す
+Mdl.boot = async () => { if (Lite.on) return; for (const id in Mdl.SKIN) try { await Mdl.load(Mdl.SKIN[id]); delete Thumb.img['sk_' + id]; if (Skin.now.id === id) Skin.rebuild(); } catch (e) { console.warn('mdl', e); } if (window.MIHON || location.hash === '#mihon') try { await Mdl.load('hito'); } catch (e) { console.warn('kao', e); } Mdl.ready = true; };
