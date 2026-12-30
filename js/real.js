@@ -129,6 +129,31 @@
       pegs(A, .34, -.02, .17, S); both(s => A('metal', limb([s * .15, .46, .42], [s * .29, .45, .45], .0125, .0126, 8), null, S)); stand(A, .2, .14, B); A('metal', loft([[-.42, .1, .2, .3, 2.8], [-.1, .13, .17, .28, 3], [.24, .11, .18, .28, 2.8]], 20), null, B);
     },
   });
+  // ---- 固有の動きと、走行中の光。道に残る跡は wake.js ----
+  const flick = (R, a, b) => .15 + (R.on ? Math.sin(R.t * a) * .16 * (.4 + R.th) : 0) + R.amp * b;
+  Object.assign(Rig.own, {
+    v_h2r(R, dt, s, set) { set('core', flick(R, 47, 2.4) + (R.on ? .25 : 0)); },
+    v_sf4(R, dt, s, set, hd) { const u = R.on; set('head', hd ? .2 + 1.9 * (u > .08 && u < .16 || u > .24 && u < .3 ? 1 : clamp((u - .36) * 3, 0, 1)) : .14); },
+    v_vmax(R, dt, s, set) { set('core', flick(R, 23, 2.1)); },
+  });
+  const fire = (R, dt, E, n, P, c, s, l, k = 3) => { for (let i = often(R, 'f', dt, n); i > 0; i--) { const p = P[R.pn = ((R.pn || 0) + 1) % P.length]; Rig.spray(E, Rig.at(R, ...p), c, s, l, Rig.back(R, k, .15)); } };
+  Object.assign(Rig.trail, {
+    // 過給がかかると、筒の青い火がのび、はじめの一瞬だけ空気がはじける
+    v_h2r(R, dt, E, v) {
+      if (!R.on) return; const b = clamp((v / (R.flow ? 24 : CARS[R.id].top) - .34) / .22, 0, 1), T = [[.252, .59, .93]]; if (R.th > .3 || b > .5) fire(R, dt, E, 10 + R.th * 24 + b * 34, T, i3(b), .1 + R.amp * .05 + b * .07, .09 + b * .05, 3 + b * 5);
+      if (b > .3 && R.th > .4 && !R.bo) { R.bo = 1; for (let i = 0; i < 10; i++) { Rig.spray(E, Rig.at(R, ...T[0]), [.5, 1.3, 3], rand(.16, .3), .18, Rig.back(R, rand(4, 9), .7)); E.streak.spark(Rig.at(R, ...T[0]), Rig.back(R, rand(5, 12), 1.6), rand(.15, .4), [.6, 1.6, 4]); } if (E.shock) Post.shock(Rig.at(R, 0, .7, .6), 1.8, .26, .5); } else if (b < .1) R.bo = 0;
+      if (E.ghosts) Rig.ghost(R, dt, b > .5 ? R.amp : 0, 0x2a7cff, 2, .05);
+    },
+    v_sf4(R, dt, E, v) {
+      if (!R.on) return; const P = [[.204, .387, .53], [.204, .29, .55]]; if (R.th > .5) fire(R, dt, E, 8 + R.amp * 26, P, [2.8, .55, .25], .06 + R.amp * .05, .08);
+      if (v > 8) for (let i = often(R, 'c', dt, 6 + R.amp * 20); i > 0; i--) E.streak.spark(Rig.at(R, rand(-.35, .35), .06, 1.0), Rig.back(R, rand(2, 6), 1).setY(rand(.6, 2)), rand(.12, .32), [4, .5, .35]); if (E.ghosts) Rig.ghost(R, dt, v > 15 ? R.amp : 0, 0xff1828, 2, .05);
+    },
+    v_vmax(R, dt, E, v) {
+      if (!R.on) return; const P = [[.262, .47, .98], [-.275, .32, 1.04], [-.262, .47, .98], [.275, .32, 1.04]]; if (R.th > .3) fire(R, dt, E, 12 + R.th * 40 + R.amp * 14, P, [2.8, .9, .15], .1 + R.th * .09 + R.amp * .06, .11, 3 + R.amp * 3); else for (let i = often(R, 's', dt, 5); i > 0; i--) smoke(R, E, Rig.at(R, ...P[i % 4]), .8, [.3, .28, .27], .1, .34, .5);
+      if (R.th > .6 && v < 16) for (let i = often(R, 't', dt, 24); i > 0; i--) smoke(R, E, Rig.at(R, rand(-.16, .16), .06, 1.0), 2, [.62, .58, .56], .3, 1.3, .9); if (v > 8) for (let i = often(R, 'c', dt, 5 + R.amp * 12); i > 0; i--) E.streak.spark(Rig.at(R, rand(-.4, .4), .05, 1.1), Rig.back(R, rand(.5, 3), .8).setY(rand(1, 2.6)), rand(.2, .5), [4, 1.5, .25]);
+    },
+  });
+  function i3(b) { return [.4 + b * .2, .9 + b * .5, 2.4 + b * .9]; }
   // VMAX の丸いふたに文字を貼るための、平らな下地
   function limbPlate() { return Box(.502, .3, .5).translate(0, .46, -.075); }
 }
