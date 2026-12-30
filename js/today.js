@@ -17,6 +17,7 @@ const TICO = {
 };
 const TODAY = [
   // ---- 今日 ----
+  { g: 'day', i: 'gem', c: ['#ff7ac8', '#a0286a'], f() { return Login.done ? null : { st: 'do', t: 'ログインボーナス', s: `ガチャチケットが1枚もらえる。通算${Login.s.n}日`, go: () => Login.show() }; } }, // 受け取ったら消える
   { g: 'day', i: 'gavel', c: ['#ffc84a', '#8a3a1c'], f() {
     if (!Auc.can()) return { st: 'lock', t: '闇オークション', s: `一点物が毎日${AUC.n}品。金持ちと競り合う`, r: `Lv.${AUC.lv}から`, go: ['site', 'auction'] };
     const L = Auc.today(), s = Auc.s, rest = L.filter(k => s.r[k] === undefined && !LOT[k].own()), won = L.filter(k => s.r[k] === 1).length; if (!L.length) return null;
@@ -73,7 +74,7 @@ const Today = {
   // ---- めくる ----
   move(dx = 0, now) { const w = this.el.clientWidth; this.x = -this.pg * w + dx; this.track.classList.toggle('nt', !!now || !G.opt.fxs); this.track.style.transform = `translateX(calc(${-this.pg * 100}% + ${dx.toFixed(1)}px))`; [$('lkapps'), ...this.pages.children].forEach((e, i) => { e.inert = i !== this.pg; }); },
   to(n) { n = clamp(n, 0, this.P.length); if (n === this.pg) return this.move(); this.pg = n; Sound.ui('uiTab'); this.draw(); },
-  down(e) { if (this.D || (e.pointerType === 'mouse' && e.button) || Link.busy || Link.view) return; const p = G.pt(e); this.D = { id: e.pointerId, x: p.x, y: p.y, t: e.timeStamp, lx: p.x, v: 0, on: false }; },
+  down(e) { if (this.D || (e.pointerType === 'mouse' && e.button) || Link.busy || Link.view) return; const p = G.pt(e); this.D = { id: e.pointerId, x: p.x, y: p.y, t: e.timeStamp, t0: e.timeStamp, lx: p.x, v: 0, on: false }; },
   drag(e) {
     const d = this.D; if (!d || d.id !== e.pointerId) return; const p = G.pt(e), dx = p.x - d.x, dy = p.y - d.y;
     if (!d.on) { if (Math.hypot(dx, dy) < 9) return; if (Math.abs(dy) > Math.abs(dx) * 1.2) { this.D = null; return; } d.on = true; d.x += Math.sign(dx) * 9; try { this.el.setPointerCapture(e.pointerId); } catch (x) {} }
@@ -81,7 +82,7 @@ const Today = {
   },
   // 指を離したとき。4分の1より多く動かすか、はじくように払うと、となりのページへ
   up(e) {
-    const d = this.D; if (!d || d.id !== e.pointerId) return; this.D = null; if (!d.on) return; this.cut = performance.now() + 350; const m = d.m || 0, v = e.timeStamp - d.t > 90 ? 0 : d.v, go = e.type === 'pointercancel' ? 0 : Math.abs(m) > this.el.clientWidth * .25 || (Math.abs(v) > .35 && v * m > 0) ? -Math.sign(m) : 0; void this.track.offsetWidth; this.to(this.pg + go);
+    const d = this.D; if (!d || d.id !== e.pointerId) return; this.D = null; if (!d.on) return; this.cut = performance.now() + 350; const m = d.m || 0, v = e.timeStamp - d.t > 90 ? 0 : d.v, go = e.type === 'pointercancel' ? 0 : Math.abs(m) > this.el.clientWidth * .25 || (Math.abs(v) > .18 && v * m > 0) || (e.timeStamp - d.t0 < 250 && Math.abs(m) > 30) ? /* 短く払ったときは、離した合図が遅れてもめくる */ -Math.sign(m) : 0; void this.track.offsetWidth; this.to(this.pg + go);
   },
   // ---- 行き先 ----
   press(c) {
