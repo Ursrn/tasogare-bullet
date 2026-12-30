@@ -1,13 +1,13 @@
 // 旧払暁市（きゅうふつぎょうし）：封鎖された旧首都圏。極光市の東に離れて建つ、3つの区域に分かれた都市
 // この読み込みが受け持つのは、都市の登録、区域の範囲、道、部品、看板と「区画ごとの読み込み」。街並みは fslum.js（スラム）、fruins.js（廃墟）、fsealed.js（侵入禁止区域）、funder.js（地下）
-const FUG = { x0: 660, x1: 1220, ruin: 860, seal: 1060, z0: -168, z1: 146 };
+const FUG = { x0: 660, x1: 1460, ruin: 860, seal: 1060, z0: -168, z1: 146 };
 const FWARDS = [
   { id: 'f_slum', name: 'スラム地帯', en: 'AREA 01  THE SLUMS', x0: 660, z0: -168, x1: 860, z1: 146, danger: 3, lab: [762, 128], at: [676, 25, -Math.PI / 2], t: '旧払暁市でただひとつ、灯りの消えない一帯。違法に継ぎ足した建物の隙間で、人が食べ、眠り、商売をしている。裏の店はたいてい、ここに揃っている。' },
   { id: 'f_ruin', name: '廃墟地帯', en: 'AREA 02  THE RUINS', x0: 860, z0: -168, x1: 1060, z1: 146, danger: 4, lab: [960, 128], at: [872, 25, -Math.PI / 2], t: 'かつての中心街。入るのは簡単だが、門は内側から開かない。戻れるのは、崩れた高架、地下鉄跡、南の搬出口の3か所だけ。' },
-  { id: 'f_seal', name: '侵入禁止区域', en: 'AREA 03  NO ENTRY', x0: 1060, z0: -168, x1: 1220, z1: 146, danger: 4, lab: [1140, 128], at: [1072, 25, -Math.PI / 2], t: '封鎖局が最後まで守っていた区画。地図は途中で途切れている。' },
+  { id: 'f_seal', name: '侵入禁止区域', en: 'AREA 03  NO ENTRY', x0: 1060, z0: -168, x1: 1460, z1: 146, danger: 4, lab: [1140, 128], at: [1072, 25, -Math.PI / 2], t: '封鎖局が最後まで守っていた区画。地図は途中で途切れている。' },
 ];
 const inFugyo = x => x > 600 && !inFugyo.off, /* off: 禁忌の戦場にいる間（sector07.js） */ fwardAt = (x, z) => inFugyo(x) ? FWARDS[x < FUG.ruin ? 0 : x < FUG.seal ? 1 : 2] : null;
-DISTRICTS.push({ id: 'fugyo', name: '旧払暁市', en: 'KYU-FUTSUGYO', x0: 600, z0: -168, x1: 1220, z1: 146, foes: 0, danger: 4 });
+DISTRICTS.push({ id: 'fugyo', name: '旧払暁市', en: 'KYU-FUTSUGYO', x0: 600, z0: -168, x1: 1460, z1: 146, foes: 0, danger: 4 });
 // 道。y:3 は住民の歩くスラムの道、y:4 は人の通らない廃墟と禁止区域の道
 ROADS.v.push({ c: 712, w: 8, a: -160, b: 138, y: 3 }, { c: 790, w: 7, a: -160, b: 138, y: 3 }, { c: 960, w: 14, a: -160, b: 98, y: 4 }, { c: 1150, w: 12, a: -150, b: 136, y: 4 });
 ROADS.h.push({ c: 25, w: 10, a: 664, b: 858, y: 3 }, { c: -62, w: 7, a: 664, b: 856, y: 3 }, { c: 86, w: 7, a: 664, b: 858, y: 3 }, { c: 25, w: 16, a: 862, b: 1058, y: 4 }, { c: 86, w: 8, a: 862, b: 960, y: 4 }, { c: 25, w: 24, a: 1062, b: 1170, y: 4 });
@@ -50,8 +50,8 @@ const Fug = {
     }
   },
   // 都市に入る、出る
-  enter() { if (this.on) return; this.on = true; Fug.signs(); const b = new CityBuilder(); for (const p of this.parts) this.run(p, 'far', b); for (const c of b.m.values()) this.mesh(c, this.far); this.groundM.visible = true; this.stream(true); },
-  leave() { if (!this.on) return; this.on = false; this.job = null; this.drop(this.far); this.far = []; for (const s of this.secs) { this.drop(s.L); s.L = null; } this.groundM.visible = false; if (this.signM) { this.signM.map?.dispose(); this.signM.map = null; } },
+  enter() { if (this.on) return; this.on = true; Fug.signs(); City.wpaint(); const b = new CityBuilder(); for (const p of this.parts) this.run(p, 'far', b); for (const c of b.m.values()) this.mesh(c, this.far); this.groundM.visible = true; this.stream(true); },
+  leave() { if (!this.on) return; this.on = false; this.job = null; this.drop(this.far); this.far = []; for (const s of this.secs) { this.drop(s.L); s.L = null; } this.groundM.visible = false; if (this.signM) { this.signM.map?.dispose(); this.signM.map = null; this.wallM.map?.dispose(); this.wallM.map = this.blank; } },
   sync(now) { const on = inFugyo(G.player.p.x) && Roam.on; if (on !== this.on) on ? this.enter() : this.leave(); else if (on) this.stream(now); },
   // ---- 看板の絵。都市に入ったときに描く ----
   SG: [['黒市場 底値', '#120a10', '#ffb030'], ['銃砲 ネズミ花火', '#1a0c08', '#ff6a30'], ['縫い目医院', '#dfe6dc', '#a01020'], ['食堂 あぶれ者', '#8c1810', '#ffe2a0'], ['聞き耳', '#1a0c2c', '#d890ff'], ['賭場 半ちらり', '#0a2018', '#ffd040'], ['闘技場 鉄檻', '#240608', '#ff3a28'], ['簡易宿 ねぐら', '#241808', '#ffb060'], ['煤羽', '#0c0c10', '#ff8a30'], ['白釘', '#e8e4dc', '#1a1a20'], ['無縁', '#2a0c30', '#ff60c0'], ['質 即金', '#ffd020', '#1a0c08'], ['名前売ります', '#101420', '#70e0ff'], ['水 一杯二枚', '#0c3a4a', '#e0fbff'], ['歯 抜きます', '#f0e8d8', '#8c1420'], ['借金 相談のる', '#3a0c40', '#ffe060'], ['旧払暁中央駅', '#16324a', '#e8eef0'], ['旧払暁東駅', '#2a3438', '#a8b4b4'], ['払暁プラザ', '#3c4448', '#8e9898'], ['立入禁止', '#d8a810', '#140c08'], ['脱出口 →', '#0c5a38', '#e8fff0'], ['封鎖局 第一門', '#181a1e', '#ff3a30'], ['この先 封鎖区域', '#a01018', '#f4f0e8'], ['監視中', '#101214', '#ff3028'], ['引き返せ', '#f0ece0', '#a01018'], ['旧市庁 本館', '#5a6064', '#c8d0d2'], ['第七保全施設', '#24282c', '#a8c8d8'], ['極光市 方面', '#0c1630', '#7affd8'], ['夕闇市 方面', '#1a0610', '#ff5040'], ['旧第三倉庫', '#5a4838', '#c8b090'], ['占い 当たらない', '#30104a', '#ffb0f0'], ['電球 中古', '#ffb040', '#3a1408']],
@@ -59,7 +59,7 @@ const Fug = {
     if (this.signM.map) return; const F = '"Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif', n = Lite.px(1024), t = Tex.canvas([n, n], g => { g.scale(n / 1024, n / 1024); g.textAlign = 'center'; g.textBaseline = 'middle'; const r = seeded(77); this.SG.forEach(([q, b, c], i) => { const x = i % 4 * 256, y = (i >> 2) * 64; g.fillStyle = b; g.fillRect(x, y, 256, 64); g.strokeStyle = c; g.lineWidth = 3; g.strokeRect(x + 5, y + 5, 246, 54); g.fillStyle = c; g.font = '900 34px ' + F; g.fillText(q, x + 128, y + 34, 228); g.fillStyle = 'rgba(0,0,0,.28)'; for (let k = 0; k < 7; k++) g.fillRect(x + r() * 250, y + r() * 60, 2 + r() * 16, 1 + r() * 3); }); }); this.signM.map = t; this.signM.needsUpdate = true;
   },
   ground(W) {
-    const H = this.holes, s = new THREE.Shape([[640, -300], [1330, -300], [1330, 300], [640, 300]].map(p => new THREE.Vector2(...p))); for (const [a, b, c, d] of H) s.holes.push(new THREE.Path([[a, b], [a, d], [c, d], [c, b]].map(p => new THREE.Vector2(...p)))); const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals();
+    const H = this.holes, s = new THREE.Shape([[640, -300], [1570, -300], [1570, 300], [640, 300]].map(p => new THREE.Vector2(...p))); for (const [a, b, c, d] of H) s.holes.push(new THREE.Path([[a, b], [a, d], [c, d], [c, b]].map(p => new THREE.Vector2(...p)))); const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals();
     const m = this.groundM = new THREE.Mesh(g, City.groundM); m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; W.scene.add(m);
   },
   seeds: [[676, 25], [872, 25], [1072, 25]], // 歩ける場所を調べる出発点。3つの区域は壁で分かれている
@@ -128,10 +128,12 @@ Object.assign(City, {
   heap(W, x, z, s = 1, sol = true) { W.stamp('fheap', x, 0, z, x * 3 + z, 0xffffff, s, s, s); if (sol) W.solid(x - s * .95, 0, z - s * .95, x + s * .95, s * .62, z + s * .95, 'concrete'); },
   // 都市の外周と、遠くに見える高い影
   fedges(W, r) {
-    W.b.far = true; const X0 = FUG.x0, X1 = FUG.x1, wall = (x, z, w, d, h, c) => { W.b.add('concrete', Box(w, h, d), xf(x, h / 2, z), c); W.solid(x - w / 2, 0, z - d / 2, x + w / 2, Math.max(h, 9), z + d / 2, 'concrete').far = 1; };
-    for (let z = -168; z < 146; z += 12) for (const [x, c] of [[X0, 0x5a5254], [X1 - .5, 0x4a4e52]]) wall(x, z + 6, 1.4, 12, 7 + r() * 3, c); for (let x = X0; x < X1; x += 14) for (const z of [-167.6, 145.6]) wall(x + 7, z, 14, 1.2, 7 + r() * 3, x < FUG.ruin ? 0x5a5254 : 0x4e5254);
+    W.b.far = true; const X0 = FUG.x0, X1 = 1220, wall = (x, z, w, d, h, c) => { W.b.add('concrete', Box(w, h, d), xf(x, h / 2, z), c); W.solid(x - w / 2, 0, z - d / 2, x + w / 2, Math.max(h, 9), z + d / 2, 'concrete').far = 1; };
+    for (let z = -168; z < 146; z += 12) for (const [x, c] of [[X0, 0x5a5254]]) wall(x, z + 6, 1.4, 12, 7 + r() * 3, c); for (let x = X0; x < X1; x += 14) for (const z of [-167.6, 145.6]) wall(x + 7, z, 14, 1.2, 7 + r() * 3, x < FUG.ruin ? 0x5a5254 : 0x4e5254);
     const add = (x, z, w, h, dead) => { W.b.add(dead ? 'concrete' : 'tower', Box(w, h, w * (.8 + r() * .4)), xf(x, h / 2, z), dead ? pick2(r, [0x4a4e54, 0x565a5e, 0x3e444c]) : pick2(r, [0x5a4c54, 0x4a4654])); if (dead && r() < .6) W.b.add('concrete', Box(w * .5, h * .3, w * .4), xf(x + w * .2, h * 1.1, z, 0, 0, .1), 0x4a4e54); };
-    for (let x = 640; x < 1240; x += 20) for (const s of [-1, 1]) for (const k of [0, 1]) add(x + r() * 8, s < 0 ? -184 - k * 28 - r() * 8 : 162 + k * 28 + r() * 8, 13 + r() * 8, 24 + k * 20 + r() * 34, x > 850); for (let z = -160; z < 140; z += 22) { add(642 - r() * 4, z, 13, 20 + r() * 24, 0); for (const k of [0, 1]) add(1238 + k * 30 + r() * 6, z + r() * 8, 14 + r() * 8, 26 + k * 26 + r() * 40, 1); }
+    for (let x = 640; x < 1220; x += 20) for (const s of [-1, 1]) for (const k of [0, 1]) add(x + r() * 8, s < 0 ? -184 - k * 28 - r() * 8 : 162 + k * 28 + r() * 8, 13 + r() * 8, 24 + k * 20 + r() * 34, x > 850); for (let z = -160; z < 140; z += 22) add(642 - r() * 4, z, 13, 20 + r() * 24, 0);
   },
-  fugyo(W) { this.prefabsF(W); Fug.signM = new THREE.MeshBasicMaterial({ color: 0xffffff }); Fug.ground(W); Fug.boot(W); },
+  fugyo(W) {
+    this.prefabsF(W); this.prefabsW(W); Fug.signM = new THREE.MeshBasicMaterial({ color: 0xffffff }); const e = Fug.blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); e.needsUpdate = true; Fug.wallM = Toon.mat({ map: e }, { vertexColors: false, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, key: 'fg', flat: 0 }); // 壁の落書きと道のひび
+    Fug.ground(W); Fug.boot(W); },
 });

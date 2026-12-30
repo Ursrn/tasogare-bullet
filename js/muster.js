@@ -23,7 +23,7 @@ const Muster = {
   share() { if (Duo.host && Roam.on) Duo.status(); },
   // いま現場へ移れない理由。late: 仲間がもう始めているとき
   why(late) {
-    return G.state === 'talk' || Talk.on ? '会話を終えると参加できます' : !(G.player.hp > 0) ? '立ち上がると参加できます' : Race.on ? 'レースを終えると参加できます' : Heat.on ? '追っ手を振り切ると参加できます' : Duo.out ? '倒れた依頼が終わると参加できます' : Arena.shut || (late ? Roam.fight > 0 : Roam.locked()) ? '戦いを終えると参加できます' : ['f_ruin', 'f_seal', 'f_under'].includes(Fz.key) ? 'スラムまで戻ると参加できます' : '';
+    return G.state === 'talk' || Talk.on ? '会話を終えると参加できます' : !(G.player.hp > 0) ? '立ち上がると参加できます' : Race.on ? 'レースを終えると参加できます' : Heat.on ? '追っ手を振り切ると参加できます' : Duo.out ? '倒れた依頼が終わると参加できます' : Arena.shut || (late ? Roam.fight > 0 : Roam.locked()) ? '戦いを終えると参加できます' : ['f_ruin', 'f_seal', 'f_under', 'f_war'].includes(Fz.key) ? 'スラムまで戻ると参加できます' : '';
   },
   answer(y) {
     const L = this.late, c = this.cur; if (L) { if (y && this.why(1)) return Sound.play('dry', { vol: .6 }); this.late = null; this.hush = performance.now() + 6e4; Sound.ui(y ? 'uiGo' : 'uiBack'); this.draw(); if (y) this.ride(L); return; }
