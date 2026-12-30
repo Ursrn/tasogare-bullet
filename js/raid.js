@@ -18,7 +18,7 @@ const RAIDMOD = [
   { id: 'bare', name: 'むき出し', text: '弱点が1.35倍よく効く。受けるダメージも1.15倍。' },
 ];
 const RAIDT = { all: 720, ring: 45, color: 45, lure: 70, hold: 4, aim: 3.2, shot: 1.15, reach: 2.8, rest: 12, bust: 48 }; // 秒と、輪の広さ、しくじったときの痛み
-const RAIDGOLD = { first: 100000, again: 30000, best: 30000 }, RAIDBIKE = 'v_yowatari'; // 賞金：週の初討伐、2回目から、自己ベスト更新のおまけ（ボスごとに週1回）
+const RAIDGOLD = { first: 200000, again: 80000, best: 30000 }, RAIDBIKE = 'v_yowatari'; // 賞金：週の初討伐、2回目から、自己ベスト更新のおまけ（ボスごとに週1回）
 const RAIDPERK = { off: .1, rate: 2 }; // 討伐者（倒した週だけ）：店の割引の上乗せと、利息の倍率
 const RAIDPAY = { first: 3, each: 3, after: 1, gun: 12, gear: 6 }; // 週の最初の3回は討伐印3つ、そのあとは1つ。交換に要る数
 const GIMS = [null, { t: '三つの輪', s: '1人1つ、同時に立ち続ける' }, { t: '三色の核', s: '自分の色の核を撃つ' }, { t: '光の囮', s: '狙われた人が、光を柱へ引く' }];

@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const SAVE = 'dustfront.v1';
 // 街の上に重ねる画面。この中の指は、視点の操作に使わずそのまま届ける（スクロールできるように）
-const OVER = '.panel,#vaq,#dos,#tl';
+const OVER = '.panel,#vaq,#dos,#tl,#muster';
 const G = {
   time: 0, state: 'home', mission: ENDLESS, mods: null, touch: matchMedia('(pointer:coarse)').matches, enemies: [], moveAmt: 0, trauma: 0, inSun: true,
   opt: { sens: 1, vol: .9, assist: true, oldAim: false, auto: false, rotate: true, blood: true, fxs: !matchMedia('(prefers-reduced-motion:reduce)').matches, dmg: true, mark: true, signs: true, tps: true, bgm: .55, best: 0 },
@@ -27,7 +27,7 @@ const G = {
     const gb = new Builder(); gb.add('m', new THREE.SphereGeometry(.034, 14, 12), xf(0, 0, 0, 0, 0, 0, 1, 1.15, 1), 0x4a4f33); gb.add('m', Cyl(.013, .016, .03, 10), xf(0, .045, 0), 0x8a8a80); gb.add('m', Box(.012, .055, .008), xf(.022, .03, 0, 0, 0, .25), 0x8a8a80); this.nadeG = gb.geometry('m', 10); this.nadeM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .3 }); this.nades = [];
     this.gun = new Arsenal(env, sun); City.dress(S); Folk.init(em); Cyber.init(); this.body = new Walker(em); S.add(this.body.root);
     Gfx.apply(); this.resize(); addEventListener('resize', () => this.resize()); visualViewport?.addEventListener('resize', () => this.resize());
-    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Range.init(); Hall.init(); Race.init(); Base.init(); Pad.init(); Guide.init(); Net.init(); Env.set(Life.look(), 'clear', true); this.newRun(); Link.init(); Bank.init(); Fresh.init(); this.enter();
+    { const m = World.siteM = new THREE.Mesh(new THREE.RingGeometry(7.1, 7.5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: .8, depthWrite: false, fog: false })); m.visible = false; S.add(m); } this.bind(); this.ui(); Talk.init(); Shop.init(); Play.init(); Home.init(); Market.init(); Heal.init(); Deco.init(); Range.init(); Hall.init(); Muster.init(); Race.init(); Base.init(); Pad.init(); Guide.init(); Net.init(); Env.set(Life.look(), 'clear', true); this.newRun(); Link.init(); Bank.init(); Fresh.init(); this.enter();
   },
 
   // 起動したら、そのまま街から始める。保存データがあれば前にいた場所へ、なければ中央繁華街へ
@@ -49,7 +49,7 @@ const G = {
   // 描く大きさを変える。同じ大きさなら、画面のメモリを取り直さない
   fit(w, h, k) { const c = this.R.domElement, z = `${w},${h},${k}`; if (z === this.fz && c.width === Math.floor(w * k)) return; this.fz = z; this.R.setDrawingBufferSize(w, h, k); Post.size(w, h, k); },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range', 'hall', 'forge', 'race', 'base', 'tale', 'pad', 'photo'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range', 'hall', 'forge', 'auction', 'race', 'base', 'tale', 'pad', 'photo'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
@@ -107,10 +107,10 @@ const G = {
   save() { try { localStorage.setItem(SAVE, JSON.stringify(this.opt)); } catch (e) {} },
   go(s) {
     if (Link.is(s) && !Roam.on && !Link.mid) { this.boot = true; Roam.start(true); this.boot = false; this.tick(.016); } // 依頼の結果から端末を開くときは、先に街へ戻る
-    if (s !== 'play') Motor.hush(); if (s !== this.state) { VA.close(); DOS.close(); if (s !== 'photo') Photo.drop(); } if (!['gacha', 'forge'].includes(s)) Spin.stop(); if (!['gacha', 'personnel', 'shop'].includes(s)) Fitting.stop(); const was = this.state, lk = Link.is(s), hold = lk || s === 'photo'; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
+    if (s !== 'play') Motor.hush(); if (s !== this.state) { VA.close(); DOS.close(); if (s !== 'photo') Photo.drop(); } if (!['gacha', 'forge', 'auction'].includes(s)) Spin.stop(); if (!['gacha', 'personnel', 'shop', 'auction'].includes(s)) Fitting.stop(); const was = this.state, lk = Link.is(s), hold = lk || s === 'photo'; Link.leave(was, s); this.state = s; if (!['play', 'pause', 'dying'].includes(s)) onceOff(); // hold: 街や依頼の途中で端末を開いている。景色はそのまま残す
     if (was !== s && !lk && !Link.closing && this.opt.fxs && (this.menu() || (s === 'play' && !['pause', 'talk', 'dying'].includes(was))) && document.body.dataset.s) { const w = $('wipe'); w.classList.remove('on'); void w.offsetWidth; w.classList.add('on'); }
     $('quit').textContent = Roam.on ? 'LINK≡を開く' : '依頼をやめる'; $('plink').hidden = Roam.on; document.body.classList.toggle('roam', Roam.on); this.hunter.root.visible = this.menu() && !hold; if (this.menu() && !hold) { Folk.hide(); this.body.root.visible = false; }
-    document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' || s === 'forge' || Coop.place ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on ? Fz.song() : 'home');
+    document.body.dataset.s = s; Music.duck(s === 'pause' || s === 'talk' || (lk && Link.mid)); if (this.menu() && !(lk && Link.mid)) Music.play(s === 'shop' || s === 'forge' || s === 'auction' || Coop.place ? 'shop' : s === 'gacha' ? 'gacha' : Roam.on && Term.fl ? 'term' : Roam.on ? Fz.song() : 'home');
     this.release(); $('opts').hidden = true; this.resize(); if (s !== 'play' && document.pointerLockElement) document.exitPointerLock(); Link.went(was, s);
   },
   sortie(m) { if (m === ROAM && !Roam.on) return Roam.start(); if (m !== ROAM) { if (Roam.on) Roam.stop(); Radio.clear(); Env.auto = Env.gloom = false; Env.set('dusk', 'clear', true); if (m.boss) Thumb.face(BOSSES[m.boss].geo); Folk.portrait('minato'); } this.mission = m; this.newRun(); if (m !== ROAM) { Music.play('battle'); Link.on('mission', m); } this.play(); },

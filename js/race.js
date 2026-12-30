@@ -8,7 +8,7 @@ const RACES = [
   { id: 'aurora', name: '極光高速', en: 'AURORA SPEEDWAY', text: '極光市の広い道を、いちばん速い音で。', col: '#40f0c0', laps: 2, medal: [62, 72, 90], P: [[360, -112], [448, -112], [448, 86], [272, 86], [272, -112]] },
   { id: 'grand', name: '黄昏大外回り', en: 'GRAND TOUR', text: '駅前から海沿いまで、街のふちを大きく一周する長い道。', col: '#a478ff', laps: 2, medal: [74, 86, 108], P: [[40, -112], [148, -112], [148, 130], [-78, 130], [-78, -112]] },
 ];
-const RCPAY = { medal: [1200, 600, 300], win: { 2: [500, 300], 3: [600, 400, 300] } }, MEDAL = ['金', '銀', '銅'];
+const RCPAY = { medal: [1200, 600, 300], win: { 2: [10000, 5000], 3: [15000, 8000, 5000] } }, MEDAL = ['金', '銀', '銅'];
 const rcT = t => { const m = t / 60 | 0, s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
 const Race = {
   KEY: 'tasogare.race', on: false, hold: false, kind: 'b_tsubame', same: false, view: 'list', c: null, men: [], inv: null, lob: null, G: [], t: 0, DNF: 45,

@@ -66,7 +66,7 @@ const Backup = {
   async check(t) { document.activeElement?.blur?.(); $('bktext').value = ''; try { this.ask(await this.unpack(t), '読み込む控え'); } catch (e) { this.say(e.say || '控えを読めませんでした。', 1); } },
   ask(o, t) {
     const C = (h, w, g) => `<div><h3>${h}</h3><small>${w}</small><b>${g.n}</b><p>${Hof.star(g.hof)}Lv.${g.lv}　${g.day}日目</p><p>${g.money.toLocaleString()} G</p><p>口座 ${g.bank.toLocaleString()} G</p><p>武器と装備 ${g.guns}個</p></div>`; this.view(o);
-    $('bkcmp').innerHTML = C('今のセーブ', 'この端末', this.gist(Hunter.s)) + '<i aria-hidden="true">→</i>' + C(t, this.when(o.at) || '日時なし', o.sum); $('bknote').textContent = Hunter.s.how ? '今のセーブと入れ替わります。今のセーブも1つ前としてこの端末に残るので、あとから戻せます。' : 'この控えの続きから始めます。'; $('bkyes').focus({ preventScroll: true });
+    $('bkcmp').innerHTML = C('今のセーブ', 'この端末', this.gist(Hunter.s)) + '<i aria-hidden="true">→</i>' + C(t, this.when(o.at) || '日時なし', o.sum); $('bknote').textContent = Hunter.s.how ? '今のセーブと入れ替わります。今のセーブも1つ前としてこの端末に残るので、あとから戻せます。送金したお金は、戻しても増えません。' : 'この控えの続きから始めます。'; $('bkyes').focus({ preventScroll: true });
   },
   go() { if (!this.found) return; let ok = false; try { ok = this.put(this.found); } catch (e) { console.warn(e); } if (!ok) { this.view(null); return this.say('この端末に保存できませんでした。今のセーブは変わっていません。空き容量や、プライベートブラウズでないかを確かめてください。', 1); } $('bkyes').disabled = $('bkno').disabled = true; $('bknote').textContent = '読み込んでいます…'; location.reload(); },
 };

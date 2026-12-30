@@ -8,7 +8,7 @@ HALLTAB.unshift(['tower', '塔']); MINATO.kind.tower = ['上の階から、ま�
 const TOWERK = {
   hp: n => .8 * 1.068 ** (n - 1), dm: n => .7 * 1.035 ** n, tdm: n => .8 * 1.02 ** n, boss: n => 900 * 1.08 ** n, titan: n => .42 * 1.062 ** n,
   count: n => Math.min(16, 5 + Math.floor(n * .3)), max: n => Math.min(6, 3 + Math.floor(n / 4)), men: [1, 1.5, 2],
-  pay: n => Math.min(5000, 300 + 100 * n), prize: k => k * 10000, xp: n => Math.min(120, 12 + 2 * n), step: 10, rest: 4, pick: 14, top: 999,
+  pay: n => Math.min(10000, 300 + 100 * n), prize: k => k * 10000, xp: n => Math.min(120, 12 + 2 * n), step: 10, rest: 4, pick: 14, top: 999,
 };
 // [この階から出る, 敵の種類]。刃物の敵は出さない
 const TOWERFOE = [[1, 'gun'], [2, 'rush'], [4, 'bomber'], [6, 'shield'], [7, 'sniper'], [9, 'heavy'], [11, 'twin'], [13, 'medic'], [15, 'shade'], [17, 'flame'], [19, 'caller'], [22, 'veil'], [25, 'mortar'], [28, 'bulwark'], [36, 'oni']];
@@ -197,7 +197,7 @@ Roam.DO.twout = () => Tower.out(); Roam.ACT.twout = Roam.ACT.quit;
   wrap(Duo, 'job', (g, o) => W(o) ? Tower.make(coNum(o.left, 1, TOWERK.top) | 0) : g(o)); wrap(Roam, 'build', (g, o) => W(o) ? null : g(o)); wrap(Again, 'keep', (g, j) => W(j) ? undefined : g(j)); wrap(Again, 'lost', (g, j) => W(j) ? undefined : g(j));
   // 集会所の画面を開いたままの子も、出発で街へ戻す
   wrap(Duo, 'read', (g, o) => { const n = Roam.job; g(o); if (W(Roam.job) && Roam.job !== n && G.state === 'hall') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; } });
-  wrap(Hall, 'depart', function (g) { const j = this.pick; if (!W(j)) return g(); if (G.fading) return; this.ready.clear(); this.cd = 0; if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; } Tower.build(); Sound.play('gate', { vol: .5 }); G.fade(() => { if (Roam.job) return; const f = Tower.make(j.f0); this.quit(); Roam.take(f); if (Roam.job !== f) return; Roam.arrive(Tower.spawnAt()); Offer.hide(); Tower.sign(f.f0); Tower.begin(f); G.banner('無限の塔', `${f.f0}階から登る`); }); });
+  wrap(Hall, 'depart', function (g) { const j = this.pick; if (!W(j)) return g(); if (G.fading) return; this.ready.clear(); this.cd = 0; if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; } Tower.build(); Sound.play('gate', { vol: .5 }); G.fade(() => { if (Roam.job) return; const f = Tower.make(j.f0); this.quit(); Muster.take(f); if (Roam.job !== f) return; Muster.others(Coop.L.filter(m => [1, 3].includes(m.info.place)), Hall.DOOR, { ...Hall.DOOR, title: f.title }); Roam.arrive(Tower.spawnAt()); Offer.hide(); Tower.sign(f.f0); Tower.begin(f); G.banner('無限の塔', `${f.f0}階から登る`); }); });
   wrap(Hall, 'click', function (g, e) { const d = e.target.closest('button')?.dataset; if (d?.tw) { Tower.sel = +d.tw; Sound.ui('uiTap'); return this.draw(); } if (d?.twgo) return this.choose(Tower.make(+d.twgo)); g(e); });
   wrap(Hall, 'pack', function (g) { const o = g(); if (o && W(this.pick)) o[0][8] = this.pick.f0; return o; }); wrap(Hall, 'read', function (g, d) { g(d); if (W(this.pick)) this.pick.f0 = coNum(d[0][8], 1, TOWERK.top) | 0; });
   wrap(Roam, 'tick', (g, dt) => { Tower.watch(dt); g(dt); }); wrap(Roam, 'place', (g, q) => { g(q); Tower.veil(!!Tower.g && Tower.inside(q)); });
