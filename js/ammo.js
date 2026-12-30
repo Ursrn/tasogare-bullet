@@ -2,11 +2,11 @@
 // 値段、持てる数、拾える量はここで変える。each: 1発の値段（G）、box: 弾箱1つの発数、s: マス目に出す短い名前
 const AMMO = {
   rifle: { name: 'アサルトの弾', each: .6, box: 60, s: 'アサルト' }, smg: { name: 'サブマシンガンの弾', each: .45, box: 75, s: 'SMG' }, shotgun: { name: 'ショットガンの弾', each: 2.9, box: 12, s: '散弾' }, pistol: { name: 'ピストルの弾', each: .55, box: 30, s: 'ピストル' },
-  sniper: { name: 'スナイパーの弾', each: 4.3, box: 10, s: '狙撃' }, lmg: { name: '機関銃の弾', each: .55, box: 90, s: '機関銃' }, launcher: { name: 'ランチャーの榴弾', each: 16, box: 4, s: '榴弾' },
+  sniper: { name: 'スナイパーの弾', each: 4.3, box: 10, s: '狙撃' }, lmg: { name: '機関銃の弾', each: .55, box: 90, s: '機関銃' }, launcher: { name: 'ランチャーの榴弾', each: 16, box: 4, s: '榴弾' }, throw: { name: '投げナイフ', each: 40, u: '本' },
 };
 // carry: 銃の予備弾数のうち、持ち歩ける割合。pack: パック1つで戻る割合。reach: パックが届く距離。hold: 持てるパックの数。low: 残りが少ないとみなす割合。stack: 1マスに重なる数。bag、chest: かばんと弾薬箱のマスの数
 const AMMOT = { carry: .75, pack: .35, price: 150, hold: 5, reach: 7, low: .3, stack: 5, bag: 9, chest: 27 };
-const AITEM = [...Object.keys(AMMO), 'pack']; // かばんと弾薬箱に入る品。並び順は保存と通信に使うので、足すときは後ろへ
+const AITEM = [...Object.keys(AMMO).filter(k => k !== 'throw'), 'pack']; /* 投げナイフは拾えるので、箱にはしない */ // かばんと弾薬箱に入る品。並び順は保存と通信に使うので、足すときは後ろへ
 Ico.pack = '<path d="M34 24v-8q0-6 6-6h20q6 0 6 6v8" stroke-width="6"/><path d="M12 26h76v60H12z" fill="#4e6a52"/><path d="M12 26h76v16H12z" fill="#6f8a5a"/><path d="M42 36h16v14H42z" fill="#ffb020"/><path d="M30 78V64q4-8 8 0v14zM46 78V64q4-8 8 0v14zM62 78V64q4-8 8 0v14z" fill="#ffd76a"/>';
 Ico.shell = '<path d="M18 86V42q8-26 16 0v44zM42 86V34q8-28 16 0v52zM66 86V42q8-26 16 0v44z" fill="#ffd76a"/><path d="M18 74h16M42 74h16M66 74h16" stroke-width="5"/><path d="M18 46h16M42 40h16M66 46h16" stroke="#c0602c" stroke-width="6"/>';
 // 弾箱の絵。種類の色と、銃の形で見分ける
@@ -19,7 +19,7 @@ const Ammo = {
   k: null, k0: {}, free: false, dryT: 0, saidT: 0, lowWas: -1, lowT: 0, // k: 弾倉に入っていない弾（種類ごと）。k0: 射撃場と「終わらない夜」で使う、減らない側の弾
   get s() { return Hunter.s.ammo; },
   // b: かばんの中身。前の版では、パックの数だけを n に持っていた
-  read(o) { const n = v => Number.isFinite(v) ? clamp(Math.floor(v), 0, 9999) : 0, r = { k: null, b: Object.fromEntries(AITEM.map(k => [k, 0])) }; r.b.pack = o ? Math.min(n(o.b ? o.b.pack : o.n), AMMOT.hold) : 1; if (o?.b) for (const k in AMMO) r.b[k] = Math.min(n(o.b[k]), aRoom(r.b, k, AMMOT.bag)); if (o?.k && typeof o.k === 'object') { r.k = {}; for (const q in AMMO) r.k[q] = n(o.k[q]); } return r; },
+  read(o) { const n = v => Number.isFinite(v) ? clamp(Math.floor(v), 0, 9999) : 0, r = { k: null, b: Object.fromEntries(AITEM.map(k => [k, 0])) }; r.b.pack = o ? Math.min(n(o.b ? o.b.pack : o.n), AMMOT.hold) : 1; if (o?.b) for (const k of AITEM) if (k !== 'pack') r.b[k] = Math.min(n(o.b[k]), aRoom(r.b, k, AMMOT.bag)); if (o?.k && typeof o.k === 'object') { r.k = {}; for (const q in AMMO) r.k[q] = n(o.k[q]); } return r; },
   guns(kind) { return Object.values(G.gun.w).filter(w => !kind || w.kind === kind); },
   kinds() { return [...new Set(this.guns().map(w => w.kind))]; },
   // 予備の弾を持てる数。同じ種類の銃を2丁持つと、その分だけ増える
@@ -28,7 +28,7 @@ const Ammo = {
   // かばんにあといくつ入るか
   room(k) { const n = aRoom(this.bag, k, AMMOT.bag); return k === 'pack' ? Math.min(n, AMMOT.hold - this.bag.pack) : n; },
   // かばんの弾箱に入っている発数
-  extra(kind) { return this.free ? 0 : this.bag[kind] * AMMO[kind].box; },
+  extra(kind) { return this.free ? 0 : (this.bag[kind] || 0) * (AMMO[kind].box || 0); },
   get pool() { return this.free ? this.k0 : this.k; },
 
   // ---- 銃とのやりとり。Arsenal の load と reset から呼ぶ ----
@@ -59,13 +59,13 @@ const Ammo = {
   // ---- 店 ----
   cost(kind, n) { return Math.ceil(n * AMMO[kind].each); },
   // 1種類を満タンまで。お金が足りないときは、買える分だけ
-  ware(kind) { const m = this.need(kind), can = Math.floor(Hunter.s.money / AMMO[kind].each), n = m && can ? Math.min(m, can) : m, on = this.guns(kind).length; return { mail: 1, name: AMMO[kind].name, tag: on ? '' : 'いま持っていない銃', text: m ? n < m ? `買える分だけ、${n}発。満タンまでは${m}発。` : `満タンまで${m}発。` : `${this.all(kind)}発を持っている。`, price: this.cost(kind, n), ic: 'shell', can: () => !this.need(kind) && 'もう満タン', buy: () => { this.k[kind] += n; this.deal(kind); } }; },
+  ware(kind) { const m = this.need(kind), can = Math.floor(Hunter.s.money / AMMO[kind].each), n = m && can ? Math.min(m, can) : m, on = this.guns(kind).length; return { mail: 1, name: AMMO[kind].name, tag: on ? '' : 'いま持っていない銃', text: (t => t.replace(/発/g, AMMO[kind].u || '発'))(m ? n < m ? `買える分だけ、${n}発。満タンまでは${m}発。` : `満タンまで${m}発。` : `${this.all(kind)}発を持っている。`), price: this.cost(kind, n), ic: 'shell', can: () => !this.need(kind) && 'もう満タン', buy: () => { this.k[kind] += n; this.deal(kind); } }; },
   full(name, text, k = 1) { const L = this.kinds().map(q => [q, this.need(q)]).filter(q => q[1]), n = L.reduce((n, q) => n + q[1], 0); return { mail: 1, name, text: n ? `${text}　あと${n}発。` : text, price: Math.ceil(L.reduce((n, q) => n + this.cost(...q), 0) * k), ic: 'ammo', can: () => !this.kinds().some(q => this.need(q)) && 'もう満タン', buy: () => { for (const [q, n] of L) { this.k[q] += n; this.deal(q); } } }; },
   packs() { return { mail: 1, name: '弾薬パック', tag: `手持ち ${this.bag.pack}/${AMMOT.hold}`, text: `戦いの途中で開くと、自分と${AMMOT.reach}m以内の仲間全員の弾が${AMMOT.pack * 100}%戻る。`, price: AMMOT.price, ic: 'pack', can: () => this.bag.pack >= AMMOT.hold ? 'これ以上持てない' : !this.room('pack') && 'かばんがいっぱい', buy: () => { this.bag.pack++; } }; },
   // 満タンのあとも余分に買える弾。かばんに入り、予備が切れると自動で開く
   crate(k) { return { mail: 1, name: aName(k), tag: `かばんに ${this.bag[k]}`, text: `${AMMO[k].box}発入り。満タンでも余分に買える。予備の弾が切れると自動で開く。`, price: this.cost(k, AMMO[k].box), ic: 'b_' + k, can: () => !this.room(k) && 'かばんがいっぱい', buy: () => { this.bag[k]++; } }; },
   // 武器店とスマホの棚。持っている銃の分を先に、続けて手もとにあるほかの銃の分
-  shelf() { const on = this.kinds(), own = Object.keys(AMMO).filter(q => !on.includes(q) && Object.keys(Hunter.s.owned).some(i => ITEM[i]?.slot === q)); return [this.full('弾をまとめて補充', 'いま持っている銃の弾を、すべて満タンにする。'), this.packs(), ...on.map(q => this.crate(q)), ...on.map(q => this.ware(q)), ...own.map(q => this.crate(q))]; },
+  shelf() { const on = this.kinds(), own = Object.keys(AMMO).filter(q => !on.includes(q) && Object.keys(Hunter.s.owned).some(i => ITEM[i]?.slot === q)); return [this.full('弾をまとめて補充', 'いま持っている銃の弾を、すべて満タンにする。'), this.packs(), ...on.filter(q => AMMO[q].box).map(q => this.crate(q)), ...on.map(q => this.ware(q)), ...own.map(q => AMMO[q].box ? this.crate(q) : this.ware(q))]; },
 
   // ---- 弾薬パックを開く。仲間の分も同じだけ戻る ----
   pals() { return Coop.here.filter(m => !Coop.place && m.info.hp > 0 && !m.info.safe && m.P.p.distanceTo(G.player.p) < AMMOT.reach); },
