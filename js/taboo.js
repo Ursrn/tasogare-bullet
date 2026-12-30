@@ -134,7 +134,7 @@ const Taboo = {
     const t = Array.isArray(e) && TABOO[coNum(e[0], 0, TABOO.length - 1) | 0]; if (!t) { j.stage = 'go'; return; } j.id = t.id; j.face = t.beast; j.reward = this.gold(t); this.ready(j); if (j.stage !== 'on') return; j.time = coNum(e[1], 0, t.all); const b = Titan.get(t.beast), k = coNum(e[2], 0, 63) | 0, it = coNum(e[3], 0, 99); b.broke = k;
     if (was !== 'on') { Arena.clear(); Roam.ring(); } if (!it) j.it = 0; else if (!j.it || Math.abs(j.it - it) > .8) j.it = it;
   },
-  tidy() { this.D = null; for (const m of this.rings) m.visible = false; this.shut(); if (Field.cine) Field.film(null); const e = Titan.now; if (e?.D.beast && e.hide && !Roam.job && (e.alive || !Field.in)) e.hide(); },
+  tidy() { for (const k in SHOW) SHOW[k].outro.end?.(); this.D = null; for (const m of this.rings) m.visible = false; this.shut(); if (Field.cine) Field.film(null); const e = Titan.now; if (e?.D.beast && e.hide && !Roam.job && (e.alive || !Field.in)) e.hide(); },
   // ---- 演出。登場と討伐を、全員の端末がそれぞれの時計で流す ----
   // S.at: [[秒, すること, 飛ばしても必ずするか]]
   cues(j, key, L, t, c) { const a = j[key] ||= new Set(); L.forEach(([s, f], i) => { if (t >= s && !a.has(i)) { a.add(i); if (t - s < 1.5) f(c); } }); },
@@ -143,9 +143,9 @@ const Taboo = {
   },
   introEnd(j, S, F) { if (!j.film || j.film > 1) return; j.film = 2; if (Field.in !== F) return; S.intro.end({ F, j, P: G.player }); Field.film(null); this.skip(0); this.caption(null); },
   outro(j, dt, e, S, F) {
-    const O = S.outro, t = e.dieT, P = G.player; if (Field.in !== F || t < O.on || j.sk || P.hp <= 0 || Duo.out) { if (j.film2) { j.film2 = 0; Field.film(null); this.shut(); } return; }
+    const O = S.outro, t = e.dieT, P = G.player; if (Field.in !== F || t < O.on || j.sk || P.hp <= 0 || Duo.out) { if (j.film2) { j.film2 = 0; Field.film(null); this.shut(); O.end?.(); } return; }
     if (!j.film2) { j.film2 = 1; Radio.clear(1); $('banner').classList.remove('on'); const x = F.X - e.p.x, z = F.Z - e.p.z, a = Math.hypot(x, z) > 5 ? Math.atan2(x, z) : e.yaw; j.base = { x: e.p.x, z: e.p.z, s: Math.sin(a), c: Math.cos(a) }; }
-    const c = { F, e, j, t, P }; this.cues(j, 'c2', O.at, t, c); Field.film(() => Field.shot(O.shots, t, j.base)); this.sheet(j, e, O, t); this.skip(t > 5, t > O.data[0] ? '閉じる' : '結果を飛ばす');
+    const c = { F, e, j, t, P }; this.cues(j, 'c2', O.at, t, c); O.tick?.(c, dt); Field.film(() => Field.shot(O.shots, t, j.base)); this.sheet(j, e, O, t); this.skip(t > 5, t > O.data[0] ? '閉じる' : '結果を飛ばす');
   },
   // ---- 毎フレーム。全員の端末で動く ----
   tick(j, on, dt) {

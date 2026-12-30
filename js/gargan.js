@@ -188,6 +188,27 @@ class Gargan extends Beast {
   hide() { this.alive = false; this.root.visible = false; this.tip.visible = false; Cracks.clear(); Shards.clear(); }
 }
 
+// ---- 回収班。倒したあと、制御装置を2人で運び出す。1人は銃を構えて見張る ----
+const Retrieve = {
+  L: null, K: { top: 0x3c423a, inn: 0x23252a, pants: 0x2e322e, helmet: 0x4a5046, hair: 0x1c1a1e, hs: 'short', skin: 0xd8ac8c, eye: 'narrow' },
+  make() {
+    if (this.L) return; const b = new Builder(), H = (g, q, c) => b.add('m', g, q, c), v = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .3, .2) });
+    H(Box(.15, .1, .07), xf(0, -.05, .095), 0x1a1b1f); H(Cyl(.03, .034, .05, 10), xf(-.05, -.065, .135, 1.57), 0x34363a); H(Cyl(.03, .034, .05, 10), xf(.05, -.065, .135, 1.57), 0x34363a); H(Box(.19, .06, .05), xf(0, .022, .1), 0x141518); const mask = b.geometry('m', 1);
+    this.L = [0, 1, 2].map(i => { const q = new Person('gvtcrew', this.K, true), h = q.bones[BONE.head], m = new THREE.Mesh(mask, Toon.mat({}, { key: 'umb' })), e = new THREE.Mesh(Box(.15, .018, .01), v); for (const o of [m, e]) { o.position.set(0, .148, .02); o.scale.setScalar(1.3); h.add(o); } e.position.set(0, .178, .186); if (i === 2) { const gm = mateGun('rifle'), A = gm.attributes.color; for (let i = 0; i < A.count; i++) { const k = Math.min(A.getX(i), A.getY(i), A.getZ(i)); A.setXYZ(i, k, k, k); } q.gunM = new THREE.Mesh(gm, Toon.mat({}, { key: 'umb' })); q.bones[BONE.gun].add(q.gunM); q.hands = Retrieve.guard; } else q.hands = Retrieve.carry; q.wake(); q.root.visible = false; G.scene.add(q.root); return q; });
+    // 制御装置：黒い箱に、配線の切れ端と赤い表示
+    const y = new Yard(0, 0); y.box('metal', .62, .5, 1.05, 0x2a2a30); y.box('metal', .68, .08, 1.12, 0x8c2620, 0, .2, 0); y.box('metal', .68, .08, 1.12, 0x5c5c62, 0, -.2, 0); for (const s of [-1, 1]) y.bar('metal', [s * .3, .05, -.95], [s * .3, .05, .95], .045, 0x86857f); for (let i = 0; i < 6; i++) y.pipe('metal', [-.22 + i * .09, .24, (i % 3 - 1) * .3], [-.3 + i * .12, .44 + (i % 2) * .12, (i % 3 - 1) * .3 + .16], .02, i % 2 ? 0x8c2620 : 0x1c1c21, 5);
+    const g = this.box = y.group(true); for (const c of g.children) c.matrixAutoUpdate = true; this.eye = new THREE.Mesh(Box(.7, .12, .34), new THREE.MeshBasicMaterial()); this.eye.position.set(0, .02, .1); g.add(this.eye); g.visible = false; G.scene.add(g);
+  },
+  carry(r, l) { r.set(-.24, -.06, .16); l.set(.24, -.06, .16); }, guard(r, l) { r.set(-.12, .14, .2); l.set(.06, .16, .42); },
+  // u: 記録の画面が出てからの秒数。B: 倒れた体の位置と向き。out: 消去が終わった
+  tick(u, B, dt) {
+    this.make(); const S = 1.25, T = 5.6, z = Math.min(u, T) * S, go = u < T, A = [[15.7, 14.2], [15.7, 12.2], [17.9, 11.4]], yaw = Math.atan2(B.s, B.c);
+    this.L.forEach((q, i) => { const x = A[i][0] + Math.min(u, T) * (i > 1 ? .28 : .36), w = A[i][1] + z, a = i === 2 && u > 9.4 ? 2.6 : 0; q.p.set(B.x + x * B.c + w * B.s, 0, B.z - x * B.s + w * B.c); q.walk = damp(q.walk, go ? S : 0, 8, dt); q.phase += (go ? S * dt : 0) * 6.2832 / Gait.cycle(Math.max(.5, q.walk)); q.yaw = i === 2 ? damp(q.yaw - yaw, a, 5, dt) + yaw : yaw; q.root.visible = true; q.pose(); q.paint?.(false); });
+    const w = 13.2 + z, x = 15.7 + Math.min(u, T) * .36, b = this.box, k = u < 9 ? 1 : u < 11.4 ? +(Math.sin(u * 34) > 0) : 0; b.visible = true; b.position.set(B.x + x * B.c + w * B.s, .86 + (go ? Math.sin(u * 9) * .015 : 0), B.z - x * B.s + w * B.c); b.rotation.y = yaw; this.eye.material.color.setRGB(.05 + 4 * k, .03 + .35 * k, .03 + .2 * k);
+  },
+  hide() { if (!this.L || !this.box.visible) return; for (const q of this.L) q.root.visible = false; this.box.visible = false; },
+};
+
 // ---- 登場と討伐の演出、無線。座標は戦場の真ん中から。討伐のカメラだけは、倒れた体から戦場の真ん中への向きを +z とする ----
 // shots: [始まり, 終わり, カメラの位置と行き先, 見る所と行き先, 画角]、at: [秒, すること]
 SHOW.gargan = {
@@ -220,8 +241,9 @@ SHOW.gargan = {
   ],
   outro: {
     T: 23.4, on: .9, clear: [5.2, 10.6], data: [11, 23.4],
-    shots: [[0, 1.9, [5, 13, 41], [3.4, 14, 37], [0, 17, 6], [0, 17, 6], 44], [1.9, 5, [-23, 4, 33], [-19, 6, 35], [0, 15, 0], [0, 6, 0], 60], [5, 11, [22, 6, 32], [30, 15, 30], [0, 6, 0], [0, 5, 0], 56], [11, 23.4, [21, 12, 45], [15, 14, 43], [6, 7, 0], [4, 6, 0], 50, 1]],
+    shots: [[0, 1.9, [5, 13, 41], [3.4, 14, 37], [0, 17, 6], [0, 17, 6], 44], [1.9, 5, [-23, 4, 33], [-19, 6, 35], [0, 15, 0], [0, 6, 0], 60], [5, 11, [22, 6, 32], [30, 15, 30], [0, 6, 0], [0, 5, 0], 56], [11, 23.4, [16.4, 1.9, 27.4], [15.6, 2.2, 27], [9.6, 4.4, 4], [9.8, 3.6, 4], 52, 1]],
     at: [[5.2, () => { Sound.play('grand', { vol: .9 }); Post.burst(.8); }], [7.6, () => Raid.quiet(() => Radio.push('gvt', '……対象、沈黙。回収班を前へ出す。', 2))], [11, () => { Sound.play('lkOn', { vol: .4 }); Raid.quiet(() => Radio.push('gvt', '制御装置を確保した。記録を読み出す。', 2)); }], [20.2, () => { Sound.play('gsiren', { vol: .4, rate: 1.2 }); Raid.quiet(() => Radio.push('gvt', '待て、消えていく。外から消されている！　回線を切れ！', 3)); }]],
+    ready() { Retrieve.make(); }, tick({ j, t }, dt) { if (t >= 10.9) Retrieve.tick(t - 11, j.base, dt); }, end() { Retrieve.hide(); },
     // 回収した制御装置に残っていた記録。[秒, 文]。消去は、そのあとすぐに始まる
     lines: [[.9, 'EXTERNAL ACCESS DETECTED'], [2, 'ACCESS SOURCE : UNIDENTIFIED'], [2.9, 'AUTHORIZATION : OVERRIDDEN'], [3.8, 'COMMAND LOG : CORRUPTED'], [4.7, 'ORIGINAL OWNER : [REDACTED]'], [6.4, '接続は、まだ続いている。']], wipe: 9,
   },

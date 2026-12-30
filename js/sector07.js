@@ -37,7 +37,7 @@ const Field = {
   spawnAt(F) { const i = Math.max(0, Coop.no); return { x: F.X + [0, -2.2, 2.2][i % 3], z: F.Z + F.R - 9, yaw: 0 }; },
   // ---- 入る。読み込みの画面のあいだに、景色と体を本当に組み立てる ----
   enter(j) {
-    const F = this.of(j); if (G.fading || G.state !== 'play' || !F) return; Sound.play('gate', { vol: .6, rate: .7 }); this.screen(j); G.fade(() => { if (Roam.job !== j || Duo.out || G.state !== 'play') return this.hide(); const t = Taboo.of(j.id); this.ld = { j, i: 0, t: 0, L: [() => this.build(F.id), () => Titan.get(t.beast), () => Titan.face(t.beast), () => { Haz.init(); if (t.bgm) Music.file(t.bgm).catch(() => {}); for (const n of SHOW[t.beast]?.sfx || []) if (Sound.ctx && !Sound.buf[n]) Sound.gen(n, ...FSFX[n]); }, () => { this.place(j, F); }, () => { try { G.R.compile(G.scene, G.camera); } catch (e) {} }] }; this.el.classList.add('on'); });
+    const F = this.of(j); if (G.fading || G.state !== 'play' || !F) return; Sound.play('gate', { vol: .6, rate: .7 }); this.screen(j); G.fade(() => { if (Roam.job !== j || Duo.out || G.state !== 'play') return this.hide(); const t = Taboo.of(j.id); this.ld = { j, i: 0, t: 0, L: [() => this.build(F.id), () => Titan.get(t.beast), () => Titan.face(t.beast), () => { Haz.init(); if (t.bgm) Music.file(t.bgm).catch(() => {}); for (const n of SHOW[t.beast]?.sfx || []) if (Sound.ctx && !Sound.buf[n]) Sound.gen(n, ...FSFX[n]); }, () => SHOW[t.beast]?.outro.ready?.(), () => { this.place(j, F); }, () => { try { G.R.compile(G.scene, G.camera); } catch (e) {} }] }; this.el.classList.add('on'); });
   },
   place(j, F) { Roam.arrive(this.spawnAt(F)); Arena.clear(); Offer.hide(); G.player.hp = G.maxHp; F.reset?.(F); },
   screen(j) {
