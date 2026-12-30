@@ -496,6 +496,8 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/hof.js`、`css/hof.css` | 殿堂入り。評判を戻す条件、★、永久強化 |
 | `js/foes2.js` | 評判で解放される敵9種類の姿、動き、弱点 |
 | `js/book.js`、`css/book.css` | 依頼帳62件、依頼帳の大物11人、4種類の新しい進み方、経験値の計算 |
+| `js/zetsu.js` | 絶級の依頼12件、大物4人、連続討伐 |
+| `js/taboo.js` | 禁忌クエストの受け方と参加料、巨大な怪物の土台（足、部位、大技）。怪物が決まるまで画面には出ない。`?taboo` を付けて開くと、仮の模型で試せる |
 | `js/nightmare.js`、`css/nightmare.css` | ナイトメア（縛りの表 NMARE、倍率 NMT、縛りを選ぶ画面、自己ベスト、専用の称号） |
 | `js/climb.js`、`js/kinds.js` | よじ登り、武器の種類ごとの色と印 |
 | `js/market.js`、`js/skin.js`、`css/war.css` | ガチャのバナーと週替わりピックアップ、主人公のスキン |

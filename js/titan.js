@@ -156,7 +156,7 @@ class Titan extends Enemy {
   }
   static get cur() { const e = Titan.now; return e?.alive ? e : null; }
   // ひとつずつ作り、使いまわす
-  static get(id) { const A = Titan.all ||= {}; if (!A[id]) { Haz.init(); const e = A[id] = TITANS[id].raid ? new Giant(id) : new Titan(id); G.scene.add(e.root); G.enemies.push(e); Aim.dress(e); const s = e.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.gold, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s); e.goal = true; } return A[id]; }
+  static get(id) { const A = Titan.all ||= {}; if (!A[id]) { Haz.init(); const e = A[id] = TITANS[id].beast ? new Beast(id) : TITANS[id].raid ? new Giant(id) : new Titan(id); G.scene.add(e.root); G.enemies.push(e); Aim.dress(e); const s = e.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.gold, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s); e.goal = true; } return A[id]; }
   // 強い武器を持つほど体力も少し増える。強化した分の半分は、そのまま有利になる
   static power() { const P = w => w.dmg * (w.pellets || 1) * Math.min(w.rpm, 900), b = P(Hunter.weapon(ITEM.r0, 1, 1)); return clamp(Math.max(...GUNS.map(k => P(G.gun.w[k]) * (['launcher', 'sniper', 'shotgun'].includes(G.gun.w[k].kind) ? .7 : 1))) / b, 1, 4); }
   static parry() { const e = Titan.cur; if (!e || e.downT > 0) return; Duo.guest ? Duo.send('ak', ['parry']) : e.poise(24); Hunter.s.saga.parry = (Hunter.s.saga.parry || 0) + 1; }
