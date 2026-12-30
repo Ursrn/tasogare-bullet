@@ -34,10 +34,10 @@ const BIKES = [
   { id: 'v_rusty', star: 3, name: 'RUSTY', mk: 'fut', cat: 'スクラップカスタム', top: 122 / 3.6, acc: 19, grip: 1.85, note: '七台ぶんの残りもので、一台になった。どの部品も、前より元気に回っている。', col: 0x8a4420, seat: { hip: [.92, .34], hand: [.36, 1.1, -.28], foot: [.23, .36, .02], lean: .12 } },
   { id: 'v_mimosa', star: 3, name: 'MIMOSA', mk: 'shi', cat: '小型レトロ', top: 125 / 3.6, acc: 20, grip: 1.9, note: '黄色い花の咲くころに、だれかの初めての一台になる。', col: 0xf4e4bc, seat: { hip: [.83, .3], hand: [.31, 1.0, -.3], foot: [.2, .32, .02], lean: .1 } },
   { id: 'v_kite', star: 3, name: 'KITE', mk: 'mit', cat: '小型逆三輪', top: 123 / 3.6, acc: 18, grip: 1.8, note: '前の二輪が、別々に道をたしかめる。風の強い日ほど、まっすぐ走る。', col: 0x18b4d8, seat: { hip: [.74, .36], hand: [.33, .94, -.26], foot: [.27, .32, -.2], lean: .1 } },
-  // 実車コレクション。real が付いた★6は、実車コレクションのガチャ（showroom.js）にだけ出る。形とトレイルのまわりの光は real.js。boost は、最高速の途中から足される加速
-  { id: 'v_h2r', real: 1, star: 6, name: 'Ninja H2R', mk: 'kaw', cat: 'サーキット専用', top: 157 / 3.6, acc: 21, grip: 1.62, boost: .9, note: '走りだしは、まだ静か。回転が上がると過給機が空気を押しこみ、景色のほうが後ろへ飛んでいく。曲がるのは、あまり得意ではない。', col: 0x2a2e35, seat: { hip: [.85, .32], hand: [.27, .92, -.4], foot: [.22, .4, .27], lean: .74 } },
-  { id: 'v_sf4', real: 1, star: 6, name: 'Streetfighter V4 SP2', mk: 'duc', cat: 'スーパーネイキッド', top: 152 / 3.6, acc: 27, grip: 1.98, note: 'カウルを脱ぎ捨てて、横に四枚の羽を生やした。曲がり角に、赤い爪あとだけを残していく。', col: 0x1a1b1f, seat: { hip: [.88, .3], hand: [.36, 1.03, -.35], foot: [.22, .41, .22], lean: .46 } },
-  { id: 'v_vmax', big: 1.12, real: 1, star: 6, name: 'VMAX', mk: 'yam', cat: 'マッスルクルーザー', top: 148 / 3.6, acc: 33, grip: 1.6, note: '重くて、黒くて、まっすぐ。青信号のたびに、道のほうが先に割れる。', col: 0x14151a, seat: { hip: [.78, .34], hand: [.37, 1.05, -.24], foot: [.24, .33, -.02], lean: .16 } },
+  // REAL MACHINE。real が付いた★6は、実車のガチャ「REAL MACHINE」（showroom.js）にだけ出る。形とトレイルのまわりの光は real.js。boost は、最高速の途中から足される加速
+  { id: 'v_h2r', real: 1, star: 6, name: 'ニンジャ', mk: 'kaw', cat: 'Ninja H2R', top: 157 / 3.6, acc: 21, grip: 1.62, boost: .9, note: '走りだしは、まだ静か。回転が上がると過給機が空気を押しこみ、景色のほうが後ろへ飛んでいく。曲がるのは、あまり得意ではない。', col: 0x2a2e35, seat: { hip: [.85, .32], hand: [.27, .92, -.4], foot: [.22, .4, .27], lean: .74 } },
+  { id: 'v_sf4', real: 1, star: 6, name: 'ストリート・ファイター', mk: 'duc', cat: 'Streetfighter V4 SP2', top: 152 / 3.6, acc: 27, grip: 1.98, note: 'カウルを脱ぎ捨てて、横に四枚の羽を生やした。曲がり角に、赤い爪あとだけを残していく。', col: 0x1a1b1f, seat: { hip: [.88, .3], hand: [.36, 1.03, -.35], foot: [.22, .41, .22], lean: .46 } },
+  { id: 'v_vmax', big: 1.12, real: 1, star: 6, name: 'ブイ・マックス', mk: 'yam', cat: 'VMAX', top: 148 / 3.6, acc: 33, grip: 1.6, note: '重くて、黒くて、まっすぐ。青信号のたびに、道のほうが先に割れる。', col: 0x14151a, seat: { hip: [.78, .34], hand: [.37, 1.05, -.24], foot: [.24, .33, -.02], lean: .16 } },
   // 闇オークションでだけ出る一台。auc が付いた車種も、ガチャと欠片の交換には出ない
   { id: 'v_yasou', big: 1.15, auc: 1, star: 6, name: '夜想', mk: 'shi', cat: '流線形クルーザー', top: 152 / 3.6, acc: 27, grip: 1.88, note: '九十年前の図面から、一台だけ起こした流線形。前の持ち主の名は、どの書類にも墨が引いてある。', col: 0x15131c, seat: { hip: [.86, .36], hand: [.34, 1.0, -.22], foot: [.24, .32, -.14], lean: .16 } },
   // 3人レイドの3体を倒した人だけがもらえる一台。raid が付いた車種は、ガチャにも欠片の交換にも出ない
@@ -178,7 +178,7 @@ const Bike = {
   },
 
   // ---- 専用ガチャ。持っているものも出る。かぶったら欠片をもらえる。BIKES に足した車種は、そのまま並ぶ ----
-  // T: 'bike' 車両調達、'real' 実車コレクション（★6は実車だけ、★5から★3は車両調達と同じ）、'any' 両方
+  // T: 'bike' 車両調達、'real' REAL MACHINE（★6は実車だけ、★5から★3は車両調達と同じ）、'any' 両方
   all(T = 'bike') { return BIKES.filter(k => k.star && !k.raid && !k.auc && (T === 'any' || (k.star === 6 ? !!k.real === (T === 'real') : 1))); }, left(T) { return this.all(T).filter(k => !this.has(k.id)); },
   // k 週あとのピックアップ。その★が出たとき、半分は up の車両になる
   up(k = 0) { const w = SkLim.week(k), n = w - SkLim.FIRST; return { up: [6, 5].map(s => BIKEUP[s][n % BIKEUP[s].length]), from: Market.monday(w), end: Market.monday(w + 1), key: 'bike' + w }; },

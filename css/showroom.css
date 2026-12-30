@@ -1,4 +1,4 @@
-/* 実車コレクションの演出と鑑賞。計器の飾りをやめて、車庫の看板のような枠にする */
+/* REAL MACHINEの演出と鑑賞。計器の飾りをやめて、車庫の看板のような枠にする */
 #vaq[data-k=real] .vhud svg,#vaq[data-k=real] .vhud u{display:none}#vaq[data-k=real] .vhud i{width:64px;height:3px;border:0;background:var(--v);opacity:.9;transform:skewX(-30deg)}#vaq[data-k=real] .vhud::before,#vaq[data-k=real] .vhud::after{content:"";position:absolute;left:0;right:0;height:14px;background:linear-gradient(rgba(6,4,4,.95),transparent)}#vaq[data-k=real] .vhud::before{top:0}#vaq[data-k=real] .vhud::after{bottom:0;transform:scaleY(-1)}
 #vaq[data-k=real] .vph{padding:7px 18px 7px 12px;background:rgba(20,12,9,.78);border-left:4px solid var(--v)}#vaq[data-k=real] .vph b{color:#ffc27a}
 /* ★6の警告。車種の色のしま */

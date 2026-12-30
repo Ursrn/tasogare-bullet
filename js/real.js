@@ -1,4 +1,4 @@
-// 実車コレクションの3台：Ninja H2R、Streetfighter V4 SP2、VMAX の形、固有の動き、走行中の光
+// REAL MACHINEの3台：Ninja H2R、Streetfighter V4 SP2、VMAX の形、固有の動き、走行中の光
 // 名前と性能は bike.js、走りのくせと音は moto.js の RIDE、道に残る跡（過給、引っかき、地割れ）は wake.js の WAKE、ガチャと演出は showroom.js
 // 寸法は公表値に合わせる（車軸の間：H2R 1.45 m、V4 SP2 1.488 m、VMAX 1.7 m）。前が負のZ、右が正のX。部品は vehicles2.js の Rig.kit
 {

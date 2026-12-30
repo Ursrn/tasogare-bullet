@@ -1,4 +1,4 @@
-// 実車コレクションの専用演出：夜の車庫。シャッターが開き、灯りがともり、布を引くと車両が現れる
+// REAL MACHINEの専用演出：夜の車庫。シャッターが開き、灯りがともり、布を引くと車両が現れる
 // 台座の格納庫（acquire.js の VA）の代わりに出す。カメラ、音、点火、結果の画面は VA のものを使う。結果は先に保存済みなので、飛ばしても変わらない
 // 部屋は x が左右7m、z が前後6.6m。車両は原点で、前（-Z）を向く。シャッターは前の壁にある
 const Garage = {
@@ -37,7 +37,7 @@ const Garage = {
     // 壁に落ちる灯り、奥の看板
     this.wl = add({ map: Tex.glow(), opacity: .34 }); { const l = new Builder(), q = (w, h, m) => l.add('g', new THREE.PlaneGeometry(w, h), m); const gm = [[4.6, 3.4, xf(-2.6, 3, 6.52, 0, Math.PI, 0)], [4.6, 3.4, xf(2.6, 3, 6.52, 0, Math.PI, 0)], [6, 3, xf(-6.95, 3, 0, 0, RX, 0)], [6, 3, xf(6.95, 3, 0, 0, -RX, 0)]].map(([w, h, m]) => { const p = new THREE.PlaneGeometry(w, h).applyMatrix4(m); return p; }); for (const p of gm) { const o = M(p, this.wl); o.renderOrder = 1; } }
     const neon = (w, h, f) => Tex.canvas([w, h], c => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; f(c); }), glowText = (c, t, x, y, font, col, blur = 22) => { c.font = font; c.shadowColor = col; c.shadowBlur = blur; c.strokeStyle = col; c.lineWidth = 5; c.strokeText(t, x, y); c.shadowBlur = 0; c.lineWidth = 1.6; c.strokeStyle = '#fff'; c.strokeText(t, x, y); };
-    const sg = neon(1024, 384, c => { glowText(c, '実車コレクション', 512, 128, '900 104px "Zen Kaku Gothic New",sans-serif', '#ff9a3c'); glowText(c, 'REAL MACHINES', 512, 262, '600 74px "Barlow Condensed",sans-serif', '#ff4a3a'); c.shadowColor = '#ff9a3c'; c.shadowBlur = 18; c.strokeStyle = '#ffb868'; c.lineWidth = 6; c.beginPath(); c.moveTo(90, 330); c.lineTo(934, 330); c.stroke(); });
+    const sg = neon(1024, 384, c => { const ft = n => `700 ${n}px "Barlow Condensed",sans-serif`; c.font = ft(170); glowText(c, 'REAL MACHINE', 512, 138, ft(Math.min(170, 170 * 900 / c.measureText('REAL MACHINE').width) | 0), '#ff9a3c'); glowText(c, 'NIGHT GARAGE', 512, 262, '600 74px "Barlow Condensed",sans-serif', '#ff4a3a'); c.shadowColor = '#ff9a3c'; c.shadowBlur = 18; c.strokeStyle = '#ffb868'; c.lineWidth = 6; c.beginPath(); c.moveTo(90, 330); c.lineTo(934, 330); c.stroke(); });
     this.nm = add({ map: sg, opacity: 1 }); { const o = M(new THREE.PlaneGeometry(4.6, 1.72), this.nm); o.position.set(0, 3.1, 6.45); o.rotation.y = Math.PI; o.renderOrder = 2; }
     // 外側：波板の壁、軒、歩道、シャッターの上の看板。中に入ったら消す
     const F = this.front = new THREE.Group(), e = new Builder(), z0 = this.Z - .1, W = this.W, SH = this.H, E = (w, h, d, x, y, z, c, k = kd.metal) => e.add('g', Box(w, h, d), xf(x, y, z), c, 0, k); g.add(F);
