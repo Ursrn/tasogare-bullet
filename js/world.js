@@ -4,7 +4,7 @@ const CITY = { x0: -400, x1: 1220, z0: -168, z1: 146 }, RIM = 520; // RIM: 黄�
 class CityBuilder {
   constructor() { this.m = new Map(); this.far = false; }
   add(mat, geo, m, color = 0xffffff) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone(); if (m) g.applyMatrix4(m); const p = g.attributes.position, S = this.far ? 96 : 36, i = Math.floor((p.getX(0) + p.getX(1) + p.getX(2)) / 3 / S), j = Math.floor((p.getZ(0) + p.getZ(1) + p.getZ(2)) / 3 / S), k = (this.far ? 'f' : 'n') + i + ',' + j;
+    const g = bake(geo, m), p = g.attributes.position, S = this.far ? 96 : 36, i = Math.floor((p.getX(0) + p.getX(1) + p.getX(2)) / 3 / S), j = Math.floor((p.getZ(0) + p.getZ(1) + p.getZ(2)) / 3 / S), k = (this.far ? 'f' : 'n') + i + ',' + j;
     let c = this.m.get(k); if (!c) this.m.set(k, c = { b: new Builder(), far: this.far, x: (i + .5) * S, z: (j + .5) * S }); const q = new THREE.Color(color); if (World.zones && mat !== 'lit' && mat !== 'shop') { let x = 0, y = 0, z = 0; const n = p.count, s = Math.max(1, n / 36 | 0); let k = 0; for (let v = 0; v < n; v += s, k++) { x += p.getX(v); y += p.getY(v); z += p.getZ(v); } x /= k; y /= k; z /= k; for (const o of World.zones) if (x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && y < o.y1 && y > (o.y0 ?? -9)) { q.multiply(o.c); break; } } // 部屋の中は、灯りの色で明るくしておく
     (c.b.parts[mat] ||= []).push({ g, c: q, bone: 0 }); return this;
   }
