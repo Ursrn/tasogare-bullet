@@ -38,10 +38,10 @@ Object.assign(Foes, {
   },
   // ---- 火炎兵：近づいて炎を吹く。背中のタンクが弱点 ----
   flame(e, dt, dist, sp) {
-    const P = G.player, R = 7; if (e.fs > 0) {
-      e.fs -= dt; if ((e.ft = (e.ft || 0) - dt) < 0) { e.ft = .16; const a = e.yaw, m = new V3(e.p.x + Math.sin(a) * .7, 1.15, e.p.z + Math.cos(a) * .7); this.show2('fire', m, { x: Math.sin(a), y: clamp((P.eye.y - 1.4) / 7, -.1, .5), z: Math.cos(a) }); const inn = q => { const l = near2(q, e.p); return l < R && l > .1 && ((q.x - e.p.x) * Math.sin(a) + (q.z - e.p.z) * Math.cos(a)) / l > .93; }; Duo.each((p, hurt) => { if (inn(p.p) && Math.abs(p.p.y) < 2.2 && World.los(e.chestP, p.eye)) hurt(3.6 * (e.boss?.dmg || 1), e.p); }); if (Buddy.live && inn(Buddy.p.p)) Buddy.hurt(2.4); } if (e.fs <= 0) e.fc = rand(1.2, 2); e.v.x *= .9; e.v.z *= .9; return sp * .5;
+    const P = G.player, R = 7, far = Math.hypot(dist, Math.max(0, P.p.y)); if (e.boss && P.p.y > 2) this.toss(e, dt, dist, 0); /* 炎は斜め上にも届く。もっと高い所にいる相手には、大物だけがグレネードを投げる */ if (e.fs > 0) {
+      e.fs -= dt; if ((e.ft = (e.ft || 0) - dt) < 0) { e.ft = .16; const a = e.yaw, m = new V3(e.p.x + Math.sin(a) * .7, 1.15, e.p.z + Math.cos(a) * .7); this.show2('fire', m, { x: Math.sin(a), y: clamp((P.eye.y - 1.4) / Math.max(dist, 1), -.1, 2), z: Math.cos(a) }); const inn = q => { const l = near2(q, e.p); return l < R && l > .1 && ((q.x - e.p.x) * Math.sin(a) + (q.z - e.p.z) * Math.cos(a)) / l > .93; }; Duo.each((p, hurt) => { if (inn(p.p) && p.p.y > -2.2 && Math.hypot(near2(p.p, e.p), Math.max(0, p.p.y)) < R && World.los(e.chestP, p.eye)) hurt(3.6 * (e.boss?.dmg || 1), e.p); }); if (Buddy.live && inn(Buddy.p.p)) Buddy.hurt(2.4); } if (e.fs <= 0) e.fc = rand(1.2, 2); e.v.x *= .9; e.v.z *= .9; return sp * .5;
     }
-    e.fc = (e.fc || 0) - dt; if (e.see && e.aim > .6 && dist < R - .4 && P.hp > 0 && e.fc < 0) { if (!e.fw) Sound.play('pin', { vol: .9, pos: e.p, ref: 10, rate: .6 }); e.fw = (e.fw || 0) + dt; if (Math.random() < .3) FX.streak.spark(new V3(0, 0, .6).applyMatrix4(e.bones[BONE.gun].matrixWorld), new V3(rand(-1, 1), rand(0, 2), rand(-1, 1)), .2, [6, 3, .6]); if (e.fw > .55) { e.fw = 0; e.fs = 2; } } else e.fw = 0; return sp;
+    e.fc = (e.fc || 0) - dt; if (e.see && e.aim > .6 && far < R - .4 && P.hp > 0 && e.fc < 0) { if (!e.fw) Sound.play('pin', { vol: .9, pos: e.p, ref: 10, rate: .6 }); e.fw = (e.fw || 0) + dt; if (Math.random() < .3) FX.streak.spark(new V3(0, 0, .6).applyMatrix4(e.bones[BONE.gun].matrixWorld), new V3(rand(-1, 1), rand(0, 2), rand(-1, 1)), .2, [6, 3, .6]); if (e.fw > .55) { e.fw = 0; e.fs = 2; } } else e.fw = 0; return sp;
   },
   // ---- 号令役：金色の輪の中の仲間は、撃つ合間が短くなる ----
   call(e, dt, dist, sp) {

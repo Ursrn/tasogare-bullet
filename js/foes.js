@@ -58,8 +58,8 @@ const Foes = {
   },
   mk() { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .25, .35), transparent: true, depthWrite: false, fog: false })); m.frustumCulled = false; G.scene.add(m); this.beams.push(m); return m; },
   // 投擲。放物線で足元をねらう。高い所にいる相手には早めに投げる
-  toss(e, dt, dist) {
-    const P = G.player; e.ncd -= dt * (P.p.y > 1 ? 1.8 : 1); if (e.ncd > 0 || dist < 7 || dist > 34 || e.spot <= 0 || P.hp <= 0) return; e.ncd = rand(5, 8); if (G.nades.filter(n => n.foe).length > 1) return;
+  toss(e, dt, dist, min = 7) {
+    const P = G.player; e.ncd -= dt * (P.p.y > 1 ? 1.8 : 1); if (e.ncd > 0 || dist < min || dist > 34 || e.spot <= 0 || P.hp <= 0) return; e.ncd = rand(5, 8); if (G.nades.filter(n => n.foe).length > 1) return;
     const a = new V3(e.p.x, 1.7, e.p.z), t = clamp(dist / 12, .8, 1.9), g = 9.8, q = P.p, v = new V3((q.x + rand(-1.2, 1.2) - a.x) / t, (q.y + .2 - a.y) / t + g * t / 2, (q.z + rand(-1.2, 1.2) - a.z) / t); this.lob(a, v, t + 1.1, q); Duo.fx('nade', a.x, a.y, a.z, v.x, v.y, v.z, t + 1.1, q.x, q.y, q.z); e.shown = 2.5; e.kick = 2; Sound.play('pin', { vol: .8, pos: e.p, ref: 12 });
   },
   // 敵のグレネード。q: 落ちる所。赤い輪を出す
