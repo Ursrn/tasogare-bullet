@@ -96,7 +96,7 @@ const Taboo = {
   fresh() { return { won: {}, best: {}, mat: {}, all3: 0, day: {}, owe: null }; },
   load(o) {
     const s = this.fresh(), n = (v, m) => Number.isInteger(v) && v > 0 ? Math.min(v, m) : 0; if (!o || typeof o !== 'object') return s; s.all3 = n(o.all3, 9999); for (const t of TABOO) { const w = n(o.won?.[t.id], 9999), b = +o.best?.[t.id], m = n(o.mat?.[t.id], 9999), d = o.day?.[t.id]; if (w) s.won[t.id] = w; if (b > 0 && b <= t.all) s.best[t.id] = b; if (m) s.mat[t.id] = m; if (typeof d === 'string' && /^\d{4}\.\d\d?\.\d\d?$/.test(d)) s.day[t.id] = d; }
-    const q = o.owe, t = q && this.of(q.id); if (t) s.owe = { id: t.id, tm: clamp(+q.tm || t.all, 1, t.all), br: n(q.br, 7), n: q.n ? this.gold(t, s) : 0, fee: q.fee ? TABOOT.fee : 0, help: q.help ? 1 : 0 }; return s;
+    const q = o.owe, t = q && this.of(q.id); if (t) s.owe = { id: t.id, tm: clamp(+q.tm || t.all, 1, t.all), br: n(q.br, 7), n: q.n ? Math.round(this.gold(t, s) * (1 - n(q.f, 2) * FALL.cut)) : 0, f: n(q.f, 2), fee: q.fee ? TABOOT.fee : 0, help: q.help ? 1 : 0 }; return s;
   },
   get s() { return Hunter.s.taboo ||= this.fresh(); },
   // ---- 解放。一度倒した相手には、いつでも挑める ----
@@ -152,6 +152,7 @@ const Taboo = {
     const b = $('bossbar'), e = this.boss, t = this.of(j.id), S = SHOW[t.beast], F = Field.of(j); $('prog').hidden = true; if (on) this.bet(j); if (!on || !e) { b.hidden = true; return; }
     if (j.it) { b.hidden = true; return this.intro(j, dt, e, S, F); } this.introEnd(j, S, F); if (Duo.guest && e.alive) j.time = Math.max(0, j.time - dt); this.doomed(dt);
     if (!j.cut) { j.cut = 1; j.sup = 24; $('bossmk').dataset.t = e.titan; $('bossmk').innerHTML = e.D.ph.map(v => `<i style="left:${v * 100}%"></i>`).join(''); if (Music.want !== t.bgm) Music.play(t.bgm || 'boss'); G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 2); }
+    if (!e.alive && e.hp > 0) { b.hidden = true; return; } // 倒したのではなく、まだ届いていないか、しまわれている
     if (!e.alive) { this.keep(j, e, t); b.hidden = true; return this.outro(j, dt, e, S, F); }
     if (Field.in) Field.in.alarm = [.12, .5, 1][e.phs]; this.talk(j, e, S, dt); const pt = this.parts(e); if (b._p !== pt) { b._p = pt; this.pt.innerHTML = pt; }
     b.hidden = false; b.classList.remove('ally'); b.classList.add('titan', 'fqb'); b.classList.toggle('dn', e.downT > 0); b.classList.toggle('low', e.phs > 1); const nm = `<small>No.${t.no}</small>${e.D.name}`; if (b._n !== nm) { b._n = nm; $('bossname').innerHTML = nm; } $('bossfill').style.transform = `scaleX(${clamp(e.hp / e.maxHp, 0, 1)})`; $('bossst').style.transform = `scaleX(${clamp(e.stag / 100, 0, 1)})`;
@@ -175,7 +176,7 @@ const Taboo = {
   back(j) { if (!j.fee) return 0; const n = j.fee; j.fee = 0; Hunter.s.money += n; Hunter.save(); return n; },
   // ---- 倒した瞬間に、受けとる分を控えておく ----
   count(br) { let n = 0; for (let i = 0; i < 6; i++) n += br >> i & 1; return n; },
-  keep(j, e, t) { if (j.kept) return; j.kept = 1; j.tm9 = Math.max(1, Math.round((t.all - j.time) * 10) / 10); j.br = e.broke; j.gain = TABOOT.mat + this.count(e.broke); j.first9 = !this.s.won[t.id] && !j.help0; if (this.test || Duo.out) return; this.s.owe = { id: t.id, tm: j.tm9, br: j.br, n: j.help0 ? 0 : this.gold(t), fee: j.fee || 0, help: j.help0 ? 1 : 0 }; Hunter.save(); },
+  keep(j, e, t) { if (j.kept) return; j.kept = 1; j.tm9 = Math.max(1, Math.round((t.all - j.time) * 10) / 10); j.br = e.broke; j.gain = TABOOT.mat + this.count(e.broke); j.first9 = !this.s.won[t.id] && !j.help0; if (this.test || Duo.out) return; this.s.owe = { id: t.id, tm: j.tm9, br: j.br, n: j.help0 ? 0 : Math.round(this.gold(t) * Duo.pay(j)), f: j.falls || 0, fee: j.fee || 0, help: j.help0 ? 1 : 0 }; Hunter.save(); },
   // 記録、素材、専用武器。賞金は、ふだんは Roam.done が払う
   record(o) {
     const t = this.of(o.id), s = this.s, first = !s.won[t.id] && !o.help, it = first && t.gun && ITEM[t.gun], n = TABOOT.mat + this.count(o.br), all = this.count(o.br) >= TITANS[t.beast].parts.length; if (!o.help) { s.won[t.id] = (s.won[t.id] || 0) + 1; s.day[t.id] ||= new Date().toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' }).replaceAll('/', '.'); } s.mat[t.id] = Math.min(9999, (s.mat[t.id] || 0) + n); if (!s.best[t.id] || o.tm < s.best[t.id]) s.best[t.id] = o.tm; if (all) s.all3++; s.owe = null; if (it && !Hunter.s.owned[it.id]) Hunter.s.owned[it.id] = 1; if (o.help) Life.check(); else Life.stat('taboo');
@@ -202,7 +203,7 @@ FEATS.push({ id: 'tb1', g: 'foe', r: 4, name: '廃骸を鎮めた者', text: '�
   wrap(Roam, 'done', function (g) { const j = this.job, ok = W(j) && !Duo.out; let n = 0; if (ok) { j.reward = j.help0 || Taboo.test ? 0 : Taboo.gold(Taboo.of(j.id)); n = Taboo.back(j); Taboo.busy = 1; } try { g(); } finally { Taboo.busy = 0; } if (ok) { Taboo.won(j); if (n) G.feed(`参加料 ${yen(n)} が戻った`); } });
   // 負け、中断、時間切れでは戻らない。友達とのつながりが切れて終わったときだけ返す。もう倒していたら、報酬を渡す
   wrap(Roam, 'fail', function (g, t) { const j = this.job; if (W(j) && Taboo.s.owe) { j.fee = 0; g(t); return Taboo.settle(); } if (W(j) && j.fee) { if (/つながり/.test(t)) Taboo.back(j); else { j.fee = 0; G.feed(`参加料 ${yen(TABOOT.fee)} は戻らない`); } } g(t); });
-  wrap(Roam, 'faint', function (g) { if (W(this.job)) this.job.fee = 0; g(); Taboo.settle(); }); wrap(Roam, 'drop', function (g) { const j = this.job; if (W(j) && Taboo.s.owe) j.fee = 0; else if (W(j) && j.fee && j.mir && !Duo.out && Taboo.back(j)) G.feed('参加料が戻った'); g(); Taboo.settle(); });
+  wrap(Roam, 'faint', function (g) { const j = this.job, f = W(j) ? j.fee : 0; if (f) j.fee = 0; g(); if (f && this.job === j && !Duo.out) j.fee = f; /* 仲間の戦いが続いていれば、そのまま賭けておく */ Taboo.settle(); }); wrap(Roam, 'drop', function (g) { const j = this.job; if (W(j) && Taboo.s.owe) j.fee = 0; else if (W(j) && j.fee && j.mir && !Duo.out && Taboo.back(j)) G.feed('参加料が戻った'); g(); Taboo.settle(); });
   wrap(Pair, 'deny', (g, j) => { if (W(j) && !j.pal && Taboo.short(j)) { G.banner('参加料が足りない', `手持ちに ${yen(TABOOT.fee)} が必要`); Sound.play('dry', { vol: .6 }); return true; } return g(j); });
   // 戦場の中では、政府軍の無線と、連れている相棒の声だけが届く
   wrap(Radio, 'push', (g, who, ...a) => Field.in && who !== 'gvt' && (Field.cine || who !== Buddy.cur) ? undefined : g(who, ...a)); wrap(Muster, 'spot', (g, j) => Field.of(j) ? { ...Hall.DOOR } : g(j)); wrap(Muster, 'tick', g => { const j = Roam.job; if (Field.of(j)) Muster.hush = performance.now() + 5000; g(); });

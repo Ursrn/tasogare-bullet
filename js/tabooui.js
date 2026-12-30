@@ -62,13 +62,13 @@ Object.assign(Taboo, {
   caption(e) { const d = this.el('tbcap'); if (!e) { d.hidden = true; return; } const t = TABOO.find(t => t.beast === e.titan); d.innerHTML = `<small>禁忌指定個体　No.${t.no}</small><b>${t.title}</b><span>${t.en}</span><i>全高 約${t.h}m　全長 約${t.len}m</i>`; d.hidden = false; },
   skip(on, text) { const b = this.el('tbskip'); if (b.hidden === !on && (!on || b._t === text)) return; b.hidden = !on; if (on) b.textContent = b._t = text; },
   skipped() { const j = this.job; if (!j) return; Sound.ui('uiTap'); j.sk = 1; this.skip(0); },
-  shut() { for (const k of ['$tbcap', '$tbskip', '$tbsheet']) if (this[k]) this[k].hidden = true; },
+  shut() { document.body.classList.remove('tbdat'); for (const k of ['$tbcap', '$tbskip', '$tbsheet']) if (this[k]) this[k].hidden = true; },
   // 討伐の結果、続けて回収データ
   sheet(j, e, O, t) {
     const d = this.el('tbsheet'), T = this.of(j.id), D = e.D; let h = '', c = '';
-    if (t >= O.clear[0] && t < O.clear[1]) { c = 'clr'; const it = j.first9 && ITEM[T.gun], n = this.count(j.br); h = `<small>FORBIDDEN QUEST　No.${T.no}</small><h2>QUEST CLEAR</h2><p>${T.title}　討伐</p><dl><div><dt>討伐時間</dt><dd class="num">${Raid.time(j.tm9)}</dd></div><div><dt>部位破壊</dt><dd class="num">${n} / ${D.parts.length}</dd></div><div><dt>${T.mat.n}</dt><dd class="num">${this.test ? 'なし' : `+${j.gain}`}</dd></div><div><dt>報酬</dt><dd class="num">${this.test ? 'なし' : j.help0 ? '助っ人' : yen(this.gold(T))}</dd></div></dl>${this.test ? '<p>試し用のため、報酬と記録はつきません</p>' : it ? `<p class="new">専用武器「${it.name}」、称号「廃骸を鎮めた者」を獲得</p>` : ''}`; }
+    if (t >= O.clear[0] && t < O.clear[1]) { c = 'clr'; const it = j.first9 && ITEM[T.gun], n = this.count(j.br); h = `<small>FORBIDDEN QUEST　No.${T.no}</small><h2>QUEST CLEAR</h2><p>${T.title}　討伐</p><dl><div><dt>討伐時間</dt><dd class="num">${Raid.time(j.tm9)}</dd></div><div><dt>部位破壊</dt><dd class="num">${n} / ${D.parts.length}</dd></div><div><dt>${T.mat.n}</dt><dd class="num">${this.test ? 'なし' : `+${j.gain}`}</dd></div><div><dt>報酬</dt><dd class="num">${this.test ? 'なし' : j.help0 ? '助っ人' : yen(Math.round(this.gold(T) * Duo.pay(j)))}</dd></div></dl>${this.test ? '<p>試し用のため、報酬と記録はつきません</p>' : it ? `<p class="new">専用武器「${it.name}」、称号「廃骸を鎮めた者」を獲得</p>` : ''}`; }
     else if (t >= O.data[0] && t < O.data[1]) { const u = t - O.data[0], w = u - O.wipe, L = O.lines.filter(l => u >= l[0]); c = 'dat' + (w >= 0 ? ' era' : ''); h = `<header><b>制御装置　記録読み出し</b><span>政府軍 回収班</span></header>${L.map(([, s], i) => { const k = w >= 0 && w > i * .32, l = i === O.lines.length - 1; return `<p class="${l ? 'last' : ''}${k ? ' gone' : ''}">${k ? s.replace(/\S/g, '█') : s}</p>`; }).join('')}${w >= 0 ? `<footer>${w < 2.4 ? '警告　遠隔消去を検出　' + Math.min(100, Math.round(w / 2.2 * 100)) + '%' : 'NO DATA'}</footer>` : ''}`; }
-    d.hidden = !h; if (h && d._h !== h) { if (d.className !== c) d.className = c; d._h = h; d.innerHTML = h; if (c.startsWith('dat')) Sound.play('tick' in Sound.buf ? 'tick' : 'uiTap', { vol: .25 }); }
+    document.body.classList.toggle('tbdat', c.startsWith('dat')); d.hidden = !h; if (h && d._h !== h) { if (d.className !== c) d.className = c; d._h = h; d.innerHTML = h; if (c.startsWith('dat')) Sound.play('tick' in Sound.buf ? 'tick' : 'uiTap', { vol: .25 }); }
   },
 });
 
