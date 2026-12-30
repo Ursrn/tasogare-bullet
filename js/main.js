@@ -49,7 +49,7 @@ const G = {
   // 描く大きさを変える。同じ大きさなら、画面のメモリを取り直さない
   fit(w, h, k) { const c = this.R.domElement, z = `${w},${h},${k}`; if (z === this.fz && c.width === Math.floor(w * k)) return; this.fz = z; this.R.setDrawingBufferSize(w, h, k); Post.size(w, h, k); },
   menu() { return !['play', 'pause', 'dying', 'talk'].includes(this.state); },
-  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range', 'hall', 'forge', 'auction', 'race', 'base', 'tale', 'pad', 'photo'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
+  still() { return ['missions', 'gacha', 'gear', 'map', 'bed', 'profile', 'database', 'shop', 'deco', 'report', 'arcade', 'term', 'range', 'hall', 'forge', 'auction', 'newyear', 'race', 'base', 'tale', 'pad', 'photo'].includes(this.state) || Link.is(this.state); }, // 背景を動かさない画面
   pt(e) { return this.rot ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; },
 
   bind() {
