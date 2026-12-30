@@ -108,7 +108,7 @@ const TUNE = {
   mag: { name: '拡張弾倉', text: '弾数が増える。リロードは遅くなる', cost: 350, fn: w => { w.mag = Math.round(w.mag * 1.3); w.res = Math.round(w.res * 1.15); w.reload *= 1.18; if (w.reloadE) w.reloadE *= 1.18; } },
   grip: { name: '安定グリップ', text: '反動が減る。動きは少し重くなる', cost: 350, fn: w => { w.kick *= .76; w.side *= .76; w.speed = (w.speed || 1) * .95; } },
 };
-const PULL = { one: 300, ten: 2700, rate: { 3: .79, 4: .18, 5: .03 }, pity: 50, maxLv: 5, back: { 3: 60, 4: 200, 5: 1000 } };
+const PULL = { one: 300, ten: 2700, lim: { one: 1000, ten: 9000 }, rate: { 3: .79, 4: .18, 5: .03 }, pity: 50, maxLv: 5, back: { 3: 60, 4: 200, 5: 1000 } };
 // 欠片（フラグメント）：武器と装備のガチャを1回引くごとにたまり、好きな★5と交換できる
 const FRAG = { per: 1, cost: 100, max: 99999 };
 const RANKS = [[0, '駆け出し'], [2000, '半人前'], [6000, '一人前'], [15000, '腕利き'], [35000, '凄腕'], [80000, '黄昏の伝説']];
@@ -164,7 +164,7 @@ const Hunter = {
   },
   // 支払いと結果を先に保存するので、演出の途中で閉じても失われない
   pull(n, rnd) {
-    const cost = n === 10 ? PULL.ten : PULL.one; if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
+    const cost = Market.fee(n); if (this.s.money < cost) return null; this.s.money -= cost; const out = [];
     for (let i = 0; i < n; i++) out.push(this.roll(n === 10 && i === 9 && !out.some(r => r.it.star >= 4) ? 4 : 3, rnd)); GLog.add(Market.tab, out); this.save(); return out;
   },
   // 欠片で★5をもらう。持っていれば強化が1つ進む。確定までの回数は変わらない

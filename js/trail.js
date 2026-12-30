@@ -1,9 +1,9 @@
 // 極光市中央駅の3つの路線：市内線（2番線の奥）、広域線（rail.js の電車）、都市間高速鉄道
 // 行き先を増やすときは stops に { id, name, at: [x, z, 向き] } を足す。at のない行き先は「未開通」と表示される
 const TLines = [
-  { id: 'city', name: '市内線', en: 'CITY LINE', col: '#40e0a0', c: 0x40e0a0, no: '1・2', gate: '東改札', plat: 3, z: -164.8, every: 8, stops: KWARDS.filter(w => w.id !== 'kst').map(w => ({ id: w.id, name: w.name, k: { gov: 'センチュウ', gin: 'ギンレイ' }[w.id] })), text: '極光市の5つの地区を結ぶ。地下と高架を走る短い編成。' },
-  { id: 'area', name: '広域線', en: 'REGIONAL LINE', col: '#ff8a3c', c: 0xff8a3c, no: '3・4', gate: '西改札', plat: 1, z: -148, every: 12, stops: [{ id: 'tst', name: '黄昏駅', rail: 1 }], text: '高架を通って黄昏市へ。窓から街が見わたせる。' },
-  { id: 'exp', name: '都市間高速鉄道', en: 'INTERCITY EXPRESS', col: '#a890ff', c: 0xa890ff, no: '5・6', gate: '東改札', plat: 2, z: -152, every: 20, stops: [{ id: 'yami', name: '夕闇市' }], plan: '延伸予定（未開通）', text: '遠くの都市へ。海ぞいの新線を一気に走る。' },
+  { id: 'city', name: '市内線', en: 'CITY LINE', col: '#40e0a0', c: 0x40e0a0, no: '1・2', gate: '1階の奥の改札', plat: 3, z: -230.1, every: 8, stops: KWARDS.filter(w => w.id !== 'kst').map(w => ({ id: w.id, name: w.name, k: { gov: 'センチュウ', gin: 'ギンレイ' }[w.id] })), text: '極光市の5つの地区を結ぶ。地下と高架を走る短い編成。' },
+  { id: 'area', name: '広域線', en: 'REGIONAL LINE', col: '#ff8a3c', c: 0xff8a3c, no: '3・4', gate: '2階の広域線改札', plat: 1, z: -152, every: 12, stops: [{ id: 'tst', name: '黄昏駅', rail: 1 }], text: '高架を通って黄昏市へ。窓から街が見わたせる。' },
+  { id: 'exp', name: '都市間高速鉄道', en: 'INTERCITY EXPRESS', col: '#a890ff', c: 0xa890ff, no: '5・6', gate: '1階の奥の改札', plat: 2, z: -214.9, every: 20, stops: [{ id: 'yami', name: '夕闇市' }], plan: '延伸予定（未開通）', text: '遠くの都市へ。海ぞいの新線を一気に走る。' },
 ];
 // 地区側の駅の入口。[x, z, 建物の向き]。駅へ帰るときと、降りたときに使う
 const TSUB = { gov: [350, -52, Math.PI], gin: [351, 38, Math.PI / 2], tech: [460, -94, -Math.PI / 2], cult: [280, -39, -Math.PI / 2], mare: [269, 137, 0], yami: [-295, 18, Math.PI] };
@@ -18,7 +18,7 @@ Object.assign(Term, {
   mkTrain(k) {
     const x = k === 2, b = new Builder(), g = new THREE.Group(), c = x ? 0x9a80ff : 0x40e0a0, W = x ? 0xf4f6fc : 0xe6edf2; for (let i = 0; i < 4; i++) { const X = (i - 1.5) * 19.4, L = x && i % 3 === 0 ? 15.6 : 19, o = x ? (i === 0 ? 1.7 : i === 3 ? -1.7 : 0) : 0; b.add('metal', rbox(L, 2.6, 2.74, x ? .5 : .3), xf(X + o, 1.75, 0), W); b.add('metal', Box(L - .1, .5, 2.3), xf(X + o, .3, 0), 0x2a2f3c); b.add('metal', Box(L + .02, .2, 2.78), xf(X + o, .92, 0), c); b.add('metal', Box(L + .02, .06, 2.79), xf(X + o, 1.12, 0), 0x18264a); for (const s of [-1, 1]) { b.add('glass', Box(L - .8, .84, .03), xf(X + o, 2.06, s * 1.375), 0x1c2638); for (let j = 0; j < 6; j++) b.add('shop', Box(1.2, .6, .02), xf(X + o - 6.6 + j * 2.64, 2.06, s * 1.4), 0xfff0d8); } b.add('metal', Box(5, .24, 1.6), xf(X, 3.14, 0), 0xb0b8c6); if (i < 3) b.add('cloth', Box(.5, 2.3, 2.3), xf(X + 9.7, 1.7, 0), 0x2a2f3c); }
     for (const s of [-1, 1]) if (x) { const nose = new THREE.SphereGeometry(1, 20, 12, 0, 6.2832, 0, 1.5708); b.add('metal', nose, xf(s * 35.9, .62, 0, 0, 0, 0, 5.6, 2.42, 1.38), W); b.add('glass', new THREE.SphereGeometry(1, 14, 8, 0, 6.2832, 0, 1.2), xf(s * 36.8, 1.36, 0, 0, 0, 0, 2.6, 1.62, 1.0), 0x141c2c); for (const e of [-.8, .8]) b.add('lit', Box(.5, .08, .2), xf(s * 40.4, 1.3, e, 0, -s * e * .5, 0), s > 0 ? 0xffffff : 0xff3050); } else { b.add('glass', Box(.04, 1.2, 2.2), xf(s * 38.62, 2.1, 0), 0x141c2c); b.add('lit', Box(.05, .12, 2), xf(s * 38.64, 1.26, 0), c); for (const e of [-.95, .95]) b.add('lit', Box(.06, .2, .3), xf(s * 38.64, .95, e), s > 0 ? 0xffffff : 0xff3050); }
-    for (const q in b.parts) g.add(new THREE.Mesh(b.geometry(q, UVS[q]), World.mats[q])); this.leafs(g, x ? 0xf4f6fc : 0xe6edf2, c); g.visible = false; g.position.set(360, 7.1, x ? -152 : -164.8); World.scene.add(g); return g;
+    for (const q in b.parts) g.add(new THREE.Mesh(b.geometry(q, UVS[q]), World.mats[q])); this.leafs(g, x ? 0xf4f6fc : 0xe6edf2, c); g.visible = false; g.position.set(360, 7.1, x ? -214.9 : -230.1); World.scene.add(g); return g;
   },
   // 扉。開くと、明るい車内の絵が見える
   leafs(g, col, c) {
@@ -29,7 +29,7 @@ Object.assign(Term, {
   // k: 1 広域線、2 高速鉄道、3 市内線
   phase(k) { if (k === 1) return Rail.st === 1 || Rail.m === 'none' ? { m: Rail.m, t: Rail.t } : { m: 'none', t: 0 }; return this.trains[k] || { m: 'none', t: 0 }; },
   docked(k) { const p = this.phase(k); return p.m === 'stop' && p.t > .9 && !p.shut; },
-  platOf(p) { return p.y > 6.9 && p.y < 9 && p.x > 312 && p.x < 408 ? p.z > -146.7 && p.z < -139 ? 1 : p.z < -158 && p.z > -162.6 ? 3 : p.z >= -158 && p.z < -153.4 ? 2 : 0 : 0; },
+  platOf(p) { return p.y > 6.9 && p.y < 9 && p.x > 308 && p.x < 412 ? p.z > -161.9 && p.z < -153.4 ? 1 : p.z < -222.5 && p.z > -228.7 ? 3 : p.z >= -222.5 && p.z < -216.3 ? 2 : 0 : 0; },
   runTrains(dt) {
     const P = G.player.p, on = this.platOf(P), live = this.fl && this.fl !== 'b';
     for (const k of [2, 3]) {
@@ -38,12 +38,12 @@ Object.assign(Term, {
       else if (T.m === 'in') { const u = Math.min(1, T.t / 6); g.visible = true; g.position.x = 360 - dir * far * (1 - u) ** 2; if (u >= 1) { T.m = 'stop'; T.t = 0; T.shut = false; T.mel = 0; Sound.play('airdoor', { vol: this.svol(k) }); } }
       else if (T.m === 'stop') { g.position.x = 360; const stay = on === k ? 30 : 17; if (!T.mel && T.t > stay - 6.5) { T.mel = 1; Sound.play(k === 2 ? 'mel2' : 'mel3', { vol: .5 * this.svol(k) }); if (on === k) this.say(`${this.plat(k)}から、${this.dest(k)}行きが発車します`); } T.shut = T.t > stay - 1.6; if (T.t > stay) { T.m = 'out'; T.t = 0; Sound.play('train', { vol: .5 * this.svol(k) }); } }
       else { g.position.x = 360 + dir * T.t * T.t * (k === 2 ? 3.4 : 2.2); if (Math.abs(g.position.x - 360) > far + 20) { T.m = 'none'; T.gap = k === 2 ? 26 : 16; T.shut = false; } }
-      this.dk(k, g, T.m === 'stop' && T.t > .5 && !T.shut, dt); g.position.y = 7.1; g.position.z = z; if (k === 3) { const x = g.position.x; g.visible = g.visible && Math.abs(x - 360) < 128; }
+      this.dk(k, g, T.m === 'stop' && T.t > .5 && !T.shut, dt); g.position.y = 7.1; g.position.z = z; g.visible = g.visible && Math.abs(g.position.x - 360) < 128;
     }
     // 広域線の扉も同じ仕組みで開ける
     const T = City.train; if (!T.leaf) this.leafs(T, 0xe8ebf2, 0xff7a3c); this.dk(1, T, Rail.m === 'stop' && Rail.t > .5, dt); if (live) City.trainT = Math.max(City.trainT, 6);
   },
-  TZ: { 1: -148, 2: -152, 3: -164.8 },
+  TZ: { 1: -152, 2: -214.9, 3: -230.1 },
   dk(k, g, open, dt) { const v = open ? 1 : 0; if (open && !g.op && this.fl && this.navOk && (k !== 1 || Rail.st === 1)) this.alight(k); g.op = open; if (g.dk !== v) { g.dk = Math.abs(g.dk - v) < .01 ? v : damp(g.dk, v, 5, dt); this.leafSet(g); } const d = this.pdoor[k], w = k === 1 && Rail.st !== 1 ? 0 : v; if (d && d.k !== w) d.k = Math.abs(d.k - w) < .01 ? w : damp(d.k, w, 5, dt); },
   svol(k) { const P = G.player.p, d = Math.hypot(P.x - clamp(P.x, 325, 395), (P.y - 7.8) * 3, P.z - this.TZ[k]); return clamp(1 - d / 46, .04, 1); },
   lineOf(k) { return TLines.find(l => l.plat === k); }, plat(k) { return this.lineOf(k).no.split('・')[0] + '番線'; },
@@ -91,7 +91,7 @@ Term.Ride = {
   leave(force, end) {
     if (!end && !force) { if (this.L < 2) { this.L = 2; G.fade(() => this.leave(true, true)); } return; } G.rider = null; document.body.classList.remove('riding'); this.g.visible = this.car.visible = false; for (const p of this.ps || []) { p.mute = false; p.sit = 0; p.post = 'idle'; p.busy = null; p.y0 = 0; p.off = true; p.root.visible = false; Folk.guest = Folk.guest.filter(q => q !== p); } this.ps = null; if (!end) return; Term.goal = null; Sound.play('airdoor', { vol: .6 });
     if (this.to) { const [x, z, ry] = TSUB[this.to]; Roam.arrive({ x: x + Math.sin(ry) * 3, z: z + Math.cos(ry) * 3, yaw: ry + Math.PI }); G.player.yaw = ry + Math.PI; G.player.yaw = Math.atan2(-Math.sin(ry), -Math.cos(ry)); G.banner(`${this.nm}駅`, `${TLines.find(l => l.id === this.line).name}　出口`); Hunter.s.seen = 1; }
-    else { const k = this.line === 'exp' ? 2 : 3, z = k === 2 ? -155.4 : -160.6; Term.arrive({ x: 362, y: 7.8, z, yaw: k === 2 ? Math.PI : 0 }); const T = Term.trains[k]; if (T) { T.m = 'stop'; T.t = 8; T.shut = false; T.mel = 0; } G.feed(`極光市中央駅　2F ${Term.lineOf(k).name}ホーム`); }
+    else { const k = this.line === 'exp' ? 2 : 3, z = k === 2 ? -218 : -227; Term.arrive({ x: 362, y: 7.8, z, yaw: k === 2 ? 0 : Math.PI }); const T = Term.trains[k]; if (T) { T.m = 'stop'; T.t = 8; T.shut = false; T.mel = 0; } G.feed(`極光市中央駅　2F ${Term.lineOf(k).name}ホーム`); }
   },
 };
 Object.assign(Term, {

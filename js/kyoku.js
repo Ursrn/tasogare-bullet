@@ -43,7 +43,7 @@ Object.assign(City, {
   },
   kyoku(W) {
     const r = seeded(4242), F = W.b.far, c = 0xe4e8f0; W.b.far = true; this.prefabs4(W); this.roads(W, r, 2); W.b.far = true;
-    for (const [a, b] of [[208.5, 266], [278, 353], [367, 442], [454, 519]]) { this.pave(W, a, -106.5, b, -69.5, c); this.pave(W, a, 30.5, b, 80.5, c); this.pave(W, a, 91.5, b, 125, c); } for (const [a, b] of [[208.5, 266], [278, 442], [454, 519]]) { this.pave(W, a, -168, b, -156.5, c); this.pave(W, a, -143.5, b, -117.5, c); this.pave(W, a, -54.5, b, 20, c); } this.pave(W, 208.5, 135, 519, 146, 0xd8dce4);
+    for (const [a, b] of [[208.5, 266], [278, 353], [367, 442], [454, 519]]) { this.pave(W, a, -106.5, b, -69.5, c); this.pave(W, a, 30.5, b, 80.5, c); this.pave(W, a, 91.5, b, 125, c); } for (const [a, b] of [[208.5, 266], [278, 442], [454, 519]]) { if (a !== 278) this.pave(W, a, -168, b, -156.5, c); else { this.pave(W, 278, -168, 307, -156.5, c); this.pave(W, 413, -168, 442, -156.5, c); } this.pave(W, a, -143.5, b, -117.5, c); this.pave(W, a, -54.5, b, 20, c); } this.pave(W, 208.5, 135, 519, 146, 0xd8dce4);
     this.kgate(W, r); this.kstation(W, r); this.kfront(W, r); this.core(W, r); this.ginrei(W, r); this.ktech(W, r); this.karts(W, r); this.kmare(W, r); this.kedge(W, r); W.b.far = F;
   },
   // 黄昏市との境。検問の門と、低い植えこみの壁
@@ -169,7 +169,7 @@ Object.assign(City, {
   },
   // 街の端。北と東の摩天楼、東の道の先
   kedge(W, r) {
-    const add = (x, z, w, h) => { W.b.add('tower', Box(w, h, w), xf(x, h / 2, z), pick2(r, [0xc4d4ea, 0xa8c0de, 0xd8dce8, 0x90a8c8])); W.b.add('lit', Box(w + .1, .2, w + .1), xf(x, h - 1.5, z), pick2(r, [0x40f0c0, 0x50b0ff, 0xa070ff, 0xf0f4ff])); W.b.add('lit', Box(.7, .7, .7), xf(x, h + .8, z), 0xff2030); }; for (let x = 254; x < 560; x += 21) for (const k of [0, 1]) add(x + r() * 6, -188 - k * 34 - r() * 8, 14 + r() * 7, 36 + k * 30 + r() * 40); for (let z = -160; z < 134; z += 21) for (const k of [0, 1]) add(537 + k * 32 + r() * 6, z + r() * 6, 14 + r() * 7, 34 + k * 26 + r() * 40); for (let i = 0; i < 14; i++) { const h = 16 + r() * 40; W.b.add('tower', Box(14 + r() * 8, h, 12), xf(290 + i * 22, h / 2 - 1, 335 + r() * 20), 0xa8b8d0); }
+    const add = (x, z, w, h) => { if (x > 262 && x < 458 && z < -170) return void (pick2(r, [0]), pick2(r, [0])); /* 駅の建物があるところ。乱数は同じ数だけ使う */ W.b.add('tower', Box(w, h, w), xf(x, h / 2, z), pick2(r, [0xc4d4ea, 0xa8c0de, 0xd8dce8, 0x90a8c8])); W.b.add('lit', Box(w + .1, .2, w + .1), xf(x, h - 1.5, z), pick2(r, [0x40f0c0, 0x50b0ff, 0xa070ff, 0xf0f4ff])); W.b.add('lit', Box(.7, .7, .7), xf(x, h + .8, z), 0xff2030); }; for (let x = 254; x < 560; x += 21) for (const k of [0, 1]) add(x + r() * 6, -188 - k * 34 - r() * 8, 14 + r() * 7, 36 + k * 30 + r() * 40); for (let z = -160; z < 134; z += 21) for (const k of [0, 1]) add(537 + k * 32 + r() * 6, z + r() * 6, 14 + r() * 7, 34 + k * 26 + r() * 40); for (let i = 0; i < 14; i++) { const h = 16 + r() * 40; W.b.add('tower', Box(14 + r() * 8, h, 12), xf(290 + i * 22, h / 2 - 1, 335 + r() * 20), 0xa8b8d0); }
     W.b.add('plaster', Box(1, 4.4, 314), xf(519.5, 2.2, -11), 0xe4e8f0); W.b.add('lit', Box(.06, .1, 314), xf(518.96, 3.8, -11), 0x40f0c0); W.solid(518.8, 0, -168, 520, 4.6, 146, 'concrete').far = 1; for (const x of [272, 448]) { W.b.add('plaster', Box(14, 4.4, 1), xf(x, 2.2, -167.4), 0xe4e8f0); W.solid(x - 7, 0, -168, x + 7, 4.6, -166.8, 'concrete').far = 1; } for (const h of ROADS.h) if (h.y === 2) W.sign(518.9, h.c === 25.25 ? 4.1 : 2.6, h.c, -Math.PI / 2, 5, 1.25, 69);
   },
 });
