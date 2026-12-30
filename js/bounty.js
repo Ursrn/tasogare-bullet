@@ -174,8 +174,8 @@ const Hunter = {
   report() { const L = this.s.due, n = L.reduce((a, d) => a + d.n, 0); this.s.due = []; this.earn(n); this.save(); return { L, n }; },
   // 依頼の精算
   settle(run) {
-    const m = run.mission, g = 1 + this.mods().gold, rows = []; let due = 0; if (run.win) { due = Math.round(m.reward * (this.s.cleared[m.id] ? 1 : 1.5) * g); this.owe(m.name, due, this.s.cleared[m.id] ? '' : '初回達成'); this.s.cleared[m.id] = (this.s.cleared[m.id] || 0) + 1; }
+    const m = run.mission, g = 1 + this.mods().gold, rows = []; let due = 0, ex = 0; if (run.win) { due = Math.round(m.reward * (this.s.cleared[m.id] ? 1 : 1.5) * g); ex = Result.extra(due); due += ex; this.owe(m.name, due, this.s.cleared[m.id] ? '' : '初回達成'); this.s.cleared[m.id] = (this.s.cleared[m.id] || 0) + 1; }
     if (run.waves) rows.push([`制圧 ${run.waves}回`, run.waves * (run.waves + 1) * 40]); if (run.earn) rows.push(['撃破の賞金', run.earn]);
-    const sum = rows.reduce((a, r) => a + r[1], 0), extra = Math.round(sum * (g - 1)); if (extra) rows.push(['装備の上乗せ', extra]); this.earn(sum + extra); this.save(); return { rows, total: sum + extra, due };
+    const sum = rows.reduce((a, r) => a + r[1], 0), extra = Math.round(sum * (g - 1)); if (extra) rows.push(['装備の上乗せ', extra]); this.earn(sum + extra); this.save(); return { rows, total: sum + extra, due, ex };
   },
 };
