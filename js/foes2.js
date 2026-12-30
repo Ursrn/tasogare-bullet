@@ -54,8 +54,9 @@ Object.assign(Foes, {
   },
   // ---- 砲撃手：見えない所からでも、予告のあとに砲弾を落とす。近づかれると撃てない ----
   mortar(e, dt, dist, sp) {
-    const P = G.player; e.mcT = (e.mcT ?? rand(1, 2.5)) - dt; if (e.mcT > 0 || dist < 8 || dist > 70 || P.hp <= 0 || Math.abs(P.p.y) > 3 || !(e.spot > .3 || G.enemies.some(q => q.alive && !q.calm && q.see))) return sp; e.mcT = rand(4.2, 6.2); e.kick = 2; e.shown = 2.5; const dm = 30 * (e.boss?.dmg || 1), g = e.gen, n = e.boss ? 5 : 3; Sound.play('launch', { vol: .8, pos: e.p, ref: 16 });
-    for (let i = 0; i < n; i++) G.later(i * .42, () => { if (!e.alive || e.gen !== g) return; const r = i ? rand(1, 3.4) : 0, a = rand(6.28); this.show2('shell', { x: P.p.x + P.v.x * .5 + Math.cos(a) * r, y: 0, z: P.p.z + P.v.z * .5 + Math.sin(a) * r }, null, dm); }); return sp;
+    const P = G.player; e.mcT = (e.mcT ?? rand(1, 2.5)) - dt; if (e.mcT > 0 || dist < 8 || dist > 70 || P.hp <= 0 || Math.abs(P.p.y) > (e.boss && P.p.y > 0 ? 14 : 3) || !(e.spot > .3 || G.enemies.some(q => q.alive && !q.calm && q.see))) return sp; e.mcT = rand(4.2, 6.2); e.kick = 2; e.shown = 2.5; const dm = 30 * (e.boss?.dmg || 1), g = e.gen, n = e.boss ? e.T.salvo || 5 : 3; Sound.play('launch', { vol: .8, pos: e.p, ref: 16 });
+    for (let i = 0; i < n; i++) G.later(i * .42, () => { if (!e.alive || e.gen !== g) return; const r = i ? rand(1, 3.4) : 0, a = rand(6.28), y = P.p.y; if (y > 2.4) { Haz.init(); return Haz.circle(P.p.x + P.v.x * .5 + Math.cos(a) * r, P.p.z + P.v.z * .5 + Math.sin(a) * r, 2.6, 1.45, dm, null, y, a); } // 大物の砲弾は、高い所にも落ちる
+      this.show2('shell', { x: P.p.x + P.v.x * .5 + Math.cos(a) * r, y: 0, z: P.p.z + P.v.z * .5 + Math.sin(a) * r }, null, dm); }); return sp;
   },
   // ---- 赤い帯で予告してから、まっすぐ突っこむ。o.T: 予告、o.D: 走る時間、o.R: 止まっている時間 ----
   lunge(e, dt, dist, sp, o) {
@@ -86,10 +87,11 @@ Object.assign(Foes, {
   },
   // ---- 鬼面：跳び込む。体力が半分を切ると荒ぶる ----
   oni(e, dt, dist, sp) {
-    const P = G.player, L = e.lp; if (!e.rage && e.hp < e.maxHp * .5) { e.rage = 1; e.lcT = 0; G.feed(`${e.T.name}が荒ぶる`); this.show2('rage', e.chestP); } if (L) {
+    const P = G.player, L = e.lp; if (e.vl) return this.vault(e, dt); if (!e.rage && e.hp < e.maxHp * .5) { e.rage = 1; e.lcT = 0; G.feed(`${e.T.name}が荒ぶる`); this.show2('rage', e.chestP); } if (L) {
       L.t += dt; e.shotT = Math.max(e.shotT, .7); e.v.x = e.v.z = 0; if (L.t < .3) { e.crT = 1; return 0; } const k = Math.min(1, (L.t - .3) / (L.T - .3)); e.crT = 0; e.p.x = lerp(L.x0, L.x, k); e.p.z = lerp(L.z0, L.z, k); e.hop = Math.sin(k * Math.PI) * 2.8; if (k >= 1) { e.hop = 0; e.lp = null; e.path = []; e.repath = 0; this.show2('land', e.p); } return 0;
     }
-    if (e.rage) e.shotT -= dt * .5; e.lcT = (e.lcT ?? rand(2, 4)) - dt; if (e.lcT > 0 || !e.see || e.spot < .5 || dist < 5 || dist > 19 || P.hp <= 0 || Math.abs(P.p.y) > 1.2) return sp; const q = World.pos(World.near(World.cell(P.p.x + P.v.x * .3, P.p.z + P.v.z * .3))); if (!Arena.has(q, .5)) return sp;
+    if (e.rage) e.shotT -= dt * .5; e.lcT = (e.lcT ?? rand(2, 4)) - dt; if (e.boss) { if (P.p.y > 1.2) this.toss(e, dt, dist, 0); e.upT = P.p.y > .45 && !P.air && !P.climb ? (e.upT || 0) + dt : 0; if (e.upT > .8 && e.lcT <= 0 && dist < (e.upT > 5 ? 34 : 16) && P.hp > 0 && !e.lp) { e.lcT = e.rage ? rand(2, 3.4) : rand(3.4, 5.4); return this.vault(e, 0, dist); } } // 足場の上の相手には、大物だけが跳び上がって蹴り落とす
+    if (e.lcT > 0 || !e.see || e.spot < .5 || dist < 5 || dist > 19 || P.hp <= 0 || Math.abs(P.p.y) > 1.2) return sp; const q = World.pos(World.near(World.cell(P.p.x + P.v.x * .3, P.p.z + P.v.z * .3))); if (!Arena.has(q, .5)) return sp;
     e.lcT = e.rage ? rand(2.4, 4) : rand(4.5, 7); e.lp = { t: 0, T: e.rage ? 1 : 1.25, x0: e.p.x, z0: e.p.z, x: q.x, z: q.z }; Haz.init(); Haz.circle(q.x, q.z, 3.3, e.lp.T, 34 * (e.boss?.dmg || 1)); Sound.play('body', { vol: 1, pos: e.p, ref: 14, rate: .7 }); return 0;
   },
   // ---- 弱点 ----

@@ -78,7 +78,7 @@ const Quest = {
   },
   // 高難度は、いつも掲示板に並べておく。評判が足りなければ受けられない
   dire() { const L = Roam.list, ds = DISTRICTS.filter(d => d.foes && d.danger > 1); for (const t of DIRE) if (!L.some(j => j.id === t.id) && Roam.job?.id !== t.id) { const j = Roam.make(t.kind, pick(ds), false, { foe: t.boss, title: t.title, text: t.text, pay: t.pay, hard: t.hard, lv: t.lv }); if (j) L.push(Object.assign(j, { id: t.id, req: t.req, mix: t.mix, face: t.boss?.geo ?? (t.kind === 'trio' ? 12 : 11) })); } },
-  open2(j) { return !j.req || Life.level() >= j.req; },
+  open2(j) { return !j.req || (j.bk?.at ? Life.peak() : Life.level()) >= j.req; },
 };
 for (const k of ['defuse', 'hunt', 'guard', 'courier']) Quest[k].own = 1; Quest.trio = Quest.hunt;
 Roam.DO.bomb = s => { if (Duo.guest) Duo.send('ak', ['bomb', Roam.job.pts.indexOf(s.q)]); s.q.k = .01; Sound.play('pin', { vol: .7 }); };
