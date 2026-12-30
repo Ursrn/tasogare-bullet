@@ -1,16 +1,33 @@
 // 砂煙・煙・火花・弾痕・薬莢・破片
+// 絵のうち、濃さが lev を超える所だけを囲む八角形の表。透明な余白を塗らずに済むので、煙が重なっても軽い（見える絵は同じ）
+// d: 濃さ（0-255）を返す関数 (x,y)、n: コマの1辺、cells: コマの数、levs: 濃さの段
+function hulls(d, n, cells, levs) {
+  const D = new Float32Array(8 * cells * levs.length * 4), r = Math.SQRT1_2, X = [1, r, 0, -r, -1, -r, 0, r], Y = [0, r, 1, r, 0, -r, -1, -r], T = Math.tan(Math.PI / 8);
+  for (let c = 0; c < cells; c++) {
+    const S = levs.map(() => new Float32Array(8).fill(-9)); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = d(c, x, y) / 255; for (let l = levs.length - 1; l >= 0; l--) if (a > levs[l]) { const u = (x + .5) / n - .5, v = (y + .5) / n - .5, s = S[l]; for (let k = 0; k < 8; k++) { const q = u * X[k] + v * Y[k]; if (q > s[k]) s[k] = q; } break; } }
+    for (let l = levs.length - 2; l >= 0; l--) for (let k = 0; k < 8; k++) S[l][k] = Math.max(S[l][k], S[l + 1][k]); // 薄い段は、濃い段を含む
+    for (let l = 0; l < levs.length; l++) for (let k = 0; k < 8; k++) { const j = (k + 1) & 7, i = ((c * levs.length + l) * 8 + k) * 4, a = S[l][k] < -1 ? 0 : S[l][k] + 1.5 / n, b = S[l][j] < -1 ? 0 : S[l][j] + 1.5 / n, e = (b - a * r) / r; D[i] = X[k] * a - Y[k] * e; D[i + 1] = Y[k] * a + X[k] * e; D[i + 2] = X[k] - Y[k] * T; D[i + 3] = Y[k] + X[k] * T; } // となり合う2辺の交点と、縁を外へ広げる向き
+  }
+  const t = new THREE.DataTexture(D, 8, cells * levs.length, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+}
+// 八角形の板。頂点の番号 position.z から表を引く。小さく写るときは絵の縁がにじむので、元の四角のまま描く
+const HULL = { P: new Float32Array([.5, -.5, 0, .5, .5, 1, .5, .5, 2, -.5, .5, 3, -.5, .5, 4, -.5, -.5, 5, -.5, -.5, 6, .5, -.5, 7]), I: [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7], glsl: 'uniform highp sampler2D hull;vec2 hullP(float row,float px){vec4 h=texelFetch(hull,ivec2(int(position.z+.5),int(row+.5)),0);return px<48.?position.xy:h.xy+h.zw*4./px;}\n' };
 class Puffs {
   constructor(max, tex, add) {
     this.max = max; this.a = []; this.add = add;
-    const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(HULL.P, 3)); g.setIndex(HULL.I);
     const at = (n, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
+    if (!add) { const d = tex.image.data, w = tex.image.width, h = w / 2; tex.hull = hulls((c, x, y) => d[((y + (c >> 1) * h) * w + x + (c & 1) * h) * 4 + 3], h, 4, Array.from({ length: 24 }, (_, i) => i / 24 * .92)); }
     this.p = at('iPos', 4); this.c = at('iCol', 4); this.m = at('iMisc', 2);
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: add ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { map: { value: tex }, sun: { value: new V3() }, fogC: { value: new THREE.Color() }, fogD: { value: .01 } },
-      vertexShader: `attribute vec4 iPos,iCol;attribute vec2 iMisc;varying vec2 vU,vQ;varying vec4 vC;varying float vD;
-      void main(){vec4 v=viewMatrix*vec4(iPos.xyz,1.);float c=cos(iMisc.x),s=sin(iMisc.x);vQ=position.xy;vec2 q=mat2(c,s,-s,c)*position.xy;v.xy+=q*iPos.w;vD=-v.z;vC=iCol;vQ=q;
-      vU=position.xy+.5;${add ? '' : 'vU=vU*.5+vec2(mod(iMisc.y,2.),floor(iMisc.y/2.))*.5;'}gl_Position=projectionMatrix*v;}`,
+      uniforms: { map: { value: tex }, hull: { value: tex.hull || null }, sun: { value: new V3() }, fogC: { value: new THREE.Color() }, fogD: { value: .01 } },
+      vertexShader: `attribute vec4 iPos,iCol;attribute vec2 iMisc;varying vec2 vU,vQ;varying vec4 vC;varying float vD;${add ? '' : HULL.glsl}
+      void main(){vec4 v=viewMatrix*vec4(iPos.xyz,1.);vD=-v.z;vC=iCol;
+      ${add ? 'vec2 p=position.xy;' : `if(vD<.9){gl_Position=vec4(2.,2.,2.,1.);return;} // 近すぎて透明になる煙は描かない
+      vec2 p=hullP(iMisc.y*24.+min(23.,floor((1.-clamp(iCol.a*1.15,0.,1.))*24.)),iPos.w*projectionMatrix[1][1]/vD*300.);`}
+      float c=cos(iMisc.x),s=sin(iMisc.x);vQ=p;vec2 q=mat2(c,s,-s,c)*p;v.xy+=q*iPos.w;vQ=q;
+      vU=p+.5;${add ? '' : 'vU=vU*.5+vec2(mod(iMisc.y,2.),floor(iMisc.y/2.))*.5;'}gl_Position=projectionMatrix*v;}`,
       fragmentShader: `uniform sampler2D map;uniform vec3 sun,fogC;uniform float fogD;varying vec2 vU,vQ;varying vec4 vC;varying float vD;
       void main(){vec4 t=texture2D(map,vU);float a=t.a*vC.a;${add ? 'vec3 col=vC.rgb*exp(-fogD*fogD*vD*vD);' : `float cut=(1.-clamp(vC.a*1.15,0.,1.))*.92;a=smoothstep(cut,cut+.07,t.a)*min(1.,vC.a*1.3+.3)*smoothstep(.9,3.2,vD);float l=dot(vQ,sun.xy)*.9+(t.r-.6)*.7;vec3 col=vC.rgb*(l>.12?1.35:l>-.16?.98:.66);col=mix(col*vec3(.62,.5,.78),col,smoothstep(cut+.07,cut+.16,t.a));col=mix(fogC,col,exp(-fogD*fogD*vD*vD));`}
       if(a<.004)discard;gl_FragColor=vec4(col,a);
@@ -63,8 +80,8 @@ class Bits {
   constructor(geo, mat, max, r) { this.m = new THREE.InstancedMesh(geo, mat, max); this.m.frustumCulled = false; this.m.castShadow = true; this.max = max; this.i = 0; this.r = r; this.a = Array.from({ length: max }, () => ({ t: 99, life: 0, p: new V3(0, -9, 0), v: new V3(), q: new THREE.Quaternion(), w: new V3(), s: 0 })); this.M = new THREE.Matrix4(); this.sc = new V3(); this.dq = new THREE.Quaternion(); for (let i = 0; i < max; i++) { this.m.setColorAt(i, new THREE.Color(1, 1, 1)); this.m.setMatrixAt(i, xf(0, -9, 0, 0, 0, 0, 0)); } }
   add(p, v, s, life, col, snd) { const i = this.i = (this.i + 1) % this.max, o = this.a[i]; o.t = 0; o.life = life; o.p.copy(p); o.v.copy(v); o.s = s; o.snd = snd; o.rest = false; o.q.setFromEuler(new THREE.Euler(rand(6), rand(6), rand(6))); o.w.set(rand(-18, 18), rand(-18, 18), rand(-18, 18)); this.m.setColorAt(i, new THREE.Color(col)); this.m.instanceColor.needsUpdate = true; }
   update(dt) {
-    for (let i = 0; i < this.max; i++) {
-      const o = this.a[i]; if (o.t > o.life + .5) continue; o.t += dt; const s = o.t > o.life ? 0 : o.s * Math.min(1, (o.life - o.t) * 2);
+    let on = false; for (let i = 0; i < this.max; i++) {
+      const o = this.a[i]; if (o.t > o.life + .5) continue; on = true; o.t += dt; const s = o.t > o.life ? 0 : o.s * Math.min(1, (o.life - o.t) * 2);
       if (!o.rest) {
         o.v.y -= 9.8 * dt; o.p.addScaledVector(o.v, dt); const f = World.floor(o.p.x, o.p.z, o.p.y + .05), r = this.r * o.s;
         if (o.p.y < f + r) { o.p.y = f + r; if (o.snd && o.v.y < -.8) { Sound.play(o.snd, { vol: .35 * Math.min(1, -o.v.y / 3), pos: o.p, ref: 2 }); if (o.v.y > -1.6) o.snd = null; } o.v.y *= -.36; o.v.x *= .55; o.v.z *= .55; o.w.multiplyScalar(.5); if (Math.abs(o.v.y) < .25) { o.rest = true; const e = new THREE.Euler().setFromQuaternion(o.q); o.q.setFromEuler(new THREE.Euler(Math.PI / 2, 0, e.y)); } }
@@ -72,7 +89,7 @@ class Bits {
       }
       this.m.setMatrixAt(i, this.M.compose(o.p, o.q, this.sc.setScalar(s)));
     }
-    this.m.instanceMatrix.needsUpdate = true;
+    this.m.visible = on; if (on) this.m.instanceMatrix.needsUpdate = true; // ひとつも出ていなければ描かない
   }
 }
 const SURF = { sand: [.50, .42, .58], plaster: [.74, .66, .80], concrete: [.66, .58, .72], wood: [.40, .30, .22], metal: [.28, .26, .29], cloth: [.36, .30, .30] };

@@ -538,6 +538,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/dodge.js` | 回避 |
 | `js/lite.js` | 超軽量モード、途中で落ちたときの案内、丸い影 |
 | `js/gfx.js` | 画質の設定、材質が使う光と空の映り込み、カメラの演出 |
+| `js/warm.js` | シェーダーを使う前に組み立てておき、撃ち始めや爆発で止まらないようにする |
 | `js/auto.js` | 重いときに自動で画質を下げ、軽くなったら戻すしくみ |
 | `js/post.js` | アニメ塗りの材質と、輪郭線、にじみ、反射、ぼけなどの後処理 |
 | `js/audio.js` | 銃声などの音 |
