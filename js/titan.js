@@ -228,7 +228,7 @@ class Titan extends Enemy {
 }
 // 撃破画面やカットインで使う顔
 Titan.face = id => {
-  const k = 'ti_' + id; if (Thumb.img[k]) return Thumb.img[k]; const e = Titan.get(id), S = Thumb.stage(), par = e.root.parent, keep = {}, F = { alive: true, yaw: .5, y: 0, alt: 0, walk: 0, look: 0, phs: 0, downT: 0, hurt: 0, phase: 0 }; for (const q in F) { keep[q] = e[q]; e[q] = F[q]; } const po = e.po, p = e.p.clone(), v = [e.root.visible, e.mesh.visible, e.line.visible];
+  const k = 'ti_' + id; if (Thumb.img[k]) return Thumb.img[k]; const e = Titan.get(id), S = Thumb.stage(), par = e.root.parent, keep = {}, F = { alive: true, yaw: .5, y: 0, alt: 0, walk: 0, look: 0, phs: 0, downT: 0, hurt: 0, phase: 0, broke: 0 }; for (const q in F) { keep[q] = e[q]; e[q] = F[q]; } const po = e.po, p = e.p.clone(), v = [e.root.visible, e.mesh.visible, e.line.visible];
   e.po = { up: 0, hit: 0, open: 0, low: 0, spin: 0, crouch: 0, howl: 0 }; e.p.set(0, 0, 0); e.root.visible = e.mesh.visible = true; e.line.visible = false; e.pose(); S.add(e.root); const [h, l, d] = { iron: [2.7, 2.6, 9.5], moth: [1.8, 1.3, 9], wolf: [2, 1.7, 7.5], king: [3.6, 3.4, 11.5] }[id] || TITANS[id].face;
-  const u = Thumb.img[k] = Thumb.shoot(420, 340, a => { const c = new THREE.PerspectiveCamera(32, a, .1, 600); c.position.set(0, h, d); c.lookAt(0, l, 0); Post.render(G.R, S, c); }); par.add(e.root); Object.assign(e, keep, { po }); e.p.copy(p); [e.root.visible, e.mesh.visible, e.line.visible] = v; if (e.root.visible) e.pose(); return u;
+  const u = Thumb.img[k] = Thumb.shoot(420, 340, a => { const c = new THREE.PerspectiveCamera(32, a, .1, 600); const q = TITANS[id].cam; if (q) { c.position.set(q[0], q[1], q[2]); c.lookAt(q[3], q[4], q[5]); } else { c.position.set(0, h, d); c.lookAt(0, l, 0); } Post.render(G.R, S, c); }); par.add(e.root); Object.assign(e, keep, { po }); e.p.copy(p); [e.root.visible, e.mesh.visible, e.line.visible] = v; if (e.root.visible) e.pose(); return u;
 };

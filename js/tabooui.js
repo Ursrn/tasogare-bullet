@@ -1,7 +1,7 @@
 // 禁忌クエストの画面：受注の調書（FORBIDDEN QUEST）、登場の題字、討伐の結果と回収データ、専用装備、政府軍の無線の顔
 // 専用装備。素材と交換でき、重ねるほど Lv. が上がる。TABOO の gun は、初めて倒した人がもらえる1丁
 const TABOOGEAR = [
-  { id: 'tb_l', taboo: 'tb1', cost: 18, slot: 'lmg', star: 5, name: '廃骸重機砲「残響」', note: '止まったはずの機械が、まだどこかで鳴っている。', trait: ['廃鉄粉砕', '16発当てるたびに衝撃波が走り、まわり7mの敵をまとめて砕く。大きな相手には特によく響く。'], d: { cal: '残骸重機関砲', dmg: 41, rpm: 740, mag: 120, res: 360, kick: .0125, speed: .88, toll: { n: 16, dmg: 190, r: 7, c: [4, .8, .4] }, arm: { ...ARMS.lmg, c: [6, 1.4, .5], c2: [6, .5, .3] } }, pal: { tan: 0x3a3a42, blk: 0x141417, gm: 0x7c1719 }, opt: { heavy: 1, glow: 0xff3a22 }, orn: 'gargan' },
+  { id: 'tb_l', taboo: 'tb1', cost: 18, slot: 'lmg', star: 5, name: '廃骸重機砲・残響', note: '止まったはずの機械が、まだどこかで鳴っている。', trait: ['廃鉄粉砕', '16発当てるたびに衝撃波が走り、まわり7mの敵をまとめて砕く。大きな相手には特によく響く。'], d: { cal: '残骸重機関砲', dmg: 41, rpm: 740, mag: 120, res: 360, kick: .0125, speed: .88, toll: { n: 16, dmg: 190, r: 7, c: [4, .8, .4] }, arm: { ...ARMS.lmg, c: [6, 1.4, .5], c2: [6, .5, .3] } }, pal: { tan: 0x3a3a42, blk: 0x141417, gm: 0x7c1719 }, opt: { heavy: 1, glow: 0xff3a22 }, orn: 'gargan' },
   { id: 'tb_a', taboo: 'tb1', cost: 12, slot: 'armor', star: 5, name: '重工区の胸甲', note: '第七重工区で拾われた装甲板。番号だけが、きれいに削られている。', fx: { hp: 80, dr: .1, reload: .06 }, col: '#7c1719', art: 'tbplate' },
   { id: 'tb_g', taboo: 'tb1', cost: 12, slot: 'gadget', star: 5, name: '消えないセンサー', note: '電源はどこにもつながっていない。それなのに、ときどき赤く光る。', fx: { head: .2, ammo: .12 }, col: '#ff4a34', art: 'tbeye' },
 ];
@@ -36,8 +36,8 @@ Object.assign(Taboo, {
   // 調書。hall: 集会所の掲示板に出すとき
   file(t, hall) {
     const s = this.s, won = s.won[t.id] || 0, n = this.left(t), why = hall ? '' : this.why(t), D = TITANS[t.beast], it = ITEM[t.gun], own = it && Hunter.s.owned[it.id], j = Roam.list.find(j => j.id === t.id), on = Hall.pick?.kind === 'taboo' && Hall.pick.title === t.title, cur = Roam.job?.id === t.id, row = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
-    const go = hall ? `<button data-h="pick" data-i="${Roam.list.indexOf(j)}" class="${n ? '' : 'go'}" ${on ? 'disabled' : ''}>${on ? '選択中' : n ? `絶級 あと${n}件` : 'この任務を選ぶ'}</button>` : cur ? '<button disabled>受注中</button>' : `<button data-tb="take" class="${why ? '' : 'go'}" ${why ? 'disabled' : ''}>${this.sure === 'take' ? 'もう一度押して受注' : '受注する'}</button>`;
-    return `<article class="fq ${won ? 'done' : ''}"><div class="fqp"><img src="${this.face(t)}" alt="${t.title}"><i>${t.no}</i><em>${won ? '討伐済' : '未討伐'}</em></div><div class="fqm"><small>QUEST ${t.no}　禁忌指定個体　No.${t.no}</small><h3>${t.title}<span>${t.en}</span></h3><dl>${row('危険度', `<b class="fqr">${'<i></i>'.repeat(t.risk)}</b>${t.danger}`)}${row('分類', t.cls)}${row('出現区域', t.area)}${row('全高／全長', `<span class="num">約${t.h}m ／ 約${t.len}m</span>`)}${row('討伐状況', won ? `討伐 <span class="num">${won}</span>回　最短 <span class="num">${s.best[t.id] ? Raid.time(s.best[t.id]) : '記録なし'}</span>` : '未討伐')}${row('報酬', `<b class="num">${yen(this.gold(t))}</b>　${t.mat.n} ×${TABOOT.mat}〜${TABOOT.mat + D.parts.length}${won ? '' : `<br>初回だけ　専用武器「${it.name}」${own ? '（入手済み）' : ''}、称号「廃骸を鎮めた者」`}`)}</dl><footer><p>参加料 <b class="num">${yen(TABOOT.fee)}</b><small>勝てば戻り、負けると戻りません。制限時間 ${Math.round(t.all / 60)}分、1〜3人</small></p>${go}</footer>${why ? `<p class="fqw">${why}</p>` : ''}</div></article>`;
+    const go = hall ? `<button data-h="pick" data-i="${Roam.list.indexOf(j)}" class="${n ? '' : 'go'}" ${on ? 'disabled' : ''}>${on ? '選択中' : n ? `絶級 あと${n}件` : 'この任務を選ぶ'}</button>` : cur ? `<button data-tb="quit">${this.sure === 'quit' ? '本当に中断する' : '任務を中断する'}</button>` : `<button data-tb="take" class="${why ? '' : 'go'}" ${why ? 'disabled' : ''}>${this.sure === 'take' ? 'もう一度押して受注' : '受注する'}</button>`;
+    return `<article class="fq ${won ? 'fin' : ''}"><div class="fqp"><img src="${this.face(t)}" alt="${t.title}"><i>${t.no}</i><em>${won ? '討伐済' : '未討伐'}</em></div><div class="fqm"><small>QUEST ${t.no}　禁忌指定個体　No.${t.no}</small><h3>${t.title}<span>${t.en}</span></h3><dl>${row('危険度', `<b class="fqr">${'<i></i>'.repeat(t.risk)}</b>${t.danger}`)}${row('分類', t.cls)}${row('出現区域', t.area)}${row('全高／全長', `<span class="num">約${t.h}m ／ 約${t.len}m</span>`)}${row('討伐状況', won ? `討伐 <span class="num">${won}</span>回　最短 <span class="num">${s.best[t.id] ? Raid.time(s.best[t.id]) : '記録なし'}</span>` : '未討伐')}${row('報酬', `<b class="num">${yen(this.gold(t))}</b>　${t.mat.n} ×${TABOOT.mat}〜${TABOOT.mat + D.parts.length}${won ? '' : `<br>初回だけ　専用武器「${it.name}」${own ? '（入手済み）' : ''}、称号「廃骸を鎮めた者」`}`)}</dl><footer><p>参加料 <b class="num">${yen(TABOOT.fee)}</b><small>勝てば戻り、負けると戻りません。制限時間 ${Math.round(t.all / 60)}分、1〜3人</small></p>${go}</footer>${why ? `<p class="fqw">${why}</p>` : ''}</div></article>`;
   },
   draw() {
     const t = this.of(this.pick), s = this.s, won = s.won[t.id] || 0, m = s.mat[t.id] || 0, O = SHOW[t.beast].outro;
@@ -50,9 +50,11 @@ Object.assign(Taboo, {
     this.sure = ''; s.mat[it.taboo] = m - it.cost; S.owned[id] = own + 1; Hunter.save(); G.gun?.refresh?.(); Sound.play('rare', { vol: .7 }); this.say = own ? `「${it.name}」が Lv.${own + 1} になりました。` : `「${it.name}」を手に入れました。装備で持てます。`; this.draw();
   },
   click(e) {
-    const g = e.target.closest('[data-tg]'); if (g) return this.buy(g.dataset.tg); if (!e.target.closest('[data-tb=take]')) return; const t = this.of(this.pick), why = this.why(t); if (why) { this.say = why; Sound.play('dry', { vol: .5 }); return this.draw(); }
+    const g = e.target.closest('[data-tg]'); if (g) return this.buy(g.dataset.tg); if (e.target.closest('[data-tb=quit]')) return this.stop(); if (!e.target.closest('[data-tb=take]')) return; const t = this.of(this.pick), why = this.why(t); if (why) { this.say = why; Sound.play('dry', { vol: .5 }); return this.draw(); }
     if (this.sure !== 'take') { this.sure = 'take'; Sound.ui('uiTap'); return this.draw(); } this.sure = ''; const j = Roam.list.find(j => j.id === t.id); if (j) { Sound.ui('uiGo'); Home.accept(j); }
   },
+  // 途中でやめる。参加料は戻らない
+  stop() { if (this.sure !== 'quit') { this.sure = 'quit'; Sound.ui('uiTap'); return this.draw(); } this.sure = ''; const j = Roam.job; if (j?.kind !== 'taboo') return this.draw(); Sound.ui('uiBack'); Home.street = false; Roam.back(); if (Duo.guest) return Duo.send('ak', ['quit']); if (Titan.now?.alive === false && this.s.owe) return; Roam.fail('任務を中断した'); },
   page() { return `<p class="fqh">FORBIDDEN QUEST<span>政府軍 機密指定</span></p>${this.file(this.of(this.pick), 1)}`; },
 
   // ---- 演出の上に重ねる文字 ----

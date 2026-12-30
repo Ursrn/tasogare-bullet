@@ -183,7 +183,7 @@ FIELDS.sector07 = {
 {
   const wrap = (o, k, f) => { const g = o[k]; o[k] = function (...a) { return f.call(this, g.bind(this), ...a); }; };
   wrap(Fz, 'sky', (g, p) => Field.in ? Field.in.gloom : g(p));
-  wrap(Pair, 'ring', (g, j) => Field.of(j) ? (Field.in && Field.ring(Field.in), true) : g(j)); wrap(Arena, 'near', g => Arena.c?.key === 'field' ? false : g());
+  wrap(Pair, 'ring', (g, j) => Field.of(j) ? (Field.in && Field.ring(Field.in), true) : g(j)); wrap(Arena, 'near', g => Arena.c?.key === 'field' ? false : g()); wrap(Arena, 'tick', (g, dt) => { g(dt); if (Arena.c?.key === 'field' || Field.in) Arena.m.visible = false; }); wrap(Bike, 'no', g => Field.in ? 'ここではバイクを呼べません' : g());
   wrap(World, 'cull', (g, ...a) => Field.in ? undefined : g(...a)); wrap(Roam, 'tick', (g, dt) => { Field.watch(dt); g(dt); });
   // 戦場の中へ移すときだけ、街を隠す。同じ場所には無限の塔も近いので、依頼も見て決める
   wrap(Roam, 'place', (g, q) => { const F = Field.of(Roam.job); Field.veil(F && !Duo.out && Field.inside(q, F) ? F : null); g(q); });

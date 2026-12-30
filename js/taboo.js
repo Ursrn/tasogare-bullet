@@ -134,7 +134,7 @@ const Taboo = {
     const t = Array.isArray(e) && TABOO[coNum(e[0], 0, TABOO.length - 1) | 0]; if (!t) { j.stage = 'go'; return; } j.id = t.id; j.face = t.beast; j.reward = this.gold(t); this.ready(j); if (j.stage !== 'on') return; j.time = coNum(e[1], 0, t.all); const b = Titan.get(t.beast), k = coNum(e[2], 0, 63) | 0, it = coNum(e[3], 0, 99); b.broke = k;
     if (was !== 'on') { Arena.clear(); Roam.ring(); } if (!it) j.it = 0; else if (!j.it || Math.abs(j.it - it) > .8) j.it = it;
   },
-  tidy() { this.D = null; for (const m of this.rings) m.visible = false; this.shut(); const e = Titan.now; if (e?.D.beast && e.hide && !Roam.job && (e.alive || !Field.in)) e.hide(); },
+  tidy() { this.D = null; for (const m of this.rings) m.visible = false; this.shut(); if (Field.cine) Field.film(null); const e = Titan.now; if (e?.D.beast && e.hide && !Roam.job && (e.alive || !Field.in)) e.hide(); },
   // ---- 演出。登場と討伐を、全員の端末がそれぞれの時計で流す ----
   // S.at: [[秒, すること, 飛ばしても必ずするか]]
   cues(j, key, L, t, c) { const a = j[key] ||= new Set(); L.forEach(([s, f], i) => { if (t >= s && !a.has(i)) { a.add(i); if (t - s < 1.5) f(c); } }); },
@@ -144,7 +144,7 @@ const Taboo = {
   introEnd(j, S, F) { if (!j.film || j.film > 1) return; j.film = 2; if (Field.in !== F) return; S.intro.end({ F, j, P: G.player }); Field.film(null); this.skip(0); this.caption(null); },
   outro(j, dt, e, S, F) {
     const O = S.outro, t = e.dieT, P = G.player; if (Field.in !== F || t < O.on || j.sk || P.hp <= 0 || Duo.out) { if (j.film2) { j.film2 = 0; Field.film(null); this.shut(); } return; }
-    if (!j.film2) { j.film2 = 1; const x = F.X - e.p.x, z = F.Z - e.p.z, a = Math.hypot(x, z) > 5 ? Math.atan2(x, z) : e.yaw; j.base = { x: e.p.x, z: e.p.z, s: Math.sin(a), c: Math.cos(a) }; }
+    if (!j.film2) { j.film2 = 1; Radio.clear(1); $('banner').classList.remove('on'); const x = F.X - e.p.x, z = F.Z - e.p.z, a = Math.hypot(x, z) > 5 ? Math.atan2(x, z) : e.yaw; j.base = { x: e.p.x, z: e.p.z, s: Math.sin(a), c: Math.cos(a) }; }
     const c = { F, e, j, t, P }; this.cues(j, 'c2', O.at, t, c); Field.film(() => Field.shot(O.shots, t, j.base)); this.sheet(j, e, O, t); this.skip(t > 5, t > O.data[0] ? '閉じる' : '結果を飛ばす');
   },
   // ---- 毎フレーム。全員の端末で動く ----
@@ -154,7 +154,7 @@ const Taboo = {
     if (!j.cut) { j.cut = 1; j.sup = 24; $('bossmk').dataset.t = e.titan; $('bossmk').innerHTML = e.D.ph.map(v => `<i style="left:${v * 100}%"></i>`).join(''); if (Music.want !== t.bgm) Music.play(t.bgm || 'boss'); G.gun.supply(.5); G.nadeN = Math.min(4 + G.mods.nade, G.nadeN + 2); }
     if (!e.alive) { this.keep(j, e, t); b.hidden = true; return this.outro(j, dt, e, S, F); }
     if (Field.in) Field.in.alarm = [.12, .5, 1][e.phs]; this.talk(j, e, S, dt); const pt = this.parts(e); if (b._p !== pt) { b._p = pt; this.pt.innerHTML = pt; }
-    b.hidden = false; b.classList.remove('ally'); b.classList.add('titan', 'tb'); b.classList.toggle('dn', e.downT > 0); b.classList.toggle('low', e.phs > 1); const nm = `<small>No.${t.no}</small>${e.D.name}`; if (b._n !== nm) { b._n = nm; $('bossname').innerHTML = nm; } $('bossfill').style.transform = `scaleX(${clamp(e.hp / e.maxHp, 0, 1)})`; $('bossst').style.transform = `scaleX(${clamp(e.stag / 100, 0, 1)})`;
+    b.hidden = false; b.classList.remove('ally'); b.classList.add('titan', 'fqb'); b.classList.toggle('dn', e.downT > 0); b.classList.toggle('low', e.phs > 1); const nm = `<small>No.${t.no}</small>${e.D.name}`; if (b._n !== nm) { b._n = nm; $('bossname').innerHTML = nm; } $('bossfill').style.transform = `scaleX(${clamp(e.hp / e.maxHp, 0, 1)})`; $('bossst').style.transform = `scaleX(${clamp(e.stag / 100, 0, 1)})`;
     if ((j.sup -= dt) < 0) { j.sup = 24; const q = G.gun; if (q.order.some(k => q.w[k].left < q.w[k].mag * 3)) { q.supply(.3); Raid.quiet(() => G.feed('弾薬を補給')); } }
   },
   get pt() { return this._pt ||= (() => { const p = document.createElement('p'); p.id = 'bosspt'; $('bossbar').append(p); return p; })(); },
@@ -165,7 +165,7 @@ const Taboo = {
   },
   role(j) {
     const P = G.player.p, e = this.boss, t = `　${mmss(Math.max(0, j.time))}`; if (!e || j.it) return ['対象に接近中', null]; if (!e.alive) return ['討伐した', null];
-    if (this.D) { const q = this.D.P.slice().sort((a, b) => Math.hypot(P.x - a.x, P.z - a.z) - Math.hypot(P.x - b.x, P.z - b.z))[0], ok = Math.hypot(P.x - q.x, P.z - q.z) < TABOOT.safe; return [ok ? 'そのまま離れない' : `青い円の中へ　あと${Math.ceil(this.D.T - this.D.t)}秒`, ok ? null : q]; } return [(e.downT > 0 || e.rest > 0 ? 'いま弱点を撃て' : `${j.title}を倒す`) + t, null];
+    if (this.D) { const q = this.D.P.slice().sort((a, b) => Math.hypot(P.x - a.x, P.z - a.z) - Math.hypot(P.x - b.x, P.z - b.z))[0], ok = Math.hypot(P.x - q.x, P.z - q.z) < TABOOT.safe; return [ok ? 'そのまま離れない' : `青い円の中へ　あと${Math.ceil(this.D.T - this.D.t)}秒`, ok ? null : q]; } return [(e.downT > 0 || e.rest > 0 ? 'いま弱点を撃て' : '対象を撃破する') + t, null];
   },
   // ---- 参加料。自分の分を、自分の端末で払う。手持ちが足りない人は、賞金なしの助っ人になる ----
   short(j) { return !this.test && !!this.of(j.id) && Hunter.s.money < TABOOT.fee; },
@@ -183,7 +183,7 @@ const Taboo = {
   },
   won(j) { const o = this.s.owe; if (this.test || !o || o.id !== j.id) return; const r = this.record(o); if (r.it) G.later(5, () => { Raid.quiet(() => G.banner(`「${r.it.name}」を手に入れた`, '禁忌指定個体を倒した者だけの武器')); Sound.play('grand', { vol: .7 }); }); },
   // 演出の途中で閉じた、気絶した、つながりが切れたときの受けとり
-  settle() { const o = this.s.owe, j = Roam.job; if (!o || (j?.kind === 'taboo' && j.stage === 'on')) return false; Hunter.s.money += o.n + o.fee; const r = this.record(o); if (j?.kind === 'taboo' && j.id === o.id) { Roam.job = null; Hunter.save(); } G.feed(`${r.t.title}の討伐報酬 ${yen(o.n + o.fee)} を受けとった`); return true; },
+  settle() { const o = this.s.owe, j = Roam.job; if (!o || this.busy || (j?.kind === 'taboo' && j.stage === 'on')) return false; if (Hunter.s.job?.kind === 'taboo' || Hunter.s.job?.id === o.id) Hunter.s.job = null; Hunter.s.money += o.n + o.fee; const r = this.record(o); if (j?.kind === 'taboo' && j.id === o.id) { Roam.job = null; Hunter.save(); } G.feed(`${r.t.title}の討伐報酬 ${yen(o.n + o.fee)} を受けとった`); return true; },
 };
 Quest.taboo = (j, dt, D) => Taboo.run(j, dt, D); Quest.taboo.own = 1;
 TABS.push(['taboo', '禁忌']); HALLTAB.splice(HALLTAB.findIndex(t => t[0] === 'dire') + 1, 0, ['taboo', '禁忌']);
@@ -199,13 +199,13 @@ FEATS.push({ id: 'tb1', g: 'foe', r: 4, name: '廃骸を鎮めた者', text: '�
   wrap(Quest, 'open2', (g, j) => W(j) ? !!j.pal || !Taboo.left(Taboo.of(j.id)) : g(j)); wrap(Quest, 'lock', (g, j, k) => W(j) ? [`絶級をあと${Taboo.left(Taboo.of(j.id))}件`, `絶級 あと${Taboo.left(Taboo.of(j.id))}件<small>${TABOOT.need}件で解放</small>`][+!!k] : g(j, k));
   wrap(Duo, 'play', (g, d) => { if (d[0] === 'tbe') return Titan.now?.sign?.(d[1] | 0); if (d[0] === 'tbc') return Cracks.add(coNum(d[1], -600, 1300), coNum(d[2], -600, 700), coNum(d[3], 1, 20)); if (d[0] === 'tbd') return Taboo.doom(coNum(d[1], 1, 9), coNum(d[2], 0, 160), ...d.slice(3, 9).map(v => coNum(v, -600, 1300))); if (d[0] === 'tbs') { const e = Titan.now; return e?.feet?.[d[1] | 0] && e.swing(d[1] | 0, coNum(d[2], -600, 1300), coNum(d[3], -600, 700), coNum(d[4], .2, 3), coNum(d[5], 0, 16)); } return g(d); });
   wrap(Book, 'xp', (g, j) => W(j) ? Taboo.test ? 0 : TABOOT.xp : g(j));
-  wrap(Roam, 'done', function (g) { const j = this.job, ok = W(j) && !Duo.out; let n = 0; if (ok) { j.reward = j.help0 || Taboo.test ? 0 : Taboo.gold(Taboo.of(j.id)); n = Taboo.back(j); } g(); if (ok) { Taboo.won(j); if (n) G.feed(`参加料 ${yen(n)} が戻った`); } });
+  wrap(Roam, 'done', function (g) { const j = this.job, ok = W(j) && !Duo.out; let n = 0; if (ok) { j.reward = j.help0 || Taboo.test ? 0 : Taboo.gold(Taboo.of(j.id)); n = Taboo.back(j); Taboo.busy = 1; } try { g(); } finally { Taboo.busy = 0; } if (ok) { Taboo.won(j); if (n) G.feed(`参加料 ${yen(n)} が戻った`); } });
   // 負け、中断、時間切れでは戻らない。友達とのつながりが切れて終わったときだけ返す。もう倒していたら、報酬を渡す
   wrap(Roam, 'fail', function (g, t) { const j = this.job; if (W(j) && Taboo.s.owe) { j.fee = 0; g(t); return Taboo.settle(); } if (W(j) && j.fee) { if (/つながり/.test(t)) Taboo.back(j); else { j.fee = 0; G.feed(`参加料 ${yen(TABOOT.fee)} は戻らない`); } } g(t); });
   wrap(Roam, 'faint', function (g) { if (W(this.job)) this.job.fee = 0; g(); Taboo.settle(); }); wrap(Roam, 'drop', function (g) { const j = this.job; if (W(j) && Taboo.s.owe) j.fee = 0; else if (W(j) && j.fee && j.mir && !Duo.out && Taboo.back(j)) G.feed('参加料が戻った'); g(); Taboo.settle(); });
   wrap(Pair, 'deny', (g, j) => { if (W(j) && !j.pal && Taboo.short(j)) { G.banner('参加料が足りない', `手持ちに ${yen(TABOOT.fee)} が必要`); Sound.play('dry', { vol: .6 }); return true; } return g(j); });
   // 戦場の中では、政府軍の無線と、連れている相棒の声だけが届く
-  wrap(Radio, 'push', (g, who, ...a) => Field.in && who !== 'gvt' && who !== Buddy.cur ? undefined : g(who, ...a)); wrap(Muster, 'spot', (g, j) => Field.of(j) ? { ...Hall.DOOR } : g(j)); wrap(Muster, 'tick', g => { const j = Roam.job; if (Field.of(j)) Muster.hush = performance.now() + 5000; g(); });
+  wrap(Radio, 'push', (g, who, ...a) => Field.in && who !== 'gvt' && (Field.cine || who !== Buddy.cur) ? undefined : g(who, ...a)); wrap(Muster, 'spot', (g, j) => Field.of(j) ? { ...Hall.DOOR } : g(j)); wrap(Muster, 'tick', g => { const j = Roam.job; if (Field.of(j)) Muster.hush = performance.now() + 5000; g(); });
   wrap(Titan, 'face', (g, id) => { const e = TITANS[id].beast && Titan.get(id); if (e) e.posing = 1; try { return g(id); } finally { if (e) e.posing = 0; } });
   wrap(Hunter, 'fresh', g => ({ ...g(), taboo: Taboo.fresh() })); wrap(Hunter, 'read', function (g, o) { g(o); this.s.taboo = Taboo.load(o.taboo); });
 }

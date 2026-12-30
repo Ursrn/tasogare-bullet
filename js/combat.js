@@ -80,7 +80,7 @@ const Arena = {
   tick(dt) {
     const c = this.c, m = this.m; this.k = damp(this.k, c ? (this.shut ? 1 : .6) : 0, 5, dt); this.ask = Math.max(0, this.ask - dt); m.visible = this.k > .02 && !G.menu(); this.u.k.value = this.k; this.u.t.value += dt; this.u.e.value.copy(G.player.eye); if (!c) return;
     m.position.set(c.x, -.6, c.z); m.scale.set(c.r, 22, c.r); this.u.r.value = c.r; const l = this.d(G.player.p);
-    if (!this.shut && !Duo.out && c.open && l < c.r - 1.6 && G.state === 'play' && G.player.p.y < 1 && this.inn(G.player.p)) { this.shut = true; Sound.play('bolt', { vol: .8 }); Sound.play('gate', { vol: .7 }); if (!Roam.job?.burst) G.banner('戦闘エリア', '赤い壁に触れると、依頼を中断できる'); }
+    if (!this.shut && !Duo.out && c.open && l < c.r - 1.6 && G.state === 'play' && G.player.p.y < 1 && this.inn(G.player.p)) { this.shut = true; Sound.play('bolt', { vol: .8 }); Sound.play('gate', { vol: .7 }); if (!Roam.job?.burst && c.key !== 'field') G.banner('戦闘エリア', '赤い壁に触れると、依頼を中断できる'); }
     // 柵などを越えて、行き止まりの側に入りこんだら壁を開ける
     if (this.shut) { const P = G.player.p; if (P.y < .5 && !this.inn(P)) { if ((this.lost += dt) > 2.5) { this.lost = 0; this.shut = false; } } else this.lost = 0; }
     // 戦っているのに相手がずっと見えないときは、近くへ回り込ませる
