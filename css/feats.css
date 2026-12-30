@@ -6,6 +6,8 @@
 .tg4 .gk{flex:none;display:grid;place-items:center;width:1.45em;height:1.45em;border-radius:2px 6px 2px 6px;background:linear-gradient(135deg,#fff3b8,#ffc32e 45%,#c97a08);color:#7a0014;letter-spacing:0;line-height:1;text-shadow:none}.tg4 .gt{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tg4.mv::after{content:"";position:absolute;top:0;bottom:0;left:0;width:34%;background:linear-gradient(105deg,transparent,rgba(255,246,200,.85),transparent);transform:translateX(-120%);animation:gkrun 3.6s ease-in-out infinite}@keyframes gkrun{0%,55%{transform:translateX(-120%)}100%{transform:translateX(420%)}}
 .cic.gki,#mycard .cic.gki{box-shadow:0 0 0 2px #b8102a,0 0 0 3.5px #ffc94a,0 0 12px 2px rgba(255,80,40,.7)}.cnm .tg4+b{background:linear-gradient(180deg,#fffbe6 20%,#ffd25a 85%);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* 極の名前と Lv. は、同じ金の箔押し */
+.cnm .tg4+b,.cnm:has(.tg4)+i{background:linear-gradient(172deg,#fff9d8 14%,#ffdc6a 42%,#e09a26 54%,#fff0a8 66%,#f0b030 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(60,20,0,.85))}.cnm .tg4+b{width:fit-content;max-width:100%}
 @media (prefers-reduced-motion:reduce){.tg4.mv::after{display:none}}
 /* マイページの一覧 */
 .fth{grid-column:1/-1;position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:#0b1430;padding:0 0 7px;min-width:0}.ftt{flex:none;line-height:1.1}.ftt b{display:block;font-size:13px;font-weight:900}.ftt span{font-size:19px;color:var(--sun)}

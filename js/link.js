@@ -175,7 +175,7 @@ const Link = {
   tick(dt) { if ((this.tk = (this.tk || 0) - dt) > 0) return; this.tk = 2; if (Fz.key) return; const j = Roam.job; if (j && j.stage === 'on' && !j.intel) { j.intel = 1; Mail.intel(j); } Cal.sync(); Mail.tick(); },
   on(k, a, b) {
     if (k === 'take') Mail.brief(a); if (k === 'done') { Press.job(a); Mail.done(a); } if (k === 'fail') Mail.fail(a, b); if (k === 'due') this.due(); if (k === 'report') { this.read(q => q.app === 'request' && q.k === 'due'); Mail.paid(a, b); }
-    if (k === 'phase') { Press.daily(); Mail.shops(); } if (k === 'meet') this.meet(a); if (k === 'turf') Press.turf(a); if (k === 'level') { this.note('profile', `評判が Lv.${a} に上がりました`, 'プロフィールで確認できます'); Cal.level(a); } if (k === 'feat') this.note('profile', `実績「${a.name}」を達成`, a.text, { go: a.id }); if (k === 'sleep') this.s.chg = this.now(); if (k === 'mission') Mail.sortie(a); if (k === 'cleared') { Press.mission(a); }
+    if (k === 'phase') { Press.daily(); Mail.shops(); } if (k === 'meet') this.meet(a); if (k === 'turf') Press.turf(a); if (k === 'level') { this.note('profile', `評判が Lv.${a} に上がりました`, 'プロフィールで確認できます'); Cal.level(a); } if (k === 'feat') this.note('profile', `実績「${a.name}」を達成`, a.text + PLATE.filter(p => p.f === a.id).map(p => `。名札の地「${p.name}」が開きました`).join(''), { go: a.id }); if (k === 'sleep') this.s.chg = this.now(); if (k === 'mission') Mail.sortie(a); if (k === 'cleared') { Press.mission(a); }
   },
   meet(k) { const s = this.s; if (!CAST[k] || s.met[k]) return; s.met[k] = { d: Life.s.day, w: City.here?.name || areaAt(G.player.p.x, G.player.p.z).name }; this.note('contacts', `${CAST[k].name}を連絡先に登録しました`, CAST[k].org, { go: k }); },
 };

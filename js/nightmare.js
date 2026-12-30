@@ -78,7 +78,7 @@ const NM = {
     $('nm').innerHTML = `<div id="nmp" role="dialog" aria-modal="true" aria-labelledby="nmt"><header><h2 id="nmt"><i>NIGHTMARE</i>${j.title}</h2><p>${j.J.goal}</p><button data-x="1" aria-label="閉じる">閉じる</button></header>
       <div class="ncs">${NMARE.map((c, i) => { const no = ban >> i & 1; return `<button data-c="${i}" aria-pressed="${!!(b >> i & 1)}" ${no ? 'disabled' : ''}><b>${c.name}</b><em class="num" aria-label="重さ ${c.w}">${c.w}</em><span>${no ? '一対一の決闘には付けられない' : c.text}</span></button>`; }).join('')}</div>
       <aside><div class="nw"><span>重さ</span><b class="num">${w}</b><small class="num">/ ${this.MAX}</small><i class="num">×${this.mul(b, j).toFixed(1)}</i></div><div class="nbar"><s style="width:${w / this.MAX * 100}%"></s>${best ? `<u style="left:${best / this.MAX * 100}%"></u>` : ''}</div>
-      <dl><div><dt>賞金</dt><dd class="num">${yen(n ? n.reward : base)}</dd></div><div><dt>経験値</dt><dd class="num">+${Book.xp(n || j).toLocaleString()}</dd></div><div><dt>自己ベスト</dt><dd class="num">${best || 'なし'}</dd></div></dl>
+      <dl><div><dt>賞金</dt><dd class="num">${yen(Worn.pay(j, n ? n.reward : base))}${Worn.tag(j)}</dd></div><div><dt>経験値</dt><dd class="num">+${Book.xp(n || j).toLocaleString()}</dd></div><div><dt>自己ベスト</dt><dd class="num">${best || 'なし'}</dd></div></dl>
       <p class="nsay"><img src="${Folk.portrait('minato', f)}" alt="ミナト">${t}</p><div class="nbt"><button data-all="1">${b === (this.ALL & ~ban) ? 'すべて外す' : 'ぜんぶ重ねる'}</button><button data-go="1" class="ngo" ${b ? '' : 'disabled'}>${this.via === 'hall' ? 'これにする' : '挑む'}</button></div></aside></div>`;
   },
   click(e) {

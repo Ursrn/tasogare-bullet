@@ -42,7 +42,7 @@ const Mail = {
   // ---- 街の出来事への反応 ----
   // 賞金首の記録から、最初の一文を手がかりとして添える
   trait(n) { const k = BOOKBOSS.findIndex(b => b.name === n), i = WANTED.findIndex(b => b.name === n), d = DREAD.findIndex(b => b.name === n), t = WTEXT[k >= 0 ? 'k' + k : i >= 0 ? 'w' + i : d >= 0 ? 'd' + d : Object.keys(BOSSES).find(k => BOSSES[k].name === n)] || ''; return t.split('。').slice(0, 2).filter(Boolean).map(q => q + '。').join(''); },
-  brief(j) { this.send('minato', [`「${j.title}」、受注しました。場所は${j.d.name}、報酬は ${yen(j.reward)} です。`, `目標：${j.J.goal}`], { quiet: 1, g: ['map', j.d.id, '地図を見る'] }); if (j.who && j.who !== 'minato') this.send(j.who, [pick(['依頼、引き受けてくれたんだって？　助かるよ。', 'お願いした件、よろしく頼みます。', '来てくれると聞いて、少し安心しました。'])], { quiet: 1 }); },
+  brief(j) { this.send('minato', [`「${j.title}」、受注しました。場所は${j.d.name}、報酬は ${yen(Worn.pay(j))} です。${Worn.n(j) ? `今日${Worn.n(j) + 1}回目なので、元の${Math.round(Worn.k(j) * 100)}%です。日が変わると戻ります。` : ''}`, `目標：${j.J.goal}`], { quiet: 1, g: ['map', j.d.id, '地図を見る'] }); if (j.who && j.who !== 'minato') this.send(j.who, [pick(['依頼、引き受けてくれたんだって？　助かるよ。', 'お願いした件、よろしく頼みます。', '来てくれると聞いて、少し安心しました。'])], { quiet: 1 }); },
   intel(j) { const f = INTEL[j.kind], t = f && f(j); if (t) this.send('minato', [`【現場の情報】${t}`], { tag: 'intel' }); },
   stale() { Link.pops = Link.pops.filter(q => q.tag !== 'intel'); },
   done(j) {
