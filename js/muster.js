@@ -72,7 +72,7 @@ const Muster = {
   },
   // 'ak' の便のうち、頭が 'mu' のもの
   got(d, m) {
-    if (Duo.host) { if (d[1] === this.cur?.id) this.heard(m.key, d[2] === 1); return; } if (m !== Coop.hm) return; const a = Array.isArray(d[2]) && d[2].length === 5 ? { x: coNum(d[2][0], CITY.x0, CITY.x1), z: coNum(d[2][1], CITY.z0, CITY.z1), yaw: coNum(d[2][2], -7, 7), jx: coNum(d[2][3], CITY.x0, CITY.x1), jz: coNum(d[2][4], CITY.z0, CITY.z1) } : null;
+    if (Duo.host) { if (d[1] === this.cur?.id) this.heard(m.key, d[2] === 1); return; } if (m !== Coop.hm) return; const a = Array.isArray(d[2]) && d[2].length === 5 ? { x: coNum(d[2][0], CITY.x0, CITY.x1), z: coNum(d[2][1], CITY.zn, CITY.z1), yaw: coNum(d[2][2], -7, 7), jx: coNum(d[2][3], CITY.x0, CITY.x1), jz: coNum(d[2][4], CITY.zn, CITY.z1) } : null;
     if (d[1] === 'end') { this.cur = null; Duo.unask(); this.told(Card.text(d[3], 40)); } if (d[1] === 'go') { this.cur = null; this.draw(); this.ride(a); } if (d[1] === 'late') { this.cur = null; this.chase(a, Card.text(d[3], 24), '仲間が先に出発しました'); }
   },
   chase(a, t, s) { this.late = { ...a, t, s, on: a ? 1 : 0, at: performance.now(), end: performance.now() + this.LATE * 1000 }; if (!a) this.late = null; else Sound.play('chime', { vol: .5 }); this.draw(); },

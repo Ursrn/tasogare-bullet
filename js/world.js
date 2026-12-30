@@ -1,5 +1,5 @@
 // 街の土台：当たり判定、経路探索、広い街を軽く描く仕組みと、広場の組み立て（街全体の配置は city.js）
-const CITY = { x0: -400, x1: 1220, z0: -168, z1: 146 }, RIM = 520; // RIM: 黄昏市、夕闇市、極光市の東の端。その先は旧払暁市（fugyo.js）
+const CITY = { x0: -400, x1: 1220, z0: -168, zn: -234, z1: 146 }, RIM = 520; // RIM: 黄昏市、夕闇市、極光市の東の端。その先は旧払暁市（fugyo.js）。zn: 極光市中央駅だけは、街の北の端よりさらに奥までのびる
 // 近くは細かい部品、遠くは建物の形だけを、区画ごとにまとめて描く
 class CityBuilder {
   constructor() { this.m = new Map(); this.far = false; }
@@ -9,7 +9,7 @@ class CityBuilder {
     (c.b.parts[mat] ||= []).push({ g, c: q, bone: 0 }); return this;
   }
 }
-const HC = 8, HX = CITY.x0 - 24, HZ = CITY.z0 - 24, HW = Math.ceil((CITY.x1 - CITY.x0 + 48) / HC), HH = Math.ceil((CITY.z1 - CITY.z0 + 48) / HC);
+const HC = 8, HX = CITY.x0 - 24, HZ = CITY.zn - 14, HW = Math.ceil((CITY.x1 - CITY.x0 + 48) / HC), HH = Math.ceil((CITY.z1 - HZ + 24) / HC);
 const hx = x => clamp((x - HX) / HC | 0, 0, HW - 1), hz = z => clamp((z - HZ) / HC | 0, 0, HH - 1);
 const World = {
   boxes: [], tall: [], barrels: [], pits: [], cells: Array.from({ length: HW * HH }, () => []), qid: 0, prefabs: {}, chunks: [],
@@ -48,7 +48,7 @@ const World = {
       p[ax] += d; const lo = p.y + step, hi = p.y + h;
       this.near4(p.x - r, p.z - r, p.x + r, p.z + r, b => { if (b.y1 <= lo || b.y0 >= hi || p.x + r <= b.x0 || p.x - r >= b.x1 || p.z + r <= b.z0 || p.z - r >= b.z1) return; if (d > 0) p[ax] = b[ax + '0'] - r - 1e-4; else if (d < 0) p[ax] = b[ax + '1'] + r + 1e-4; });
     }
-    p.x = clamp(p.x, CITY.x0 + r, CITY.x1 - r); p.z = clamp(p.z, CITY.z0 + r, CITY.z1 - r);
+    p.x = clamp(p.x, CITY.x0 + r, CITY.x1 - r); p.z = clamp(p.z, (p.x > 300 && p.x < 420 ? CITY.zn : CITY.z0) + r, CITY.z1 - r);
   },
   // ---- 経路探索（1mグリッドA*） ----
   buildNav() {
