@@ -9,3 +9,11 @@
 
 - 服の形は `go2.py` が、フードと仮面を除いて `mdl/hito.*` に書き出す。
 - 顔、耳、髪は `js/kao.js` がその場で作る。目、まゆ、口はシェーダーで描くので、数字を変えるだけで表情になる。
+
+## ギャングとヤンキーの3人
+
+- `cast.py` は、3人で共通に使う道具（肌、素手、鎖、バンダナ柄、刺しゅう、ズボン、頭に付ける物）。`gang.py`（ギャング）、`ran.py`（学ラン）、`ska.py`（スカジャン）が服の形と塗り。
+- `sh pub.sh gang ran ska` で `mdl/` に書き出す。絵が 2048×2048 に入らないときは、`export.py` が大きい絵から自動で縮める。
+- 刺しゅうとタトゥーの文字だけは、SIL Open Font License の Yuji Boku、Pirata One、UnifrakturCook を絵にして使う（npm の `@fontsource/*` を ttf に直して `/tmp/f/` に置く）。
+- 顔と髪の違いは `js/kao2.js` の `Kao.ST`。学ランの長いすそは `js/mdl.js` の `Mdl.COAT.ran` で、布として計算する。
+- 頭に付ける物の位置は `js/kao.js` の頭の数字を読んで決めるので、頭の形を変えたら書き出し直す。
