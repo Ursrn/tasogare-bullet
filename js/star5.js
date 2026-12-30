@@ -8,7 +8,7 @@ const Star = {
   rate(w) { return w.rush ? 1 + w.rush * this.rush / 20 : 1; },
   // これから出る1発。特別な弾のときだけ、性能を写して書きかえる（w.ammo は撃ったあとの残り）
   round(w, shots) {
-    if (w.slash && Slash.n >= w.slash.n) Slash.cut(w);
+    if (w.slash && Slash.n >= w.slash.n) Slash.cut(w); if (w.charge) return Charge.round(w);
     if (w.last && !w.ammo) return { ...w, dmg: w.dmg * w.last, pierce: 1, kind: 'sniper', snd: 'sniper', hush: 0, flash: .6, kick: w.kick * 2.6, back: 3.6, arm: { ...ARMS.sniper, ...this.GOLD } };
     if (w.hot && shots >= w.hot) return { ...w, burn: Math.max(w.burn || 0, .5), arm: { ...ARMS.lmg, ...this.FIRE } }; return w;
   },
@@ -63,7 +63,7 @@ const Star = {
   },
   // 弾数の下の細い帯。特性のたまり具合を見せる
   gauge(w, g) {
-    const k = w.slash ? Math.min(1, Slash.n / w.slash.n) : w.toll ? Lim.n / w.toll.n : w.rush ? this.rush / 20 : w.hot ? g.since < .3 ? Math.min(1, g.shots / w.hot) : 0 : w.last ? w.ammo === 1 ? 1 : 0 : -1, t = k < 0 ? '' : `${Math.round(k * 25)}`; if (t === this.gt) return; this.gt = t; const e = $('wtr'); e.hidden = k < 0; e.classList.toggle('max', k >= .99); e.firstElementChild.style.width = k * 100 + '%';
+    const k = w.charge ? Charge.t : w.slash ? Math.min(1, Slash.n / w.slash.n) : w.toll ? Lim.n / w.toll.n : w.rush ? this.rush / 20 : w.hot ? g.since < .3 ? Math.min(1, g.shots / w.hot) : 0 : w.last ? w.ammo === 1 ? 1 : 0 : -1, t = k < 0 ? '' : `${Math.round(k * 25)}`; if (t === this.gt) return; this.gt = t; const e = $('wtr'); e.hidden = k < 0; e.classList.toggle('max', k >= .99); e.firstElementChild.style.width = k * 100 + '%';
   },
 
   // ---- 新しい7丁だけの飾り。銃のモデルに足す ----

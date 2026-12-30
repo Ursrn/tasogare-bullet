@@ -16,7 +16,7 @@ const GLog = {
   load(o, s) {
     const n = v => Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; s.glog = []; s.got = {};
     if (Array.isArray(o.glog)) { for (const q of o.glog.slice(0, this.MAX)) if (Array.isArray(q) && Object.hasOwn(GPOOL, q[1]) && Array.isArray(q[2]) && q[2].length && q[2].length <= 10 && q[2].every(i => Object.hasOwn(ITEM, i))) s.glog.push([n(q[0]), q[1], [...q[2]], n(q[3])]); for (const k in o.got || {}) if (Object.hasOwn(ITEM, k) && n(o.got[k])) s.got[k] = n(o.got[k]); return; }
-    for (const k in s.owned) if (ITEM[k].star >= 3 && !ITEM[k].made && !ITEM[k].auc) s.got[k] = s.owned[k]; for (const k in s.skins) if (ITEM[k].star && !ITEM[k].shop && !ITEM[k].dyed) s.got[k] = 1;
+    for (const k in s.owned) if (ITEM[k].star >= 3 && !ITEM[k].made && !ITEM[k].tek && !ITEM[k].auc) s.got[k] = s.owned[k]; for (const k in s.skins) if (ITEM[k].star && !ITEM[k].shop && !ITEM[k].dyed) s.got[k] = 1;
     const L = s.life.blog || []; for (const [id] of L) if (ITEM[id].star) s.got[id] = (s.got[id] || 0) + 1; for (const k in s.life.bikes) if (ITEM[k]?.star && !s.got[k]) s.got[k] = 1;
     for (const [id, t, isNew] of L) { let g = s.glog[s.glog.length - 1]; if (!g || g[0] !== t || g[2].length > 9) s.glog.push(g = [t, 'bike', [], 0]); g[2].unshift(id); g[3] = g[3] << 1 | (isNew ? 1 : 0); }
   },

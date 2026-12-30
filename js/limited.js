@@ -51,7 +51,7 @@ const SERIES = [
 for (const u of SERIES) for (const id of [...u.five, ...u.four]) ITEM[id].from = u;
 
 // 日替わりの★5の順番。19日でひと回り。★5を足したら、ここにも足す
-const DAILY = ['r6', 'n3', 'a4', 's5', 'm3', 'k3', 'g5', 'p5', 'l4', 'r4', 'b3', 'n4', 's3', 'm4', 'a7', 'k2', 'p3', 'g8', 'l3'];
+const DAILY = ['g5', 'p5', 'l4', 'r4', 'b3', 'n4', 's3', 'm4', 'a7', 'k2', 'p6', 'p3', 'g8', 'r7', 'l3', 'r6', 'n3', 'a4', 's5', 'm3', 'k3'];
 
 const Lim = {
   FIRST: Math.floor((Date.UTC(2026, 11, 28) - 4 * DAY) / (7 * DAY)), // 最初の回の週。始まる前に公開された分は、最初の回に足す
