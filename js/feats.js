@@ -14,7 +14,7 @@ const FEATG = [['all', 'すべて'], ['fight', '戦い'], ['foe', '賞金首'], 
   ]);
   add('foe', [
     ['w6', 2, '手配書の完済', `街の賞金首${n(WANTED)}人を、全員倒す`, () => beat(WANTED), n(WANTED)], ['duel4', 2, '先に抜いた方', `一対一の決闘の相手${n(DUEL)}人を、全員倒す`, () => beat(DUEL), n(DUEL)], ['dire', 3, '黒幕の天敵', `黒幕の刺客${n(dire)}人（${dire.map(b => b.name).join('、')}）を倒す`, () => beat(dire), n(dire)],
-    ['bkb', 4, '大物食い', `依頼帳の大物${n(BOOKBOSS)}人を、全員倒す`, () => beat(BOOKBOSS), n(BOOKBOSS)], ['rase', 3, '鬼の面を割る', `${RASE}を倒す`, 'b_' + RASE, 1], ['rase1', 4, '夜叉を独り', `相棒も友達も連れずに、${RASE}を倒す`, 's_' + RASE, 1], ['solo10', 3, '一匹狼', '相棒も友達も連れずに、大物を10回倒す', 'solo', 10],
+    ['bkb', 4, '大物食い', `依頼帳の大物${n(BOOKBOSS.filter(b => !b.z))}人を、全員倒す`, () => beat(BOOKBOSS.filter(b => !b.z)), n(BOOKBOSS.filter(b => !b.z))], ['rase', 3, '鬼の面を割る', `${RASE}を倒す`, 'b_' + RASE, 1], ['rase1', 4, '夜叉を独り', `相棒も友達も連れずに、${RASE}を倒す`, 's_' + RASE, 1], ['solo10', 3, '一匹狼', '相棒も友達も連れずに、大物を10回倒す', 'solo', 10],
     ['ti4', 3, '長い夜の果て', `大型ボス${n(titan)}体を、すべて倒す`, () => titan.filter(k => Hunter.s.saga.won[k]).length, n(titan)], ['ti15', 3, '巨影狩り', '大型ボスを15回倒す', 'titan', 15],
   ]);
   add('job', [

@@ -7,11 +7,11 @@ else if(k<1.5){float y=(q.y+1.)*.5,e=1.-smoothstep(0.,.12,(1.-abs(q.x))*w*.5);fl
 else{float r=abs(d-p)*s;if(d>1.||r>1.6)discard;a=(1.-smoothstep(0.,.35,r))+(1.-smoothstep(0.,1.6,r))*.45*step(d,p);}
 gl_FragColor=vec4(c,clamp(a,0.,1.));}`;
 const Haz = {
-  L: [], orbs: [], rocks: [], beams: [], k: 1,
+  L: [], orbs: [], rocks: [], beams: [], k: 1, _sv: new V3(),
   init() {
     if (this.pool) return; const S = G.scene, g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).rotateY(Math.PI); this.pool = Array.from({ length: 22 }, () => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: HAZ_V, fragmentShader: HAZ_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, p: { value: 0 }, t: { value: 0 }, s: { value: 1 }, w: { value: 1 }, c: { value: new THREE.Color(3, .28, .34) } } })); m.visible = false; m.renderOrder = 6; m.frustumCulled = false; S.add(m); return m; });
     const im = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; S.add(m); return m; }; this.om = im(new THREE.IcosahedronGeometry(.3, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.1, .7), fog: false }), 110); this.oh = im(new THREE.IcosahedronGeometry(.44, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, .16, .3), transparent: true, opacity: .4, depthWrite: false, fog: false }), 110);
-    const b = new Builder(); b.add('m', rbox(1.1, .8, .9, .06), xf(0, 0, 0, .3, .4, .2), 0x6a6470); b.add('m', rbox(.3, 1.5, .3, .03), xf(.2, .1, 0, .5, 0, .8), 0xd8a030); b.add('m', rbox(.8, .3, 1.1, .04), xf(-.2, .2, .1, .2, .9, .5), 0x8a3a2a); this.rm = im(b.geometry('m', 1), Toon.mat({}, { key: 'umb' }), 10);
+    const b = new Builder(); b.add('m', rbox(1.1, .8, .9, .06), xf(0, 0, 0, .3, .4, .2), 0x6a6470); b.add('m', rbox(.3, 1.5, .3, .03), xf(.2, .1, 0, .5, 0, .8), 0xd8a030); b.add('m', rbox(.8, .3, 1.1, .04), xf(-.2, .2, .1, .2, .9, .5), 0x8a3a2a); this.rm = im(b.geometry('m', 1), Toon.mat({}, { key: 'umb' }), 24);
     this.bp = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 1.3, 1.5), transparent: true, depthWrite: false, fog: false })); m.visible = false; m.frustumCulled = false; S.add(m); return m; });
   },
   clear() { if (!this.pool) return; this.L = []; this.orbs = []; this.rocks = []; for (const m of this.pool) m.visible = false; for (const b of this.bp) b.visible = false; this.beams = []; this.om.count = this.oh.count = this.rm.count = 0; },
@@ -22,7 +22,7 @@ const Haz = {
   lane(x, z, a, len, w, T, dmg, f) { Duo.fx('lane', x, z, a, len, w, T, dmg); return this.add({ k: 1, x, z, a, len, w, T, dmg, f }); },
   ring(x, z, R, v, dmg) { Duo.fx('ring', x, z, R, v, dmg); FX.pops.add(new V3(x, .3, z), POP.puffring, 5, .5, [1.3, 1.1, 1.4], { ring: 1, flat: 1 }); return this.add({ k: 2, x, z, R, v, dmg, T: R / v }); },
   orb(p, v, dmg = 12, t = 5) { Duo.fx('orb', p.x, p.y, p.z, v.x, v.y, v.z, dmg, t); if (this.orbs.length < 110) this.orbs.push({ p: p.clone(), v, dmg, t }); },
-  rock(from, x, z, T) { Duo.fx('rock', from.x, from.y, from.z, x, z, T); this.rocks.push({ a: from.clone(), x, z, T, t: 0 }); },
+  rock(from, x, z, T, s = 1) { Duo.fx('rock', from.x, from.y, from.z, x, z, T, s); this.rocks.push({ a: from.clone(), x, z, T, t: 0, s }); },
   beam(a, b, w = .5, life = .32) { Duo.fx('beam', a.x, a.y, a.z, b.x, b.y, b.z, w, life); const m = this.bp.find(m => !m.visible); if (!m) return; const d = b.clone().sub(a), l = d.length() || 1; m.visible = true; m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(UP2, d.divideScalar(l)); this.beams.push({ m, l, w, t: 0, life }); },
   in(o, x, z, pad = .25) { if (o.k === 0) return Math.hypot(x - o.x, z - o.z) < o.r + pad * .4; const dx = x - o.x, dz = z - o.z, s = Math.sin(o.a), c = Math.cos(o.a), l = dx * s + dz * c; return l > -.3 && l < o.len && Math.abs(dx * c - dz * s) < o.w / 2 + pad; },
   // 主人公と相棒に当てる
@@ -37,7 +37,7 @@ const Haz = {
       if (o.t < o.T) continue; if (m) m.visible = false; this.L.splice(this.L.indexOf(o), 1); if (o.k < 2) { if (o.dmg && o.up) this.cut(o); else if (o.dmg) this.hit((x, z) => this.in(o, x, z), o.dmg, new V3(o.x, 1, o.z), o.k ? 4 : 3); o.f?.(o); }
     }
     let n = 0; const M = this._m ||= new THREE.Matrix4(); for (const o of this.orbs.slice()) { o.t -= dt; o.p.addScaledVector(o.v, dt); const dx = o.p.x - P.x, dz = o.p.z - P.z, near = Math.hypot(dx, dz) < .62 && Math.abs(o.p.y - P.y - 1) < 1.1, wall = o.p.y < 3 && World.grid[World.cell(o.p.x, o.p.z)]; if (near) G.hurt(o.dmg, o.p.clone().addScaledVector(o.v, -.2)); else if (Buddy.live && Math.hypot(o.p.x - Buddy.p.p.x, o.p.z - Buddy.p.p.z) < .6) { Buddy.hurt(o.dmg * .5); o.t = 0; } if (near || wall || o.t <= 0) { this.orbs.splice(this.orbs.indexOf(o), 1); FX.pops.add(o.p, POP.star, 1, .14, [2.4, .8, .7]); continue; } M.makeTranslation(o.p.x, o.p.y, o.p.z); this.om.setMatrixAt(n, M); this.oh.setMatrixAt(n++, M); } this.om.count = this.oh.count = n; this.om.instanceMatrix.needsUpdate = this.oh.instanceMatrix.needsUpdate = true;
-    n = 0; for (const o of this.rocks.slice()) { o.t += dt; const k = o.t / o.T; if (k >= 1) { this.rocks.splice(this.rocks.indexOf(o), 1); continue; } M.makeRotationFromEuler(new THREE.Euler(o.t * 5, o.t * 3, 0)).setPosition(lerp(o.a.x, o.x, k), lerp(o.a.y, .3, k) + Math.sin(k * Math.PI) * 7, lerp(o.a.z, o.z, k)); if (n < 10) this.rm.setMatrixAt(n++, M); } this.rm.count = n; this.rm.instanceMatrix.needsUpdate = true;
+    n = 0; for (const o of this.rocks.slice()) { o.t += dt; const k = o.t / o.T; if (k >= 1) { this.rocks.splice(this.rocks.indexOf(o), 1); continue; } const u = o.s || 1; M.makeRotationFromEuler(new THREE.Euler(o.t * 5 / u, o.t * 3 / u, 0)).scale(this._sv.setScalar(u)).setPosition(lerp(o.a.x, o.x, k), lerp(o.a.y, .3, k) + Math.sin(k * Math.PI) * (u > 1.2 ? 16 : 7), lerp(o.a.z, o.z, k)); if (n < 24) this.rm.setMatrixAt(n++, M); } this.rm.count = n; this.rm.instanceMatrix.needsUpdate = true;
     for (const b of this.beams.slice()) { b.t += dt; const k = b.t / b.life; if (k >= 1) { b.m.visible = false; this.beams.splice(this.beams.indexOf(b), 1); continue; } const w = b.w * (1 - k * k); b.m.scale.set(w, b.l, w); b.m.material.opacity = 1 - k * .5; }
   },
 };
@@ -156,7 +156,7 @@ class Titan extends Enemy {
   }
   static get cur() { const e = Titan.now; return e?.alive ? e : null; }
   // ひとつずつ作り、使いまわす
-  static get(id) { const A = Titan.all ||= {}; if (!A[id]) { Haz.init(); const e = A[id] = TITANS[id].raid ? new Giant(id) : new Titan(id); G.scene.add(e.root); G.enemies.push(e); Aim.dress(e); const s = e.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.gold, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s); e.goal = true; } return A[id]; }
+  static get(id) { const A = Titan.all ||= {}; if (!A[id]) { Haz.init(); const e = A[id] = TITANS[id].cls ? new (TITANS[id].cls())(id) : TITANS[id].beast ? new Beast(id) : TITANS[id].raid ? new Giant(id) : new Titan(id); G.scene.add(e.root); G.enemies.push(e); Aim.dress(e); const s = e.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.gold, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s); e.goal = true; } return A[id]; }
   // 強い武器を持つほど体力も少し増える。強化した分の半分は、そのまま有利になる
   static power() { const P = w => w.dmg * (w.pellets || 1) * Math.min(w.rpm, 900), b = P(Hunter.weapon(ITEM.r0, 1, 1)); return clamp(Math.max(...GUNS.map(k => P(G.gun.w[k]) * (['launcher', 'sniper', 'shotgun'].includes(G.gun.w[k].kind) ? .7 : 1))) / b, 1, 4); }
   static parry() { const e = Titan.cur; if (!e || e.downT > 0) return; Duo.guest ? Duo.send('ak', ['parry']) : e.poise(24); Hunter.s.saga.parry = (Hunter.s.saga.parry || 0) + 1; }
@@ -228,7 +228,7 @@ class Titan extends Enemy {
 }
 // 撃破画面やカットインで使う顔
 Titan.face = id => {
-  const k = 'ti_' + id; if (Thumb.img[k]) return Thumb.img[k]; const e = Titan.get(id), S = Thumb.stage(), par = e.root.parent, keep = {}, F = { alive: true, yaw: .5, y: 0, alt: 0, walk: 0, look: 0, phs: 0, downT: 0, hurt: 0, phase: 0 }; for (const q in F) { keep[q] = e[q]; e[q] = F[q]; } const po = e.po, p = e.p.clone(), v = [e.root.visible, e.mesh.visible, e.line.visible];
+  const k = 'ti_' + id; if (Thumb.img[k]) return Thumb.img[k]; const e = Titan.get(id), S = Thumb.stage(), par = e.root.parent, keep = {}, F = { alive: true, yaw: .5, y: 0, alt: 0, walk: 0, look: 0, phs: 0, downT: 0, hurt: 0, phase: 0, broke: 0 }; for (const q in F) { keep[q] = e[q]; e[q] = F[q]; } const po = e.po, p = e.p.clone(), v = [e.root.visible, e.mesh.visible, e.line.visible];
   e.po = { up: 0, hit: 0, open: 0, low: 0, spin: 0, crouch: 0, howl: 0 }; e.p.set(0, 0, 0); e.root.visible = e.mesh.visible = true; e.line.visible = false; e.pose(); S.add(e.root); const [h, l, d] = { iron: [2.7, 2.6, 9.5], moth: [1.8, 1.3, 9], wolf: [2, 1.7, 7.5], king: [3.6, 3.4, 11.5] }[id] || TITANS[id].face;
-  const u = Thumb.img[k] = Thumb.shoot(420, 340, a => { const c = new THREE.PerspectiveCamera(32, a, .1, 600); c.position.set(0, h, d); c.lookAt(0, l, 0); Post.render(G.R, S, c); }); par.add(e.root); Object.assign(e, keep, { po }); e.p.copy(p); [e.root.visible, e.mesh.visible, e.line.visible] = v; if (e.root.visible) e.pose(); return u;
+  const u = Thumb.img[k] = Thumb.shoot(420, 340, a => { const c = new THREE.PerspectiveCamera(32, a, .1, 600); const q = TITANS[id].cam; if (q) { c.position.set(q[0], q[1], q[2]); c.lookAt(q[3], q[4], q[5]); } else { c.position.set(0, h, d); c.lookAt(0, l, 0); } Post.render(G.R, S, c); }); par.add(e.root); Object.assign(e, keep, { po }); e.p.copy(p); [e.root.visible, e.mesh.visible, e.line.visible] = v; if (e.root.visible) e.pose(); return u;
 };

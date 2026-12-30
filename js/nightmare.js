@@ -27,7 +27,7 @@ const NM = {
   // 決闘は1人倒せば終わるので、倍率は最大でも NMT.duel 倍
   mul(b, j) { if (j?.kind === 'duel' || BOOKID[j?.id]?.kind === 'duel') return 1 + this.w(b) / (this.MAX - this.w(this.bans({ kind: 'duel' }))) * (NMT.duel - 1); return b === this.ALL ? NMT.all : 1 + this.w(b) * NMT.pay; },
   // 元の依頼。依頼帳か高難度のもの
-  of(id) { return typeof id === 'string' && (Object.hasOwn(BOOKID, id) ? { id, t: BOOKID[id], req: BOOKID[id].req, title: BOOKID[id].title } : (q => q && { id, d: q, req: q.req, title: q.title })(DIRE.find(q => q.id === id))) || null; },
+  of(id) { return typeof id === 'string' && (Object.hasOwn(BOOKID, id) ? { id, t: BOOKID[id], req: Book.gate(BOOKID[id]), title: BOOKID[id].title } : (q => q && { id, d: q, req: q.req, title: q.title })(DIRE.find(q => q.id === id))) || null; },
   all() { return this.ids ||= [...DIRE, ...BOOK].map(q => q.id); },
   // 一度でも達成したか
   done(id) { const q = this.of(id); return !!q && (q.t ? Book.n(id) > 0 : Life.n(q.d.boss ? 'b_' + q.d.boss.name : 'j_' + q.d.kind) > 0); },
@@ -97,7 +97,7 @@ FEATS.push(
   { id: 'nmdire', g: 'nm', r: 3, name: '黒幕の悪夢', text: `黒幕の依頼${DIRE.length}件を、すべて重さ6以上のナイトメアでやりとげる`, f: () => DIRE.filter(q => NM.best(q.id) >= 6).length, n: DIRE.length },
   { id: 'nmd', g: 'nm', r: 3, name: '夢の底', text: '依頼ごとの重さの自己ベストを、合わせて300にする', f: () => NM.depth(), n: 300 },
   { id: 'nmlast', g: 'nm', r: 4, name: '最後の頁の、その先', text: '「依頼帳、最後の頁」を、重さ12以上のナイトメアでやりとげる', f: () => NM.best('q62'), n: 12 },
-  { id: 'nmall', g: 'nm', r: 4, name: '悪夢の主', text: `高難度と依頼帳の${NM.all().length}件を、すべてナイトメアでやりとげる`, f: () => NM.cleared(), n: NM.all().length },
+  { id: 'nmall', g: 'nm', r: 4, name: '悪夢の主', text: `黒幕の高難度と、依頼帳の初級から極級まで、${NM.all().filter(id => !BOOKID[id]?.at).length}件をすべてナイトメアでやりとげる`, f: () => NM.all().filter(id => !BOOKID[id]?.at && NM.best(id)).length, n: NM.all().filter(id => !BOOKID[id]?.at).length },
 );
 MSGS.push({ id: 'cnm', from: 'minato', if: () => NM.all().some(id => NM.done(id)), t: ['一度達成した高難度と依頼帳の依頼に、「悪夢」のボタンを付けました。', 'sad|手当てなし、倍速の敵、大群……。縛りを重ねるほど、賞金が増えます。最大で5倍です。', 'smile|寝る前には、おすすめしません。'], g: ['request', 'book', '依頼帳を見る'] });
 {
