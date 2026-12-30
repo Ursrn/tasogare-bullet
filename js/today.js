@@ -9,7 +9,7 @@ const TGROUP = [
   { id: 'day', name: '今日', end: () => (Clock.day() + 1) * DAY - JST, note: '0時に入れ替わり' }, { id: 'week', name: '今週', end: () => Market.monday(Market.week() + 1), note: '月曜0時に入れ替わり' },
   { id: 'now', name: 'いま', note: '受け取れる物と、次の目標' }, { id: 'lim', name: '期間限定', note: 'いま出やすい物' },
 ];
-const TICO = {
+const TICO = { torii: '<path d="M6 11q18 5 36 0M10 20h28M15 13v27M33 13v27M24 13v7"/>',
   gavel: '<path d="M18 8l14 14M12 14l14 14M15 11l-3 3M29 25l-3 3M32 22l-3 3M24 20l18 18-4 4-18-18"/><path d="M6 42h20" class="a"/>', raid: '<path d="M8 22C8 10 16 6 24 6s16 4 16 16c0 6-3 9-6 11v8H14v-8c-3-2-6-5-6-11z"/><circle cx="17" cy="23" r="3.500" class="a"/><circle cx="31" cy="23" r="3.500" class="a"/><path d="M21 41v-5M27 41v-5" class="a"/>',
   mark: '<path d="M24 5l16 6v12c0 10-7 16-16 20C15 39 8 33 8 23V11z"/><path d="M16 24l6 6 11-12" class="a"/>', time: '<circle cx="24" cy="27" r="16"/><path d="M19 5h10M24 5v6"/><path d="M24 18v9l6 4" class="a"/>',
   bike: '<circle cx="11" cy="32" r="7"/><circle cx="37" cy="32" r="7"/><path d="M11 32l8-13h12l6 13M28 13h6"/><path d="M19 19l6 11h-7" class="a"/>', tower: '<path d="M14 43V16l10-11 10 11v27zM8 43h32"/><path d="M20 22h8M20 29h8M21 43v-7h6v7" class="a"/>',
@@ -18,6 +18,7 @@ const TICO = {
 const TODAY = [
   // ---- 今日 ----
   { g: 'day', i: 'gem', c: ['#ff7ac8', '#a0286a'], f() { return Login.done ? null : { st: 'do', t: 'ログインボーナス', s: `ガチャチケットが1枚もらえる。通算${Login.s.n}日`, go: () => Login.show() }; } }, // 受け取ったら消える
+  { g: 'day', i: 'torii', c: ['#ff5a4a', '#a81218'], f() { if (!NY.on) return null; const n = NY.todo(), s = NY.s; return { st: n ? 'do' : 'done', t: '黄昏の正月', s: n ? [s.om[NY.now.d] ? '' : 'おみくじ', s.pray.length ? '' : '初詣', n > (s.om[NY.now.d] ? 0 : 1) + (s.pray.length ? 0 : 1) ? 'お年玉' : ''].filter(Boolean).join('、') : '今日の分は受け取り済み', r: n ? `残り${n}つ` : '', go: () => NYUI.open() }; } }, // 1月1日〜10日だけ
   { g: 'day', i: 'gavel', c: ['#ffc84a', '#8a3a1c'], f() {
     if (!Auc.can()) return { st: 'lock', t: '闇オークション', s: `一点物が毎日${AUC.n}品。金持ちと競り合う`, r: `Lv.${AUC.lv}から`, go: ['site', 'auction'] };
     const L = Auc.today(), s = Auc.s, rest = L.filter(k => s.r[k] === undefined && !LOT[k].own()), won = L.filter(k => s.r[k] === 1).length; if (!L.length) return null;

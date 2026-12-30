@@ -40,3 +40,7 @@
 @media(prefers-reduced-motion:reduce){.lkfx #lkhero img,.lkfx #home #toCity::before,.lkfx.lk-boot .app{animation:none!important}}
 @container (max-width:640px){#lkhero{left:36%;width:196px}#lkclock{min-width:104px}}
 @container (max-aspect-ratio:1/1){#lkhero{left:auto;right:0;width:240px}}
+/* 期間限定の旗（#nyban）が入る間は、時計まわりを詰めて「街へ戻る」を画面の中に収める */
+#lkside:has(#nyban:not([hidden])){gap:6px}#lkside:has(#nyban:not([hidden])) #nyban{margin-top:0;flex-shrink:0;flex-basis:46px;min-height:42px}#lkside:has(#nyban:not([hidden])) #lkclock b{font-size:clamp(36px,13cqh,84px)}#lkside:has(#nyban:not([hidden])) #lkclock span{margin-top:1px;font-size:13px}#lkside:has(#nyban:not([hidden])) #lkclock small{line-height:1.2}#lkside:has(#nyban:not([hidden])) #lkclock .dayl{margin-top:5px}#lkside:has(#nyban:not([hidden])) #lkclock .xpl{margin-top:5px}
+@container (max-width:700px) or (max-height:350px){#lkside:has(#nyban:not([hidden])){gap:5px}#lkside:has(#nyban:not([hidden])) #lkclock b{font-size:34px}#lkside:has(#nyban:not([hidden])) :is(#lkclock span,#lkclock small){white-space:nowrap;font-size:12px;line-height:1.2}#lkside:has(#nyban:not([hidden])) #nyban{flex-basis:42px;min-height:42px}#lkside:has(#nyban:not([hidden])) #lkjob{min-height:46px;padding-block:4px}#lkside:has(#nyban:not([hidden])) #lknews{min-height:32px;padding-block:3px}#lkside:has(#nyban:not([hidden])) #toCity{min-height:42px}}
+@container (max-height:330px){#lkside:has(#nyban:not([hidden])) #lknews{display:none}#lkside:has(#nyban:not([hidden])) #lkclock b{font-size:28px}}
