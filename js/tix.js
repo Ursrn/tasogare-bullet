@@ -2,7 +2,7 @@
 // 種類を足すときは TIX に足す。tabs: 使えるガチャの札（Market.tab）、s: 券面の字、c: 券の色、cost: 1回の値段
 const TIX = [
   { id: 'std', name: '常設チケット', s: '常設', tabs: ['std'], c: '#ffc94a', cost: () => PULL.one }, { id: 'day', name: '日替わりチケット', s: '日替', tabs: ['day'], c: '#ff9a5a', cost: () => PULL.one },
-  { id: 'pick', name: '週替わりチケット', s: '週替', tabs: ['pick'], c: '#7fc8ff', cost: () => PULL.one }, { id: 'lim', name: '限定装備チケット', s: '限定', tabs: ['lim'], c: '#b9a2ff', cost: () => PULL.one },
+  { id: 'pick', name: '週替わりチケット', s: '週替', tabs: ['pick'], c: '#7fc8ff', cost: () => PULL.one }, { id: 'lim', name: '限定装備チケット', s: '限定', tabs: ['lim'], c: '#b9a2ff', cost: () => PULL.lim.one },
   { id: 'skin', name: 'スキンチケット', s: '衣装', tabs: ['skin', 'skup', 'sklim'], c: '#ff9cc0', cost: () => SKINPULL.cost }, { id: 'dos', name: '極秘名簿チケット', s: '極秘', tabs: ['dos'], c: '#2b2730', k: '#f3e6cf', cost: () => DOSPULL.cost },
   { id: 'bike', name: 'バイクチケット', s: '車両', tabs: ['bike'], c: '#7fdccb', cost: () => BIKEPULL.cost },
 ];

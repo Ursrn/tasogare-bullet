@@ -7,6 +7,7 @@ const WDEF = {
   smg: { name: 'サブマシンガン', cal: '小型フルオート', dmg: 23, head: 3, rpm: 960, auto: true, mag: 32, res: 224, hip: .019, ads: .006, bloom: .0035, kick: .008, side: .005, climb: 1, back: .9, up: .7, reload: 1.75, reloadE: 2.15, fov: 56, gfov: 42, speed: 1.1, snd: 'smg', flash: .2, dist: .24, hipPos: [.092, -.12, -.33], shellC: 0xc79a45 },
   lmg: { name: '機関銃', cal: '軽機関銃', dmg: 38, head: 3, rpm: 640, auto: true, mag: 90, res: 270, hip: .032, ads: .004, bloom: .003, kick: .0125, side: .006, climb: 1, back: 1.7, up: 1, reload: 4.2, reloadE: 4.7, fov: 50, gfov: 38, speed: .84, snd: 'lmg', flash: .36, dist: .22, hipPos: [.11, -.145, -.33], shellC: 0xc79a45 },
   launcher: { name: 'ランチャー', cal: '回転式てき弾', dmg: 170, head: 1, rpm: 72, mag: 4, res: 12, hip: .02, ads: .004, bloom: 0, kick: .045, side: .008, climb: 1, back: 3.4, up: 2.4, reload: .8, fov: 56, gfov: 42, tube: 1, boom: 1, speed: .88, snd: 'launch', flash: .34, dist: .3, hipPos: [.105, -.13, -.33], shellC: 0xc79a45 },
+  throw: { name: '投げナイフ', cal: '無音の投げ刃', dmg: 105, head: 2.4, rpm: 130, mag: 6, res: 8, hip: .009, ads: .002, bloom: .004, kick: .004, side: .002, climb: 1, back: .6, up: .5, reload: .9, fov: 52, gfov: 44, speed: 1.12, snd: 'knife', flash: 0, dist: .42, hipPos: [.1, -.1, -.34], shellC: 0xc79a45, blade: 1, back2: 2.8, fly: 46 },
 };
 const GunMats = {};
 function initGunMats(env) {
@@ -274,7 +275,7 @@ class Arsenal {
   change(id) { if (id === this.cur.id || this.swapTo) return; this.swapTo = id; this.swap = .2; this.reloading = 0; Sound.play('swap', { vol: .5 }); }
   next() { this.change(this.order[(this.order.indexOf(this.cur.id) + 1) % 3]); }
   startReload() { const w = this.cur; if (this.reloading || this.swapTo || w.ammo >= w.mag || !w.left) return; this.rEmpty = w.ammo === 0; this.rDur = this.rEmpty && w.reloadE || w.reload; this.reloading = this.rDur; this.rStage = 0; if (w.tube) this.reloading = this.rDur += .25; }
-  spread() { const w = this.cur; return lerp(w.hip * (1 + G.moveAmt * .8 + (G.player.air ? 1.2 : 0)) * (G.player.crouch > .5 ? .7 : 1), w.ads, smooth(.4, 1, this.ads)) + this.bloom * lerp(1, .35, this.ads); }
+  spread() { const w = this.cur; return lerp(w.hip * (w.steady ? 1 : 1 + G.moveAmt * .8 + (G.player.air ? 1.2 : 0)) * (w.charge ? 1 - Charge.t * .75 : 1) * (G.player.crouch > .5 ? .7 : 1), w.ads, smooth(.4, 1, this.ads)) + this.bloom * lerp(1, .35, this.ads); }
   tryFire(pressed) {
     let w = this.cur;
     if (this.swapTo || this.draw > .12 || this.throwT > 0) return;
@@ -282,6 +283,7 @@ class Arsenal {
     if (this.cool > 0 || (!w.auto && !pressed && !(G.touch && this.cool <= 0))) return;
     if (!w.ammo) { if (pressed) { Sound.play('dry', { vol: .6 }); this.startReload(); } return; }
     w.ammo--; this.cool = 60 / w.rpm / Star.rate(w); this.shots = this.since < .25 ? this.shots + 1 : 0; this.since = 0; w = Star.round(w, this.shots); // ★5の特性で弾が変わることがある
+    if (w.blade) { this.boltT = 0; this.bloom = Math.min(this.bloom + w.bloom, .03); return Throw.go(this.spread(), w); } if (w.m.two) w.m.side ^= 1;
     const s = this.spread(); if (w.boom) G.launch(s, w); else for (let i = 0; i < (w.pellets || 1); i++) G.bullet(s, w, i);
     // 反動：視点の跳ね上がり + 銃本体のばね
     const a = lerp(1, .78, this.ads) * (G.player.crouch > .5 ? .8 : 1), n = this.shots;
@@ -289,7 +291,7 @@ class Arsenal {
     const q = lerp(1, .55, this.ads);
     this.sz.v += w.back * 1.05 * lerp(1, .75, this.ads); this.sx.v += w.up * 1.6 * q; this.sy.v += rand(-.6, .6) * w.up * q; this.sr.v += rand(-1, 1) * w.up * 1.7 * q;
     this.bloom = Math.min(this.bloom + w.bloom, .03); this.boltT = 0; this.flashT = .055;
-    const f = w.m.flash; f.visible = true; f.rotation.z = rand(6.28); f.scale.setScalar(w.flash * rand(.75, 1.2)); this.light.position.copy(w.m.muzzle).applyMatrix4(w.m.g.matrixWorld);
+    const f = w.m.flash; f.visible = true; f.rotation.z = rand(6.28); f.scale.setScalar(w.flash * rand(.75, 1.2)); f.position.copy(w.m.muzzle); if (w.m.two && w.m.side) f.position.add(w.m.two.position); this.light.position.copy(f.position).applyMatrix4(w.m.g.matrixWorld);
     Sound.play(w.snd, w.hush ? { vol: .42, rev: .12, rate: 1.22 } : { vol: .95, rev: .5 }); G.muzzle(w);
     if (w.kind === 'shotgun') Sound.play('pump', { delay: Math.min(.32, 24 / w.rpm), vol: .75 }); if (this.cur.kind === 'sniper') Sound.play('bolt', { delay: .42, vol: .9 }); if (w.boom) Sound.play('swap', { delay: .3, vol: .5 });
   }
@@ -297,7 +299,7 @@ class Arsenal {
   pose(dt) {
     const w = this.cur, m = w.m; let tilt = 0, roll = 0, drop = 0; const h = m.hand.position.copy(m.handRest);
     if (m.mag) { m.mag.position.set(0, 0, 0); m.mag.rotation.set(0, 0, 0); m.mag.visible = true; }
-    if (m.shell) m.shell.visible = false;
+    if (m.shell) m.shell.visible = false; if (w.blade) return Throw.pose(this, w);
     let bolt = kf(this.boltT, [[0, 0], [.018, 1], [.035, 1], [.075, 0]]);
     if (w.kind === 'sniper') { const p = kf(this.boltT, [[.38, 0], [.55, 1], [.72, 1], [.95, 0]]); bolt = w.ammo || this.boltT < 1.2 ? p : bolt; m.bolt.rotation.z = kf(this.boltT, [[.3, 0], [.38, 1], [.95, 1], [1.05, 0]]) * .7; tilt += p * .04; roll -= p * .07; }
     if (m.drum) m.drum.rotation.z = (this.turn = damp(this.turn || 0, w.ammo * 1.047, 14, dt)); if (w.kind === 'shotgun') { const p = kf(this.boltT, [[.28, 0], [.42, 1], [.5, 1], [.64, 0]]); m.pump.position.z = -.29 + p * .085; h.z += p * .085; bolt = p; tilt += p * .05; roll -= p * .05; }
@@ -348,6 +350,7 @@ class Arsenal {
     this.holder.position.set(lerp(hx, 0, A) + bx + this.lx * .25 * (1 - A) + sp * .015, lerp(H[1], -S.y, A) + by + br + p.drop - low * .2 - sp * .05 + this.land * .4 - (1 - A) * P.crouch * -.006, lerp(H[2], -w.dist - S.z, A) + z * .5 + low * .04);
     this.holder.rotation.set(rx * .35 + this.ly * lerp(.9, .12, A) + p.tilt - low * .7 - sp * .28 + by * .6, this.lx * lerp(1, .12, A) + ry * .3 + sp * .55 + lerp(.035, 0, A), rz * .3 + p.roll + this.lx * lerp(1.2, .2, A) - sp * .22 + bx * 2.2);
     if (w.kind === 'pistol') g.rotation.x = rx * .3 * (1 - A * .5); 
+    if (w.m.two) Dual.fp(this, w.m, A, hx);
     this.flashT -= dt; if (this.flashT <= 0) w.m.flash.visible = false; for (const k in this.w) if (this.w[k] !== w) this.w[k].m.flash.visible = false;
     this.light.intensity = this.flashT > 0 ? 1.6 : 0;
     this.cam.fov = lerp(50, w.gfov, A); this.cam.updateProjectionMatrix();
@@ -358,7 +361,7 @@ class Arsenal {
   }
   // 銃ローカルの点を世界座標へ（描画FOVの差を補正）
   toWorld(p, out = new V3()) {
-    if (G.opt.tps && G.body.w === this.cur.m) { const h = G.body.hold.children[0]; h.updateWorldMatrix(true, false); return out.copy(p).applyMatrix4(h.matrixWorld); }
-    out.copy(p).applyMatrix4(this.cur.m.g.matrixWorld); const k = Math.tan(G.camera.fov * Math.PI / 360) / Math.tan(this.cam.fov * Math.PI / 360); out.x *= k; out.y *= k; return out.applyMatrix4(G.camera.matrixWorld);
+    if (G.opt.tps && G.body.w === this.cur.m) { const h = Dual.muzzle(G.body, this.cur.m); h.updateWorldMatrix(true, false); return out.copy(p).applyMatrix4(h.matrixWorld); }
+    out.copy(p).applyMatrix4((this.cur.m.two && this.cur.m.side ? this.cur.m.two : this.cur.m.g).matrixWorld); const k = Math.tan(G.camera.fov * Math.PI / 360) / Math.tan(this.cam.fov * Math.PI / 360); out.x *= k; out.y *= k; return out.applyMatrix4(G.camera.matrixWorld);
   }
 }
