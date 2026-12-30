@@ -90,7 +90,7 @@ const Hall = {
     const me = this.ready.has(this.no), R = new Set((Array.isArray(d[1]) ? d[1] : []).filter(n => Number.isInteger(n)).slice(0, Coop.MAX)); if (performance.now() - (this.rT || 0) < 700) me ? R.add(this.no) : R.delete(this.no); this.ready = R; this.cd = coNum(d[2], 0, 4); if (this.pick && this.note?.startsWith('仲間に')) this.note = ''; if (G.state === 'hall') this.draw();
   },
   asked(d, m) {
-    if (Duo.guest) { if (m !== Coop.hm) return; if (d[1] === 'go' && this.on && !G.fading) this.ride({ x: coNum(d[2], CITY.x0, CITY.x1), z: coNum(d[3], CITY.z0, CITY.z1), yaw: coNum(d[4], -7, 7) }); if (d[1] === 'no') { this.note = ['街の持ち主が集会所に来ると、選べます。', 'いまは別の依頼を受けています。', 'この依頼は選べませんでした。', '人数が足りません。'][d[2]] || ''; Sound.play('dry', { vol: .5 }); this.draw(); } return; }
+    if (Duo.guest) { if (m !== Coop.hm) return; if (d[1] === 'go' && this.on && !G.fading) this.ride({ x: coNum(d[2], CITY.x0, CITY.x1), z: coNum(d[3], CITY.zn, CITY.z1), yaw: coNum(d[4], -7, 7) }); if (d[1] === 'no') { this.note = ['街の持ち主が集会所に来ると、選べます。', 'いまは別の依頼を受けています。', 'この依頼は選べませんでした。', '人数が足りません。'][d[2]] || ''; Sound.play('dry', { vol: .5 }); this.draw(); } return; }
     const no = k => Duo.send('ak', ['hall', 'no', k], m); if (d[1] === 'pick') { if (!this.on) return no(0); if (Roam.job) return no(1); const j = d[2] && typeof d[2] === 'object' ? Duo.job(d[2]) : 2; if (!j.kind) return no(j === 4 ? 3 : 2); j.J && this.set(j, m.card.n); } if (d[1] === 'ready' && this.on) { d[2] && this.pick ? this.ready.add(m.no) : this.ready.delete(m.no); Duo.tSt = 0; if (G.state === 'hall') this.draw(); }
   },
 
