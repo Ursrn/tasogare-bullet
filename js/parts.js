@@ -1,6 +1,6 @@
 // 武器の改造：スコープ、銃口、弾の種類を付け替える。一度買った部品は、合う銃ならどれにでも何度でも付け替えられる
 // kinds: 付けられる銃の種類、fn: 性能への効果、c: 部品と弾の色、up / dn: 良くなる点と悪くなる点
-const PKALL = Object.keys(KINDS), PKGUN = PKALL.filter(k => k !== 'launcher');
+const PKALL = Object.keys(KINDS).filter(k => k !== 'throw'), PKGUN = PKALL.filter(k => k !== 'launcher');
 const PARTS = {
   scope: {
     dot: { name: 'ドットサイト', cost: 600, kinds: PKALL, c: 0xff4a5a, up: ['構えるのが速い', '狙いながら速く歩ける'], dn: ['遠くは大きく見えない'], ic: '<path d="M22 70h56v12H22z"/><path d="M28 70V28q0-10 10-10h24q10 0 10 10v42"/><circle cx="50" cy="44" r="5" class="a"/>', fn: w => { w.aim = (w.kind0 === 'pistol' ? .14 : w.scope ? .28 : .2) * .6; w.scope = 0; w.fov = Math.max(w.fov, 54); w.gfov = Math.max(w.gfov, 40); w.stride = .8; } },
@@ -49,7 +49,7 @@ const Parts = {
 
   // ---- 弾の効き目 ----
   // 離れるほど威力が落ちる割合。reach: 届く距離の伸び
-  fall(w, d) { d /= w.reach || 1; return w.far ? 1 : w.pellets ? clamp(1.25 - d / 26, .25, 1) : clamp(1.2 - d / 90, .6, 1); },
+  fall(w, d) { d /= w.reach || 1; return w.far ? 1 : w.near ? clamp(1.25 - d / 42, .4, 1.1) : w.pellets ? clamp(1.25 - d / 26, .25, 1) : clamp(1.2 - d / 90, .6, 1); },
   // 焼夷弾。当てた威力の一部を、3秒かけて追加で与える
   hit(w, e, n, d) { if (!w.burn || !e.alive) return; const g = e.gen || 0, b = e.burn?.g === g && e.burn.t > 0 ? e.burn : e.burn = { g, n: 0, k: .5 }; b.n += n * w.burn; b.t = 3; b.d = d.clone(); },
   tick(dt) {
@@ -94,17 +94,17 @@ const Parts = {
   open(id, direct) { if (G.state !== 'gear') { Home.sel = null; Home.slot = GUNS.find(k => Hunter.s.equip[k] === id) || 'w1'; Home.gear(); } this.on = id; this.direct = !!direct; this.pick(); Sound.ui('uiGo'); this.draw(); },
   // 戻るを押したとき。開いていれば閉じて装備へ。店から直接来たときは、そのまま店へ戻る
   shut() { if (!this.on || G.state !== 'gear') return false; const d = this.direct; this.on = null; $('gear').classList.remove('benching'); if (d) return false; Home.gear(); return true; },
-  pick() { const f = this.fit(this.gun().id); this.sel = f[this.cat] || this.list()[0]; this.msg = ''; },
+  pick() { if (!this.list().length) this.cat = 'tune'; const f = this.fit(this.gun().id); this.sel = f[this.cat] || this.list()[0]; this.msg = ''; },
   gun() { return Range.on ? Range.gun(Range.slot) : ITEM[this.on]; },
   list(c = this.cat) { return c === 'tune' ? Object.keys(TUNE) : Object.keys(PARTS[c]).filter(k => PARTS[c][k].kinds.includes(this.gun().slot)); },
   def(c, k) { return c === 'tune' ? { ...TUNE[k], ic: PTUNE[k] } : PARTS[c][k]; },
   // 装備の画面に出す、いまの組み合わせ
-  chips(id) { const f = this.fit(id); return Object.keys(PSLOT).map(c => `<span class="${f[c] ? 'on' : ''}"><small>${PSLOT[c]}</small>${f[c] ? this.def(c, f[c]).name : 'なし'}</span>`).join(''); },
+  chips(id) { const f = this.fit(id); return Object.keys(PSLOT).filter(c => c === 'tune' || ITEM[id].slot !== 'throw').map(c => `<span class="${f[c] ? 'on' : ''}"><small>${PSLOT[c]}</small>${f[c] ? this.def(c, f[c]).name : 'なし'}</span>`).join(''); },
   cost(id, f) { const s = this.saved(id); let n = 0; for (const c in PARTS) if (f[c] && !this.s.own[f[c]]) n += PARTS[c][f[c]].cost; return n + (f.tune && f.tune !== s.tune ? TUNE[f.tune].cost : 0); },
   same(a, b) { return Object.keys(PSLOT).every(c => (a[c] || null) === (b[c] || null)); },
   draw() {
     const R = Range.on, box = $(R ? 'rgbox' : 'bench'); $('gear').classList.toggle('benching', !!this.on && !R); if (!R && !this.on) return; if (R && Range.tab !== 'mod') return; if (!R) Home.purse();
-    const it = this.gun(), id = it.id, f = this.fit(id), own = Hunter.s.owned[id], c = this.cat, L = this.list(); if (!L.includes(this.sel)) this.sel = f[c] && L.includes(f[c]) ? f[c] : L[0]; const k = this.sel, p = this.def(c, k), on = f[c] === k, why = c === 'tune' ? '' : this.no(c, k, it), y = box.querySelector('.bnc')?.scrollTop || 0;
+    if (!this.list().length) this.cat = 'tune'; const it = this.gun(), id = it.id, f = this.fit(id), own = Hunter.s.owned[id], c = this.cat, L = this.list(); if (!L.includes(this.sel)) this.sel = f[c] && L.includes(f[c]) ? f[c] : L[0]; const k = this.sel, p = this.def(c, k), on = f[c] === k, why = c === 'tune' ? '' : this.no(c, k, it), y = box.querySelector('.bnc')?.scrollTop || 0;
     const now = Hunter.weapon(it), nx = on || why ? now : this.as(id, { [c]: k }, () => Hunter.weapon(it)), bar = (n, q, max, t, inv) => { const a = q(now), b = q(nx), P = v => clamp(v / max * 100, 3, 100), d = Math.abs(a - b) < max * .002 ? '' : b > a ? 'gain' : 'loss'; return `<div class="bar ${d}"><span>${n}</span><i><u style="width:${P(Math.min(a, b)).toFixed(1)}%"></u>${d ? `<s style="left:${P(Math.min(a, b)).toFixed(1)}%;width:${(P(Math.max(a, b)) - P(Math.min(a, b))).toFixed(1)}%"></s>` : ''}</i><b class="num">${t(nx)}</b></div>`; }, R2 = v => Math.round(v);
     const bars = bar('威力', w => w.dmg * (w.pellets || 1), 260, w => R2(w.dmg) + (w.pellets ? `×${w.pellets}` : '')) + bar('連射', w => w.rpm, 1200, w => w.rpm) + bar('弾数', w => w.mag, 110, w => w.mag) + bar('腰だめ', w => 1 / w.hip, 66, w => R2(1 / w.hip)) + bar('反動の軽さ', w => 1 / w.kick, 160, w => R2(1 / w.kick)) + bar('構える速さ', w => 1 / (w.aim || (it.slot === 'pistol' ? .14 : w.scope ? .28 : .2)), 12, w => `${(w.aim || (it.slot === 'pistol' ? .14 : w.scope ? .28 : .2)).toFixed(2)}秒`);
     const img = this.as(id, on || why ? {} : { [c]: k }, () => Thumb.gun(it)), has = q => c !== 'tune' && this.s.own[q];
@@ -112,7 +112,7 @@ const Parts = {
     let ft; if (R) { const sv = this.saved(id), n = this.cost(id, f), df = !this.same(f, sv); ft = `<p role="status">${this.msg || (!own ? '借りた銃でも試せる。買って付けられるのは自分の銃だけ' : df ? '試すのは無料。気に入ったら、この組み合わせのまま買える' : '部品を選ぶと、すぐ付く。試すのは無料')}</p>${df ? `<button data-pa="undo">元に戻す</button>${own ? `<button class="go" data-pa="buy">${n ? `<i class="num">${yen(n)}</i>で決める` : 'この組み合わせにする'}</button>` : ''}` : ''}`; }
     else { const paid = c === 'tune' || !this.s.own[k]; ft = `<p role="status">${this.msg || (c === 'tune' ? '調整は、替えるたびに代金がかかる' : paid ? '一度買えば、ほかの銃にも付け替えられる' : '付け替えは何度でも無料')}</p>` + (why ? `<button class="go" disabled>${why}</button>` : on ? '<button data-pa="off">外す</button>' : `<button class="go" data-pa="fit">${paid ? `<i class="num">${yen(p.cost)}</i>${c === 'tune' ? 'で調整する' : 'で買って付ける'}` : '付ける'}</button>`); }
     const guns = R ? GUNS.map((q, i) => [q, Range.gun(q), i]) : GUNS.map((q, i) => [q, ITEM[Hunter.s.equip[q]], i]);
-    box.innerHTML = `<div class="bnl"><nav class="bng">${guns.map(([q, g, i]) => `<button data-pg="${q}" aria-pressed="${g.id === id}"><small>武器${i + 1}</small>${g.name}</button>`).join('')}</nav><div class="bnp"><img src="${img}" alt=""><h3>${it.name}<small>${KINDS[it.slot]}</small></h3></div><div class="bnb">${bars}</div></div><div class="bnr"><nav class="bnt">${Object.keys(PSLOT).map(q => `<button data-pc="${q}" aria-pressed="${q === c}">${PSLOT[q]}<small>${f[q] ? this.def(q, f[q]).name : 'なし'}</small></button>`).join('')}</nav><div class="bnc">${cards}</div><div class="bnf">${ft}</div></div>`; box.querySelector('.bnc').scrollTop = y;
+    box.innerHTML = `<div class="bnl"><nav class="bng">${guns.map(([q, g, i]) => `<button data-pg="${q}" aria-pressed="${g.id === id}"><small>武器${i + 1}</small>${g.name}</button>`).join('')}</nav><div class="bnp"><img src="${img}" alt=""><h3>${it.name}<small>${KINDS[it.slot]}</small></h3></div><div class="bnb">${bars}</div></div><div class="bnr"><nav class="bnt">${Object.keys(PSLOT).filter(q => this.list(q).length).map(q => `<button data-pc="${q}" aria-pressed="${q === c}">${PSLOT[q]}<small>${f[q] ? this.def(q, f[q]).name : 'なし'}</small></button>`).join('')}</nav><div class="bnc">${cards}</div><div class="bnf">${ft}</div></div>`; box.querySelector('.bnc').scrollTop = y;
   },
   // 押されたボタンが改造のものなら true
   click(b) {

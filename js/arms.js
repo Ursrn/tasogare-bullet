@@ -8,13 +8,15 @@ const ARMS = {
   lmg: { c: [5, 3.4, .7], c2: [6, 2.2, .5], shake: .06, kick: .5, stop: 0, hit: .95 },
   launcher: { c: [3, 1.6, 5], c2: [3.4, 1.8, 6], shake: .2, kick: 2, stop: 0, hit: 1 },
   pistol: { c: [4.4, 3.8, 2.6], c2: [5, 4.2, 2.4], shake: .03, kick: .5, stop: .018, hit: .85 },
+  throw: { c: [1.6, 2.2, 3.6], c2: [2, 2.6, 4], shake: 0, kick: 0, stop: .02, hit: .8 },
 };
 const Arms = {
   heat: 0, ghosts: [], gi: 0,
   of(w) { return w?.arm || ARMS[w?.kind] || ARMS.rifle; },
   // ---- 発射 ----
   muzzle(w, p, f) {
-    const A = this.of(w), k = w.kind, n = G.gun.shots, Q = FX.pops, S = FX.streak, tp = G.opt.tps, at = (d, u = 0) => p.clone().addScaledVector(f, d).add(new V3(0, u, 0)), side = new V3(-f.z, 0, f.x), glow = (s, c, life = .055) => tp && FX.glow.emit({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, r: c[0], gC: c[1], b: c[2], a: 1, s0: w.flash * s, s1: w.flash * s * .45, life, fin: 999 }), spray = (m, v, w0, life, c) => { for (let i = 0; i < m; i++) S.spark(p, f.clone().multiplyScalar(rand(v * .4, v)).add(new V3(rand(-w0, w0), rand(-w0 * .4, w0), rand(-w0, w0))), rand(life * .4, life), c); };
+    if (w.beam) return Charge.muzzle(w, p, f);
+    const A = this.of(w), k = w.as || w.kind, n = G.gun.shots, Q = FX.pops, S = FX.streak, tp = G.opt.tps, at = (d, u = 0) => p.clone().addScaledVector(f, d).add(new V3(0, u, 0)), side = new V3(-f.z, 0, f.x), glow = (s, c, life = .055) => tp && FX.glow.emit({ x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, r: c[0], gC: c[1], b: c[2], a: 1, s0: w.flash * s, s1: w.flash * s * .45, life, fin: 999 }), spray = (m, v, w0, life, c) => { for (let i = 0; i < m; i++) S.spark(p, f.clone().multiplyScalar(rand(v * .4, v)).add(new V3(rand(-w0, w0), rand(-w0 * .4, w0), rand(-w0, w0))), rand(life * .4, life), c); };
     FX.flashLight(p, { shotgun: 46, sniper: 52, launcher: 30, lmg: 24, smg: 13 }[k] || 20, k === 'sniper' ? .14 : .08, A.c2); G.shake(A.shake); Gfx.kick(A.kick * (1 - G.gun.ads * .4)); this.heat = Math.min(1, this.heat + { lmg: .035, smg: .03, rifle: .035, shotgun: .16, sniper: .3 }[k] || 0);
     if (k === 'rifle') { glow(2.6, [7, 4.2, 1.8]); if (n % 3 === 0) Q.add(at(.3), POP.flare, 1.1, .07, [2.4, 2, 1.5], { rot: 0 }); spray(4, 13, 2.4, .2, A.c2); FX.smoke(at(.25), f, 1); }
     else if (k === 'smg') { glow(2, [3, 5, 5.4], .04); Q.add(at(.2), POP.star2, rand(.24, .42), .045, n % 2 ? [.8, 2, 2.2] : [2.2, .9, 1.8]); spray(3, 9, 3, .12, n % 2 ? A.c : A.c2); if (n % 5 === 4) FX.smoke(at(.2), f, 1); }
@@ -34,7 +36,7 @@ const Arms = {
   wisp(p, v, s) { FX.puff(p.x, p.y, p.z, [.8, .76, .88], { vx: v.x, vy: v.y, vz: v.z, s0: .06, s1: s * rand(.7, 1.2), a: .3, life: rand(.4, 1), drag: 4.5, fin: 60 }); },
   // ---- 弾の軌跡 ----
   tracer(w, a, b, i) {
-    const S = FX.streak, A = this.of(w), k = w.kind, d = b.clone().sub(a), L = d.length(); d.divideScalar(L || 1);
+    const S = FX.streak, A = this.of(w), k = w.as || w.kind, d = b.clone().sub(a), L = d.length(); d.divideScalar(L || 1); if (w.beam) return Charge.trail(w, a, b, d, L);
     if (k === 'sniper') { // まっすぐ残る光と、途中に浮かぶ輪
       S.push({ k: 2, a: a.clone(), b: b.clone(), t: 0, life: .42, col: A.c.map(v => v * .55), w: .05 }); S.push({ k: 2, a: a.clone(), b: b.clone(), t: 0, life: .16, col: [3, 5, 3.6], w: .02 }); for (let s = 5, j = 0; s < Math.min(L, 46); s += 6 + j * 1.5, j++) FX.pops.add(a.clone().addScaledVector(d, s), POP.ring, .9, .24 + j * .05, [1, 1.8, 1.25], { ring: 1 }); return;
     }
@@ -46,7 +48,7 @@ const Arms = {
   },
   // ---- 物に当たったとき。共通の砂煙や破片に、武器ごとの跡を足す ----
   impact(w, p, n, i) {
-    const S = FX.streak, Q = FX.pops, A = this.of(w), k = w.kind, q = p.clone().addScaledVector(n, .1), fly = (m, v, c, life) => { for (let j = 0; j < m; j++) S.spark(q, new V3(n.x * v + rand(-v, v) * .8, Math.abs(n.y) * v + rand(0, v), n.z * v + rand(-v, v) * .8), rand(life * .4, life), c); };
+    const S = FX.streak, Q = FX.pops, A = this.of(w), k = w.as || w.kind, q = p.clone().addScaledVector(n, .1), fly = (m, v, c, life) => { for (let j = 0; j < m; j++) S.spark(q, new V3(n.x * v + rand(-v, v) * .8, Math.abs(n.y) * v + rand(0, v), n.z * v + rand(-v, v) * .8), rand(life * .4, life), c); };
     if (k === 'shotgun') { if (i % 2 === 0) fly(3, 4, A.c2, .8); }
     else if (k === 'sniper') { Q.add(q, POP.spear, 2.6, .16, [1.2, 2.1, 1.5]); Q.add(q, POP.ring, 2.8, .34, [1, 1.8, 1.2], { ring: 1 }); fly(14, 8, A.c2, .5); Post.shock(q, 2.4, .8, .28); for (let j = 0; j < 6; j++) FX.chips.add(q, new V3(n.x * 4 + rand(-3, 3), rand(1, 6), n.z * 4 + rand(-3, 3)), rand(.03, .06), rand(2, 4), 0x8a8494); }
     else if (k === 'lmg') { fly(5, 6, A.c2, .4); if (G.gun.shots % 3 === 0) FX.chips.add(q, new V3(n.x * 3 + rand(-2, 2), rand(1, 4), n.z * 3 + rand(-2, 2)), .04, 3, 0x8a8494); }
@@ -55,7 +57,7 @@ const Arms = {
   },
   // ---- 人に当たったとき ----
   strike(w, p, d, head, kill) {
-    const S = FX.streak, Q = FX.pops, A = this.of(w), k = w.kind, m = A.hit, go = (n, f, r, c, life) => { for (let i = 0; i < n; i++) S.spark(p, new V3(d.x * f + rand(-r, r), rand(-1, r), d.z * f + rand(-r, r)), rand(life * .4, life), c); };
+    const S = FX.streak, Q = FX.pops, A = this.of(w), k = w.as || w.kind, m = A.hit, go = (n, f, r, c, life) => { for (let i = 0; i < n; i++) S.spark(p, new V3(d.x * f + rand(-r, r), rand(-1, r), d.z * f + rand(-r, r)), rand(life * .4, life), c); };
     FX.strike(p, d, head, kill, m); if (G.opt.fxs && A.stop && this.sT !== G.time) { this.sT = G.time; G.stop = Math.max(G.stop || 0, A.stop * (kill ? 1.6 : head ? 1.3 : 1)); }
     if (k === 'sniper') { Q.add(p, POP.spear, 5, .2, [1.4, 2.3, 1.7], { rot: 0 }); go(18, 16, 2.4, A.c2, .4); Post.shock(p, 3.4, 1, .32); Q.add(p.clone().addScaledVector(d, 1), POP.ring, 2.6, .3, [1.2, 2, 1.4], { ring: 1 }); }
     else if (k === 'shotgun') { go(12, 6, 6, A.c2, .7); Q.add(p, POP.star, 1.5, .11, [2.2, 1.4, .6]); if (kill) Post.shock(p, 3, .9, .3); }
