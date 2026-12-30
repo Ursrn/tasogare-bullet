@@ -117,11 +117,11 @@ const Term = {
     this.B('metal', CX, 17.6, Z1 + .6, 46, .14, .3, C.silver); this.quadLogo(CX, 19.5, Z1 + .85, 28, 3.5, 'name'); this.add('metal', Box(28.4, 3.8, .12), CX, 19.5, Z1 + .74, 0x0f1a34); this.add('lit', Box(46, .08, .06), CX, 17.8, Z1 + .8, 0x48dcf0); this.add('lit', Box(29, .06, .06), CX, 21.55, Z1 + .8, 0x48dcf0); this.add('metal', Cyl(1.7, 1.7, .3, 40).rotateX(Math.PI / 2), CX, 25, Z1 + .5, C.dark); this.clockAt = [CX, 25, Z1 + .68];
     for (let x = X0 + 4; x <= X1; x += 16) this.add('lit', Box(.1, 22, .08), x, 14, Z1 + .3, 0x3ab4cc);
     // 2F 広域線ホーム
-    const y = Y.p, E = -153.6; this.slab(X0, Z1, X1, E, y, .4, [], 'marble', 0xaab4c8, true, 0xe4eaf4); this.edge(X0 + .3, X1 - .3, E, -1, 0xff8a3c); for (const x of [X0, X1]) { this.glass(x, y - .4, -157.8, .04, 5.2, 8.4); this.sol(x - .1, y, Z1, x + .1, y + 5, E, 1); for (const z of [-160, -157, -154]) this.add('metal', Box(.16, 5, .12), x, y + 2.5, z, C.white); }
+    const y = Y.p, E = -153.6; this.slab(X0, Z1, X1, E, y, .4, [], 'marble', 0xaab4c8, true, 0xe4eaf4); this.lip(X0 + .3, X1 - .3, E, -1, 0xff8a3c); for (const x of [X0, X1]) { this.glass(x, y - .4, -157.8, .04, 5.2, 8.4); this.sol(x - .1, y, Z1, x + .1, y + 5, E, 1); for (const z of [-160, -157, -154]) this.add('metal', Box(.16, 5, .12), x, y + 2.5, z, C.white); }
     this.B('metal', CX, 12.6, -157.6, X1 - X0, .16, 8.8, C.white, 1); this.add('lit', Box(X1 - X0, .06, .05), CX, 12.68, -153.16, 0x48dcf0); for (const z of [-155.6, -159.4]) this.add('lit', Box(98, .05, .16), CX, 12.56, z, 0xf0f6ff); for (let x = X0 + 6; x < X1; x += 9.2) { if (G2.some(([p, q]) => x > p - 1 && x < q + 1)) continue; this.add('metal', Cyl(.14, .14, 4.8, 10), x, y + 2.4, -161.2, 0xe8ecf4); this.sol(x - .15, y, -161.35, x + .15, 12, -161.05, 0, 'metal'); }
   },
   // ホームの縁：誘導の光、点字ブロック、路線の色
-  edge(x0, x1, z, s, c) { const y = this.Y.p, m = (x0 + x1) / 2, w = x1 - x0; this.add('lit', Box(w, .02, .08), m, y + .012, z + s * .32, 0x48dcf0); this.add('cloth', Box(w, .014, .34), m, y + .008, z + s * .85, 0xf0c030); this.add('metal', Box(w, .14, .06), m, y - .12, z - s * .02, c); this.sol(x0, y, z - .1, x1, y + 3, z + .1, 1); },
+  lip(x0, x1, z, s, c) { const y = this.Y.p, m = (x0 + x1) / 2, w = x1 - x0; this.add('lit', Box(w, .02, .08), m, y + .012, z + s * .32, 0x48dcf0); this.add('cloth', Box(w, .014, .34), m, y + .008, z + s * .85, 0xf0c030); this.add('metal', Box(w, .14, .06), m, y - .12, z - s * .02, c); this.sol(x0, y, z - .1, x1, y + 3, z + .1, 1); },
 
   // 屋根：ゆるい弓なり。ホールの上はガラスで、空が見える
   roof(W) {
@@ -150,11 +150,11 @@ const Term = {
 
   // 2F から 4F：ホールをぐるりと囲む回廊。床の縁が光る
   gallery(W) {
-    const { X0, X1, Z0, Z1, CX, C, ZD, Y } = this, WX = 331, EX = 389, HX = this.HX = [[334.8, -212.9, 346, -208.1], [374, -212.9, 385.2, -208.1]], LZ = [-180.3, -177.3];
+    const { X0, X1, Z0, Z1, CX, C, ZD, Y } = this, WX = 331, EX = 389, HX = this.HX = [[334.86, -212.9, 346, -208.1], [374, -212.9, 385.14, -208.1]], LZ = [-180.3, -177.3];
     for (const [fl, col, un] of [['p', 0xb4bed0, 0xe4eaf4], ['s', 0xc0b6bc, 0xe4eaf4], ['o', 0xd0b898, 0xe8eaf0]]) {
       const y = Y[fl]; for (const s of [-1, 1]) {
         this.part('gal' + fl + s, fl, { shell: 1, join: 'hall' }); const X = a => CX + s * a, S = (a, z0, b, z1, h) => this.slab(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y, .4, h || [], 'marble', col, true, un), R = (a, z0, b, z1) => this.rail(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y);
-        S(29, ZD, 52, Z1); S(24.6, LZ[0], 29, LZ[1]); if (fl === 'o') { S(17, -170.4, 29, Z1); R(29, ZD, 29, LZ[0]); R(29, LZ[1], 29, -170.4); R(17, -170.4, 29, -170.4); R(17, -170.4, 17, Z1); } else { R(29, ZD, 29, LZ[0]); R(29, LZ[1], 29, Z1); } R(24.6, LZ[0], 29, LZ[0]); R(24.6, LZ[0], 24.6, LZ[1]);
+        S(29, ZD, 52, Z1); S(24.6, LZ[0], 29, LZ[1]); if (fl === 'o') { S(17, -170.4, 29, Z1); R(29, ZD, 29, LZ[0]); R(29, LZ[1], 29, -170.4); R(17, -170.4, 29, -170.4); R(17, -170.4, 17, Z1); } else { R(29, ZD, 29, LZ[0]); R(29, LZ[1], 29, Z1); } R(24.6, LZ[0], 29, LZ[0]); R(24.6, LZ[0], 24.6, LZ[1]); R(27.4, LZ[1], 29, LZ[1]);
         // 縁の帯。階ごとに光の色を変える
         const lc = { p: 0x48dcf0, s: 0xb890ff, o: 0xffc070 }[fl]; this.B('metal', X(28.94), y - .62, (ZD + Z1) / 2, .14, .66, Z1 - ZD, C.white); this.add('lit', Box(.05, .1, Z1 - ZD), X(28.84), y - .36, (ZD + Z1) / 2, lc); this.add('lit', Box(.05, .03, Z1 - ZD), X(28.84), y - .56, (ZD + Z1) / 2, lc); if (fl === 'o') { this.B('metal', X(23), y - .62, -170.4, 12, .66, .14, C.white); this.add('lit', Box(12, .1, .05), X(23), y - .36, -170.5, lc); this.B('metal', X(17), y - .62, -166.2, .14, .66, 8.4, C.white); this.add('lit', Box(.05, .1, 8.4), X(16.92), y - .36, -166.2, lc); }
         for (let i = 0; i < 5; i++) this.add('lit', Box(.16, .04, 5), X(32.5), y - .42, -167 - i * 7.8, 0xf0f6ff); this.add('marble', Box(.5, .012, Z1 - ZD), X(30), y + .006, (ZD + Z1) / 2, fl === 'o' ? 0x6a4630 : 0xb4c4dc);
@@ -162,7 +162,7 @@ const Term = {
       // 奥の回廊
       this.part('galN' + fl, fl, { shell: 1, join: 'hall' }); const zn = fl === 'p' ? -213.2 : Z0; this.slab(X0, -213.6, X1, ZD, y, .4, fl === 'p' ? [] : HX, 'marble', col, true, un); if (fl !== 'p') this.slab(331, Z0, 389, -213.6, y, .4, [], 'marble', col, true, un);
       const lc = { p: 0x48dcf0, s: 0xb890ff, o: 0xffc070 }[fl], ed = (a, b) => { this.rail(a, ZD, b, ZD, y); this.B('metal', (a + b) / 2, y - .62, ZD + .06, b - a, .66, .14, C.white); this.add('lit', Box(b - a, .1, .05), (a + b) / 2, y - .36, ZD + .16, lc); this.add('lit', Box(b - a, .03, .05), (a + b) / 2, y - .56, ZD + .16, lc); }; if (fl === 'p') { ed(WX, 352.1); ed(367.9, EX); } else ed(WX, EX);
-      if (fl !== 'p') { for (const h of HX) { this.rail(h[0], h[3], h[2], h[3], y); this.rail(h[0], h[1], h[2], h[1], y); if (fl === 'o') { const e = h[0] < CX ? h[2] : h[0]; this.rail(e, h[1], e, h[3], y); } } for (const s of [-1, 1]) { const x = CX + s * 40.5; this.B('metal', x, y, -213.5, 23, 6, .3, 0xe4e9f2, 1); this.sol(x - 11.5, y, -213.7, x + 11.5, y + 6, -213.3); for (let i = 0; i < 4; i++) this.ad(x - 8.4 + i * 5.6, y + 2.3, -213.3, 0, 1.9, 3.8, i + (s > 0 ? 4 : 0) + (fl === 'o' ? 2 : 0)); this.add('lit', Box(22, .05, .05), x, y + 4.7, -213.3, lc); } }
+      if (fl !== 'p') { for (const h of HX) { this.rail(h[0], h[3], h[2], h[3], y); this.rail(h[0], h[1], h[2], h[1], y); if (fl === 'o') { const e = h[0] < CX ? h[2] : h[0]; this.rail(e, h[1], e, h[3], y); } } for (const s of [-1, 1]) { const e = fl === 's' ? 15.2 : 21.2; this.B('metal', CX + s * (29 + e) / 2, y, -213.5, 29 - e, 6, .3, 0xe4e9f2, 1); this.sol(CX + s * (29 + e) / 2 - (29 - e) / 2, y, -213.7, CX + s * (29 + e) / 2 + (29 - e) / 2, y + 6, -213.3); const x = CX + s * 40.5; this.B('metal', x, y, -213.5, 23, 6, .3, 0xe4e9f2, 1); this.sol(x - 11.5, y, -213.7, x + 11.5, y + 6, -213.3); for (let i = 0; i < 4; i++) this.ad(x - 8.4 + i * 5.6, y + 2.3, -213.3, 0, 1.9, 3.8, i + (s > 0 ? 4 : 0) + (fl === 'o' ? 2 : 0)); this.add('lit', Box(22, .05, .05), x, y + 4.7, -213.3, lc); } }
       else { // 2F の奥はガラス。向こうを列車が走る
         this.glass(CX, y, -213.15, 88, 5.9, .04); this.sol(316, y, -213.25, 404, y + 6, -213.05, 1); for (let x = 316; x <= 404; x += 4) this.add('metal', Box(.12, 5.9, .14), x, y + 2.95, -213.15, C.white); this.add('metal', Box(88, .12, .16), CX, y + 1.1, -213.15, C.white); this.add('lit', Box(88, .06, .06), CX, y + 5.7, -213, 0x9a80ff); for (const s of [-1, 1]) this.B('metal', CX + s * 48, y, -213.2, 8, 6, .3, 0xe4e9f2, 1); }
     }
@@ -188,7 +188,7 @@ const Term = {
   north(W) {
     const { X0, X1, Z0, CX, C, Y } = this, y = Y.p; this.part('track', 'p', { shell: 1, x: 360, z: -222 });
     for (const [z, d] of [[-214.95, 3.1], [-230.2, 3.4]]) { this.B('concrete', CX, 6.2, z, 160, .85, d, 0xa8acb8); for (const e of [-.7, .7]) this.add('metal', Box(160, .1, .1), CX, 7.1, z + e, 0x7a7e8a); this.sol(X0, 6.2, z - d / 2, X1, 7.05, z + d / 2, 0, 'concrete'); }
-    const H = this.HN = [[332.3, -225.2, 338.6, -219.8], [381.4, -225.2, 387.7, -219.8]]; this.slab(316, -228.5, 404, -216.5, y, .4, H, 'marble', 0xaab4c8, true, 0xd4dce8); this.edge(316, 404, -216.5, -1, 0x9a80ff); this.edge(316, 404, -228.5, 1, 0x40e0a0);
+    const H = this.HN = [[332.42, -225.2, 338.6, -219.8], [381.4, -225.2, 387.58, -219.8]]; this.slab(316, -228.5, 404, -216.5, y, .4, H, 'marble', 0xaab4c8, true, 0xd4dce8); this.lip(316, 404, -216.5, -1, 0x9a80ff); this.lip(316, 404, -228.5, 1, 0x40e0a0);
     for (const x of [316, 404]) { this.B('metal', x, y, -222.5, .3, 5.9, 12, 0xdfe5ef, 1); this.sign(x + (x < CX ? .2 : -.2), y + 2.7, -222.5, x < CX ? Math.PI / 2 : -Math.PI / 2, 3.2, .8, 'city'); }
     for (const s of [-1, 1]) { const h = H[s < 0 ? 0 : 1]; this.bank('x', CX + s * 14, -222.5, s, 0, y, ['u', 's', 'd'], { sw: 2.2, fl: ['c', 'n'] }); this.rail(h[0], h[1], h[2], h[1], y); this.rail(h[0], h[3], h[2], h[3], y); const e = s < 0 ? h[2] : h[0]; this.rail(e, h[1], e, h[3], y); }
     // 奥の壁の光

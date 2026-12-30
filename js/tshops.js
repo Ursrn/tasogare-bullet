@@ -79,7 +79,7 @@ Term.layout = function () {
 
   // ================ 3F・4F の共用部 ================
   this.zone('s1', 's', 360, -186, 80, () => {
-    const y = Y.s; for (const s of [-1, 1]) { const X = a => 360 + s * a, L = T.frame(y, Math.min(X(29), X(36)), -201, Math.max(X(29), X(36)), -164, s < 0 ? 'e' : 'w', 'mall' + s); for (const a of [-14, -5, 14]) { L.sofa(a, .9, 2, 3, 0xb08a70); L.plant(a + 2.4, .9, 1.2); } T.add('marble', Box(1, .012, 36), X(33.6), y + .006, -183, 0xd8b8a0); for (let i = 0; i < 5; i++) T.add('lit', Box(.16, .05, 4.4), X(33.4), y + 5.94, -167 - i * 8, 0xfff0e0); B('metal', X(44), y, -163.4, 16, 5.95, .2, 0xe4e9f2, 1); }
+    const y = Y.s; for (const s of [-1, 1]) { const X = a => 360 + s * a, L = T.frame(y, Math.min(X(29), X(36)), -201, Math.max(X(29), X(36)), -164, s < 0 ? 'e' : 'w', 'mall' + s); for (const q of [-14, -5, 14]) { const a = q * s; L.sofa(a, .9, 2, 3, 0xb08a70); L.plant(a + 2.4, .9, 1.2); } T.add('marble', Box(1, .012, 36), X(33.6), y + .006, -183, 0xd8b8a0); for (let i = 0; i < 5; i++) T.add('lit', Box(.16, .05, 4.4), X(33.4), y + 5.94, -167 - i * 8, 0xfff0e0); B('metal', X(44), y, -163.4, 16, 5.95, .2, 0xe4e9f2, 1); }
     T.add('marble', Box(26, .012, .6), 360, y + .006, -205, 0xd8b8a0); const L = T.frame(y, 346, -213.4, 374, -203, 's', 'mallN'); for (const a of [-9, 9]) { L.plant(a, .9, 1.3); L.sofa(a * .7, .9, 2, 3, 0xb08a70); }
   }, { o2: 130, join: 'com' });
   this.zone('o1', 'o', 360, -180, 90, () => {
