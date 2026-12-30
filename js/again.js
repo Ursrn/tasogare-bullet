@@ -9,7 +9,7 @@ const Again = {
     this.j = null; if (!j?.n0 || Duo.guest || /去って|中断/.test(t)) return; const o = JSON.parse(JSON.stringify(j.n0)); delete o.sudden; delete o.life; if (inFugyo(o.x)) return; // 旧払暁市の中へは、近道で戻れない
     const q = Roam.build(o); if (!q) return; this.j = q; G.later(1.6, () => this.ask());
   },
-  ask() { const j = this.j; if (!j || Roam.job || Offer.cur || Coop.place || Race.on || G.state !== 'play' || !Roam.on) return; Offer.ask({ title: 'もう一度挑みますか', text: `${j.title}　${j.d.name}　${yen(j.reward)}`, no: 'やめておく', yes: 'もう一度', sec: this.SEC, job: 1, f: y => { if (y) this.go(); } }); },
+  ask() { const j = this.j; if (!j || Roam.job || Offer.cur || Coop.place || Race.on || G.state !== 'play' || !Roam.on) return; Offer.ask({ title: 'もう一度挑みますか', text: `${j.title}　${j.d.name}　${yen(Worn.pay(j))}`, no: 'やめておく', yes: 'もう一度', sec: this.SEC, job: 1, f: y => { if (y) this.go(); } }); },
   // 現場の手前へ移って、同じ依頼を受けなおす
   go() {
     const j = this.j; if (!j || G.fading || !Roam.on) return; if (Roam.locked() || Fz.out) { this.say(Fz.out ? 'ここからは移れない。旧払暁市を出てから' : '戦いが終わってから'); return; } if (Hunter.packed() && !j.saga) return this.say('先に、事務所で仕事の報告を'); const q = Roam.spot(j.x, j.z, 82, 104) || Roam.spot(j.x, j.z, 76, 130); if (!q) return this.say('道が見つからなかった'); if (Coop.on) return Muster.call(j); this.j = null; if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; }
@@ -18,6 +18,6 @@ const Again = {
   say(t) { G.feed(t); if (Link.is(G.state)) Link.say(t); Sound.play('dry', { vol: .5 }); },
   ride(a, f) { Sound.play('train', { vol: .5 }); G.fade(() => { Range.out(); Hall.out(); Base.out(true); G.player.hp = G.maxHp; Roam.arrive(a); f?.(); }); },
   // 依頼の画面の上に出す1行
-  row() { const j = this.j; return j && !Roam.job && !Duo.guest ? `<span><b>さっきの依頼</b>${j.title}　${yen(j.reward)}</span><button data-a="again">もう一度挑む</button>` : ''; },
+  row() { const j = this.j; return j && !Roam.job && !Duo.guest ? `<span><b>さっきの依頼</b>${j.title}　${yen(Worn.pay(j))}</span><button data-a="again">もう一度挑む</button>` : ''; },
 };
 { const f = Roam.fail; Roam.fail = function (t) { const j = this.job; f.call(this, t); if (j) Again.lost(j, t); }; }
