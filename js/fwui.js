@@ -20,7 +20,7 @@ FAMB.f_war.odd.push(['wfar', 27, .8, 95], ['wboom', 110, .7, 120]); FAMB.f_seal.
 Object.assign(War, {
   // 区域へ入ったとき、街区が替わったとき
   ui(dt, P) {
-    const k = Fz.key === 'f_war', b = k ? WARD.block(P.x, P.z) : null; this.sound(dt, P, k); if (!k) { this.inn = 0; return; } if (!this.inn && G.state === 'play') { this.inn = 1; this.bk = b; this.bkT = 0; G.banner('進入禁止区域　東街区', '戦闘区域　武装勢力と政府軍が交戦中'); Sound.play('frise', { vol: .4 }); if (!Life.n('warIn')) { Life.stat('warIn'); G.later(4.6, () => G.feed('政府軍は、撃たないかぎり撃ってこない')); G.later(8.4, () => G.feed('帰り道は、検問の先の緑の灯り「退避口」')); } }
+    const k = Fz.key === 'f_war', b = k ? WARD.block(P.x, P.z) : null; this.sound(dt, P, k); if (!k) { this.inn = 0; return; } if (!this.inn && G.state === 'play') { this.inn = 1; this.bk = b; this.bkT = 0; G.banner('進入禁止区域', '戦闘区域　武装勢力と政府軍が交戦中'); Sound.play('frise', { vol: .4 }); if (!Life.n('warIn')) { Life.stat('warIn'); G.later(4.6, () => G.feed('政府軍は、撃たないかぎり撃ってこない')); G.later(8.4, () => G.feed('帰り道は、検問の先の緑の灯り「退避口」')); } }
     if (b !== this.bk) { if ((this.bkT = (this.bkT || 0) + dt) > .7 && G.state === 'play') { this.bk = b; this.bkT = 0; if (b) this.sign(b); } } else this.bkT = 0;
   },
   who(b) { return b.fac === 'N' ? (this.hold[b.id] || []).map(f => WFAC[f].name).join(' × ') || '抗争地帯' : WFAC[b.fac].name; },

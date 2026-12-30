@@ -139,7 +139,7 @@ const War = {
   stop() { this.on = false; for (const u of this.live) u.gone(); this.live = []; this.fights = []; this.cars?.(0); this.wanted = 0; },
   // ---- 毎フレーム ----
   tick(dt) {
-    const P = G.player.p, x = P.x, k = Fz.key, near = (k === 'f_war' || (k === 'f_seal' && x > 1176)) && Roam.on && !Base.on; if (k === 'f_seal' || k === 'f_war') { if (!this.ready && (this.mk = (this.mk || 0) - dt) < 0) { this.mk = k === 'f_war' ? .12 : .4; this.make(); } } else if (this.on) return this.stop(); if (!near) { if (this.on) this.stop(); return; } if (!this.on) this.start();
+    const P = G.player.p, x = P.x, k = Fz.key, near = (k === 'f_war' || (k === 'f_seal' && x > 1176)) && Roam.on && !Base.on; if (k === 'f_seal' || k === 'f_war') { if (!this.ready && (this.mk = (this.mk || 0) - dt) < 0) { this.mk = k === 'f_war' ? .12 : .4; this.make(); } } else { if (this.on) this.stop(); if (Lite.on && this.fat) { this.fat = 0; for (const u of this.all) u.sleep(); } /* 超軽量では、街を離れたら体を手放す */ return; } if (!near) { if (this.on) this.stop(); return; } if (!this.on) { this.start(); this.fat = 1; }
     for (const u of this.live) { if (u.live && !u.root.visible) u.gone(); if (u.fac === 'V') u.update(dt); } if (this.live.some(u => !u.live)) this.live = this.live.filter(u => u.live);
     this.apart(dt); if ((this.tt -= dt) < 0) { this.tt = .32; this.people(P); this.watch(P); } this.move?.(dt); if (this.ui) this.ui(dt, P);
   },
