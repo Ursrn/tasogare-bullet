@@ -34,6 +34,10 @@ const BIKES = [
   { id: 'v_rusty', star: 3, name: 'RUSTY', mk: 'fut', cat: 'スクラップカスタム', top: 122 / 3.6, acc: 19, grip: 1.85, note: '七台ぶんの残りもので、一台になった。どの部品も、前より元気に回っている。', col: 0x8a4420, seat: { hip: [.92, .34], hand: [.36, 1.1, -.28], foot: [.23, .36, .02], lean: .12 } },
   { id: 'v_mimosa', star: 3, name: 'MIMOSA', mk: 'shi', cat: '小型レトロ', top: 125 / 3.6, acc: 20, grip: 1.9, note: '黄色い花の咲くころに、だれかの初めての一台になる。', col: 0xf4e4bc, seat: { hip: [.83, .3], hand: [.31, 1.0, -.3], foot: [.2, .32, .02], lean: .1 } },
   { id: 'v_kite', star: 3, name: 'KITE', mk: 'mit', cat: '小型逆三輪', top: 123 / 3.6, acc: 18, grip: 1.8, note: '前の二輪が、別々に道をたしかめる。風の強い日ほど、まっすぐ走る。', col: 0x18b4d8, seat: { hip: [.74, .36], hand: [.33, .94, -.26], foot: [.27, .32, -.2], lean: .1 } },
+  // 実車コレクション。real が付いた★6は、実車コレクションのガチャ（showroom.js）にだけ出る。形とトレイルのまわりの光は real.js。boost は、最高速の途中から足される加速
+  { id: 'v_h2r', real: 1, star: 6, name: 'Ninja H2R', mk: 'kaw', cat: 'サーキット専用・過給機付き', top: 157 / 3.6, acc: 21, grip: 1.62, boost: 1.3, note: '走りだしは、まだ静か。回転が上がると過給機が空気を押しこみ、景色のほうが後ろへ飛んでいく。曲がるのは、あまり得意ではない。', col: 0x2a2e35, seat: { hip: [.85, .32], hand: [.27, .92, -.4], foot: [.22, .4, .27], lean: .74 } },
+  { id: 'v_sf4', real: 1, star: 6, name: 'Streetfighter V4 SP2', mk: 'duc', cat: 'スーパーネイキッド', top: 152 / 3.6, acc: 27, grip: 1.98, note: 'カウルを脱ぎ捨てて、横に四枚の羽を生やした。曲がり角に、赤い爪あとだけを残していく。', col: 0x1a1b1f, seat: { hip: [.88, .3], hand: [.36, 1.03, -.35], foot: [.22, .41, .22], lean: .46 } },
+  { id: 'v_vmax', big: 1.12, real: 1, star: 6, name: 'VMAX', mk: 'yam', cat: 'マッスルクルーザー', top: 148 / 3.6, acc: 33, grip: 1.6, note: '重くて、黒くて、まっすぐ。青信号のたびに、道のほうが先に割れる。', col: 0x14151a, seat: { hip: [.78, .34], hand: [.37, 1.05, -.24], foot: [.24, .33, -.02], lean: .16 } },
   // 闇オークションでだけ出る一台。auc が付いた車種も、ガチャと欠片の交換には出ない
   { id: 'v_yasou', big: 1.15, auc: 1, star: 6, name: '夜想', mk: 'shi', cat: '流線形クルーザー', top: 152 / 3.6, acc: 27, grip: 1.88, note: '九十年前の図面から、一台だけ起こした流線形。前の持ち主の名は、どの書類にも墨が引いてある。', col: 0x15131c, seat: { hip: [.86, .36], hand: [.34, 1.0, -.22], foot: [.24, .32, -.14], lean: .16 } },
   // 3人レイドの3体を倒した人だけがもらえる一台。raid が付いた車種は、ガチャにも欠片の交換にも出ない
@@ -49,12 +53,14 @@ const MAKERS = {
   hya: { name: '百鬼工房', en: 'HYAKKI WORKS', mark: 'M16 12l18 26 16-12 16 12 18-26-8 50-26 28-26-28zM34 52l12 6M66 52l-12 6' },
   mit: { name: '三叉レーシング', en: 'MITSUMATA RACING', mark: 'M50 92V44M50 56L20 34V10M50 56l30-22V10M50 44V8M36 92h28' },
   duc: { name: 'ドゥカティ', en: 'DUCATI', mark: 'M8 84L38 26l14 26 10-16 30 48zM30 84l20-22-10-8 14-14M20 14h60' },
+  kaw: { name: 'カワサキ', en: 'KAWASAKI', mark: 'M14 88V12M14 56L58 12M32 40l34 48M62 88h26M70 72h18M78 56h10' },
+  yam: { name: 'ヤマハ', en: 'YAMAHA', mark: 'M50 10a40 40 0 1 0 .1 0M50 50V16M50 50L20 68M50 50l30 18M42 26l8-10 8 10' },
   yor: { name: '夜警組合', en: 'NIGHT WATCH GUILD', mark: 'M50 8C24 24 16 48 50 92 84 48 76 24 50 8zM30 44h40M34 60h32M50 8v84' },
   too: { name: '遠峰ツーリング', en: 'TOMINE TOURING', mark: 'M6 82l30-54 16 26 10-16 32 44zM36 28l-8 26 10-6 8 8' },
 };
 { const L = { b_tsubame: ['tas', '配達用'], b_yodaka: ['tas', 'ネイキッド'], b_ponta: ['tas', 'スクーター'], b_yamaarashi: ['too', 'オフロード'], b_hayabusa: ['tas', 'スーパースポーツ'], b_kurogane: ['fut', 'クルーザー'], b_ginrou: ['shi', 'カフェレーサー'], b_enrai: ['too', 'アドベンチャー'], b_gourai: ['fut', 'パワークルーザー'], b_shiden: ['hya', 'ストリート'], b_hakuji: ['kyo', '電動スポーツ'] }; for (const k of BIKES) if (L[k.id]) [k.mk, k.cat] = L[k.id]; }
 const RANK = { 0: 'STANDARD', 3: 'R', 4: 'SR', 5: 'SSR', 6: '特別SSR' };
-for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: k.top || 36, acc: k.acc || 21, grip: k.grip || 1.75 }; }
+for (const k of BIKES) { k.slot = 'bike'; ITEM[k.id] = k; CARS[k.id] = { two: 1, name: k.name, text: k.note, price: 0, col: k.col, top: k.top || 36, acc: k.acc || 21, grip: k.grip || 1.75, boost: k.boost || 0 }; }
 // frag: かぶったときにもらえる「バイクの欠片」（s.bfrag。武器の欠片 s.frag とは別）、swap: ★6の1台と交換できる数。全部かぶると1回に平均2.5個なので、約200回で1台になり、★6の0.5%とつり合う
 const BIKEPULL = { cost: 25000, rate: { 3: .445, 4: .32, 5: .23, 6: .005 }, frag: { 3: 1, 4: 2, 5: 5, 6: 50 }, swap: 500, max: 99999, log: 50 };
 // 週替わりのピックアップの順番。月曜0時（日本時間）に1つずつ進む。★6か★5の車種を足したら、ここにも足す

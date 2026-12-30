@@ -631,4 +631,6 @@
       if (R.th > .5) for (let i = often(R, 'f', dt, 26); i > 0; i--) { const q = i % 2 ? 1 : -1; Rig.spray(E, Rig.at(R, q * .23, i % 4 < 2 ? .37 : .27, i % 4 < 2 ? .94 : 1.02), [.5, 1.2, 2.6], .08 + R.amp * .06, .09, Rig.back(R, 2.5 + R.amp * 3, .15)); }
     },
   });
+  // ほかのファイル（real.js）の車種でも、同じ部品を使う
+  Rig.kit = { K, D, M, CR, GD, RZ, TAU, both, T4, chain, tube, ring, hub, hub2, spin, coil, guard, lite, prof, profZ, rbox, limb, decal, mitre, plateXY, put, tyre, bolts, disc, caliper, wheel, drive, fork, bars, mirrors, arm, pegs, stand, plate, winks, dial, lamp, radiator, vtwin, four, can, seam, stripe, ABC, often, smoke, two };
 }
