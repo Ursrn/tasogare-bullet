@@ -29,7 +29,7 @@ class Pal {
   // 相手の時計とのずれを、いちばん早く届いた便を手がかりに決める
   clock(t) { const o = performance.now() - t; this.off = this.off === null || Math.abs(o - this.off) > 3000 ? o : Math.min(this.off + .4, o); }
   at(t, f) { if (this.todo.length < 60) this.todo.push({ t: coNum(t, 0, 1e12), f }); }
-  spot(x, y, z) { return new V3(coNum(x, CITY.x0, CITY.x1), coNum(y, -40, 260), coNum(z, CITY.z0, CITY.z1)); }
+  spot(x, y, z) { return new V3(coNum(x, CITY.x0, CITY.x1), coNum(y, -40, 260), coNum(z, CITY.zn, CITY.z1)); }
   moved(d) {
     if (!Number.isFinite(d[0]) || !isGun(ITEM[d[17]] || {})) return; const n = (i, a, b) => coNum(d[i], a, b), f = d[9] & 127, g = d[19] | 0, p = this.spot(d[1], d[2], d[3]), k = own(CARS, d[20]) ? { kind: d[20], x: n(21, CITY.x0, CITY.x1), z: n(22, CITY.z0, CITY.z1), yaw: n(23, -1e5, 1e5), v: n(24, -10, 40), y: n(25, 0, 1), code: CARS[d[20]].two ? Tune.ok(d[26]) : '' } : null; this.heard = performance.now(); this.clock(d[0]);
     const o = this.info = { t: 1, x: p.x, y: p.y, z: p.z, hp: n(18, 0, 1), busy: !!(f & 16), place: g & 1 ? 1 : g & 64 ? 2 : g & 128 ? 3 : 0, safe: !!(g & 2), down: !!(g & 4), drive: !!(g & 8) && !!k, ride: !!(g & 24), in: !!(g & 32), car: k }; if (Math.abs(o.y) < 1 && !o.in && !o.place) this.gp = { x: p.x, z: p.z };
