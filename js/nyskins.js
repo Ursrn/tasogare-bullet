@@ -185,5 +185,5 @@ Object.assign(IDLES, {
   S.at = function (T, k = 0) { if (T !== 'skny') return at.call(this, T, k); const y = yr() + k; return { t: '迎春', s: '獅子が噛むのは、福のある人から', c: ['#8c0c12', '#dc2c1e', '#ffc84a'], up: NYSKINS.map(q => q.id), from: NY.open(y), end: NY.close(y), key: NY.on ? 'ny' + y : 'nyoff' }; };
   S.list = function (T) { return T === 'skny' ? [...NYSKINS, ...Skin.all(), ...DOSSIER] : list.call(this, T); };
   S.when = function (id) { if (!ITEM[id]?.ny) return when.call(this, id); return { ...this.at('skny'), on: NY.on }; };
-  S.from = k => k.ny ? '正月限定' : from(k); GPOOL.skny = '迎春（正月限定）';
+  S.from = k => k.ny ? '正月限定' : from(k); GPOOL.skny = '迎春（正月限定）'; TIX.find(t => t.id === 'skin').tabs.push('skny'); // スキンチケットは、正月限定のガチャでも使える
 }
