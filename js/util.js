@@ -19,12 +19,24 @@ function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = s
 
 // 面の向きは1つ4バイトで足りる。人や街の形の置き場所を小さくする
 const tiny = N => { const n = N.length / 3, q = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(clamp(N[i * 3 + k], -1, 1) * 127); return new THREE.BufferAttribute(q, 4, true); };
+// 部品の形を、動かした後の三角形の並びに直す。three.js の toNonIndexed と applyMatrix4 を続けて呼ぶのと同じ値を、まとめて1回で計算する（起動の時間のほとんどがここなので）
+const bake = (geo, m) => {
+  const p = geo.attributes.position, k = geo.attributes.normal; if (!(p.array instanceof Float32Array && k?.array instanceof Float32Array) || p.isInterleavedBufferAttribute || k.isInterleavedBufferAttribute) { const g = geo.index ? geo.toNonIndexed() : geo.clone(); return m ? g.applyMatrix4(m) : g; }
+  const I = geo.index?.array, A = p.array, B = k.array, n = I ? I.length : p.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), g = new THREE.BufferGeometry();
+  if (m) {
+    const [a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15] = m.elements, [b0, b1, b2, b3, b4, b5, b6, b7, b8] = bakeN.getNormalMatrix(m).elements;
+    for (let i = 0, o = 0; i < n; i++, o += 3) {
+      const j = (I ? I[i] : i) * 3, x = A[j], y = A[j + 1], z = A[j + 2], w = 1 / (a3 * x + a7 * y + a11 * z + a15), u = B[j], v = B[j + 1], t = B[j + 2], c = b0 * u + b3 * v + b6 * t, d = b1 * u + b4 * v + b7 * t, e = b2 * u + b5 * v + b8 * t, l = 1 / (Math.sqrt(c * c + d * d + e * e) || 1);
+      P[o] = (a0 * x + a4 * y + a8 * z + a12) * w; P[o + 1] = (a1 * x + a5 * y + a9 * z + a13) * w; P[o + 2] = (a2 * x + a6 * y + a10 * z + a14) * w; N[o] = c * l; N[o + 1] = d * l; N[o + 2] = e * l;
+    }
+  } else for (let i = 0, o = 0; i < n; i++) for (let j = (I ? I[i] : i) * 3, e = j + 3; j < e; j++, o++) { P[o] = A[j]; N[o] = B[j]; }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}, bakeN = new THREE.Matrix3();
 // 部品を材質ごとにまとめて描画回数を減らす
 class Builder {
   constructor() { this.parts = {}; }
   add(mat, geo, m, color = 0xffffff, bone = 0, kd = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    if (m) g.applyMatrix4(m);
+    const g = bake(geo, m);
     (this.parts[mat] ||= []).push({ g, c: new THREE.Color(color), bone, kd });
     return this;
   }
@@ -67,7 +79,11 @@ class Builder {
     return g;
   }
 }
-const Box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+// 箱。three.js の BoxGeometry と同じ並びを、手本から写して作る
+const Box = (w, h, d) => {
+  const T = Box.t ||= (() => { const b = new THREE.BoxGeometry(2, 2, 2); return { p: b.attributes.position.array, n: b.attributes.normal.array, u: b.attributes.uv.array, i: b.index.array }; })(), P = new Float32Array(72), g = new THREE.BufferGeometry(), x = w / 2, y = h / 2, z = d / 2;
+  for (let i = 0; i < 72; i += 3) { P[i] = T.p[i] * x; P[i + 1] = T.p[i + 1] * y; P[i + 2] = T.p[i + 2] * z; } g.setIndex(new THREE.BufferAttribute(T.i.slice(), 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(T.n.slice(), 3)); g.setAttribute('uv', new THREE.BufferAttribute(T.u.slice(), 2)); return g;
+};
 const Cyl = (r1, r2, h, s = 16, open = false) => new THREE.CylinderGeometry(r1, r2, h, Lite.seg(s), 1, open);
 // 前後方向（Z）に寝かせた円柱
 const CylZ = (r1, r2, h, s = 16, open = false) => Cyl(r1, r2, h, s, open).rotateX(-Math.PI / 2);
@@ -96,8 +112,7 @@ const _perm = (() => { const r = seeded(7), a = new Float32Array(65536); for (le
 function vnoise(x, y, per, s = 0) {
   const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
   const x0 = ((xi % per) + per) % per, x1 = (x0 + 1) % per, y0 = ((yi % per) + per) % per, y1 = (y0 + 1) % per;
-  const h = (a, b) => _perm[(a * 157 + b * 7919 + s * 3571) & 65535];
-  const a = h(x0, y0), b = h(x1, y0), c = h(x0, y1), d = h(x1, y1);
+  const p0 = y0 * 7919 + s * 3571, p1 = y1 * 7919 + s * 3571, a = _perm[(x0 * 157 + p0) & 65535], b = _perm[(x1 * 157 + p0) & 65535], c = _perm[(x0 * 157 + p1) & 65535], d = _perm[(x1 * 157 + p1) & 65535];
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 function fbm(u, v, per, oct, s = 0) { let a = .5, t = 0, n = 0; for (let i = 0; i < oct; i++) { t += a * vnoise(u * per, v * per, per, s + i); n += a; a *= .5; per *= 2; } return t / n; }
