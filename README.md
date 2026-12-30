@@ -292,6 +292,7 @@ python3 -m http.server 8000
 - PERSONNEL: 主人公の能力、装備、姿と、相棒の技や絆をまとめて見られます。
 - MARKET: 街の店の品を、営業時間のあいだ取り寄せられます。飲食と消耗品は店頭だけです。
 - MESSAGES、NEWS、CONTACTS、SCHEDULE: 街で会った人、受けた仕事、ゲーム内の時刻に合わせて増えます。 NEWS の「更新履歴」では、これまでのゲームの更新を日付ごとに読めます。
+- ホームを横にスワイプすると「今日やること」が出ます（今日、今週、いま、期間限定）。まだの物の数が付き、札を押すとその画面が開くか、場所まで案内します。
 - SCHEDULE の期間限定の依頼は1日1件で、報酬は通常の1.3倍です。
 
 ## 依頼とガチャ
@@ -487,6 +488,8 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/gait.js` | 歩き方と走り方（主人公と敵で共通） |
 | `js/hub.js` | ホーム、依頼、MAP、プロフィール、記録庫 |
 | `js/link.js`、`css/link.css` | 端末 LINK≡ の開閉、ホーム、アプリの切り替え、通知、壁紙 |
+| `js/today.js`、`css/today.css` | LINK≡ のホームを横へめくると出る「今日やること」。札は TODAY に1行足すと増える |
+| `js/linkskin.js`、`css/linkskin.css` | LINK≡ の見た目。アイコンの絵（LICO を上書き）、アプリごとの色、ホームに立つ自分の姿 |
 | `js/wall.js` | LINK≡ の動く背景（雲、窓明かり、看板、航空機、水面の映り込み） |
 | `js/linkapps.js` | LINK≡ のアプリ（メッセージ、ニュース、連絡先、予定、キャラクター、ショップ、図鑑） |
 | `js/linkdata.js` | メッセージ、記事、期間限定の依頼などの文章とデータ |
