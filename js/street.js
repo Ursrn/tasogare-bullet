@@ -111,8 +111,8 @@ const Street = {
   // ---- 終わり。報酬は、その場で受けとる ----
   pay(j) { return Math.round(j.reward * (j.kind === 'cashvan' ? STREET.keep + (1 - STREET.keep) * clamp(j.hp / 100, 0, 1) : 1) * (1 + G.mods.gold) * Duo.pay(j)); },
   won(j) {
-    Duo.over('done'); Duo.cast = 0; if (Duo.out) return Duo.sat(); const van = j.kind === 'cashvan', n = this.pay(j), xp = Book.xp(j), cs = Duo.cutS(j); Hunter.earn(n); Life.log(j.title, n); Life.stat('street'); Life.stat('jobs'); Life.stat('j_' + j.kind); if (j.boss) Life.stat('b_' + j.boss.name); if (van && j.hp >= 90) Life.stat('vanfull'); Life.gain(xp); Buddy.gain(12);
-    const rest = this.foes().filter(e => !e.isBoss); Roam.drop(); if (!Duo.guest) this.leave(rest); G.slow = Math.max(G.slow, .7); G.banner(van ? '輸送車を守った!!' : '賞金首を倒した!!', `${van ? `現金 ${Math.round(j.hp)}%　謝礼` : '賞金'} +${yen(n)}　経験値 +${xp}${cs}`); Sound.play('rare', { vol: .6 }); Radio.say(van ? 'vanwon' : 'intwon'); Link.on('done', j); Roam.evT = rand(80, 140); this.t = rand(...STREET.gap); Hunter.save();
+    Duo.over('done'); Duo.cast = 0; if (Duo.out) return Duo.sat(); const van = j.kind === 'cashvan', n = this.pay(j), xp = Book.xp(j), ex = Result.extra(n), all = n + ex, cut = Duo.cut(j); Hunter.earn(all); Life.log(j.title, all); Life.stat('street'); Life.stat('jobs'); Life.stat('j_' + j.kind); if (j.boss) Life.stat('b_' + j.boss.name); if (van && j.hp >= 90) Life.stat('vanfull'); Life.gain(xp); Buddy.gain(12);
+    const rest = this.foes().filter(e => !e.isBoss); Roam.drop(); if (!Duo.guest) this.leave(rest); G.slow = Math.max(G.slow, .7); Result.show({ head: van ? '輸送車を守った!!' : '賞金首を倒した!!', name: j.title, n: all, ex, xp, note: [van && `現金 ${Math.round(j.hp)}%`, cut && `倒れた分 -${cut}%`].filter(Boolean).join('　') }); Sound.play('rare', { vol: .6 }); Radio.say(van ? 'vanwon' : 'intwon'); Link.on('done', j); Roam.evT = rand(80, 140); this.t = rand(...STREET.gap); Hunter.save();
   },
 
   // ---- 輸送車 ----

@@ -239,7 +239,7 @@ const G = {
     this.leftN = live + this.queue; if (T === 'rush' && M.limit - this.mt < 30) Radio.say('time'); if ((T === 'survive' && this.mt > M.n / 2) || ((T === 'kill' || T === 'rush') && this.leftN <= M.n / 2)) { if (!this.half) { this.half = 1; Radio.say('half'); } } else this.half = 0;
     if (T === 'rush' && this.mt >= M.limit && this.leftN) return this.finish(false);
     const ok = T === 'head' ? this.heads >= M.n : T === 'survive' ? this.mt >= M.n : T === 'boss' ? this.bossUp && !boss.alive : !this.leftN;
-    if (ok) { this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Minato.won(this.mission); Link.on('cleared', M); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Buddy.gain(18); Life.pass(90); Sound.play('rare', { vol: .6 }); }
+    if (ok) { Result.seal(); this.done = true; this.doneT = 2.6; this.slow = Math.max(this.slow, .7); $('bossbar').hidden = true; this.banner('依頼達成!!', `報酬 ${M.reward.toLocaleString()} G`); Minato.won(this.mission); Link.on('cleared', M); Life.log(M.name, M.reward); Life.stat('jobs'); Life.gain(40 + M.reward / 40 | 0); Buddy.gain(18); Life.pass(90); Sound.play('rare', { vol: .6 }); }
   },
   progress() {
     const M = this.mission; if (this.waveT > 0 || this.done) return ''; return { kill: () => `残り ${this.leftN}人`, rush: () => `残り ${this.leftN}人　${mmss(M.limit - this.mt)}`, head: () => `ヘッドショット ${this.heads}/${M.n}`, survive: () => `あと ${mmss(M.n - this.mt)}`, boss: () => this.bossUp ? '賞金首を倒せ' : '手下を倒しておびき出せ', endless: () => `残り ${this.leftN || 0}人` }[M.type]();
