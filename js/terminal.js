@@ -179,7 +179,7 @@ const Term = {
     this.bank('z', CX, ZD + Y.p / this.SL + .02, -1, 0, Y.p, ['u', 'd', 's', 'u', 'd'], { sw: 10, fl: ['c', 'p'] }); for (let i = 0; i < 11; i++) this.add('lit', Box(9.6, .03, .03), CX, .2 + i * .7, ZD + 13.2 - i * 1.22, 0x2a90a8);
     for (const s of [-1, 1]) {
       const X = a => CX + s * a; this.bank('x', X(14), -210.5, s, Y.p, Y.s, ['u', 's', 'd'], { sw: 1.6, fl: ['p', 's'] }); this.bank('x', X(14), -210.5, s, Y.s, Y.o, ['u', 's', 'd'], { sw: 1.6, thin: 1, fl: ['s', 'o'] });
-      const h = HB[s < 0 ? 0 : 1], m = (h[0] + h[2]) / 2; this.bank('z', m, -198.2, 1, -5, 0, ['u', 's', 'd'], { thin: 1, sw: 2, fl: ['b', 'c'] }); this.rail(h[0], h[1], h[0], h[3], 0); this.rail(h[2], h[1], h[2], h[3], 0); this.rail(h[0], h[1], h[2], h[1], 0); this.sign(m, 3.3, -189.2, 0, 4, .62, 'b1'); this.add('metal', Box(5.4, .08, .08), m, 3.7, -189.3, C.silver); for (const x of [h[0] - .1, h[2] + .1]) this.B('metal', x, 0, -189.3, .12, 3.7, .12, C.silver, 1);
+      const h = HB[s < 0 ? 0 : 1], m = (h[0] + h[2]) / 2; this.bank('z', m, -198.2, 1, -5, 0, ['u', 's', 'd'], { thin: 1, sw: 2, fl: ['b', 'c'] }); this.rail(h[0], h[1], h[0], h[3], 0); this.rail(h[2], h[1], h[2], h[3], 0); this.rail(h[0], h[1], h[2], h[1], 0); this.sign(m + s * .95, 3.3, -189.2, 0, 3.1, .5, 'b1'); this.add('metal', Box(5.4, .08, .08), m, 3.7, -189.3, C.silver); for (const x of [h[0] - .1, h[2] + .1]) this.B('metal', x, 0, -189.3, .12, 3.7, .12, C.silver, 1);
       this.sign(X(19.5), Y.p + 3.7, -207.9, 0, 4.4, .7, 'up4'); this.sign(X(19.5), Y.s + 3.7, -207.9, 0, 4.4, .7, 'up5'); for (const y of [Y.p, Y.s]) for (const e of [-2, 2]) this.add('metal', Box(.05, 2, .05), X(19.5) + e, y + 5, -207.95, C.silver);
     }
   },
