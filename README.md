@@ -330,6 +330,14 @@ python3 -m http.server 8000
 | 深海行き、最終便 | ★5 深海の潜り手、★4 岬の灯台守 |
 | 真夜中のサーカス | ★5 月下の奇術師、★4 綱渡りの道化 |
 
+### 正月イベント「黄昏の正月」
+日本時間の12月28日から飾りつけ、1月1日0時から1月10日の終わりまでが本番です。日付だけで決まるので、毎年同じ時期に出ます。
+
+- 旧市街の「黄昏神社」（`js/shrine.js`）は一年じゅうあります。参拝、手水、絵馬、巫女のイノリ。
+- 期間、控え（`Hunter.s.ny`）、街の飾り、花火は `js/newyear.js` の NYD、NY、Matsuri にあります。期間の外では飾りを全部片づけます。
+- おみくじ（KUJI）、お年玉（OTOSHI）、参拝、画面、LINK≡ の旗は `js/nyui.js`。
+- 正月限定スキン3着とガチャ「迎春」（札の名前は skny）は `js/nyskins.js`。値段と★の確率は、ほかのスキンのガチャと同じです。
+
 ### 撃ち方の変わる★5
 
 | 名前 | 種類 | 特性 |
@@ -437,6 +445,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `css/home.css` | ホーム、依頼、ガチャ、装備、結果の見た目 |
 | `css/hub.css`、`css/talk.css` | ホームの各画面、会話、無線の見た目 |
 | `js/bounty.js` | 依頼、武器と装備の一覧、ガチャ、所持金の保存 |
+| `js/shrine.js`、`js/newyear.js`、`js/nyskins.js`、`js/nyui.js` | 黄昏神社、正月の期間と街の飾り、正月限定スキン、正月の画面と参拝 |
 | `js/limited.js` | 限定装備、日替わりの順番、期間を決める時計 |
 | `js/home.js` | ホーム、依頼、ガチャ、装備、結果の画面 |
 | `js/main.js` | ゲーム進行、入力、プレイヤー |
@@ -526,6 +535,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/hall.js`、`css/hall.css` | 集会所（部屋、依頼選び、準備と出発） |
 | `js/tale.js`、`css/tale.css` | 旧払暁市の物語「異常なし」（章と手順、日誌の頁、置いてある物、戦いの続き） |
 | `js/saga.js`、`css/saga.css` | 物語「長い夜」、ボス戦の依頼、相棒とボスの表示 |
+| `css/plate.css` | 名札の地。種類、値段、開くための実績は `js/card.js` の PLATE |
 | `js/feats.js`、`css/feats.css` | 実績の追加分、分類と格、達成のしらせ、称号の札、マイページの一覧 |
 | `js/dev.js`、`css/dev.css` | 開発者の称号（本人の確認、署名、専用の名札の見た目） |
 | `js/bank.js`、`css/bank.css` | 銀行の口座、利息、ランク、ATM、タソペイの送金、銀行の建物、地下金庫 |
@@ -537,6 +547,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/dodge.js` | 回避 |
 | `js/lite.js` | 超軽量モード、途中で落ちたときの案内、丸い影 |
 | `js/gfx.js` | 画質の設定、材質が使う光と空の映り込み、カメラの演出 |
+| `js/warm.js` | シェーダーを使う前に組み立てておき、撃ち始めや爆発で止まらないようにする |
 | `js/auto.js` | 重いときに自動で画質を下げ、軽くなったら戻すしくみ |
 | `js/post.js` | アニメ塗りの材質と、輪郭線、にじみ、反射、ぼけなどの後処理 |
 | `js/audio.js` | 銃声などの音 |

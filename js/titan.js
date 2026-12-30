@@ -17,7 +17,8 @@ const Haz = {
   clear() { if (!this.pool) return; this.L = []; this.orbs = []; this.rocks = []; for (const m of this.pool) m.visible = false; for (const b of this.bp) b.visible = false; this.beams = []; this.om.count = this.oh.count = this.rm.count = 0; },
   add(o) { const m = this.pool.find(m => !m.visible); o.t = 0; o.y ??= World.floor(o.x, o.z, .5); if (m) { m.visible = true; o.m = m; m.material.uniforms.k.value = o.k; m.material.uniforms.c.value.setRGB(...(o.k === 2 ? [3.4, 1.5, .5] : [3, .28, .34])); } this.L.push(o); return o; },
   // 円、帯、広がる輪。T: 当たるまでの秒数
-  circle(x, z, r, T, dmg, f) { Duo.fx('circle', x, z, r, T, dmg); return this.add({ k: 0, x, z, r, T, dmg, f }); },
+  // y と a を渡すと、障害物の上に出す円になる。その高さの近くにいる人にだけ当たり、当たると a の向きへ落とす
+  circle(x, z, r, T, dmg, f, y, a) { const up = y !== undefined; Duo.fx('circle', x, z, r, T, dmg, ...(up ? [y, a] : [])); return this.add({ k: 0, x, z, r, T, dmg, f, ...(up ? { y, a, up } : {}) }); },
   lane(x, z, a, len, w, T, dmg, f) { Duo.fx('lane', x, z, a, len, w, T, dmg); return this.add({ k: 1, x, z, a, len, w, T, dmg, f }); },
   ring(x, z, R, v, dmg) { Duo.fx('ring', x, z, R, v, dmg); FX.pops.add(new V3(x, .3, z), POP.puffring, 5, .5, [1.3, 1.1, 1.4], { ring: 1, flat: 1 }); return this.add({ k: 2, x, z, R, v, dmg, T: R / v }); },
   orb(p, v, dmg = 12, t = 5) { Duo.fx('orb', p.x, p.y, p.z, v.x, v.y, v.z, dmg, t); if (this.orbs.length < 110) this.orbs.push({ p: p.clone(), v, dmg, t }); },
@@ -26,12 +27,14 @@ const Haz = {
   in(o, x, z, pad = .25) { if (o.k === 0) return Math.hypot(x - o.x, z - o.z) < o.r + pad * .4; const dx = x - o.x, dz = z - o.z, s = Math.sin(o.a), c = Math.cos(o.a), l = dx * s + dz * c; return l > -.3 && l < o.len && Math.abs(dx * c - dz * s) < o.w / 2 + pad; },
   // 主人公と相棒に当てる
   hit(f, dmg, from, top = 3, both) { const M = Buddy.p, go = (P, hurt) => { if (f(P.p.x, P.p.z) && P.p.y < top) hurt(dmg, from); }; both ? Duo.each(go) : go(G.player, (n, o) => G.hurt(n, o)); if (Buddy.live && f(M.p.x, M.p.z)) Buddy.hurt(dmg * .55); },
+  // 障害物の上の円
+  cut(o) { const P = G.player, h = P.hp, M = Buddy.p; if (this.in(o, P.p.x, P.p.z) && Math.abs(P.p.y - o.y) < 1.4) G.hurt(o.dmg, new V3(o.x - Math.sin(o.a), o.y + 1, o.z - Math.cos(o.a))); if (P.hp < h && P.hp > 0 && !P.climb && !G.rider) { P.v.x = Math.sin(o.a) * 6.5; P.v.z = Math.cos(o.a) * 6.5; P.vy = 3; P.air = true; P.airT = 1; } if (Buddy.live && this.in(o, M.p.x, M.p.z) && Math.abs(M.y0 - o.y) < 1.4) Buddy.hurt(o.dmg * .55); },
   tick(dt) {
     if (!this.pool) return; const E = Titan.cur, P = G.player.p;
     for (const o of this.L.slice()) {
       o.t += dt; const k = Math.min(1, o.t / o.T), m = o.m; if (m) { const u = m.material.uniforms; u.t.value = G.time; m.position.set(o.x, o.y + .13, o.z); if (o.k === 1) { m.rotation.y = o.a; m.position.x += Math.sin(o.a) * o.len / 2; m.position.z += Math.cos(o.a) * o.len / 2; m.scale.set(o.w, 1, o.len); u.s.value = o.len; u.w.value = o.w; } else { const R = o.k ? o.R : o.r; m.rotation.y = 0; m.scale.set(R * 2, 1, R * 2); u.s.value = R; } u.p.value = k; }
       if (o.k === 2 && !o.hit) { const r = k * o.R; if (Math.abs(Math.hypot(P.x - o.x, P.z - o.z) - r) < .5 && P.y < World.floor(P.x, P.z, P.y + .1) + .4 && P.y < .75) { o.hit = 1; G.hurt(o.dmg, new V3(o.x, 0, o.z)); } if (!o.mh && Buddy.live && Math.abs(Math.hypot(Buddy.p.p.x - o.x, Buddy.p.p.z - o.z) - r) < .5) { o.mh = 1; Buddy.hurt(o.dmg * .4); } }
-      if (o.t < o.T) continue; if (m) m.visible = false; this.L.splice(this.L.indexOf(o), 1); if (o.k < 2) { if (o.dmg) this.hit((x, z) => this.in(o, x, z), o.dmg, new V3(o.x, 1, o.z), o.k ? 4 : 3); o.f?.(o); }
+      if (o.t < o.T) continue; if (m) m.visible = false; this.L.splice(this.L.indexOf(o), 1); if (o.k < 2) { if (o.dmg && o.up) this.cut(o); else if (o.dmg) this.hit((x, z) => this.in(o, x, z), o.dmg, new V3(o.x, 1, o.z), o.k ? 4 : 3); o.f?.(o); }
     }
     let n = 0; const M = this._m ||= new THREE.Matrix4(); for (const o of this.orbs.slice()) { o.t -= dt; o.p.addScaledVector(o.v, dt); const dx = o.p.x - P.x, dz = o.p.z - P.z, near = Math.hypot(dx, dz) < .62 && Math.abs(o.p.y - P.y - 1) < 1.1, wall = o.p.y < 3 && World.grid[World.cell(o.p.x, o.p.z)]; if (near) G.hurt(o.dmg, o.p.clone().addScaledVector(o.v, -.2)); else if (Buddy.live && Math.hypot(o.p.x - Buddy.p.p.x, o.p.z - Buddy.p.p.z) < .6) { Buddy.hurt(o.dmg * .5); o.t = 0; } if (near || wall || o.t <= 0) { this.orbs.splice(this.orbs.indexOf(o), 1); FX.pops.add(o.p, POP.star, 1, .14, [2.4, .8, .7]); continue; } M.makeTranslation(o.p.x, o.p.y, o.p.z); this.om.setMatrixAt(n, M); this.oh.setMatrixAt(n++, M); } this.om.count = this.oh.count = n; this.om.instanceMatrix.needsUpdate = this.oh.instanceMatrix.needsUpdate = true;
     n = 0; for (const o of this.rocks.slice()) { o.t += dt; const k = o.t / o.T; if (k >= 1) { this.rocks.splice(this.rocks.indexOf(o), 1); continue; } M.makeRotationFromEuler(new THREE.Euler(o.t * 5, o.t * 3, 0)).setPosition(lerp(o.a.x, o.x, k), lerp(o.a.y, .3, k) + Math.sin(k * Math.PI) * 7, lerp(o.a.z, o.z, k)); if (n < 10) this.rm.setMatrixAt(n++, M); } this.rm.count = n; this.rm.instanceMatrix.needsUpdate = true;

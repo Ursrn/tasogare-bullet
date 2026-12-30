@@ -21,8 +21,8 @@ const BOOKBOSS = [
   { name: '夜叉面のラセツ', req: 30, geo: 24, hp: 10500, burst: 6, dmg: 1.15, type: 'oni' },
 ];
 Object.assign(WTEXT, {
-  k0: '散弾銃を片手に、店から店へ走り抜ける。近づかれる前に、下がりながら撃てばいい。被害は屋台だけで二十六軒。', k1: '両手の拳銃を撃ちながら、横へ滑るように動く。向きを変える一瞬だけ、足が止まる。', k2: '抜くのも跳ぶのも速い。跳んだ直後を狙うこと。渡り鳥と同じ季節に、毎年この街へ来る。', k3: '炎は7mまでしか届かない。背中のタンクが弱点。倒したあとは、すぐに離れること。', k4: '金の旗のまわりでは、手下の撃つ間が短くなる。手下を先に減らすか、旗へまっすぐ向かうか。',
-  k5: '撃つ直前だけ姿を現す。足元の白い煙が目印。姿を見た人の証言は、どれも食い違う。', k6: '一度に五発の砲弾を落とす。走り続ければ当たらない。近づくと、砲は使えなくなる。', k7: '大盾の正面は通らない。突進をよけると、背中を向けて止まる。関所の門を盾に作りかえた男。', k8: '赤い帯の上を一瞬で斬り抜ける。帯の外へ出れば当たらない。刀を振り切ったあとが、ただひとつの隙。', k9: '姿を消し、狙えば横へ跳ぶ。月の出ない夜にだけ仕事をする。足音はなく、煙だけが残る。', k10: '赤い円へ跳び込み、機関銃で追い立てる。体力が半分を切ると、さらに速くなる。面の下を見た者はいない。',
+  k0: '散弾銃を片手に、店から店へ走り抜ける。近づかれる前に、下がりながら撃てばいい。被害は屋台だけで二十六軒。', k1: '両手の拳銃を撃ちながら、横へ滑るように動く。向きを変える一瞬だけ、足が止まる。', k2: '抜くのも跳ぶのも速い。跳んだ直後を狙うこと。渡り鳥と同じ季節に、毎年この街へ来る。', k3: '炎は7mまでしか届かないが、高い所へは下から吹き上げ、グレネードも投げる。背中のタンクが弱点。倒したあとは、すぐに離れること。', k4: '金の旗のまわりでは、手下の撃つ間が短くなる。手下を先に減らすか、旗へまっすぐ向かうか。',
+  k5: '撃つ直前だけ姿を現す。足元の白い煙が目印。姿を見た人の証言は、どれも食い違う。', k6: '一度に五発の砲弾を落とす。走り続ければ当たらない。近づくと、砲は使えなくなる。', k7: '大盾の正面は通らない。突進をよけると、背中を向けて止まる。関所の門を盾に作りかえた男。', k8: '赤い帯の上を一瞬で斬り抜ける。高い所に立つ相手には、跳び上がって斬る。帯や円の外へ出れば当たらない。刀を振り切ったあとが、ただひとつの隙。', k9: '姿を消し、狙えば横へ跳ぶ。月の出ない夜にだけ仕事をする。足音はなく、煙だけが残る。', k10: '赤い円へ跳び込み、機関銃で追い立てる。体力が半分を切ると、さらに速くなる。面の下を見た者はいない。',
 });
 const BANDS = [['初級', 1, 5], ['中級', 6, 11], ['上級', 12, 17], ['超級', 18, 23], ['極級', 24, 30]];
 // n: 敵の数、max: 同時に出る数、secs: 守る時間など、wv: 波ごとの人数、need: 頭で倒す数、pts: 陣地の数、tl: 制限時間、b: 大物
@@ -135,7 +135,7 @@ const Book = {
   bands(high) { const l = Life.level(); return `<nav class="bands" aria-label="段階">${(high ? this.HIGH : BANDS).map(([n, a, b], i) => { const T = high && !i ? null : BOOK.filter(t => t.req >= a && t.req <= b); return `<button data-${high ? 'hb' : 'bb'}="${i}" aria-pressed="${i === (high ? this.hband : this.band)}" class="${l < a ? 'cl' : ''}"><b>${n}</b><small>Lv.${a}〜${b}</small><i class="num">${T ? `${T.filter(t => this.n(t.id)).length}/${T.length}` : `${DIRE.length}件`}</i></button>`; }).join('')}</nav>`; },
   posters(stuck, full, mid, high) {
     const L = high ? this.high() : this.fill(), now = Roam.job?.bk, l = Life.level(); let next = 0; return this.bands(high) + L.map(j => {
-      const op = Quest.open2(j), one = this.first(j), nx = op && one && !next ? next = 1 : 0; return `<article class="poster ${j.J.cls} ${op ? '' : 'shutq'} ${nx ? 'next' : ''}"><div class="pic"><img src="${Thumb.face(j.face)}" alt=""><em>${j.d.name}</em>${one ? op ? '<i class="evt">初回ボーナス</i>' : '' : '<i class="done">達成</i>'}${op ? '' : `<i class="need">評判 Lv.${j.req}<small>いま Lv.${l}</small></i>`}</div><h3>${j.title}</h3><p>${j.text}</p><p class="goal">${j.J.goal}${dangerDots(j.hard)}</p><div class="pay num">${yen(j.reward * (one ? 1.5 : 1))}<small>経験値 +${this.xp(j).toLocaleString()}</small></div><div class="two"><button data-b="${j.id}" class="go" ${stuck || full || !op ? 'disabled' : ''}>${stuck ? mid ? '依頼中' : '戦闘エリアの中' : !op ? `Lv.${j.req} から受注可` : full ? '先に報告を' : '引き受ける'}</button>${NM.btn(j, stuck || full)}</div></article>`;
+      const op = Quest.open2(j), one = this.first(j), nx = op && one && !next ? next = 1 : 0; return `<article class="poster ${j.J.cls} ${op ? '' : 'shutq'} ${nx ? 'next' : ''}"><div class="pic"><img src="${Thumb.face(j.face)}" alt=""><em>${j.d.name}</em>${one ? op ? '<i class="evt">初回ボーナス</i>' : '' : '<i class="done">達成</i>'}${op ? '' : `<i class="need">評判 Lv.${j.req}<small>いま Lv.${l}</small></i>`}</div><h3>${j.title}</h3><p>${j.text}</p><p class="goal">${j.J.goal}${dangerDots(j.hard)}</p><div class="pay num">${yen(Worn.pay(j) * (one ? 1.5 : 1))}${Worn.tag(j)}<small>経験値 +${this.xp(j).toLocaleString()}</small></div><div class="two"><button data-b="${j.id}" class="go" ${stuck || full || !op ? 'disabled' : ''}>${stuck ? mid ? '依頼中' : '戦闘エリアの中' : !op ? `Lv.${j.req} から受注可` : full ? '先に報告を' : '引き受ける'}</button>${NM.btn(j, stuck || full)}</div></article>`;
     }).join('') + (now && !L.length ? '<p class="none0">この段階の依頼は、いま受けています。</p>' : '');
   },
   GOAL: {
@@ -146,7 +146,7 @@ const Book = {
 // ---- 新しい種類の進み方 ----
 Object.assign(Quest, {
   // 大物の体力の棒と、登場の絵
-  bar(j) { const b = G.bossE, B = $('bossbar'); if (!j.boss || !b.job) return; if (!b.alive) { B.hidden = true; return; } if (b.calm) return; if (B.hidden) { B.hidden = false; B.classList.remove('ally'); $('bossname').textContent = j.boss.name; Radio.say('boss'); Radio.cutin(j.boss.name, Thumb.face(j.boss.geo), `${yen(j.reward)} の賞金首`); } $('bossfill').style.transform = `scaleX(${clamp(b.hp / b.maxHp, 0, 1)})`; },
+  bar(j) { const b = G.bossE, B = $('bossbar'); if (!j.boss || !b.job) return; if (!b.alive) { B.hidden = true; return; } if (b.calm) return; if (B.hidden) { B.hidden = false; B.classList.remove('ally'); $('bossname').textContent = j.boss.name; Radio.say('boss'); Radio.cutin(j.boss.name, Thumb.face(j.boss.geo), `${yen(Worn.pay(j))} の賞金首`); } $('bossfill').style.transform = `scaleX(${clamp(b.hp / b.maxHp, 0, 1)})`; },
   // 離れすぎたら失敗。離れている間だけ数える
   away(j, dt, D, r = 130) { if (D <= r) { j.t = 0; return false; } if ((j.t += dt) > 12) { Roam.fail('現場を離れた'); return true; } return false; },
   band2(R, j, n, r, calm, at = j) { for (let i = 0; i < n; i++) { const e = R.tag(R.foe({ x: at.x, z: at.z }, r, calm)); if (e) { e.home.r = Math.max(14, r * .6); if (j.left !== 99) j.left--; } } },

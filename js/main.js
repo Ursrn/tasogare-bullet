@@ -32,7 +32,7 @@ const G = {
 
   // 起動したら、そのまま街から始める。保存データがあれば前にいた場所へ、なければ中央繁華街へ
   enter() {
-    this.boot = true; Roam.spawn(Hunter.s.at); try { Roam.start(); } finally { this.boot = false; } this.tick(.016); this.render();
+    this.boot = true; Roam.spawn(Hunter.s.at); try { Roam.start(); } finally { this.boot = false; } this.tick(.016); Warm.first(); this.up = true; /* ここまでは、街に出る前の絵を描かない */ this.render(); Warm.reset();
     if (Hunter.bad) this.later(2.2, () => this.banner('新しく始めます', 'セーブデータを読めなかったため、控えを残しました')); else if (Roam.job) this.later(2.2, () => Roam.job && this.banner(Roam.job.title, '受けていた仕事を続ける'));
     if (!Hunter.s.how) Home.how(() => this.release()); else if (!this.touch) this.feed('画面をクリックすると視点を動かせます');
   },
@@ -44,7 +44,7 @@ const G = {
     if (this.touch && Net.typing()) return;
     const W = innerWidth, H = innerHeight, rot = this.rot = this.touch && this.opt.rotate && H > W, w = this.W = rot ? H : W, h = this.H = rot ? W : H, s = $('app').style;
     s.width = w + 'px'; s.height = h + 'px'; s.transform = rot ? `translateX(${W}px) rotate(90deg)` : 'none'; document.body.classList.toggle('tall', h > w); document.body.classList.toggle('rot', rot); document.body.classList.toggle('touch', this.touch);
-    Thumb.off = 0; this.fit(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); Pad.apply(); if (this.held() && !Link.solid) this.render();
+    Thumb.off = 0; this.fit(w, h, this.pr); this.camera.aspect = this.gun.cam.aspect = w / h; this.camera.updateProjectionMatrix(); Pad.apply(); if (this.up && this.held() && !Link.solid) this.render();
   },
   // 描く大きさを変える。同じ大きさなら、画面のメモリを取り直さない
   fit(w, h, k) { const c = this.R.domElement, z = `${w},${h},${k}`; if (z === this.fz && c.width === Math.floor(w * k)) return; this.fz = z; this.R.setDrawingBufferSize(w, h, k); Post.size(w, h, k); },
@@ -275,7 +275,7 @@ const G = {
   // 街で立ち止まっているとき。人や敵の絵の下ごしらえは、動いていないあいだに少しずつ進める
   idle() { const P = this.player; return this.state === 'play' && this.safe && !Talk.on && this.time > 4 && Math.hypot(P.v.x, P.v.z) < .1; },
   loop(t) {
-    requestAnimationFrame(q => this.loop(q)); if ((this.state === 'home' && !Link.busy || this.idle()) && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.held()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render();
+    requestAnimationFrame(q => this.loop(q)); if ((this.state === 'home' && !Link.busy || this.idle()) && (this.wT = (this.wT || 0) + 1) % 45 === 44) Folk.warm() || Foes.warm(); if (this.held()) { this.lastT = t; return; } const ms = t - (this.lastT || t - 16); if (ms < 7) return; this.lastT = t; this.tick(clamp(ms / 1000, .001, .05)); this.render(); Warm.tick();
     Auto.frame(ms);
   },
 };

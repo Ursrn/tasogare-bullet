@@ -22,7 +22,7 @@ const Gfx = {
     const q = this.q, R = G.R, t = G.touch; for (const m of Toon.all) m.needsUpdate = true; Post.dry = false; Post.level(q); G.sun.castShadow = !this.lite;
     G.pr = G.prMax = Math.min(devicePixelRatio || 1, this.lite ? 1 : [t ? 1.25 : 1, t ? 1.8 : 1.5, t ? 2.2 : 2][q]); if (!t && q) G.pr = G.prMax = Math.max([1, 1.2, 1.4][q], G.pr);
     const L = G.sun, n = this.lite ? 256 : [1024, t ? 1536 : 2048, t ? 2048 : 3072][q]; if (L.shadow.mapSize.x !== n) { L.shadow.mapSize.set(n, n); L.shadow.map?.dispose(); L.shadow.map = null; } const s = G.shR = [24, 30, 38][q], c = L.shadow.camera; Object.assign(c, { left: -s, right: s, top: s, bottom: -s }); c.updateProjectionMatrix(); R.shadowMap.needsUpdate = true;
-    World.quality = this.reach(); this.shade(!!City.here?.light, true); World.last = null; if (Env.cur) Env.apply(); if (G.W) G.resize();
+    World.quality = this.reach(); this.shade(!!City.here?.light, true); World.last = null; if (Env.cur) Env.apply(); if (G.W) G.resize(); if (G.up) Warm.reset();
   },
   // 小物を描く距離の倍率
   reach() { return this.lite ? .5 : [.72, G.touch ? .85 : 1, 1][this.q]; },

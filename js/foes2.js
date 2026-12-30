@@ -38,10 +38,10 @@ Object.assign(Foes, {
   },
   // ---- 火炎兵：近づいて炎を吹く。背中のタンクが弱点 ----
   flame(e, dt, dist, sp) {
-    const P = G.player, R = 7; if (e.fs > 0) {
-      e.fs -= dt; if ((e.ft = (e.ft || 0) - dt) < 0) { e.ft = .16; const a = e.yaw, m = new V3(e.p.x + Math.sin(a) * .7, 1.15, e.p.z + Math.cos(a) * .7); this.show2('fire', m, { x: Math.sin(a), y: clamp((P.eye.y - 1.4) / 7, -.1, .5), z: Math.cos(a) }); const inn = q => { const l = near2(q, e.p); return l < R && l > .1 && ((q.x - e.p.x) * Math.sin(a) + (q.z - e.p.z) * Math.cos(a)) / l > .93; }; Duo.each((p, hurt) => { if (inn(p.p) && Math.abs(p.p.y) < 2.2 && World.los(e.chestP, p.eye)) hurt(3.6 * (e.boss?.dmg || 1), e.p); }); if (Buddy.live && inn(Buddy.p.p)) Buddy.hurt(2.4); } if (e.fs <= 0) e.fc = rand(1.2, 2); e.v.x *= .9; e.v.z *= .9; return sp * .5;
+    const P = G.player, R = 7, far = Math.hypot(dist, Math.max(0, P.p.y)); if (e.boss && P.p.y > 2) this.toss(e, dt, dist, 0); /* 炎は斜め上にも届く。もっと高い所にいる相手には、大物だけがグレネードを投げる */ if (e.fs > 0) {
+      e.fs -= dt; if ((e.ft = (e.ft || 0) - dt) < 0) { e.ft = .16; const a = e.yaw, m = new V3(e.p.x + Math.sin(a) * .7, 1.15, e.p.z + Math.cos(a) * .7); this.show2('fire', m, { x: Math.sin(a), y: clamp((P.eye.y - 1.4) / Math.max(dist, 1), -.1, 2), z: Math.cos(a) }); const inn = q => { const l = near2(q, e.p); return l < R && l > .1 && ((q.x - e.p.x) * Math.sin(a) + (q.z - e.p.z) * Math.cos(a)) / l > .93; }; Duo.each((p, hurt) => { if (inn(p.p) && p.p.y > -2.2 && Math.hypot(near2(p.p, e.p), Math.max(0, p.p.y)) < R && World.los(e.chestP, p.eye)) hurt(3.6 * (e.boss?.dmg || 1), e.p); }); if (Buddy.live && inn(Buddy.p.p)) Buddy.hurt(2.4); } if (e.fs <= 0) e.fc = rand(1.2, 2); e.v.x *= .9; e.v.z *= .9; return sp * .5;
     }
-    e.fc = (e.fc || 0) - dt; if (e.see && e.aim > .6 && dist < R - .4 && P.hp > 0 && e.fc < 0) { if (!e.fw) Sound.play('pin', { vol: .9, pos: e.p, ref: 10, rate: .6 }); e.fw = (e.fw || 0) + dt; if (Math.random() < .3) FX.streak.spark(new V3(0, 0, .6).applyMatrix4(e.bones[BONE.gun].matrixWorld), new V3(rand(-1, 1), rand(0, 2), rand(-1, 1)), .2, [6, 3, .6]); if (e.fw > .55) { e.fw = 0; e.fs = 2; } } else e.fw = 0; return sp;
+    e.fc = (e.fc || 0) - dt; if (e.see && e.aim > .6 && far < R - .4 && P.hp > 0 && e.fc < 0) { if (!e.fw) Sound.play('pin', { vol: .9, pos: e.p, ref: 10, rate: .6 }); e.fw = (e.fw || 0) + dt; if (Math.random() < .3) FX.streak.spark(new V3(0, 0, .6).applyMatrix4(e.bones[BONE.gun].matrixWorld), new V3(rand(-1, 1), rand(0, 2), rand(-1, 1)), .2, [6, 3, .6]); if (e.fw > .55) { e.fw = 0; e.fs = 2; } } else e.fw = 0; return sp;
   },
   // ---- 号令役：金色の輪の中の仲間は、撃つ合間が短くなる ----
   call(e, dt, dist, sp) {
@@ -63,11 +63,27 @@ Object.assign(Foes, {
       L.t += dt; e.yaw = L.a; e.shotT = Math.max(e.shotT, .5); if (L.t < o.T) { e.v.x = e.v.z = 0; e.crT = .6; return 0; } if (L.t < o.T + o.D) { const v = L.len / o.D; if (!L.go) { L.go = 1; e.kick = 3; Sound.play('whiz', { vol: 1, pos: e.p, ref: 14, rate: .7 }); } e.v.x = Math.sin(L.a) * v; e.v.z = Math.cos(L.a) * v; e.crT = 0; return v; }
       e.v.x *= .7; e.v.z *= .7; if (L.t < o.T + o.D + o.R) { L.open = 1; e.crT = 1; return 0; } e.lg = null; e.crT = 0; e.lgC = rand(...o.cd); return 0;
     }
-    if (e.lgC > 0 || !e.see || e.spot < .4 || dist < o.min || dist > o.max || P.hp <= 0 || Math.abs(P.p.y) > 1.2) return sp; const a = Math.atan2(P.p.x - e.p.x, P.p.z - e.p.z), d = new V3(Math.sin(a), 0, Math.cos(a)), h = World.ray(new V3(e.p.x, .6, e.p.z), d, dist + 3), len = h ? h.t - .5 : dist + 2.5; if (len < dist - .3) { e.lgC = .5; return sp; }
+    if (e.lgC > 0 || !e.see || e.spot < .4 || dist < o.min || dist > o.max || P.hp <= 0 || Math.abs(P.p.y) > 1.2) return sp; const a = Math.atan2(P.p.x - e.p.x, P.p.z - e.p.z), d = new V3(Math.sin(a), 0, Math.cos(a)), h = World.ray(new V3(e.p.x, .6, e.p.z), d, dist + 3), len = h ? h.t - .5 : dist + 2.5; if (len < dist - .3) { e.lgC = .5; e.blk = (e.blk || 0) + 1; return sp; } e.blk = 0;
     e.lg = { t: 0, a, len, x: e.p.x, z: e.p.z }; Haz.init(); Haz.lane(e.p.x, e.p.z, a, len, o.w, o.T, o.dmg * (e.boss?.dmg || 1)); Sound.play('bolt', { vol: .8, pos: e.p, ref: 12, rate: 1.4 }); return 0;
   },
   ram(e, dt, dist, sp) { return this.lunge(e, dt, dist, sp, { T: .85, D: .55, R: 1.1, min: 3.5, max: 13, w: 1.8, dmg: 28, cd: [4, 6.5] }); },
-  slash(e, dt, dist, sp) { return this.lunge(e, dt, dist, sp, { T: .62, D: .2, R: 1.25, min: 1.2, max: 9.5, w: 1.5, dmg: 34, cd: e.boss && e.hp < e.maxHp * .5 ? [.25, .7] : [1, 2.1] }); },
+  // 障害物の上の相手や、低い物の陰から出てこない相手には、帯が届かない。そのときは跳び上がって斬る
+  slash(e, dt, dist, sp) {
+    const P = G.player; if (e.vl) return this.vault(e, dt); const up = P.p.y > .45 && !P.air && !P.climb; e.upT = up ? (e.upT || 0) + dt : 0;
+    if (!e.lg && (e.upT > .4 || e.blk > 4 && e.see) && (e.lgC ?? 1) - dt <= 0 && dist < 14 && P.hp > 0 && (e.see || e.boss && up)) return this.vault(e, 0, dist);
+    return this.lunge(e, dt, dist, sp, { T: .62, D: .2, R: 1.25, min: 1.2, max: 9.5, w: 1.5, dmg: 34, cd: e.boss && e.hp < e.maxHp * .5 ? [.25, .7] : [1, 2.1] });
+  },
+  // ---- 跳び斬り：赤い円で予告し、相手の高さまで跳んで斬り、向こう側へ降りる。降りた直後は、帯のあとと同じ隙ができる ----
+  VAULT: { T: .55, H: .85, L: 1.25, R: 1.25, r: 2.1, dmg: 34 }, // T: 跳ぶまで、H: 斬るまで、L: 降りるまで、R: 隙
+  vault(e, dt, dist) {
+    const V = this.VAULT, P = G.player; let L = e.vl; if (!L) {
+      const x = P.p.x + (P.v?.x || 0) * .15, z = P.p.z + (P.v?.z || 0) * .15, y = Math.max(0, P.p.y), a = Math.atan2(x - e.p.x, z - e.p.z), q = World.pos(World.near(World.cell(x + Math.sin(a) * 2.6, z + Math.cos(a) * 2.6))), ok = Arena.has(q, .5) && Math.hypot(q.x - x, q.z - z) < 6; // 降りる所がなければ、元の場所へ跳んで戻る
+      L = e.vl = { t: 0, a, x0: e.p.x, z0: e.p.z, x, z, y, X: ok ? q.x : e.p.x, Z: ok ? q.z : e.p.z }; e.blk = 0; Haz.init(); Haz.circle(x, z, V.r, V.H, V.dmg * (e.boss?.dmg || 1), null, y, a); Sound.play('bolt', { vol: .8, pos: e.p, ref: 12, rate: 1.4 });
+    }
+    const fast = L.t < V.L && e.job && NM.on('fast') ? NMT.fast : 1; L.t += dt / fast; /* 予告の円は速くならないので、跳ぶ動きも円に合わせる */ e.shotT = Math.max(e.shotT, .5); e.v.x = e.v.z = 0; if (L.t < V.T) { e.yaw = L.a; e.crT = 1; return 0; }
+    if (L.t < V.L) { if (!L.go) { L.go = 1; e.crT = 0; e.kick = 3; Sound.play('whiz', { vol: 1, pos: e.p, ref: 14, rate: .7 }); } const up = L.t < V.H, k = up ? (L.t - V.T) / (V.H - V.T) : (L.t - V.H) / (V.L - V.H); if (!up && !L.cut) { L.cut = 1; e.kick = 3; } e.p.x = up ? lerp(L.x0, L.x, k) : lerp(L.x, L.X, k); e.p.z = up ? lerp(L.z0, L.z, k) : lerp(L.z, L.Z, k); e.hop = (up ? lerp(0, L.y, k) : lerp(L.y, 0, k)) + Math.sin(k * Math.PI) * .7; return 0; }
+    if (!L.open) { L.open = 1; e.hop = 0; e.p.x = L.X; e.p.z = L.Z; e.path = []; e.repath = 0; this.show2('land', e.p); } if (L.t < V.L + V.R) { e.crT = 1; return 0; } e.vl = null; e.crT = 0; e.upT = 0; e.lgC = e.boss && e.hp < e.maxHp * .5 ? rand(.25, .7) : rand(1, 2.1); return 0;
+  },
   // ---- 鬼面：跳び込む。体力が半分を切ると荒ぶる ----
   oni(e, dt, dist, sp) {
     const P = G.player, L = e.lp; if (!e.rage && e.hp < e.maxHp * .5) { e.rage = 1; e.lcT = 0; G.feed(`${e.T.name}が荒ぶる`); this.show2('rage', e.chestP); } if (L) {
@@ -79,12 +95,12 @@ Object.assign(Foes, {
   // ---- 弱点 ----
   // 背中から撃たれると、タンクに当たる
   tank(e, n, d, part) { const l = Math.hypot(d.x, d.z) || 1; if (part === 'leg' || (d.x * Math.sin(e.yaw) + d.z * Math.cos(e.yaw)) / l < .3) return n; for (let i = 0; i < 4; i++) FX.streak.spark(e.chestP, new V3(rand(-3, 3), rand(1, 4), rand(-3, 3)), .3, [6, 3, .6]); return n * 2.2; },
-  open(e, n) { return e.lg?.open ? n * 1.6 : n; },
+  open(e, n) { return e.lg?.open || e.vl?.open ? n * 1.6 : n; },
   // 倒れたあとの爆発。まわりの敵も巻きこむ
   burst(e) { const p = e.chestP.clone(); G.later(.4, () => { p.y = .8; G.explode(p, null, 1); Duo.fx('boom', p.x, p.y, p.z); for (const q of G.enemies) if (q.alive && !q.titan && q.p.distanceTo(p) < 5.5) { if (q.shp > 0) this.chip(q, 160); this.damp2(q, 170 * (1 - q.p.distanceTo(p) / 9), p); } }); },
   damp2(q, n, p) { G.damage(q, n, q.p.clone().sub(p), 'body', 'launcher'); },
   // 動きの途中で倒れたり盾が壊れたりしたら、予告を消して元に戻す
-  calm(e) { if (e.lg && !e.lg.go) this.show2('calm', { x: e.lg.x, y: 0, z: e.lg.z }); if (e.lp) this.show2('calm', { x: e.lp.x, y: 0, z: e.lp.z }); e.lg = e.lp = null; e.hop = e.veil = e.rage = e.fs = e.fw = e.vt = e.vw = 0; e.lgC = e.lcT = e.mcT = undefined; },
+  calm(e) { if (e.lg && !e.lg.go) this.show2('calm', { x: e.lg.x, y: 0, z: e.lg.z }); if (e.lp) this.show2('calm', { x: e.lp.x, y: 0, z: e.lp.z }); if (e.vl && !e.vl.open) { this.show2('calm', { x: e.vl.x, y: 0, z: e.vl.z }); } e.lg = e.lp = e.vl = null; e.upT = e.blk = 0; e.hop = e.veil = e.rage = e.fs = e.fw = e.vt = e.vw = 0; e.lgC = e.lcT = e.mcT = undefined; },
   // ---- 見た目と音。友達の画面にも同じものを出す ----
   show2(k, a, b, n) { this.fx2(k, a, b, n); Duo.fx('f2', FX2.indexOf(k), a.x, a.y || 0, a.z, b?.x || 0, b?.y || 0, b?.z || 0, n || 0); },
   fx2(k, a, b, n) {
