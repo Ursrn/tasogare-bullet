@@ -2,10 +2,10 @@
 // 読めなかったときと超軽量では、今までの体のまま動く。作り方は tools/mdl/ にある
 const RIG0 = { hy: .945, hd: [0, .5, .012], sh: [.228, .392, 0], l1: .3136, l2: .3136, k1: .44, k2: .42, hx: .092, st: .115 };
 const Mdl = {
-  D: {}, SKIN: { k_base: 'base' }, off: false,
-  of(k) { return this.off || Gfx.lite ? null : this.D[this.SKIN[k?.id]] || null; },
+  D: {}, SKIN: { k_base: 'base' }, off: false, kao: false, // kao: 顔を出した姿（見本）
+  of(k) { return this.off || Gfx.lite ? null : (this.kao && k?.id === 'k_base' && this.D.hito) || this.D[this.SKIN[k?.id]] || null; },
   async load(n) {
-    const v = '?v=1', [j, b, t, c] = await Promise.all([fetch(`mdl/${n}.json${v}`).then(r => r.json()), fetch(`mdl/${n}.bin${v}`).then(r => r.arrayBuffer()), this.tex(`mdl/${n}.webp${v}`), this.tex(`mdl/${n}-coat.webp${v}`)]);
+    const v = '?v=1', [j, b, t, c] = await Promise.all([fetch(`mdl/${n}.json${v}`).then(r => r.json()), fetch(`mdl/${n}.bin${v}`).then(r => r.arrayBuffer()), this.tex(`mdl/${n}.webp${v}`), this.tex(`mdl/base-coat.webp${v}`)]);
     const g = new THREE.BufferGeometry(), N = j.n; let o = 0; const at = (k, T, s, norm) => { const a = new T(b, o, N * s); o += a.byteLength; g.setAttribute(k, new THREE.BufferAttribute(a, s, norm)); };
     at('position', Float32Array, 3, false); at('normal', Int8Array, 4, true); at('uv', Uint16Array, 2, true); at('skinIndex', Uint8Array, 4, false); at('skinWeight', Uint8Array, 4, true); at('kd', Uint8Array, 1, false); o = Math.ceil(o / 4) * 4; g.setIndex(new THREE.BufferAttribute(new (j.big ? Uint32Array : Uint16Array)(b, o, j.i), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
     const last = 'outgoingLight=mix(tx.rgb*1.25,outgoingLight,smoothstep(.55,.95,tx.a));', M = (map, key, kd, side) => Toon.mat({ map }, { flat: 0, rim: .5, spec: 0, cool: .6, kd, key, last, vertexColors: false, side });
@@ -27,7 +27,7 @@ const Mdl = {
   dress(w, d) {
     w.rig = d.rig; const B = w.bones, k = BONE; for (let i = 14; i < 44; i++) { const b = new THREE.Bone(); b.position.copy(d.loc[i]); B.push(b); B[d.par[i]].add(b); }
     B[k.head].clear(); for (const c of w.cloths) c.removeFromParent(); w.cloths = []; for (const c of [...w.root.children]) if (c.isSkinnedMesh && c !== w.mesh) c.visible = false; const m = new THREE.SkinnedMesh(d.g, d.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
-    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.coat = new Coat(w, d); w.cloths = [w.coat]; w.hand = { l: 0, r: 0 };
+    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.coat = new Coat(w, d); w.cloths = [w.coat]; if (d === this.D.hito) w.cloths.push(w.kao = new KaoFace(w)); w.hand = { l: 0, r: 0 };
   },
   // 手首と指。grip: 1 で銃をにぎる、0 で力を抜いて下ろす
   E: new THREE.Euler(), Q: new THREE.Quaternion(), Q2: new THREE.Quaternion(), M: new THREE.Matrix4(),
@@ -80,4 +80,4 @@ class Coat {
   }
 }
 // 起動のあとに読み、着ている服が新しい体のものなら作り直す
-Mdl.boot = async () => { if (Lite.on) return; for (const id in Mdl.SKIN) try { await Mdl.load(Mdl.SKIN[id]); delete Thumb.img['sk_' + id]; if (Skin.now.id === id) Skin.rebuild(); } catch (e) { console.warn('mdl', e); } Mdl.ready = true; };
+Mdl.boot = async () => { if (Lite.on) return; for (const id in Mdl.SKIN) try { await Mdl.load(Mdl.SKIN[id]); delete Thumb.img['sk_' + id]; if (Skin.now.id === id) Skin.rebuild(); } catch (e) { console.warn('mdl', e); } if (window.MIHON || location.hash === '#mihon') try { await Mdl.load('hito'); } catch (e) { console.warn('kao', e); } Mdl.ready = true; };
