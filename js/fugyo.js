@@ -6,7 +6,7 @@ const FWARDS = [
   { id: 'f_ruin', name: '廃墟地帯', en: 'AREA 02  THE RUINS', x0: 860, z0: -168, x1: 1060, z1: 146, danger: 4, lab: [960, 128], at: [872, 25, -Math.PI / 2], t: 'かつての中心街。入るのは簡単だが、門は内側から開かない。戻れるのは、崩れた高架、地下鉄跡、南の搬出口の3か所だけ。' },
   { id: 'f_seal', name: '侵入禁止区域', en: 'AREA 03  NO ENTRY', x0: 1060, z0: -168, x1: 1220, z1: 146, danger: 4, lab: [1140, 128], at: [1072, 25, -Math.PI / 2], t: '封鎖局が最後まで守っていた区画。地図は途中で途切れている。' },
 ];
-const inFugyo = x => x > 600, fwardAt = (x, z) => inFugyo(x) ? FWARDS[x < FUG.ruin ? 0 : x < FUG.seal ? 1 : 2] : null;
+const inFugyo = x => x > 600 && !inFugyo.off, /* off: 禁忌の戦場にいる間（sector07.js） */ fwardAt = (x, z) => inFugyo(x) ? FWARDS[x < FUG.ruin ? 0 : x < FUG.seal ? 1 : 2] : null;
 DISTRICTS.push({ id: 'fugyo', name: '旧払暁市', en: 'KYU-FUTSUGYO', x0: 600, z0: -168, x1: 1220, z1: 146, foes: 0, danger: 4 });
 // 道。y:3 は住民の歩くスラムの道、y:4 は人の通らない廃墟と禁止区域の道
 ROADS.v.push({ c: 712, w: 8, a: -160, b: 138, y: 3 }, { c: 790, w: 7, a: -160, b: 138, y: 3 }, { c: 960, w: 14, a: -160, b: 98, y: 4 }, { c: 1150, w: 12, a: -150, b: 136, y: 4 });

@@ -71,7 +71,7 @@ const Lim = {
     if (w.toll && ++this.n >= w.toll.n) { this.n = 0; this.bell(w, e); }
   },
   bell(w, e) {
-    const c = e.chestP.clone(), R = w.toll.r; Sound.play('lamp', { vol: .9, rate: .5, pos: c, ref: 16 }); Sound.play('down', { vol: .5 }); Post.shock(c, R, .7, .4); FX.flashLight(c, 60, .2, [3, 2, 6]); for (const [s, l] of [[3, .24], [7, .38]]) FX.pops.add(c, POP.ring, s, l, [1.8, 1.4, 3], { ring: 1 });
+    const c = e.chestP.clone(), R = w.toll.r; Sound.play('lamp', { vol: .9, rate: .5, pos: c, ref: 16 }); Sound.play('down', { vol: .5 }); Post.shock(c, R, .7, .4); FX.flashLight(c, 60, .2, w.toll.c || [3, 2, 6]); for (const [s, l] of [[3, .24], [7, .38]]) FX.pops.add(c, POP.ring, s, l, w.toll.c || [1.8, 1.4, 3], { ring: 1 });
     for (const q of G.enemies.slice()) { if (!q.alive || q.pal) continue; const l = q.chestP.distanceTo(c); if (q !== e && (l > R || !World.los(c, q.chestP))) continue; const D = q.p.clone().sub(G.player.p).setY(0).normalize(), n = w.toll.dmg * (1 - Math.min(l, R) / R * .5); if (q.shp > 0) Foes.chip(q, n); G.damage(q, n, D, 'body', w.kind); }
   },
   kill(e, head) {
