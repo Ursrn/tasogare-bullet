@@ -24,7 +24,7 @@ Object.assign(Term, {
   // ---- 通路の下調べ：階ごとに半メートルのます目で、歩けるところを調べておく ----
   // n は奥の線路のホーム（2F と同じ高さで、1F の改札から上がる）。c は広場も含む
   NAVB: { c: [290, -232, 430, -104, 0], p: [307, -214, 413, -153, 7.8], n: [315, -229, 405, -216, 7.8], b: [290, -211, 430, -135, -5], s: [307, -230, 413, -161, 14.2], o: [307, -230, 413, -161, 20.6] },
-  kat(y, z) { return y < -2 ? 'b' : y < 4 ? 'c' : y < 11 ? (z < -214 ? 'n' : 'p') : y < 17.4 ? 's' : 'o'; }, get fk() { return this.fl && this.kat(G.player.p.y, G.player.p.z); },
+  kat(y, z) { return y < -2 ? 'b' : y < 4 ? 'c' : y < 11 ? (z < -214 ? 'n' : 'p') : y < 17.4 ? 's' : 'o'; },
   nav: {},
   navRow(k) { // 1回に数行ずつ調べる。終わったら true
     const [x0, z0, x1, z1, y] = this.NAVB[k], w = (x1 - x0) * 2, h = (z1 - z0) * 2, N = this.nav[k] ||= { k, x0, z0, w, h, y, g: new Uint8Array(w * h).fill(1), j: 0 }; if (N.j >= h) return true; const pad = .25;
@@ -154,6 +154,8 @@ Object.assign(Term, {
   shiftFloor() { if (!this.filled) return; for (const a of this.ag) if (!a.fix && a.on && a.fl !== this.fk && Math.abs(a.y - G.player.p.y) > 4 && !this.seen2(a) && Math.random() < .6) { this.drop2(a); this.enter2(a, true); } },
   crowdOff() { for (const p of this.rigs) if (p.a) this.unrig(p.a); if (this.F) for (const k in this.F) this.F[k].visible = false; this.filled = 0; for (const a of this.ag) if (!a.fix) this.drop2(a); },
 });
+// 主人公のいる階。奥のホームは n
+Object.defineProperty(Term, 'fk', { get() { return this.fl && this.kat(G.player.p.y, G.player.p.z); } });
 Folk.hours2 = id => { const p = Term.shopsAt[id]; return !p || id === 'event' ? (id === 'event' && !Folk.open('t_event') ? 2 : 0) : Folk.open('t_' + id) ? 1 : 2; };
 // 手の動き：棚を見る、調理、読書、食事、飲む、踊る、端末や機械を使う
 { const f = Person.prototype.hands; Person.prototype.hands = function (rh, lh, w, J, co) {

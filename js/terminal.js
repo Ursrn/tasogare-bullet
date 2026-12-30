@@ -16,7 +16,9 @@ const Term = {
 
   // ---- 部品の組み立て ----
   // 区画をひとつ始める。fl: 階、o.shell: 外から見える骨組み（遠くでも描く）、o.r: 描く距離
-  part(id, fl, o = {}) { const p = this.cur = { id, fl, b: new Builder(), sg: { p: [], u: [] }, ad: { p: [], u: [] }, gl: { p: [], u: [], c: [] }, gs: new Builder(), ...o, k: new THREE.Color(...(o.k || this.TINT[fl])).multiplyScalar(o.k && !o.shell ? .9 : 1) }; this.parts.push(p); return p; },
+  // o.join: 同じ名前の区画へ足して、描く回数を減らす
+  part(id, fl, o = {}) { const j = o.join && this.parts.find(p => p.id === o.join && p.b); if (j) { this.cur = j; j.k = this.tint(fl, o); return j; } const p = this.cur = { id, fl, b: new Builder(), sg: { p: [], u: [] }, ad: { p: [], u: [] }, gl: { p: [], u: [], c: [] }, gs: new Builder(), ...o, k: this.tint(fl, o) }; this.parts.push(p); return p; },
+  tint(fl, o) { return new THREE.Color(...(o.k || this.TINT[fl])).multiplyScalar(o.k && !o.shell ? .9 : 1); },
   TINT: { b: [1.04, 1.08, 1.16], g: [.96, .97, 1], p: [1.02, 1.07, 1.16], c: [.98, 1.02, 1.1], s: [1.06, 1.05, 1.1], o: [1.12, 1.03, .94] },
   add(m, g, x, y, z, c = 0xffffff, rx = 0, ry = 0, rz = 0) { if (m === 'plaster') m = 'metal'; /* 汚れのある壁紙は使わず、磨いた白い板にする */ const q = m === 'lit' || m === 'shop' ? c : new THREE.Color(c).multiply(this.cur.k); this.cur.b.add(m, g, x?.isMatrix4 ? x : xf(x, y, z, rx, ry, rz), q); },
   // 箱。y は底の高さ。sol: true で当たり判定つき
@@ -29,7 +31,7 @@ const Term = {
   ad(x, y, z, ry, w, h, i, back) { i %= 8; const u = [(i % 4) * .25, i < 4 ? .5 : 0, .25, .5]; this.quad(this.cur.ad, x + Math.sin(ry) * .05, y, z + Math.cos(ry) * .05, ry, w, h, u); if (back) this.quad(this.cur.ad, x - Math.sin(ry) * .05, y, z - Math.cos(ry) * .05, ry + Math.PI, w, h, u); this.add('metal', Box(w + .1, h + .1, .08), x, y, z, 0x141a28, 0, ry); },
   glow(x, y, z, w, d, c, ry = 0) { const o = this.cur.gl, g = new THREE.PlaneGeometry(w, d).applyMatrix4(xf(x, y + .06, z, -Math.PI / 2, 0, ry)).toNonIndexed(), q = new THREE.Color(c); o.p.push(...g.attributes.position.array); o.u.push(...g.attributes.uv.array); for (let i = 0; i < 6; i++) o.c.push(q.r, q.g, q.b); },
   // 天井の板。下を向いた面は夕日の照り返しで茶色くなるので、青みを足して白く見せる
-  under(w, d, x, y, z, c = 0xe4eaf4, A = 0) { const k = this.cur.k; this.cur.k = new THREE.Color(1.02, 1.3, 1.72); this.add('metal', Box(w, .04, d), x, y, z, c, 0, 0, A); this.cur.k = k; },
+  under(w, d, x, y, z, c = 0xe4eaf4, A = 0) { const k = this.cur.k; this.cur.k = new THREE.Color(1.04, 1.56, 2.2); this.add('metal', Box(w, .04, d), x, y, z, c, 0, 0, A); this.cur.k = k; },
   // 穴のあいた床。y は上面
   slab(x0, z0, x1, z1, y, t, holes, m, c, sol = true, under) { City.cut.call({ holes, cut: City.cut }, x0, z0, x1, z1, (a, b, q, d) => { for (let x = a; x < q - .01; x += 24) { const e = Math.min(q, x + 24); this.add(m, Box(e - x, t, d - b), (x + e) / 2, y - t / 2, (b + d) / 2, c); if (under) this.under(e - x, d - b, (x + e) / 2, y - t - .02, (b + d) / 2, under); } if (sol) World.solid(a, y - t, b, q, y, d, 'concrete'); }); },
   // 手すり：低いガラスと金属の笠木。跳び越えられないよう、見えない壁を高めに置く
@@ -98,7 +100,7 @@ const Term = {
     this.sign(bx - 1.75, y + .1, -112, -Math.PI / 2, 6, .9, 'name'); this.sign(bx + 1.75, y + .1, -112, Math.PI / 2, 6, .9, 'name'); this.sign(bx - 13.4, 2.6, -126.5, 0, 2.4, .4, 'deck');
   },
 
-  // 正面：全面ガラス、8つの扉。入口の上に広域線のホームが張り出す
+  // 正面：全面ガラス、7つの扉。真ん中の扉は時計の正面。入口の上に広域線のホームが張り出す
   top(x) { return 28 + 8 * (1 - ((x - 360) / 52) ** 2); },
   front(W) {
     const { X0, X1, Z1, CX, C, Y } = this, T = this, w0 = 347.6, w1 = 372.4, SD = [330, 390], G2 = this.GS = [[324.3, 331], [389, 395.7]]; this.part('front', 'c', { shell: 1, cast: 1, k: [.96, .98, 1.05] });
@@ -108,8 +110,8 @@ const Term = {
     // 地上のガラスと扉
     a = X0; for (const [p, q] of [[328, 332], [w0, w1], [388, 392], [X1, X1]]) { if (p > a) { this.glass((a + p) / 2, 0, Z1, p - a, 5, .04); this.sol(a, 0, Z1 - .12, p, 5, Z1 + .12, 1); this.add('metal', Box(p - a, .12, .2), (a + p) / 2, .06, Z1, C.silver); for (let x = Math.ceil(a / 4) * 4; x <= p; x += 4) this.add('metal', Box(.1, 5, .16), x, 2.5, Z1, C.silver); } a = q; }
     this.sol(X0, 5, Z1 - .12, X1, 7.8, Z1 + .12, 1); a = X0; for (const [p, q] of [...G2, [X1, X1]]) { this.sol(a, 7.8, Z1 - .12, p, 12, Z1 + .12, 1); a = q; } this.sol(X0, 11.2, Z1 - .12, X1, 36, Z1 + .12, 1);
-    for (let i = 0; i < 6; i++) City.entry(W, 349.5 + i * 4.2, Z1, 0, 1, 0, 3.7, '極光市中央駅', i === 2); for (let i = 0; i <= 6; i++) { const x = 347.4 + i * 4.2; this.B('metal', x, 0, Z1, i % 6 ? .4 : .7, 5, .3, C.white, 1); this.add('lit', Box(.05, 4.8, .34), x, 2.5, Z1, 0x48dcf0); } this.sol(w0, 2.9, Z1 - .1, w1, 5, Z1 + .1, 1); for (const x of SD) { City.entry(W, x, Z1, 0, 1, 0, 3, '', false); for (const s of [-1, 1]) this.B('metal', x + s * 1.8, 0, Z1, .4, 5, .3, C.white, 1); this.sol(x - 2, 2.9, Z1 - .1, x + 2, 5, Z1 + .1, 1); }
-    for (const d of W.doors.slice(-8)) { d.term = 1; d.g.traverse(m => { if (m.material === W.mats.glass) { m.material = this.glassM; m.renderOrder = 5; } }); } // 扉も透けて、外から奥の階段まで見える
+    for (let i = 0; i < 5; i++) City.entry(W, 350.08 + i * 4.96, Z1, 0, 1, 0, 4.4, '極光市中央駅', i === 2); for (let i = 0; i <= 5; i++) { const x = 347.6 + i * 4.96; this.B('metal', x, 0, Z1, i % 5 ? .4 : .7, 5, .3, C.white, 1); this.add('lit', Box(.05, 4.8, .34), x, 2.5, Z1, 0x48dcf0); } this.sol(w0, 2.9, Z1 - .1, w1, 5, Z1 + .1, 1); for (const x of SD) { City.entry(W, x, Z1, 0, 1, 0, 3, '', false); for (const s of [-1, 1]) this.B('metal', x + s * 1.8, 0, Z1, .4, 5, .3, C.white, 1); this.sol(x - 2, 2.9, Z1 - .1, x + 2, 5, Z1 + .1, 1); }
+    for (const d of W.doors.slice(-7)) { d.term = 1; d.g.traverse(m => { if (m.material === W.mats.glass) { m.material = this.glassM; m.renderOrder = 5; } }); } // 扉も透けて、外から奥の階段まで見える
     this.B('metal', CX, 5, -158.6, 34, .18, 6.4, C.white, 1); this.under(34, 6.4, CX, 4.98, -158.6); this.add('lit', Box(34.1, .08, .08), CX, 5.06, -155.36, 0x48dcf0); for (let i = 0; i < 6; i++) this.add('lit', Box(3, .03, .3), CX - 12.5 + i * 5, 4.98, -158.6, 0xfff4e0); this.quadLogo(CX, 6.05, -155.3, 11, 1.38, 'name'); this.add('metal', Box(11.2, 1.5, .1), CX, 6.05, -155.4, 0x0f1a34); for (const s of [-1, 1]) for (const x of [16.4]) { this.add('metal', Cyl(.3, .36, 7.4, 14), CX + s * x, 3.7, -156, C.white); this.add('lit', Cyl(.38, .38, .06, 14), CX + s * x, 2.8, -156, 0x48dcf0); this.sol(CX + s * x - .3, 0, -156.3, CX + s * x + .3, 7.4, -155.7, 0, 'metal'); } for (const s of [-1, 1]) for (const x of [30, 44]) { this.add('metal', Cyl(.3, .36, 7.4, 14), CX + s * x, 3.7, -156, C.white); this.sol(CX + s * x - .3, 0, -156.3, CX + s * x + .3, 7.4, -155.7, 0, 'metal'); }
     // 巨大な駅名と、外の時計
     this.B('metal', CX, 17.6, Z1 + .6, 46, .14, .3, C.silver); this.quadLogo(CX, 19.5, Z1 + .85, 28, 3.5, 'name'); this.add('metal', Box(28.4, 3.8, .12), CX, 19.5, Z1 + .74, 0x0f1a34); this.add('lit', Box(46, .08, .06), CX, 17.8, Z1 + .8, 0x48dcf0); this.add('lit', Box(29, .06, .06), CX, 21.55, Z1 + .8, 0x48dcf0); this.add('metal', Cyl(1.7, 1.7, .3, 40).rotateX(Math.PI / 2), CX, 25, Z1 + .5, C.dark); this.clockAt = [CX, 25, Z1 + .68];
@@ -151,21 +153,21 @@ const Term = {
     const { X0, X1, Z0, Z1, CX, C, ZD, Y } = this, WX = 331, EX = 389, HX = this.HX = [[334.8, -212.9, 346, -208.1], [374, -212.9, 385.2, -208.1]], LZ = [-180.3, -177.3];
     for (const [fl, col, un] of [['p', 0xb4bed0, 0xe4eaf4], ['s', 0xc0b6bc, 0xe4eaf4], ['o', 0xd0b898, 0xe8eaf0]]) {
       const y = Y[fl]; for (const s of [-1, 1]) {
-        this.part('gal' + fl + s, fl, { shell: 1, x: CX + s * 40, z: -182 }); const X = a => CX + s * a, S = (a, z0, b, z1, h) => this.slab(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y, .4, h || [], 'marble', col, true, un), R = (a, z0, b, z1) => this.rail(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y);
+        this.part('gal' + fl + s, fl, { shell: 1, join: 'hall' }); const X = a => CX + s * a, S = (a, z0, b, z1, h) => this.slab(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y, .4, h || [], 'marble', col, true, un), R = (a, z0, b, z1) => this.rail(Math.min(X(a), X(b)), z0, Math.max(X(a), X(b)), z1, y);
         S(29, ZD, 52, Z1); S(24.6, LZ[0], 29, LZ[1]); if (fl === 'o') { S(17, -170.4, 29, Z1); R(29, ZD, 29, LZ[0]); R(29, LZ[1], 29, -170.4); R(17, -170.4, 29, -170.4); R(17, -170.4, 17, Z1); } else { R(29, ZD, 29, LZ[0]); R(29, LZ[1], 29, Z1); } R(24.6, LZ[0], 29, LZ[0]); R(24.6, LZ[0], 24.6, LZ[1]);
         // 縁の帯。階ごとに光の色を変える
         const lc = { p: 0x48dcf0, s: 0xb890ff, o: 0xffc070 }[fl]; this.B('metal', X(28.94), y - .62, (ZD + Z1) / 2, .14, .66, Z1 - ZD, C.white); this.add('lit', Box(.05, .1, Z1 - ZD), X(28.84), y - .36, (ZD + Z1) / 2, lc); this.add('lit', Box(.05, .03, Z1 - ZD), X(28.84), y - .56, (ZD + Z1) / 2, lc); if (fl === 'o') { this.B('metal', X(23), y - .62, -170.4, 12, .66, .14, C.white); this.add('lit', Box(12, .1, .05), X(23), y - .36, -170.5, lc); this.B('metal', X(17), y - .62, -166.2, .14, .66, 8.4, C.white); this.add('lit', Box(.05, .1, 8.4), X(16.92), y - .36, -166.2, lc); }
         for (let i = 0; i < 5; i++) this.add('lit', Box(.16, .04, 5), X(32.5), y - .42, -167 - i * 7.8, 0xf0f6ff); this.add('marble', Box(.5, .012, Z1 - ZD), X(30), y + .006, (ZD + Z1) / 2, fl === 'o' ? 0x6a4630 : 0xb4c4dc);
       }
       // 奥の回廊
-      this.part('galN' + fl, fl, { shell: 1, x: CX, z: -208 }); const zn = fl === 'p' ? -213.2 : Z0; this.slab(X0, -213.6, X1, ZD, y, .4, fl === 'p' ? [] : HX, 'marble', col, true, un); if (fl !== 'p') this.slab(331, Z0, 389, -213.6, y, .4, [], 'marble', col, true, un);
+      this.part('galN' + fl, fl, { shell: 1, join: 'hall' }); const zn = fl === 'p' ? -213.2 : Z0; this.slab(X0, -213.6, X1, ZD, y, .4, fl === 'p' ? [] : HX, 'marble', col, true, un); if (fl !== 'p') this.slab(331, Z0, 389, -213.6, y, .4, [], 'marble', col, true, un);
       const lc = { p: 0x48dcf0, s: 0xb890ff, o: 0xffc070 }[fl], ed = (a, b) => { this.rail(a, ZD, b, ZD, y); this.B('metal', (a + b) / 2, y - .62, ZD + .06, b - a, .66, .14, C.white); this.add('lit', Box(b - a, .1, .05), (a + b) / 2, y - .36, ZD + .16, lc); this.add('lit', Box(b - a, .03, .05), (a + b) / 2, y - .56, ZD + .16, lc); }; if (fl === 'p') { ed(WX, 352.1); ed(367.9, EX); } else ed(WX, EX);
       if (fl !== 'p') { for (const h of HX) { this.rail(h[0], h[3], h[2], h[3], y); this.rail(h[0], h[1], h[2], h[1], y); if (fl === 'o') { const e = h[0] < CX ? h[2] : h[0]; this.rail(e, h[1], e, h[3], y); } } for (const s of [-1, 1]) { const x = CX + s * 40.5; this.B('metal', x, y, -213.5, 23, 6, .3, 0xe4e9f2, 1); this.sol(x - 11.5, y, -213.7, x + 11.5, y + 6, -213.3); for (let i = 0; i < 4; i++) this.ad(x - 8.4 + i * 5.6, y + 2.3, -213.3, 0, 1.9, 3.8, i + (s > 0 ? 4 : 0) + (fl === 'o' ? 2 : 0)); this.add('lit', Box(22, .05, .05), x, y + 4.7, -213.3, lc); } }
       else { // 2F の奥はガラス。向こうを列車が走る
         this.glass(CX, y, -213.15, 88, 5.9, .04); this.sol(316, y, -213.25, 404, y + 6, -213.05, 1); for (let x = 316; x <= 404; x += 4) this.add('metal', Box(.12, 5.9, .14), x, y + 2.95, -213.15, C.white); this.add('metal', Box(88, .12, .16), CX, y + 1.1, -213.15, C.white); this.add('lit', Box(88, .06, .06), CX, y + 5.7, -213, 0x9a80ff); for (const s of [-1, 1]) this.B('metal', CX + s * 48, y, -213.2, 8, 6, .3, 0xe4e9f2, 1); }
     }
     // 昇降機：ホールに立つガラスの筒。地下から4Fまで止まる
-    this.part('lift', 'c', { shell: 1 }); for (const s of [-1, 1]) {
+    this.part('lift', 'c', { shell: 1, join: 'hall' }); for (const s of [-1, 1]) {
       const lx = CX + s * 26, W2 = s < 0 ? 'W' : 'E'; for (const a of [-1.35, 1.35]) for (const z of [-177.3, -174.7]) this.add('metal', Box(.14, 30, .14), lx + a, 10, z, C.white); this.glass(lx, 0, -174.7, 2.7, 25, .03); for (const a of [-1.35, 1.35]) this.glass(lx + a, 0, -176, .03, 25, 2.6); this.add('metal', Box(2.9, .3, 2.9), lx, 25, -176, C.white); this.add('lit', Box(2.94, .08, 2.94), lx, 24.9, -176, 0x48dcf0); this.sol(lx - 1.4, -5, -177.35, lx + 1.4, 28, -174.6, 1);
       for (const [f, y] of this.LIFT) { if (y >= 0) { this.add('metal', Box(2.7, .3, .2), lx, y + 2.55, -177.3, C.white); this.sign(lx, y + 2.95, -177.36, Math.PI, 1.8, .45, 'lift'); this.B('metal', lx + 1.05, y + 1.1, -177.42, .16, .3, .04, C.dark); this.B('lit', lx + 1.05, y + 1.22, -177.45, .06, .06, .02, 0x48dcf0); if (y) this.add('lit', Box(2.8, .06, .06), lx, y - .1, -174.6, 0x48dcf0); } City.spot('tlift' + W2 + y, lx, -178.3, 'エレベーター', 'tlift', y, 1.5); }
     }
@@ -173,7 +175,7 @@ const Term = {
 
   // ホールのいちばん奥：大階段、階をつなぐエスカレーター、地下への口。のぼりおりは全部ここ
   back(W) {
-    const { CX, C, Y, ZD, HB } = this; this.part('stairs', 'c', { shell: 1, k: [.96, .98, 1.05] });
+    const { CX, C, Y, ZD, HB } = this; this.part('stairs', 'c', { shell: 1, join: 'hall', k: [.96, .98, 1.05] });
     this.bank('z', CX, ZD + Y.p / this.SL + .02, -1, 0, Y.p, ['u', 'd', 's', 'u', 'd'], { sw: 10, fl: ['c', 'p'] }); for (let i = 0; i < 11; i++) this.add('lit', Box(9.6, .03, .03), CX, .2 + i * .7, ZD + 13.2 - i * 1.22, 0x2a90a8);
     for (const s of [-1, 1]) {
       const X = a => CX + s * a; this.bank('x', X(14), -210.5, s, Y.p, Y.s, ['u', 's', 'd'], { sw: 1.6, fl: ['p', 's'] }); this.bank('x', X(14), -210.5, s, Y.s, Y.o, ['u', 's', 'd'], { sw: 1.6, thin: 1, fl: ['s', 'o'] });
@@ -233,7 +235,7 @@ Object.assign(Term, {
     const g = p.g = new THREE.Group(), M = World.mats, put = (geo, m, o = {}) => { const q = new THREE.Mesh(geo, m); q.matrixAutoUpdate = false; Object.assign(q, o); g.add(q); return q; };
     for (const k in p.b.parts) put(slim(p.b.geometry(k, UVS[k])), M[k], { receiveShadow: true, castShadow: !!p.cast && !['lit', 'shop'].includes(k) }); if (p.gs.parts.g) put(slim(p.gs.geometry('g', 1)), this.glassM, { renderOrder: 5 });
     const flat = (o, m, n) => { if (!o.p.length) return; const a = new THREE.BufferGeometry(); a.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); a.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); if (o.c) a.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); put(a, m, { renderOrder: n }); }; flat(p.sg, this.signM, 0); flat(p.ad, this.adM, 0); flat(p.gl, World.glowM, 2);
-    p.b = p.gs = p.sg = p.ad = p.gl = null; World.scene.add(g); return p;
+    p.bb = new THREE.Box3(); for (const m of g.children) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); p.bb.union(m.geometry.boundingBox); } p.b = p.gs = p.sg = p.ad = p.gl = null; World.scene.add(g); return p;
   },
 });
 // 外から見える部分を先に置き、残りは近づいたときに少しずつ作る
