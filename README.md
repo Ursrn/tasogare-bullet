@@ -508,6 +508,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/backup.js`、`css/backup.css` | セーブの引き継ぎ（控えの書き出しと読み込み） |
 | `js/life.js` | 時計、評判、実績、手に入れた情報 |
 | `js/story.js` | 人物、会話、無線、物語のデータ |
+| `js/minato.js` | ミナトの体、顔、髪、表情、しぐさ、スカートと髪の揺れ。すべてコードで作る |
 | `js/folk.js` | NPCと通行人 |
 | `js/talk.js` | 会話、無線、突然の依頼の表示 |
 | `js/roam.js` | 自由探索、街の仕事、安全区域と戦闘区域 |
