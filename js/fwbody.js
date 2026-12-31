@@ -152,7 +152,7 @@ const WBody = {
   },
   // 銃を握る手の向き
   Q: new THREE.Quaternion(), Q2: new THREE.Quaternion(), M: new THREE.Matrix4(), E: new THREE.Euler(), F: new V3(0, 0, 1),
-  hand(B, i, s, fq, gq, g) { const f = i > 14 ? (this.gR ||= this.grip(.10, -.34, .93, 1, 0, 0)) : (this.gL ||= this.grip(-.42, .16, .89, .62, -.78, 0)), H = B[i]; H.quaternion.setFromEuler(this.E.set(-.10, s * -.28, s * .10)); if (g > .01) H.quaternion.slerp(this.Q.copy(fq).invert().multiply(this.Q2.copy(gq).multiply(f)), g); },
+  hand(B, i, s, fq, gq, g, own) { const f = own ? FBod.gT : i > 14 ? (this.gR ||= this.grip(.10, -.34, .93, 1, 0, 0)) : (this.gL ||= this.grip(-.42, .16, .89, .62, -.78, 0)), H = B[i]; H.quaternion.setFromEuler(this.E.set(-.10, s * -.28, s * .10)); if (g > .01) H.quaternion.slerp(this.Q.copy(fq).invert().multiply(this.Q2.copy(gq).multiply(f)), g); },
   grip(a, b, c, d, e, f) { const y = new V3(a, b, c).normalize().negate(), x = new V3(d, e, f); x.addScaledVector(y, -x.dot(y)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new V3().crossVectors(x, y))); },
   // 街を離れたら、映像用のメモリを空ける。戻れば自動で送り直される
   rest2() { for (const k in this.T) this.T[k].dispose(); for (const k in this.G) for (const a of this.G[k]) for (const g of a) g.dispose(); },
