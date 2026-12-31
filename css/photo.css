@@ -19,3 +19,7 @@
 
 /* 仮面の付け外し */
 #pimg .two{position:relative;display:flex;gap:6px;margin:0}#pimg .two button{flex:1;min-width:0;margin-top:0;padding:0 4px;font-size:13px}#detail .maskb{position:static!important;margin:0 0 6px}
+/* 仮面とめがねのボタンを横に並べる */
+.mkb{display:flex;gap:6px}.mkb button{flex:1 1 0;min-width:0!important;margin:0!important;padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important;white-space:nowrap}#detail .mkb{margin:0 0 6px}
+@container (max-height:430px){#dos .dac:has([data-a=mask]) button{min-height:32px}}
+#pimg .mkb{position:relative;inset:auto;flex:0 0 auto}#pimg .mkb button{margin-top:0!important}

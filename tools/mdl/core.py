@@ -67,7 +67,7 @@ def w_leg(L=True):
     return f
 def w_head(p):t=ss(1.50,1.60,p[...,1]);return mix2(1,2,t)
 def weights(wt,p):
-    W=np.zeros(p.shape[:-1]+(44,),np.float32)
+    W=np.zeros(p.shape[:-1]+(48,),np.float32)
     for i,w in wt(p):
         np.put_along_axis(W,i[...,None].astype(int),np.take_along_axis(W,i[...,None].astype(int),-1)+w[...,None],-1)
     ix=np.argsort(-W,-1)[...,:4];ww=np.take_along_axis(W,ix,-1);ww/=ww.sum(-1,keepdims=True);return ix,ww
