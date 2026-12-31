@@ -21,14 +21,16 @@ const Skin = {
   css(s) { return this.now.ramp && /^#[0-9a-f]{6}$/.test(s) ? '#' + this.c(parseInt(s.slice(1), 16)).toString(16).padStart(6, '0') : s; },
   // 絵に使う色も同じ決まりで置きかえる
   paint(g) { const S = this; return new Proxy(g, { get: (t, k) => typeof t[k] === 'function' ? t[k].bind(t) : t[k], set: (t, k, v) => { t[k] = typeof v === 'string' && (k === 'fillStyle' || k === 'strokeStyle') ? S.css(v) : v; return true; } }); },
-  get id() { return this.face(Hunter.s.skin || 'k_base'); }, has(id) { return this.plain(id) || !!Hunter.s.skins?.[id]; },
+  get id() { return this.face(Hunter.s.skin || 'k_base'); }, has(id) { return this.plain(id) || !!Hunter.s.skins?.[this.root(id)]; },
   // 「いつもの一着」の仮面。素顔は k_base、仮面は k_basem。一覧の先頭には、いま選んでいるほうを置く。着ている服の記録はどちらも k_base で、仮面は s.mask に残す
-  plain(id) { return id === 'k_base' || id === 'k_basem'; }, face(id) { return this.plain(id) ? SKINS[0].id : id; },
-  masks() { ITEM.k_basem ||= { ...ITEM.k_base, id: 'k_basem', note: '黒いフードに水色の光。仮面を付けた、街でいちばん見慣れた姿。' }; SKINS[0] = Hunter.s.mask ? ITEM.k_basem : ITEM.k_base; },
-  maskBtn(k, a) { return this.plain(k.id) && Mdl.has(k) ? `<button ${a}>${Hunter.s.mask ? '仮面を外す' : '仮面を付ける'}</button>` : ''; },
+  plain(id) { return id === 'k_base' || id === 'k_basem'; }, face(id) { const r = this.root(id); return this.plain(id) ? SKINS[0].id : BARE[r] ? Hunter.s.bare?.[r] ? r + (this.meg(r) ? '_g' : '_f') : r : id; }, meg(r) { return r in MEGANE && !!(Hunter.s.meg?.[r] ?? MEGANE[r]); },
+  // BLACK DOSSIER の6人（色違いも）は、仮面の姿が元の番号、素顔が番号の後ろに _f、めがねを掛けると _g。着ている服と持ち物の記録は元の番号のままで、素顔は s.bare、めがねは s.meg に残す
+  root(id) { return typeof id === 'string' && /_[fg]$/.test(id) ? id.slice(0, -2) : id; }, is(k) { return !!k && (this.plain(k.id) ? this.plain(this.now.id) : this.root(k.id) === this.root(this.now.id)); },
+  masks() { ITEM.k_basem ||= { ...ITEM.k_base, id: 'k_basem', note: '黒いフードに水色の光。仮面を付けた、街でいちばん見慣れた姿。' }; SKINS[0] = Hunter.s.mask ? ITEM.k_basem : ITEM.k_base; for (const r in BARE) for (const id of [r + '_f', r + '_g']) if (ITEM[r] && DOSS[id] && !ITEM[id]) { ITEM[id] = { ...ITEM[r], id }; IDLES[id] = IDLES[r]; } },
+  maskBtn(k, a, b) { const r = this.root(k.id); if (BARE[r]) { if (!this.has(r) || !Mdl.has(ITEM[BARE[r]])) return ''; const h = `<button ${a}>${Hunter.s.bare?.[r] ? '仮面を付ける' : '仮面を外す'}</button>`; return b && r in MEGANE && Hunter.s.bare?.[r] ? `<div class="mkb">${h}<button ${b}>${this.meg(r) ? 'めがねを外す' : 'めがねを掛ける'}</button></div>` : h; } return this.plain(k.id) && Mdl.has(k) ? `<button ${a}>${Hunter.s.mask ? '仮面を外す' : '仮面を付ける'}</button>` : ''; },
   // 付け外し。新しい姿を読み終えてから替える
-  async mask() {
-    const s = Hunter.s, to = s.mask ? 'k_base' : 'k_basem'; if (this.wait) return; this.wait = 1; try { if (!Mdl.D[to]) await Promise.race([Mdl.want(to), new Promise(r => setTimeout(r, 8000))]); } finally { this.wait = 0; } const on = this.plain(this.now.id); s.mask = to === 'k_basem' ? 1 : 0; Hunter.save(); this.masks(); if (on) { this.now = SKINS[0]; this.rebuild(); } Sound.play('bolt', { vol: .5 });
+  async mask(id = 'k_base', meg = 0) {
+    const s = Hunter.s, r = this.root(id), B = BARE[r]; if (meg && !(r in MEGANE && s.bare?.[r])) return; const to = B ? meg ? r + (this.meg(r) ? '_f' : '_g') : s.bare?.[r] ? r : r + (this.meg(r) ? '_g' : '_f') : s.mask ? 'k_base' : 'k_basem'; if (this.wait || (B && !this.has(r))) return; this.wait = 1; try { if (!Mdl.D[to]) await Promise.race([Mdl.want(to), new Promise(r => setTimeout(r, 8000))]); } finally { this.wait = 0; } if (B) { const on = this.root(this.now.id) === r; s.bare ||= {}; if (meg) (s.meg ||= {})[r] = this.meg(r) ? 0 : 1; else if (to !== r) s.bare[r] = 1; else delete s.bare[r]; Hunter.save(); if (on) { this.now = ITEM[to]; this.rebuild(); } LinkSkin.who = ''; return void Sound.play('bolt', { vol: .5 }); } const on = this.plain(this.now.id); s.mask = to === 'k_basem' ? 1 : 0; Hunter.save(); this.masks(); if (on) { this.now = SKINS[0]; this.rebuild(); } Sound.play('bolt', { vol: .5 });
   },
   // 頭と体の飾り
   head(H) {
@@ -47,7 +49,7 @@ const Skin = {
   init() { const s = Hunter.s; s.skins ||= {}; this.masks(); if (!ITEM[s.skin] || !this.has(s.skin) || this.plain(s.skin)) s.skin = 'k_base'; this.now = ITEM[this.id]; },
   // 着替える。ホームの立ち姿と街の体を作り直す
   wear(id, quiet) {
-    id = this.face(id); if (!this.has(id) || id === this.id) return; const s = Hunter.s; s.skin = this.plain(id) ? 'k_base' : id; s.seen[id] = 1; s.skinSaw = {}; s.skinCh = (s.skinCh || 0) + 1; Hunter.save(); this.now = ITEM[id]; this.rebuild(); if (!quiet) Sound.play('bolt', { vol: .5 });
+    id = this.face(id); if (!this.has(id) || id === this.id) return; const s = Hunter.s; s.skin = this.plain(id) ? 'k_base' : this.root(id); s.seen[this.root(id)] = 1; s.skinSaw = {}; s.skinCh = (s.skinCh || 0) + 1; Hunter.save(); this.now = ITEM[id]; this.rebuild(); if (!quiet) Sound.play('bolt', { vol: .5 });
   },
   // 使い終わった形と絵を片づける。共用のものは、次に描くときに自動で送り直される
   // 主人公の材質は1着ごとに作るので、材質と元の絵（1枚4MB）まで手放す。残すと、着替えや絵を描くたびにメモリが減って落ちる
@@ -80,8 +82,8 @@ const Skin = {
   },
   // ---- 装備画面の「見た目」 ----
   gear() {
-    const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[this.face(Home.sel)] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = [...SKINS, ...Dye.own()].map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${k === sel}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${k === this.now ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
-    $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3>${this.maskBtn(sel, 'class="maskb" data-skm')}<p>${own ? sel.note : sel.lim ? this.lately(sel) : sel.roji ? 'スキンの調達「路地裏三人衆」で手に入ります。' : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.ny && NY.on ? 'skny' : sel.lim ? 'sklim' : sel.roji ? 'roji' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
+    const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[this.face(Home.sel)] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = [...SKINS, ...Dye.own()].map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${this.root(k.id) === this.root(sel.id)}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${this.is(k) ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
+    $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3>${this.maskBtn(sel, 'class="maskb" data-skm', 'class="maskb" data-skm="meg"')}<p>${own ? sel.note : sel.lim ? this.lately(sel) : sel.roji ? 'スキンの調達「路地裏三人衆」で手に入ります。' : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.ny && NY.on ? 'skny' : sel.lim ? 'sklim' : sel.roji ? 'roji' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
   },
   // 期間限定の衣装が、いつ手に入るか
   lately(k) { const u = SkLim.when(k.id); return `${k.ny ? '正月限定' : '期間限定'}スキン「${u.t}」で手に入ります。${u.on ? `いま開催中で、${Market.date(u.end)}までです。` : `次は ${Market.date(u.from)}からです。`}`; },

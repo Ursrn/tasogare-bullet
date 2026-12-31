@@ -18,7 +18,7 @@ _fit={}
 def fit(seg):
     """袖や裾のふくらみを、軸からの半径の表にする"""
     if seg in _fit:return _fit[seg]
-    a,w,e1,e2,L=frame(seg);nm=dict(ual=('sleeveL',),fal=('sleeveL','cuffL'),thl=('legL',),shl=('legL','lcuffL','sockL'))[seg];P=np.concatenate([q['P'].reshape(-1,3) for q in PARTS if q['name'] in nm]);d=P-a;v=d@w;x=d@e1;y=d@e2;r=np.hypot(x,y);t=np.arctan2(y,x);T=np.zeros((48,72));i=np.round(np.clip((v+.04)/(L+.08),0,1)*47).astype(int);j=np.round((t+np.pi)/(2*np.pi)*72).astype(int)%72;ok=(v>-.05)&(v<L+.05)&(r<.17);np.maximum.at(T,(i[ok],j[ok]),r[ok])
+    a,w,e1,e2,L=frame(seg);nm=dict(ual=('sleeveL',),fal=('sleeveL','cuffL'),thl=('legL',),shl=('legL','shinL','lcuffL','sockL'))[seg];P=np.concatenate([q['P'].reshape(-1,3) for q in PARTS if q['name'] in nm]);d=P-a;v=d@w;x=d@e1;y=d@e2;r=np.hypot(x,y);t=np.arctan2(y,x);T=np.zeros((48,72));i=np.round(np.clip((v+.04)/(L+.08),0,1)*47).astype(int);j=np.round((t+np.pi)/(2*np.pi)*72).astype(int)%72;ok=(v>-.05)&(v<L+.05)&(r<.17);np.maximum.at(T,(i[ok],j[ok]),r[ok])
     for _ in range(6):T=np.where(T>0,T,maximum_filter(T,3,mode=('nearest','wrap')))
     T=gaussian_filter(maximum_filter(T,(9,11),mode=('nearest','wrap')),(4.5,7),mode=('nearest','wrap'));_fit[seg]=T;return T
 def limbc(seg,p):

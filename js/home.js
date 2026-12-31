@@ -119,7 +119,7 @@ const Home = {
   },
   auto2(i, run) { if (this.run === run) this.auto(i); },
   flip(c, quiet) { if (c.classList.contains('up')) return; c.classList.add('up'); const it = ITEM[c.dataset.i]; if (it.slot === 'skin') { Tailor.dye(c, it.star); c.classList.remove('charge', 'rose'); } c.setAttribute('aria-label', `${stars(it.star)} ${it.name}`); c.classList.remove('near'); Sound.play('flip', { vol: .8 }); if (quiet); else if (it.star >= 5) Sound.play('rare', { vol: .7 }); else if (it.star === 4) Sound.play('coin', { vol: .5 }); this.marks(); if (![...$('cards').children].some(q => !q.classList.contains('up'))) $('reveal').classList.add('all'); },
-  marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const i = c.dataset.i, sk = ITEM[i].slot === 'skin', on = sk ? Skin.id === i : Object.values(e).includes(i); c.classList.toggle('on', on); c.querySelector('em').textContent = sk ? on ? '着用中' : c.parentNode.children.length > 1 ? '着替える' : 'タップで着替える' : on ? '装備中' : 'タップで装備'; } },
+  marks() { const e = Hunter.s.equip; for (const c of $('cards').children) { const i = c.dataset.i, sk = ITEM[i].slot === 'skin', on = sk ? Skin.is(ITEM[i]) : Object.values(e).includes(i); c.classList.toggle('on', on); c.querySelector('em').textContent = sk ? on ? '着用中' : c.parentNode.children.length > 1 ? '着替える' : 'タップで着替える' : on ? '装備中' : 'タップで装備'; } },
 
   // ---- 装備 ----
   // 武器の種類で絞りこむ見出し。もう一度押すと全部に戻る
