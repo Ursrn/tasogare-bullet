@@ -72,16 +72,18 @@ const Skin = {
   // T: 調達の札（skin 仕立屋の夜、skup ピックアップ、sklim 期間限定）。品ぞろえと確率は skinlim.js の SkLim が決める
   left(T = 'skin') { return SkLim.list(T).filter(k => !this.has(k.id)); },
   // 仕立屋の夜の品ぞろえ。店で買う服と、期間限定の衣装は入らない
-  all() { return SKINS.filter(k => k.star && !k.shop && !k.lim); },
+  all() { return SKINS.filter(k => k.star && !k.shop && !k.lim && !k.roji); },
+  // 1着の値段。路地裏連合だけ別
+  fee(T) { return T === 'roji' ? ROJIPULL.cost : SKINPULL.cost; },
   // n 着ぶんをまとめて抽選する。10着でも、1着ごとの確率は同じ
   pull(n = 1, T = 'skin', rnd = Math.random) {
-    const s = Hunter.s; if (s.money < SKINPULL.cost * n) return null; s.money -= SKINPULL.cost * n; const o = SkLim.odds(T), out = []; for (let i = 0; i < n; i++) { let q = rnd(); const it = SkLim.pick(o.find(g => (q -= g.p) < 0) || o[2], rnd), had = this.has(it.id), frag = had ? SKINPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
+    const s = Hunter.s; const cost = this.fee(T) * n; if (s.money < cost) return null; s.money -= cost; const o = SkLim.odds(T), out = []; for (let i = 0; i < n; i++) { let q = rnd(); const it = SkLim.pick(o.find(g => (q -= g.p) < 0) || o[o.length - 1], rnd), had = this.has(it.id), frag = had ? SKINPULL.frag[it.star] : 0; s.frag = Math.min(FRAG.max, s.frag + frag); s.skins[it.id] = 1; out.push({ it, isNew: !had, lv: 1, back: 0, frag }); }
     GLog.add(T, out); Hunter.save(); return out;
   },
   // ---- 装備画面の「見た目」 ----
   gear() {
     const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[this.face(Home.sel)] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = [...SKINS, ...Dye.own()].map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${this.root(k.id) === this.root(sel.id)}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${this.is(k) ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
-    $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3>${this.maskBtn(sel, 'class="maskb" data-skm', 'class="maskb" data-skm="meg"')}<p>${own ? sel.note : sel.lim ? this.lately(sel) : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.ny && NY.on ? 'skny' : sel.lim ? 'sklim' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
+    $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3>${this.maskBtn(sel, 'class="maskb" data-skm', 'class="maskb" data-skm="meg"')}<p>${own ? sel.note : sel.lim ? this.lately(sel) : sel.roji ? 'スキンの調達「路地裏連合」で手に入ります。' : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.ny && NY.on ? 'skny' : sel.lim ? 'sklim' : sel.roji ? 'roji' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
   },
   // 期間限定の衣装が、いつ手に入るか
   lately(k) { const u = SkLim.when(k.id); return `${k.ny ? '正月限定' : '期間限定'}スキン「${u.t}」で手に入ります。${u.on ? `いま開催中で、${Market.date(u.end)}までです。` : `次は ${Market.date(u.from)}からです。`}`; },
