@@ -9,7 +9,7 @@ const Dev = {
   // ---- 本人か。端末の合鍵が、登録したIDと本当に組になっているかを確かめる ----
   async begin() {
     const s = Board.s; if (this.me || !DEVS.includes(s.p) || !s.k) return; try { const L = await Board.lib(); if (bToHex(L.schnorr.getPublicKey(bBytes(s.k))) !== s.p) return; } catch (e) { return void setTimeout(() => this.begin(), 20000); }
-    this.me = true; if (!Life.flag('devp')) { Life.set('devp'); Card.s.b = 'revo'; Hunter.save(); Link.note('profile', '名札の地「リボルバー」が付きました', 'りんさん専用の地。マイページの「名札を変える」で、いつでも替えられます', { k: 'devp', one: 1 }); }
+    this.me = true; if (!Life.flag('devp')) { Life.set('devp'); Card.s.b = 'chrome'; Hunter.save(); Link.note('profile', '名札の地「黒クローム」が付きました', 'りんさん専用の動く地。マイページの「名札を変える」で、いつでも替えられます', { k: 'devp', one: 1 }); }
     if (!Life.flag('devt')) { Life.set('devt'); Card.s.t = 'dev'; Hunter.save(); Link.note('profile', '称号「開発者」が付きました', 'この世界を作った人だけの名札。ほかの人には付きません', { k: 'devt', one: 1 }); } Net.changed(); if (G.state === 'profile') Home.profile();
   },
 
