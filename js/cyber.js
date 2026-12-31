@@ -38,7 +38,7 @@ const Cyber = {
   // ---- 街の広告。1枚の絵を、まとめて1回で描く。[x, y, z, 向き, 幅] ----
   AD: [[-35.7, 6.9, -11.2, Math.PI / 2, 7], [-19.9, 15, -35.7, 0, 7.6], [-23.85, 10, -103.3, Math.PI, 9], [381, 14.4, 33.6, Math.PI, 10]],
   poster() {
-    return Tex.canvas([1024, 512], g => {
+    return Tex.big([1024, 512], g => {
       const F = '"Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif', q = g.createRadialGradient(660, 250, 20, 560, 256, 640); q.addColorStop(0, '#4a1c98'); q.addColorStop(.55, '#1c0b42'); q.addColorStop(1, '#05030d'); g.fillStyle = q; g.fillRect(0, 0, 1024, 512);
       // 機械神の翼と日輪、手前に夜の街
       g.save(); g.translate(512, 236); g.strokeStyle = 'rgba(176,112,255,.55)'; g.lineWidth = 5; for (const r of [150, 168, 214]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { g.save(); g.scale(s, 1); g.rotate(-.95 + i * .17); g.fillStyle = `rgba(150,90,245,${.5 - i * .035})`; g.beginPath(); g.moveTo(120, -9); g.lineTo(470 - i * 20, 0); g.lineTo(120, 13); g.fill(); g.restore(); } g.restore();

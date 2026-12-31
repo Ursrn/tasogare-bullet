@@ -208,7 +208,7 @@ const Town = {
   // めがねと帽子を頭に付ける
   gear(p, n) {
     if (n.meg) { const g = Kao.glass(n.meg); g.scale.set(1.05, 1, 1); g.position.z = .0015; p.head.add(g); }
-    const put = (kind, col, bone, dim = 1) => { const G = this.hats ||= {}, c = new THREE.Color(col).multiplyScalar(dim).getHex(), id = kind + c; if (!G[id]) { const b = new Builder(); THAT[kind]((g, k, m, in_) => { if (in_ === 1) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.computeVertexNormals(); } if (in_ === 2) { const I = [...g.index.array]; for (let i = 0; i < g.index.count; i += 3) I.push(I[i + 1], I[i], I[i + 2]); g.setIndex(I); } b.add('m', g, m || null, k, 0, KD.cloth); }, c); G[id] = b.geometry('m', 1); } const m = new THREE.Mesh(G[id], Toon.mat({}, { key: 'umb' })); m.castShadow = true; m.frustumCulled = false; p.bones[bone].add(m); return m; };
+    const put = (kind, col, bone, dim = 1) => { const G = this.hats ||= {}, c = new THREE.Color(col).multiplyScalar(dim).getHex(), id = kind + c; if (!G[id]) { const b = new Builder(); THAT[kind]((g, k, m, in_) => { if (in_ === 1) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.computeVertexNormals(); } if (in_ === 2) { const I = [...g.index.array]; for (let i = 0; i < g.index.count; i += 3) I.push(I[i + 1], I[i], I[i + 2]); g.setIndex(I); } b.add('m', g, m || null, k, 0, KD.cloth); }, c); G[id] = b.geometry('m', 1); } const m = new THREE.Mesh(G[id], Toon.mat({}, { key: 'umb' })); m.castShadow = true; cullBy(m); p.bones[bone].add(m); return m; };
     for (const [k, c] of [[n.hat, n.hc || n.tint[7] || n.tint[1]], [n.ear && 'ear', n.ear]]) if (k) { const m = put(k, c, BONE.head, .78); m.position.copy(p.head.position); m.scale.copy(p.head.scale); if (n.f.t) { const s = m.scale.x; const q = k === 'ban' || k === 'cap2' ? 1.04 : 1; k === 'kat' ? m.scale.set(s * 1.24, s * 1.07, s * 1.15) : m.scale.set(s * 1.40 * q, s * 1.13 * q, s * 1.24 * q); m.position.y += s * (k === 'ear' ? -.024 : -.002); } }
     if (n.ca) this.logo(p, p.look.ca.ink);
     if (n.bag) { put('bag', n.bag, 0); put('strap', n.bag, 1); }
@@ -244,7 +244,7 @@ const Town = {
   want() { return this.w ||= Promise.all(['wu', 'wv', 'wx'].map(n => WBody.load(n))).then(() => { this.ready = true; }).catch(e => { console.warn('town', e); this.bad = true; }); },
   // 1人に着せる。骨と足もとの計算はそのまま使い、形と顔だけを替える
   dress(p) {
-    const id = this.key(p), n = TOWN[id]; if (!n || p.nb || !this.ready) return; const L = p.look; p.look = L.n ? L : (this.looks ||= {})[id] ||= { ...L, n, h: n.h }; const old = p.face; Object.assign(p, { no: Object.keys(TOWN).indexOf(id) + (TOWN[p.id] ? 0 : rand(20)), armed: false, own: 1, ax: n.b !== 'u' ? .206 : .222 }, this.F); WBody.wear(p); old.material?.dispose(); p.tex.dispose(); p.cv.width = p.cv.height = 2;
+    const id = this.key(p), n = TOWN[id]; if (!n || p.nb || !this.ready) return; const L = p.look; p.look = L.n ? L : (this.looks ||= {})[id] ||= { ...L, n, h: n.h }; const old = p.face, lod = p.lod; Object.assign(p, { no: Object.keys(TOWN).indexOf(id) + (TOWN[p.id] ? 0 : rand(20)), armed: false, own: 1, ax: n.b !== 'u' ? .206 : .222 }, this.F); WBody.wear(p); this.shed(p, lod); old.material?.dispose(); p.tex.dispose(); p.cv.width = p.cv.height = 2;
     p.rig = { ...p.rig, hd: [0, n.b !== 'u' ? .430 : .444, 0] }; const H = p.bones[BONE.head].scale; H.x *= n.f.kx || 1; H.y *= n.f.ky || 1; if (n.f.t) { TKao.on(p, n); p.rig.st = .072; p.toe = -.02; } this.gear(p, n); for (const id in Thumb.img) if (id.startsWith('por_' + p.id)) delete Thumb.img[id];
   },
   F: {
@@ -255,9 +255,13 @@ const Town = {
       U.kB.value = Math.max(this.kq, this.kb < 1 ? Math.sin(Math.min(1, this.kb * 1.25) * Math.PI) : 0); U.kS.value = lerp(U.kS.value, m[0], e); U.kM.value = lerp(U.kM.value, Math.max(m[1], open * .7), 1 - Math.exp(-24 * dt)); U.kW.value = lerp(U.kW.value, m[2], e); U.hT.value = t; const k = Math.abs(this.turn) > .05 ? 0 : 1; U.kG.value.set(Math.sin(t * .7 + this.no * 2) * Math.sin(t * .31) * .5 * k, 0); U.hL.value.set(0, 0, -Math.min(this.walk, 4) * .004);
     },
   },
+  // 新しい体を読み終えるまで、その人を出すのを待つか。電波が悪くて8秒たっても読めなければ、古い体で出す
+  wait(p) { if (Lite.on || !this.on || p === Talk.p || !this.key(p)) return false; if (this.ready) return p.root.visible; this.want(); this.t0 ??= performance.now(); return performance.now() - this.t0 < 8000; },
+  // 着替え終わった人の、古い体を手放す
+  shed(p, L) { if (!L || !Enemy.geo[p.gk] || Enemy.geo[p.gk] !== L[0]) return; for (const q of [...Object.values(Folk.cast), ...Folk.crowd, ...(Guard.list || []), ...(Deni.list || []), ...(Term.rigs || []), ...Object.values(Buddy.all)]) if (q !== p && !q.nb && q.lod?.[0] === L[0]) return; for (const g of L) g.dispose(); delete Enemy.geo[p.gk]; delete Enemy.geo[p.gk + '~']; },
   // 近い人から、1コマに1人ずつ着せる
   tick() {
-    if (!this.on) return; if (!this.ready) return void this.want(); let b = null, m = 75; const P = G.player.p, see = p => { if (!p || p.nb || p.off) return; const d = Math.hypot(p.p.x - P.x, p.p.z - P.z); if (d < m && this.key(p)) { m = d; b = p; } }; for (const k in TOWN) see(Folk.cast[k]); for (const p of Folk.crowd) see(p); for (const p of Guard.list || []) see(p); for (const p of Deni.list || []) see(p); if (b) this.dress(b);
+    if (!this.on) return; if (!this.ready) return void this.want(); let b = null, m = 101; /* 見える所（いちばん遠くて100メートルほど）まで。着替えるまでは描かれないため */ const P = G.player.p, see = p => { if (!p || p.nb || p.off) return; const d = Math.hypot(p.p.x - P.x, p.p.z - P.z); if (d < m && this.key(p)) { m = d; b = p; } }; for (const k in TOWN) see(Folk.cast[k]); for (const p of Folk.crowd) see(p); for (const p of Guard.list || []) see(p); for (const p of Deni.list || []) see(p); if (b) this.dress(b);
   },
   shot(p, mood) {
     const keep = [p.p.clone(), p.yaw, p.y0, p.walk, p.post, p.mood, p.root.visible, p.turn, p.nod, p.reach, p.crouch, p.scare], S = Thumb.stage(), par = p.root.parent, tool = p.tool?.visible; S.children[0].intensity = 2.5; S.children[1].intensity = 1.9; if (p.tool) p.tool.visible = false; p.p.set(0, 0, 0); p.y0 = p.walk = p.turn = p.nod = p.reach = p.crouch = p.scare = 0; p.hl = p.ws = 0; p.yaw = .34; p.post = 'idle'; p.mood = mood; p.root.visible = true; p.seen(true, 0); p.feel(); p.pose(); S.add(p.root);
@@ -268,5 +272,5 @@ const Town = {
   const tick = Folk.tick, anim = Folk.anim, por = Folk.portrait; Folk.tick = function (dt) { Town.tick(); tick.call(this, dt); };
   // 標準では、名前のない人を7メートルほどで軽い形にする。低負荷では、3.5メートルほど離れたら軽い形にする
   Folk.anim = function (p, dt, d, s) { if (p.own && p !== Talk.p) d += !Gfx.q ? 8 : Gfx.q < 2 && !TOWN[p.id] ? 4 : 0; anim.call(this, p, dt, d, s); if (p.own && p.root.visible) p.seen(s, p === Talk.p ? 0 : d); };
-  Folk.portrait = function (k, mood = 'n') { const p = this.cast[k]; if (Town.on && TOWN[k] && p && !p.nb && Town.ready) Town.dress(p); return p?.own ? Thumb.img['por_' + k + mood] ||= Town.shot(p, mood) : por.call(this, k, mood); };
+  Folk.portrait = function (k, mood = 'n') { const p = this.cast[k]; if (Town.on && p && !p.nb && Town.ready && Town.key(p)) Town.dress(p); return p?.own ? Thumb.img['por_' + k + mood] ||= Town.shot(p, mood) : por.call(this, k, mood); };
 }
