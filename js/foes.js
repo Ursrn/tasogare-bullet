@@ -53,7 +53,7 @@ const Foes = {
   },
   // 予告の赤い線を引く。k: 0 から 1。1 に近いほど細い
   ray(e, P, k) {
-    const B = e.beam ||= this.beams.find(b => !b.visible) || this.mk(); B.visible = true; const a = new V3(0, .012, .75).applyMatrix4(e.bones[BONE.gun].matrixWorld), to = P.eye.clone(); to.y -= .3; const d = to.clone().sub(a), l = d.length(), h = World.ray(a, d.divideScalar(l), l), L = h ? h.t : l; B.position.copy(a).addScaledVector(d, L / 2); B.quaternion.setFromUnitVectors(UP2, d); const w = lerp(.05, .008, k); B.scale.set(w, L, w); B.material.opacity = .25 + k * .7;
+    const B = e.beam ||= this.beams.find(b => !b.visible) || this.mk(); B.visible = true; const a = new V3(0, .012, e.nb?.mz || .75).applyMatrix4(e.bones[BONE.gun].matrixWorld), to = P.eye.clone(); to.y -= .3; const d = to.clone().sub(a), l = d.length(), h = World.ray(a, d.divideScalar(l), l), L = h ? h.t : l; B.position.copy(a).addScaledVector(d, L / 2); B.quaternion.setFromUnitVectors(UP2, d); const w = lerp(.05, .008, k); B.scale.set(w, L, w); B.material.opacity = .25 + k * .7;
     return { a, to, d, h };
   },
   mk() { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, .25, .35), transparent: true, depthWrite: false, fog: false })); m.frustumCulled = false; G.scene.add(m); this.beams.push(m); return m; },

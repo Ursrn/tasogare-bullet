@@ -109,7 +109,7 @@ class Enemy {
     this.pose(dt);
   }
   fire(dist, wave) {
-    const P = G.player, mz = new V3(0, .004, .5).applyMatrix4(this.bones[BONE.gun].matrixWorld); this.kick = 1; this.shown = 2.5;
+    const P = G.player, mz = new V3(0, .004, this.nb?.mz || .5).applyMatrix4(this.bones[BONE.gun].matrixWorld); this.kick = 1; this.shown = 2.5;
     let pr = (.19 + Math.min(wave, 12) * .015) * clamp(1.35 - dist / 38, .2, 1) * (G.moveAmt > .6 ? .62 : 1) * (P.crouch > .5 ? .8 : 1) * (this.state === 'move' ? .55 : 1) * (G.time - this.lastHit < .35 ? .4 : 1) * this.T.acc; if (this.T.aim) pr = this.T.aim(dist); const hit = Math.random() < pr, to = P.eye.clone(); to.y -= .25; const dir = to.clone().sub(mz); const L = dir.length(); dir.divideScalar(L);
     if (!hit) { const s = .035 + rand(.05), a = rand(6.28), u = new V3(-dir.z, 0, dir.x); dir.addScaledVector(u, Math.cos(a) * s * 1.2).normalize(); dir.y += Math.sin(a) * s * .8; dir.normalize(); }
     const h = World.ray(mz, dir, 90), end = mz.clone().addScaledVector(dir, hit && (!h || h.t > L - .4) ? L : h ? h.t : 90); FX.streak.tracer(mz, end, [4.6, 2.9, 1.1]);

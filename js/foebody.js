@@ -98,8 +98,8 @@ const FGear = {
     const P = (t, r, y) => new V3(Math.sin(t) * r * .95, y - .013 + .017 * Math.cos(t), -.008 + Math.cos(t) * r * 1.09), T = u => u * 6.2832 - 3.1416, dk = new THREE.Color(c).multiplyScalar(.7).getHex(), bend = (t, v) => .010 * Math.cos(2 * t) * -v - .012 * v * v * Math.max(0, Math.cos(t)) + .008 * v * v;
     for (const [o, f, k] of [[0, 0, c], [-.004, 1, dk]]) b(THAT.grid((u, v) => { const t = T(u), r = lerp(.091, .176, v); return P(t, r, .166 + o + bend(t, v) * 1.4); }, 40, 5), k, null, f);
     b(THAT.grid((u, v) => { const t = T(u); return P(t, .176 + .003 * Math.sin(v * 3.14), .166 + bend(t, 1) * 1.4 - .004 * v); }, 40, 2), dk);
-    b(THAT.grid((u, v) => { const t = T(u), q = Math.min(1, v / .72), r = v < .72 ? lerp(.0935, .078 - .006 * Math.max(0, Math.cos(t)), q) : lerp(.078, 0, (v - .72) / .28), y = v < .72 ? lerp(.164, .262, q) : .262 - .018 * smooth(.72, 1, v) * (1 - .3 * Math.abs(Math.sin(t))); return P(t, r, y + .010 * Math.cos(t) * q); }, 40, 11), c);
-    b(THAT.grid((u, v) => { const t = T(u); return P(t, lerp(.0955, .0932, v), lerp(.168, .194, v)); }, 40, 1), band);
+    b(THAT.grid((u, v) => { const t = T(u), q = Math.min(1, v / .72), r = v < .72 ? lerp(.0935 + .0075 * Math.max(0, Math.cos(t)) ** .5, .078 - .006 * Math.max(0, Math.cos(t)), q) : lerp(.078, 0, (v - .72) / .28), y = v < .72 ? lerp(.164, .262, q) : .262 - .018 * smooth(.72, 1, v) * (1 - .3 * Math.abs(Math.sin(t))); return P(t, r, y + .010 * Math.cos(t) * q); }, 40, 11), c);
+    b(THAT.grid((u, v) => { const t = T(u); return P(t, lerp(.0955, .0932, v) + .0075 * Math.max(0, Math.cos(t)) ** .5, lerp(.166, .196, v)); }, 40, 1), band);
   },
   // 鼻から下をおおう布と、首の後ろの結び目
   veil(b, c) { const dk = new THREE.Color(c).multiplyScalar(.7).getHex(); b(THAT.grid((u, v) => { const t = lerp(-2.2, 2.2, u), a = Math.abs(t), hi = .079 - .012 * smooth(.5, 1.8, a) + .008 * Math.exp(-((t / .28) ** 2)), y = lerp(-.020, hi, v), p = this.on(t, Math.max(y, .002), .0065 + .006 * Math.exp(-(((y - .03) / .04) ** 2)) * Math.exp(-((t / .7) ** 2)) + .010 * Math.exp(-(((y - .062) / .02) ** 2)) * Math.exp(-((t / .22) ** 2)) + .0014 * Math.sin(y * 330 + a * 3)); p.y = y; return p; }, 44, 14), c, null, 0); b(THAT.grid((u, v) => { const t = lerp(2.1, 4.183, u), p = this.on(t, lerp(.050, .066, v), .0050); return p; }, 16, 1), dk); },
@@ -149,28 +149,30 @@ const FBod = {
   look(v, i) { const L = this.T[v]; if (!L) return null; const n = L[i % L.length]; return n.L ||= { gun: n.gun, h: n.h || 1, n }; },
   get gT() { return this._gT ||= WBody.grip(-.10, -.34, .93, 1, 0, 0); }, // 左手で握る向き
   // 盾、二丁、刀の、左手の位置（下ろしたとき、構えたとき）
-  SH: { lh: [[.095, .165, .235], [.095, .165, .235]] }, TW: { lh: [[.150, .075, .175], [.065, .345, .385]] }, SW: { rel: [.030, -.070, -.205], tilt: .62 },
+  SH: { lh: [[.095, .165, .235], [.095, .165, .235]] }, TW: { lh: [[.150, .075, .175], [.065, .345, .385]] }, SW: { rel: [.006, -.1505, -.1515], tilt: -.42, own: 1 },
   has(v) { return this.on && this.ready && !!this.T[v]; },
+  // 遠くの髪形。近くの髪の形に近い、かたまりを選ぶ
+  FC: [[/^twin/, 'twin2'], [/^(bobf|shortf)/, 'bobx'], [/^(longf|longr|under_l)/, 'long'], [/^pony/, 'pony'], [/^bun/, 'bun'], [/^spiky/, 'spiky']],
   // 頭の飾り、体の飾り、銃を1つの形にまとめる。骨ごとに自分の座標で置くので、骨の初めの位置は要らない
   gear(L) {
     if (L.G) return L.G; const n = L.n, b = new Builder(), k = BONE, H = n.f.t ? [1.40, 1.13, 1.24] : [1, 1, 1], hm = new THREE.Matrix4().makeTranslation(0, .034 + (n.f.t ? -.002 : 0), .012).multiply(new THREE.Matrix4().makeScale(1.14 * H[0], 1.14 * H[1], 1.14 * H[2]));
     const put = (bone, M, kd = KD.cloth) => (g, c, m, side) => { if (side) { const I = [...g.index.array]; if (side === 2) for (let i = 0; i < g.index.count; i += 3) I.push(I[i + 1], I[i], I[i + 2]); else for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); if (side === 1) g.computeVertexNormals(); } const q = m ? m.clone() : new THREE.Matrix4(); b.add('m', g, M ? q.premultiply(M) : q, c, bone, kd); };
     if (n.head || n.body) Kao.init(); n.head?.(put(k.head, hm), put(k.head, hm, KD.gloss)); n.body?.((bn, g, m, c, kd = KD.cloth) => b.add('m', g, m, c, bn, kd), k);
-    const gun = (bone, M) => { const add = (g, m, c) => b.add('m', g, (M ? M.clone() : new THREE.Matrix4()).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(m || new THREE.Matrix4()), c, bone, KD.metal); FGUN[n.gun]((r, l, y, p, c, s = 12) => add(CylZ(r, r, l, s), xf(0, y, p), c), add, n.gc || 0xffc84a); }; gun(k.gun); if (n.twin) gun(14, new THREE.Matrix4().makeRotationFromQuaternion(this.gT.clone().invert()).multiply(new THREE.Matrix4().makeTranslation(-.012, .062, .118)));
+    const gun = (bone, M) => { const add = (g, m, c) => b.add('m', g, (M ? M.clone() : n.gun === 'sword' ? new THREE.Matrix4().makeTranslation(0, -.109, -.031).multiply(new THREE.Matrix4().makeRotationX(-1.19)) : new THREE.Matrix4()).multiply(new THREE.Matrix4().makeRotationY(Math.PI)).multiply(m || new THREE.Matrix4()), c, bone, KD.metal); FGUN[n.gun]((r, l, y, p, c, s = 12) => add(CylZ(r, r, l, s), xf(0, y, p), c), add, n.gc || 0xffc84a); }; gun(k.gun); if (n.twin) gun(14, new THREE.Matrix4().makeRotationFromQuaternion(this.gT.clone().invert()).multiply(new THREE.Matrix4().makeTranslation(-.012, .062, .118)));
     return L.G = b.geometry('m', 1.6, true);
   },
   // 遠くの頭と飾りを1つにする
   far(L) {
-    if (L.FG) return L.FG; const n = L.n, f = n.f.t ? { ...n.f, cut: n.f.cut || 'long', hair: n.f.t.hair } : n.f, I = new THREE.Matrix4(), a = WKao.far({ skin: n.skin, f }, I, I).toNonIndexed(), b = this.gear(L), o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'kd', 'skinIndex', 'skinWeight']) { const p = a.attributes[k], q = b.attributes[k], z = q.itemSize, A = new Float32Array((p.count + q.count) * z), nm = k === 'skinWeight'; for (let i = 0; i < p.count; i++) for (let j = 0; j < z; j++) A[i * z + j] = nm ? p.array[i * z + j] / 255 : p.array[i * p.itemSize + j]; for (let i = 0, c = p.count * z; i < q.count * z; i++) A[c + i] = q.normalized && nm ? q.array[i] / 255 : q.array[i]; const u8 = k[0] === 's'; o.setAttribute(k, u8 ? new THREE.BufferAttribute(Uint8Array.from(A, v => nm ? Math.round(v * 255) : v), z, nm) : new THREE.BufferAttribute(A, z)); } o.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2); return L.FG = o;
+    if (L.FG) return L.FG; const n = L.n, f = { ...n.f, cut: this.FC.find(q => q[0].test(n.f.cut))?.[1] || n.f.cut }, I = new THREE.Matrix4(), a = WKao.far({ skin: n.skin, f }, I, I).toNonIndexed(), b = this.gear(L), o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color', 'uv', 'kd', 'skinIndex', 'skinWeight']) { const p = a.attributes[k], q = b.attributes[k], z = q.itemSize, A = new Float32Array((p.count + q.count) * z), nm = k === 'skinWeight'; for (let i = 0; i < p.count; i++) for (let j = 0; j < z; j++) A[i * z + j] = nm ? p.array[i * z + j] / 255 : p.array[i * p.itemSize + j]; for (let i = 0, c = p.count * z; i < q.count * z; i++) A[c + i] = q.normalized && nm ? q.array[i] / 255 : q.array[i]; const u8 = k[0] === 's'; o.setAttribute(k, u8 ? new THREE.BufferAttribute(Uint8Array.from(A, v => nm ? Math.round(v * 255) : v), z, nm) : new THREE.BufferAttribute(A, z)); } o.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2); return L.FG = o;
   },
   // 敵 e のための体。骨は e の物を使い、手首の2本だけ足す
   make(e, v, i) {
-    const id = v + '_' + i, C = e.fb ||= {}; if (C[id]) return C[id]; const L = this.look(v, i), n = L.n, k = BONE, B0 = e.bones.slice(0, 14), hs = B0[k.head].scale.clone(), hp = B0[k.head].position.clone(), root = new THREE.Group(), no = { removeFromParent() {} }, u = { look: { ...L, gun: null }, bones: B0, root, mesh: no, face: no, seen() {} };
+    const id = v + '_' + i, C = e.fb ||= {}; if (C[id]) return C[id]; const old = Object.keys(C); if (old.length > 5) { const q = old.find(x => C[x] !== e.nb), z = C[q]; for (const m of [z.mesh, z.gm, z.fm, z.line]) m?.skeleton.dispose(); delete C[q]; } const L = this.look(v, i), n = L.n, k = BONE, B0 = e.bones.slice(0, 14), hs = B0[k.head].scale.clone(), hp = B0[k.head].position.clone(), root = new THREE.Group(), no = { removeFromParent() {} }, u = { look: { ...L, gun: null }, bones: B0, root, mesh: no, face: no, seen() {} };
     u.look = Object.assign(Object.create(L), { gun: null }); WBody.wear(u); L.mat ||= u.look.mat; L.farG ||= u.look.farG; const h = B0[k.head]; h.remove(u.head); root.remove(u.fhead); const wr = [B0[14], B0[15]]; wr.forEach(q => q.removeFromParent());
     const ws = h.scale.clone(); ws.x *= n.f.kx || 1; ws.y *= n.f.ky || 1; h.scale.copy(hs); h.position.copy(hp);
     if (n.meg) { const g = Kao.glass(n.meg); g.scale.set(1.05, 1, 1); g.position.z = .0015; u.head.add(g); }
     const id16 = B0.map(() => new THREE.Matrix4()), mk = g => { const m = new THREE.SkinnedMesh(g, WBody.dim); m.bind(new THREE.Skeleton(B0, id16), new THREE.Matrix4()); m.frustumCulled = false; m.boundingSphere = u.mesh.boundingSphere; m.receiveShadow = m.castShadow = true; return m; };
-    const b = C[id] = { v, L, bones: B0, wr, mesh: u.mesh, lods: u.lods, head: u.head, U: u.U, hs: ws, rig: { ...u.rig, hd: [0, n.b === 'x' ? .430 : .444, 0] }, sc: u.scl, w: root.scale.clone(), ax: n.b === 'x' ? .206 : .222, gm: mk(this.gear(L)), fm: mk(this.far(L)), tk: !!n.f.t };
+    const b = C[id] = { v, L, mz: { smg: .53, long: .98, shot: .61, lmg: .72, pistol: .22 }[n.gun], bones: B0, wr, mesh: u.mesh, lods: u.lods, head: u.head, U: u.U, hs: ws, rig: { ...u.rig, hd: [0, n.b === 'x' ? .430 : .444, 0] }, sc: u.scl, w: root.scale.clone(), ax: n.b === 'x' ? .206 : .222, gm: mk(this.gear(L)), fm: mk(this.far(L)), tk: !!n.f.t };
     if (b.tk) { const q = { head: u.head, fhead: { visible: false }, look: L, U: u.U, rig: b.rig, bones: B0 }; TKao.on(q, n); b.U = q.U; b.head = q.head; b.mU = q.mU; b.tkp = q; b.rig.st = .072; } else if (b.U.hS) b.U.hS.value.copy(b.U.hA.value).multiplyScalar(.45).addScalar(.012); // 髪のつやは、髪と同じ色みにする
     b.fm.castShadow = false; b.mesh.add(b.gm, b.fm); Aim.dress(b); return b;
   },
@@ -206,7 +208,7 @@ const FBod = {
   const dress = Foes.dress, geo = Foes.geo, warm = Foes.warm, off = Foes.off;
   // 新しい体がある種類は、今までの形を作らない
   Foes.geo = function (n) { return FBod.skip && FBod.has(n) ? Enemy.geo.none0 ||= (() => { const b = new Builder(); b.add('m', new THREE.BoxGeometry(.01, .01, .01), null, 0, 0); return b.geometry('m', 1, true); })() : geo.call(this, n); };
-  Foes.dress = function (e, wave) { if (e.nb) FBod.use(e, null); FBod.skip = 1; try { dress.call(this, e, wave); } finally { FBod.skip = 0; } FBod.dress(e, e.boss ? e.boss.geo : e.T.geo ?? e.base ?? 0); };
+  Foes.dress = function (e, wave) { if (e.nb) FBod.use(e, null); FBod.skip = 1; try { dress.call(this, e, wave); } finally { FBod.skip = 0; } if (e.constructor === Enemy) FBod.dress(e, e.boss ? e.boss.geo : e.T.geo ?? e.base ?? 0); };
   // 遊ぶ前に、見た目を1つずつ作っておく
   Foes.warm = function () {
     if (!FBod.on) return warm.call(this); if (!FBod.ready) { FBod.want(); return true; } const e = FBod.wm ||= new Enemy(0, G.bossE.mesh.material), lv = Life.level(), Q = FBod.q ||= Object.keys(FBODY).flatMap(v => FBODY[v].map((_, i) => [+v, i]));
