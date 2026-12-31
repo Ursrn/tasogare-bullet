@@ -9,7 +9,7 @@ const Groups = {
 
   // ---- 保存。相手から届いた中身も、必ずここの読み方を通す ----
   load(s, o) {
-    for (const g of grA(o.gr).slice(0, GRMAX)) { const q = this.base(g); if (!q || s.gr.some(p => p.id === q.id)) continue; q.j = grNum(g.j); for (const m of q.m) m.card = Dev.keep(grA(g.m).find(p => p?.c === m.c)?.card); q.log = grA(g.log).slice(-GLOG).map(m => this.msg(m)).filter(Boolean); q.inv = grA(g.inv).slice(0, GMMAX).filter(v => v && Pals.okCode(v.c) && Pals.okId(v.n, 16)).map(v => ({ c: v.c, n: v.n, d: v.d ? 1 : 0 })); s.gr.push(q); }
+    for (const g of grA(o.gr).slice(0, GRMAX)) { const q = this.base(g); if (!q || s.gr.some(p => p.id === q.id)) continue; q.j = grNum(g.j); for (const m of q.m) m.card = Dev.keep(grA(g.m).find(p => p?.c === m.c)?.card); q.log = grA(g.log).slice(-GLOG).map(m => this.msg(m)).filter(Boolean); q.inv = grA(g.inv).slice(0, GMMAX).filter(v => v && Pals.okCode(v.c) && Pals.okId(v.n, 16)).map(v => ({ c: v.c, n: v.n, d: v.d ? 1 : 0, p: v.p ? 1 : 0 })); s.gr.push(q); }
     for (const e of grA(o.gi).slice(-8)) { const q = this.offer(e, e?.c); if (q) { q.no = e.no ? 1 : 0; s.gi.push(q); } }
     for (const q of grA(o.gl).slice(-6)) if (q && Pals.okId(q.k, 32)) s.gl.push({ k: q.k, t: grNum(q.t) });
   },
@@ -80,11 +80,13 @@ const Groups = {
   to(g, mem) { document.activeElement?.blur?.(); Hunter.save(); Pals.cur = 'g:' + g.id; this.mem = mem ? g.id : null; Pals.draw(); $('mlog').scrollTop = mem ? 0 : 1e6; },
   // フレンドの部屋を通して届ける。相手が閉じていれば、次につながったときに届く
   invite(g, c, quiet) {
-    const f = Pals.of(c); if (!f || g.inv.some(v => v.c === c) || this.list(g).some(q => q.c === c)) return; if (this.size(g) + g.inv.length >= GMMAX) return quiet ? undefined : Link.say(`1つのグループは${GMMAX}人までです。`); const l = Pals.L.get(c), old = l?.user && !(l.v >= GRV); g.inv.push({ c, n: Net.id(16), d: 0 }); Hunter.save(); if (l) this.deliver(f, l);
+    const f = Pals.of(c); if (!f || g.inv.some(v => v.c === c) || this.list(g).some(q => q.c === c)) return; if (this.size(g) + g.inv.length >= GMMAX) return quiet ? undefined : Link.say(`1つのグループは${GMMAX}人までです。`); const l = Pals.L.get(c), old = l?.user && !(l.v >= GRV); g.inv.push({ c, n: Net.id(16), d: 0, a: Date.now() }); Hunter.save(); Push.soon(); if (l) this.deliver(f, l);
     if (!quiet) Link.say(old ? '相手のゲームが古い版です。相手が読み込み直すと届きます。' : l?.user ? '招待を送りました。' : '招待しました。相手がゲームを開くと届きます。'); Pals.draw();
   },
   deliver(f, l) { if (l.user && l.v >= GRV) for (const g of this.s.gr) for (const v of g.inv) if (v.c === f.c) netSend(l.gi, { id: g.id, k: g.k, n: g.n, co: g.co, nt: g.nt, m: this.pack(g), iv: v.n }, l.user); },
-  cancel(g, c) { const v = g.inv.find(v => v.c === c), l = Pals.L.get(c); if (!v) return; if (v.d && !l?.user) return Link.say('もう相手に届いているので、相手がゲームを開いているときに取り消せます。'); if (l?.user && l.v >= GRV) netSend(l.gi, { id: g.id, iv: v.n, off: 1 }, l.user); g.inv = g.inv.filter(q => q !== v); Hunter.save(); Pals.draw(); },
+  async cancel(g, c) {
+    const v = g.inv.find(v => v.c === c), l = Pals.L.get(c), f = Pals.of(c); if (!v) return; if (v.p && !v.d && !l?.user && f && !await Push.recall(f.k, c, v.n)) v.d = 1; // 預けた招待は、サーバーに残っているときだけ取り戻せる
+    if (v.d && !l?.user) return Link.say('もう相手に届いているので、相手がゲームを開いているときに取り消せます。'); if (l?.user && l.v >= GRV) netSend(l.gi, { id: g.id, iv: v.n, off: 1 }, l.user); g.inv = g.inv.filter(q => q !== v); Hunter.save(); Pals.draw(); },
   // 招待が届いた。返事は 0: 断った、1: 入った、2: 届いた
   invited(f, l, d) {
     if (!d || typeof d !== 'object') return; const s = this.s, say = ok => netSend(l.ga, { id: d.id, iv: d.iv, ok }, l.user), e = s.gi.find(e => e.id === d.id); if (d.off) { if (e && e.iv === d.iv && e.c === f.c) this.drop(e); return Pals.draw(); }

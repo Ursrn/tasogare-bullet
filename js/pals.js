@@ -8,8 +8,8 @@ const Pals = {
   okCode(c) { return typeof c === 'string' && c.length === 8 && [...c].every(q => PALSET.includes(q)); }, okId(v, a, b = a) { return typeof v === 'string' && v.length >= a && v.length <= b && /^[a-z0-9]+$/.test(v); },
   load(o) {
     const s = this.fresh(), A = v => Array.isArray(v) ? v : []; if (!o || typeof o !== 'object') return s; s.on = o.on ? 1 : 0; if (this.okCode(o.code)) s.code = o.code;
-    for (const f of A(o.fr).slice(0, PALMAX)) if (f && this.okCode(f.c) && this.okId(f.k, 32) && !s.fr.some(q => q.c === f.c)) s.fr.push({ c: f.c, k: f.k, n: this.okId(f.n, 16) ? f.n : '', card: f.card && typeof f.card === 'object' ? f.card : {}, log: A(f.log).slice(-60).map(m => this.msg(m)).filter(Boolean), ...Dev.kept(f) });
-    for (const p of A(o.pend).slice(0, 5)) if (p && this.okCode(p.c) && this.okId(p.n, 16)) s.pend.push({ c: p.c, n: p.n }); Groups.load(s, o); return s;
+    for (const f of A(o.fr).slice(0, PALMAX)) if (f && this.okCode(f.c) && this.okId(f.k, 32) && !s.fr.some(q => q.c === f.c)) s.fr.push({ c: f.c, k: f.k, n: this.okId(f.n, 16) ? f.n : '', card: f.card && typeof f.card === 'object' ? f.card : {}, log: A(f.log).slice(-60).map(m => this.msg(m)).filter(Boolean), ...(f.w ? { w: 1 } : {}) /* 承認したことを、まだ知らせていない */, ...Dev.kept(f) });
+    for (const p of A(o.pend).slice(0, 5)) if (p && this.okCode(p.c) && this.okId(p.n, 16)) s.pend.push({ c: p.c, n: p.n, p: p.p ? 1 : 0 }); Groups.load(s, o); return s;
   },
   msg(m) { if (!m || !this.okId(m.i, 8, 20)) return null; const t = Card.text(m.t, 200), r = /^\d{6}$/.test(m.r) ? m.r : undefined; return t || r ? { i: m.i, t, a: Number.isFinite(m.a) ? m.a : Date.now(), me: m.me ? 1 : 0, ok: m.ok ? 1 : 0, p: m.p ? 1 : undefined /* 通知サーバーに預けた */, r } : null; },
   of(c) { return this.s.fr.find(f => f.c === c); }, card(f) { return Dev.keep(f.card); }, online(c) { return !!this.L.get(c)?.user; },
@@ -31,14 +31,14 @@ const Pals = {
   },
   reply(q, k) { if (q.u) netSend(this.okAct, { c: this.s.code, n: q.n, k, card: Card.mine() }, q.u); },
   // 合鍵は2人の乱数を並べて作る。同時に申請しあっても同じ鍵になる
-  accept(q) { this.asks = this.asks.filter(a => a.c !== q.c); if (!this.of(q.c) && this.s.fr.length >= PALMAX) return Link.say(`フレンドは${PALMAX}人までです。`); const p = this.s.pend.find(p => p.c === q.c), k = [q.n, p?.n || Net.id(16)].sort().join(''); this.reply(q, k); this.add(q.c, k, q.n, q.card); },
+  accept(q) { this.asks = this.asks.filter(a => a.c !== q.c); if (!this.of(q.c) && this.s.fr.length >= PALMAX) return Link.say(`フレンドは${PALMAX}人までです。`); const p = this.s.pend.find(p => p.c === q.c), k = [q.n, p?.n || Net.id(16)].sort().join(''); this.reply(q, k); this.add(q.c, k, q.n, q.card); const f = this.of(q.c); if (f && !q.u) { f.w = 1; Hunter.save(); Push.soon(); } },
   add(c, k, n, card) {
     const s = this.s; let f = this.of(c); s.pend = s.pend.filter(p => p.c !== c); const o = this.out.get(c); this.out.delete(c); setTimeout(() => o?.leave(), 1500); if (f) { if (f.k !== k) { f.k = k; this.L.get(c)?.seat.leave(); this.L.delete(c); } f.n = n || f.n; } else { if (s.fr.length >= PALMAX) return; f = { c, k, n, card: Card.read(card), log: [] }; s.fr.push(f); Link.note('messages', this.card(f).n, 'フレンドになりました', { k: 'fr_' + c, go: 'fr_' + c, one: 1 }); if (this.cur === 'add') this.cur = c; }
     Hunter.save(); this.link(f); this.draw();
   },
   ask(v) {
     const c = String(v).normalize('NFKC').toUpperCase().replace(/[^0-9A-Z]/g, ''), s = this.s, no = !this.okCode(c) ? 'コードは8文字です。もう一度確かめてください。' : c === s.code ? 'それは自分のコードです。' : this.of(c) ? 'もうフレンドです。' : s.pend.some(p => p.c === c) ? 'もう申請しています。' : s.pend.length >= 5 ? '申請は同時に5件までです。' : ''; if (no) return Link.say(no);
-    const a = this.asks.find(a => a.c === c); if (a) return this.accept(a); const p = { c, n: Net.id(16) }; s.pend.push(p); Hunter.save(); document.activeElement?.blur?.(); if ($('pcode')) $('pcode').value = ''; this.knock(p); Link.say('申請しました。相手がゲームを開いていると届きます。'); this.draw();
+    const a = this.asks.find(a => a.c === c); if (a) return this.accept(a); const p = { c, n: Net.id(16) }; s.pend.push(p); Hunter.save(); document.activeElement?.blur?.(); if ($('pcode')) $('pcode').value = ''; this.knock(p); Push.soon(); Link.say(Push.ok ? '申請しました。相手が通知をオンにしていれば、スマホにも知らせます。' : '申請しました。相手がゲームを開いていると届きます。'); this.draw();
   },
   remove(f) { this.L.get(f.c)?.seat.leave(); this.L.delete(f.c); this.s.fr = this.s.fr.filter(q => q !== f); Groups.unfriend(f.c); Bank.unfriend(f.c); Link.read(q => q.k === 'fr_' + f.c); this.cur = null; Hunter.save(); this.draw(); },
   // ---- 2人の部屋 ----
@@ -108,7 +108,7 @@ const Pals = {
   },
   click(e) {
     const b = e.target.closest('button'), d = b?.dataset; if (!b || Mail.tab !== 'pal') return; if (Coop.click(d) || Push.click(d) || Groups.click(d)) return; if (d.pa !== 'del') this.sure = null; if (d.pa !== 'gift') Dev.sure = null; if (d.f) { this.cur = d.f; Groups.mem = null; return this.draw(); } if (d.ps) return this.say(PALSAY[d.ps]); if (d.py || d.pn) { const a = this.asks.find(a => a.c === (d.py || d.pn)); if (!a) return; if (d.py) this.accept(a); else { this.no.add(a.n); this.asks = this.asks.filter(q => q !== a); } return this.draw(); }
-    if (d.pc) { this.out.get(d.pc)?.leave(); this.out.delete(d.pc); this.s.pend = this.s.pend.filter(p => p.c !== d.pc); Hunter.save(); return this.draw(); } if (d.pj) return void (Coop.code !== d.pj && Coop.go(d.pj) && (this.cur = 'room', this.draw())); const f = this.of(this.cur);
+    if (d.pc) { Push.unask(d.pc); this.out.get(d.pc)?.leave(); this.out.delete(d.pc); this.s.pend = this.s.pend.filter(p => p.c !== d.pc); Hunter.save(); return this.draw(); } if (d.pj) return void (Coop.code !== d.pj && Coop.go(d.pj) && (this.cur = 'room', this.draw())); const f = this.of(this.cur);
     ({ gift: () => f && Dev.gift(f), re: () => this.redo(), on: () => this.start(), off: () => this.stop(), ask: () => this.ask($('pcode').value), copy: () => { const no = () => Link.say('コピーできませんでした。コードを見て伝えてください。'); navigator.clipboard ? navigator.clipboard.writeText(this.fmt(this.s.code)).then(() => Link.say('コードをコピーしました。'), no) : no(); }, send: () => this.say(), inv: () => { const g = Groups.at(this.cur); g ? Groups.play(g) : f && this.invite(f); }, del: () => { if (!f) return; if (this.sure === f.c) return this.remove(f); this.sure = f.c; this.draw(); } })[d.pa]?.();
   },
 };
