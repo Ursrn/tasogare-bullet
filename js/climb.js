@@ -13,7 +13,7 @@ const Climb = {
       const x = p.x + d.x * t, z = p.z + d.z * t, L = []; World.near4(x, z, x, z, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 >= p.y + lo && b.y0 < p.y + 1.7) L.push(b.y1); }); if (!L.length) continue;
       if (z > CITY.z1 - 1.5 || z < CITY.z0 + 1.5 || x < CITY.x0 + 1.5 || x > CITY.x1 - 1.5) return null; // 街の外へは出ない
       World.near4(x, z, x, z, b => { if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 > p.y + 1.7 && b.y0 >= p.y + 1.7) L.push(b.y1); });
-      const y = L.sort((a, b) => a - b).find(y => y <= top && this.clear(x, z, y + .03, y + 1.5, .2) && this.clear(p.x, p.z, p.y + 1.72, y + 1.5, .2)); if (y === undefined) return null;
+      const y = L.sort((a, b) => a - b).find(y => y <= top && this.clear(x, z, y + .03, y + 1.72, .2) && this.clear(p.x, p.z, p.y + 1.72, y + 1.72, .2)); if (y === undefined) return null;
       const thin = World.floor(x + d.x * .3, z + d.z * .3, y + .05) < y - .3; return { x, z, y, h: y - p.y, thin, edge: t };
     } return null;
   },

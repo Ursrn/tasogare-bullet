@@ -11,6 +11,8 @@ class CityBuilder {
 }
 const HC = 8, HX = CITY.x0 - 24, HZ = CITY.zn - 14, HW = Math.ceil((CITY.x1 - CITY.x0 + 48) / HC), HH = Math.ceil((CITY.z1 - HZ + 24) / HC);
 const hx = x => clamp((x - HX) / HC | 0, 0, HW - 1), hz = z => clamp((z - HZ) / HC | 0, 0, HH - 1);
+// 置くだけで当たり判定も付く部品 [横の半分, 奥行きの半分, 高さ, 材質]。がれきは、つまずかずに踏んで越えられる高さにする
+const STAMPBOX = { fheap: [1.15, 1.15, .28, 'concrete'], fslab: [1.3, .9, .28, 'concrete'], bike: [.2, .75, .95, 'metal'], wbox: [.5, .34, .8, 'wood'] };
 const World = {
   boxes: [], tall: [], barrels: [], pits: [], cells: Array.from({ length: HW * HH }, () => []), qid: 0, prefabs: {}, chunks: [],
   // 当たり判定の箱。8m四方のマスに登録し、近くの箱だけを調べる
@@ -21,7 +23,7 @@ const World = {
   // 壁・箱：見た目と当たり判定を同時に追加
   box(x, y, z, w, h, d, mat, col, surf, solid = true) { this.b.add(mat, Box(w, h, d), xf(x, y + h / 2, z), col); if (solid) return this.solid(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, surf || mat); },
   // 地面の高さ。地下通路の中だけ低い
-  base(x, z) { for (const p of this.pits) if (x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1) return p.y; return 0; },
+  base(x, z) { for (const p of this.pits) if (x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1) return p.y; return 0; },
   ray(o, d, max = 200, sunOnly) {
     let best = max, hit = null, ax = 0; const ix = 1 / d.x, iy = 1 / d.y, iz = 1 / d.z, q = ++this.qid;
     let ci = hx(o.x), cj = hz(o.z); const si = d.x > 0 ? 1 : -1, sj = d.z > 0 ? 1 : -1, di = Math.abs(HC * ix), dj = Math.abs(HC * iz); let ti = d.x ? (HX + (ci + (si > 0 ? 1 : 0)) * HC - o.x) * ix : Infinity, tj = d.z ? (HZ + (cj + (sj > 0 ? 1 : 0)) * HC - o.z) * iz : Infinity;
@@ -38,18 +40,25 @@ const World = {
     if (!hit) return null; const n = new V3(); n[['x', 'y', 'z'][ax]] = -Math.sign(d[['x', 'y', 'z'][ax]]); return { t: best, n, s: hit.s, b: hit };
   },
   los(a, b) { const d = b.clone().sub(a), l = d.length(); const h = this.ray(a, d.divideScalar(l), l); return !h || h.t > l - .1; },
-  floor(x, z, y) { let f = this.base(x, z); for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + .02 && b.y1 > f) f = b.y1; return x > 278 && x < 520 && z < -102 ? Term.ramp(x, z, y, f) : f; },
+  floor(x, z, y) { let f = this.base(x, z); for (const b of this.cells[hz(z) * HW + hx(x)]) if (x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.y1 <= y + .02 && b.y1 > f) f = b.y1; return x > 278 && x < 520 && z < -102 ? Term.ramp(x, z, y, f) : f; },
+  // 立っている人の足もと。階段と床の間などの細いすき間は、両側に床があれば落ちずに渡れる
+  foot(x, z, y) { const f = this.floor(x, z, y + .38); if (f > y - .42) return f; for (const [a, b] of [[.2, 0], [0, .2]]) { const p = this.floor(x + a, z + b, y + .1), q = this.floor(x - a, z - b, y + .1); if (Math.min(p, q) > y - .3) return Math.min(p, q); } return f; },
   // 掘り下げた所で、上に床もふたもない（車が落ちる）
   low(x, z) { return this.base(x, z) < 0 && this.floor(x, z, .05) < -.05; },
   inside(x, y, z) { for (const b of this.cells[hz(z) * HW + hx(x)]) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y > b.y0 && y < b.y1) return true; return false; },
-  // 半径rの円柱を動かす
+  // 半径rの円柱を動かす。止まるのは、いま動いたぶんで触れた面だけ。はじめから重なっている箱では遠い側へ飛ばさず、近い側へ少しずつ押し出す
   move(p, dx, dz, r, h, step = .38) {
-    for (const [ax, d] of [['x', dx], ['z', dz]]) {
-      p[ax] += d; const lo = p.y + step, hi = p.y + h;
-      this.near4(p.x - r, p.z - r, p.x + r, p.z + r, b => { if (b.y1 <= lo || b.y0 >= hi || p.x + r <= b.x0 || p.x - r >= b.x1 || p.z + r <= b.z0 || p.z - r >= b.z1) return; if (d > 0) p[ax] = b[ax + '0'] - r - 1e-4; else if (d < 0) p[ax] = b[ax + '1'] + r + 1e-4; });
+    const n = Math.min(12, Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .4)) || 1, L = [], lo = p.y + step, hi = p.y + h, ex = r + Math.abs(dx) + .1, ez = r + Math.abs(dz) + .1; /* 速い動きは刻んで、薄い壁を抜けないようにする */
+    this.near4(p.x - ex, p.z - ez, p.x + ex, p.z + ez, b => { if (b.y1 > lo && b.y0 < hi) L.push(b); }); const hit = b => p.x + r > b.x0 && p.x - r < b.x1 && p.z + r > b.z0 && p.z - r < b.z1;
+    const go = (ax, d) => { if (!d) return; const o = p[ax], S = L.filter(hit); p[ax] += d; for (const b of L) if (hit(b) && !S.includes(b)) p[ax] = d > 0 ? Math.max(o, b[ax + '0'] - r - 1e-4) : Math.min(o, b[ax + '1'] + r + 1e-4); };
+    for (let i = 0; i < n; i++) {
+      const x = p.x, z = p.z, I = L.filter(b => hit(b) && b.y0 < p.y + h * .6); go('x', dx / n); go('z', dz / n); // 頭だけが重なる低い天井は、そのまま歩いて出られる
+      for (const b of I) { if (!hit(b)) continue; const D = [['x', b.x0 - r - 1e-4 - p.x], ['x', b.x1 + r + 1e-4 - p.x], ['z', b.z0 - r - 1e-4 - p.z], ['z', b.z1 + r + 1e-4 - p.z]].sort((q, w) => Math.abs(q[1]) - Math.abs(w[1])), o = { x, z }; for (const [ax, d] of D) { const q = p[ax], m = Math.sign(d) * Math.min(Math.abs(d), .07 / n); if ((q - o[ax]) * d < 0) p[ax] = o[ax]; const u = p[ax]; go(ax, m); if (Math.abs(p[ax] - u) > 1e-5) break; p[ax] = q; } }
     }
     p.x = clamp(p.x, CITY.x0 + r, CITY.x1 - r); p.z = clamp(p.z, (p.x > 300 && p.x < 420 ? CITY.zn : CITY.z0) + r, CITY.z1 - r);
   },
+  // 足もとの高さ y に立つ人の、頭の上にある天井の高さ
+  lid(x, z, y, r) { let t = Infinity; this.near4(x - r, z - r, x + r, z + r, b => { if (b.y0 > y + 1 && b.y0 < t && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) t = b.y0; }); return t; },
   // ---- 経路探索（1mグリッドA*） ----
   buildNav() {
     const n = this.N = CITY.x1 - CITY.x0, m = this.NZ = CITY.z1 - CITY.z0, g = this.grid = new Uint8Array(n * m), r = .42;
@@ -86,7 +95,7 @@ const World = {
     const keep = this.b, b = this.b = new Builder(); fn(b); this.b = keep; const P = this.prefabs[name] = { r, cap, cells: new Map(), n: 0, meshes: [], total: 0 }, at = P.at = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16), ct = P.ct = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); at.setUsage(THREE.DynamicDrawUsage); ct.setUsage(THREE.DynamicDrawUsage);
     for (const k in b.parts) { const tint = k[0] === '*', mk = tint ? k.slice(1) : k, m = new THREE.InstancedMesh(b.geometry(k, UVS[mk]), this.mats[mk], 1); m.instanceMatrix = at; if (tint) m.instanceColor = ct; m.count = 0; m.frustumCulled = false; m.castShadow = !NOCAST.has(mk) && !(this.quality < 1 && SMALL.has(name)); m.receiveShadow = true; m.matrixAutoUpdate = false; this.scene.add(m); P.meshes.push(m); }
   },
-  stamp(name, x, y, z, ry = 0, col = 0xffffff, sx = 1, sy = 1, sz = 1) { const P = this.prefabs[name], k = Math.floor(x / 24) + ',' + Math.floor(z / 24), c = new THREE.Color(col); let a = P.cells.get(k); if (!a) P.cells.set(k, a = []); a.push({ m: xf(x, y, z, 0, ry, 0, sx, sy, sz).elements, c: [c.r, c.g, c.b] }); P.total++; },
+  stamp(name, x, y, z, ry = 0, col = 0xffffff, sx = 1, sy = 1, sz = 1) { const P = this.prefabs[name], k = Math.floor(x / 24) + ',' + Math.floor(z / 24), c = new THREE.Color(col); let a = P.cells.get(k); if (!a) P.cells.set(k, a = []); a.push({ m: xf(x, y, z, 0, ry, 0, sx, sy, sz).elements, c: [c.r, c.g, c.b] }); P.total++; const q = STAMPBOX[name]; if (q && y < .3) City.put.sol(x, z, ry, q[0] * sx, q[1] * sz, q[2] * sy, q[3], y); },
   // 視点の近くにあって、画面に入りうるものだけを残す
   cull(cam, force) {
     const p = cam.position, e = cam.matrixWorld.elements, L = this.last ||= { x: 1e9, z: 0, a: 0, b: 0 }; if (!force && Math.abs(p.x - L.x) + Math.abs(p.z - L.z) + Math.abs(p.y - (L.y ?? p.y)) < 1.2 && e[8] * L.a + e[10] * L.b > .993) return; L.x = p.x; L.z = p.z; L.y = p.y; const l = Math.hypot(e[8], e[10]) || 1; L.a = e[8] / l; L.b = e[10] / l;
