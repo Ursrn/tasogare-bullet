@@ -205,7 +205,7 @@ const FBod = {
   },
   // まばたきと表情
   look2(e) {
-    const b = e.nb, U = b.U, t = G.time, dt = Math.min(.1, t - (e.ft0 ?? t)); e.ft0 = t; if ((e.nbk -= dt) < 0) { e.nbk = rand(2, 5); e.kb = 0; } e.kb = Math.min(1, e.kb + dt / .2); const bl = e.kb < 1 ? Math.sin(Math.min(1, e.kb * 1.25) * Math.PI) : 0; if (b.tk) { const q = b.tkp; q.mood = e.alive ? e.hurt > .1 ? 'surprise' : 'angry' : 'sad'; q.eb = 1; q.say = 0; TKao.mood(q, 9, 0); if (bl || !e.alive) q.mU.mA.value.multiplyScalar(1 - (e.alive ? bl : .9)); q.mU.hT.value = t; return; } const m = !e.alive ? [-.3, .25, .2, 1] : e.hurt > .1 ? [-.6, .6, 1, .5] : b.L.n.f.calm || [-.4, 0, .8, .2]; U.kS.value = m[0]; U.kM.value = m[1]; U.kW.value = m[2]; U.kB.value = Math.max(m[3], bl); U.kG.value.set(0, 0); U.hL.value.set(0, 0, -Math.min(e.walk, 4) * .004); U.hT.value = t;
+    const b = e.nb, U = b.U, t = G.time, dt = Math.min(.1, t - (e.ft0 ?? t)); e.ft0 = t; if ((e.nbk -= dt) < 0) { e.nbk = rand(2, 5); e.kb = 0; } e.kb = Math.min(1, e.kb + dt / .2); const bl = e.kb < 1 ? Math.sin(Math.min(1, e.kb * 1.25) * Math.PI) : 0; if (b.tk) { const q = b.tkp; q.mood = e.alive ? e.hurt > .1 ? 'surprise' : 'angry' : 'sad'; q.eb = 1; q.say = 0; TKao.mood(q, 9, 0); if (bl || !e.alive) q.mU.mA.value.multiplyScalar(1 - (e.alive ? bl : .9)); q.mU.hT.value = t; return; } const m = !e.alive ? [-.3, .25, .2, 1] : e.hurt > .1 ? b.L.n.f.hit || [-.6, .6, 1, .5] : b.L.n.f.calm || [-.4, 0, .8, .2]; U.kS.value = m[0]; U.kM.value = m[1]; U.kW.value = m[2]; U.kB.value = Math.max(m[3], bl); U.kG.value.set(0, 0); U.hL.value.set(0, 0, -Math.min(e.walk, 4) * .004); U.hT.value = t;
   },
 };
 {

@@ -46,7 +46,7 @@ const WKao = {
    /* 目の下のくま */ if(kF.z>0.){float t=(ax-.030)/.015;c=mix(c,diffuseColor.rgb*vec3(.62,.50,.54),kF.z*.6*(1.-t*t)*step(abs(t),1.)*smoothstep(.0830,.0875,p.y)*smoothstep(.0965,.0930,p.y)*fr);c=mix(c,diffuseColor.rgb*vec3(.5,.38,.38),kF.z*.6*(1.-smoothstep(.0002,.0010,abs(p.y-.0855-.12*pow(t,2.)*.02)))*step(abs(t),.9)*fr);}
    /* そばかす */ if(kF.w>0.){vec2 g=p.xy*vec2(330.,330.),i=floor(g),f=fract(g)-.5;float h=fract(sin(dot(i,vec2(12.98,78.23)))*43758.5);c=mix(c,diffuseColor.rgb*vec3(.70,.50,.42),kF.w*step(.55,h)*(1.-smoothstep(.12,.26,length(f+vec2(h-.75,.3-h)*.6)))*exp(-pow((p.y-.078)/.010,2.)-pow((ax-.026)/.022,2.))*fr);}
    /* 小鼻 */ if(kZ.z>0.){float d=length((vec2(ax,p.y)-vec2(.0088,.0645))/vec2(.0042,.0052));c=mix(c,diffuseColor.rgb*vec3(.56,.42,.40),kZ.z*(1.-smoothstep(.10,.22,abs(d-1.)))*step(.0085,ax)*fr);}
-   /* 口ひげだけ */ if(kZ.w>0.){float n=.5+.5*sin(p.x*5200.+sin(p.y*2300.)*2.);c=mix(c,kC,.92*kZ.w*smoothstep(.0560,.0535,p.y+ax*.18)*smoothstep(.0432,.0450,p.y+ax*.22+.0006*n)*(1.-smoothstep(.0215,.0250,ax))*(.84+.16*n)*fr);}
+   /* 口ひげだけ（1より大きいと、小さく上に寄せて口もとを見せる） */ if(kZ.w>0.){float n=.5+.5*sin(p.x*5200.+sin(p.y*2300.)*2.),u=step(1.001,kZ.w);c=mix(c,kC,.92*min(kZ.w,1.)*smoothstep(.0560+.0010*u,.0535+.0010*u,p.y+ax*.18)*smoothstep(.0432+.0032*u,.0450+.0032*u,p.y+ax*.22+.0006*n)*(1.-smoothstep(.0215-.0060*u,.0250-.0060*u,ax))*(.84+.16*n)*fr);}
    if(kA.w>0.){float t=ax/.0140,lp=smoothstep(.0,.0009,.0040*(1.-t*t)-abs(p.y-.0398+.0006*t*t));c=mix(c,vec3(.52,.075,.085),lp*.62*fr);}`,
   paint() {
     if (this.P) return this.P; let s = Kao.PAINT; const R = (a, b) => { if (s.includes(a)) s = s.replaceAll(a, b); }; // 目とまゆの形を、人ごとの値にする

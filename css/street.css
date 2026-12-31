@@ -3,3 +3,5 @@
 #stmark i{position:absolute;left:-15px;top:-15px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#ff4a3a;border:3px solid #fff;color:#fff;font:900 20px/1 "Barlow Condensed",sans-serif;text-shadow:none;animation:stp .9s ease-in-out infinite alternate}@keyframes stp{to{transform:scale(1.18);box-shadow:0 0 0 7px rgba(255,74,58,.28)}}
 #stmark p{position:absolute;top:21px;left:-100px;width:200px;margin:0;text-align:center;line-height:1.25;text-shadow:0 1px 2px #0b090e,0 0 6px #0b090e}#stmark b{display:block;font-size:13px;font-weight:900}#stmark span{font-size:16px}
 @media(prefers-reduced-motion:reduce){#stmark i{animation:none}}
+/* 遊佐 玄：体力の棒の下に、あと何回起き上がるか */
+#yslife{display:flex;justify-content:center;gap:7px;margin-top:5px}#yslife[hidden]{display:none}#yslife u{width:9px;height:9px;border-radius:50%;background:#e9d9a0;box-shadow:0 0 0 1.5px rgba(10,5,16,.8)}#yslife u.x{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(233,217,160,.5)}
