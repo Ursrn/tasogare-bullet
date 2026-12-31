@@ -1,6 +1,6 @@
 // グループチャット：フレンドを招待して作る、8人までの会話。LINK≡ の MESSAGES の「フレンド」に、フレンドと並べて出す
-// グループの合鍵（k）を持つ人どうしが直接つながる。預かるサーバーはないので、つながったときに会話の記録を見くらべ、足りない分を渡しあう。
-// 書いた人が閉じていても、先に受けとっただれかから届く
+// グループの合鍵（k）を持つ人どうしが直接つながる。つながったときに会話の記録を見くらべ、足りない分を渡しあう。
+// 書いた人が閉じていても、先に受けとっただれかから届く。だれかが閉じている間の分は、通知サーバー（push.js）にも預ける
 const GRMAX = 6, GMMAX = 8, GLOG = 100, GNAME = 14, GRV = 15; // 入れるグループの数、1グループの人数、残す会話の数、名前の長さ、グループを知っている通信の版
 const grNum = v => Number.isFinite(v) ? Math.max(0, v) : 0, grA = v => Array.isArray(v) ? v : [];
 const Groups = {
@@ -16,7 +16,7 @@ const Groups = {
   base(g) { const n = Card.text(g?.n, GNAME); return n && Pals.okId(g.id, 16) && Pals.okId(g.k, 32) ? { id: g.id, k: g.k, n, co: CARDCOL[g.co] ? g.co : 4, nt: grNum(g.nt), m: grA(g.m).slice(0, 40).map(q => this.who(q)).filter(Boolean) } : null; },
   who(q) { return q && Pals.okCode(q.c) ? { c: q.c, t: grNum(q.t), x: q.x ? 1 : 0, card: Card.read(q.card) } : null; },
   offer(e, c) { const q = this.base(e); return q && Pals.okCode(c) && Pals.okId(e.iv, 16) ? { ...q, c, iv: e.iv, no: 0 } : null; },
-  msg(m) { if (!m || !Pals.okId(m.i, 8, 20) || !Pals.okCode(m.c)) return null; const t = Card.text(m.t, 200), r = /^\d{6}$/.test(m.r) ? m.r : undefined; return t ? { i: m.i, c: m.c, n: Card.text(m.n, Card.MAX) || Card.NAME, t, a: grNum(m.a), r, y: m.y ? 1 : undefined, g: grA(m.g).filter(c => Pals.okCode(c)).slice(0, 40) } : null; },
+  msg(m) { if (!m || !Pals.okId(m.i, 8, 20) || !Pals.okCode(m.c)) return null; const t = Card.text(m.t, 200), r = /^\d{6}$/.test(m.r) ? m.r : undefined; return t ? { i: m.i, c: m.c, n: Card.text(m.n, Card.MAX) || Card.NAME, t, a: grNum(m.a), r, y: m.y ? 1 : undefined, g: grA(m.g).filter(c => Pals.okCode(c)).slice(0, 40), p: grA(m.p).filter(c => Pals.okCode(c)).slice(0, 40) /* 通知サーバーに預けた相手 */ } : null; },
 
   // ---- 探す ----
   at(cur) { return this.s.gr.find(g => 'g:' + g.id === cur); }, inv(cur) { return this.s.gi.find(e => !e.no && 'i:' + e.id === cur); },
@@ -63,10 +63,10 @@ const Groups = {
 
   // ---- 会話 ----
   put(g, L) { g.log.push(...L); g.log.sort((a, b) => a.a - b.a); if (g.log.length > GLOG) g.log.splice(0, g.log.length - GLOG); Hunter.save(); },
-  send(g, t, r) { const m = this.msg({ i: Net.id(12), c: this.me, n: Card.mine().n, t, a: Date.now(), r }), l = this.L.get(g.id); if (!m) return; this.put(g, [m]); if (l?.u.size) netSend(l.msg, { ...m, g: undefined, s: [...l.u.values()].map(p => p.c) }); Pals.draw(); $('mlog').scrollTop = 1e6; },
+  send(g, t, r) { const m = this.msg({ i: Net.id(12), c: this.me, n: Card.mine().n, t, a: Date.now(), r }), l = this.L.get(g.id); if (!m) return; this.put(g, [m]); Push.soon(); if (l?.u.size) netSend(l.msg, { ...m, g: undefined, p: undefined, s: [...l.u.values()].map(p => p.c) }); Pals.draw(); $('mlog').scrollTop = 1e6; },
   // 受けとる。s: 書いた人から直接届いた人の一覧。ここにいない人へは、こちらから回す
   take(g, l, u, D, s) {
-    const now = Date.now(), have = new Set(g.log.map(m => m.i)), all = D.slice(0, GLOG).map(d => this.msg({ ...d, y: 0, g: [], a: Math.min(now, grNum(d?.a) || now) })).filter(Boolean); if (!all.length) return; netSend(l.ack, all.map(m => m.i), u); let L = all.filter(m => !have.has(m.i) && have.add(m.i)); if (!L.length) return; this.put(g, L); L = L.filter(m => g.log.includes(m)); if (!L.length) return;
+    const now = Date.now(), have = new Set(g.log.map(m => m.i)), all = D.slice(0, GLOG).map(d => this.msg({ ...d, y: 0, g: [], p: [], a: Math.min(now, grNum(d?.a) || now) })).filter(Boolean); if (!all.length) return; netSend(l.ack, all.map(m => m.i), u); let L = all.filter(m => !have.has(m.i) && have.add(m.i)); if (!L.length) return; this.put(g, L); L = L.filter(m => g.log.includes(m)); if (!L.length) return;
     const from = l.u.get(u)?.c; for (const [v, p] of l.u) if (v !== u && p.c !== from && !s?.includes(p.c)) this.give(g, l, v, L.filter(m => m.c !== p.c));
     const N = L.filter(m => m.c !== this.me), m = N.at(-1), seen = this.talking(g), k = 'fr_g:' + g.id; if (m) { const q = Link.note('messages', g.n, N.length > 1 ? `新しいメッセージが${N.length}件あります` : m.r ? `${m.n}に、いっしょに遊ぼうと誘われました` : `${m.n}：${m.t.slice(0, 40)}`, { k, go: k, one: 1, quiet: seen }); if (seen) { Link.read(p => p.id === q.id); Sound.play('lkNote', { vol: .2 }); } } Hunter.save(); Pals.draw();
   },
@@ -140,7 +140,7 @@ const Groups = {
   drawTalk(g) {
     const on = this.online(g), E = $('mlog'), k = 'g:' + g.id, end = E.scrollHeight - E.scrollTop - E.clientHeight < 60 || Pals.lc !== k; Pals.lc = k; let d = '', w = ''; this.head(g, `${this.size(g)}人　${on ? `ほかに${on}人がオンライン` : Pals.off(this.L.get(g.id)?.seat).replace(/^(?=オフ)/, 'ほかの人は').replace(/^(?=探)/, 'ほかの人を')}`, (on ? '' : '<button data-pa="re">つなぎ直す</button>') + '<button data-ga="mem">メンバーと招待</button>');
     E.innerHTML = g.log.map(m => { const q = Pals.day(m.a), me = m.c === this.me, h = q !== d ? `<p class="dy">${q}</p>` : ''; if (h) w = ''; d = q; if (m.y) { w = ''; return `${h}<p class="dy">${m.t}</p>`; } const c = this.card(g, m.c), who = me || w === m.c ? '' : `<b class="who" style="--c:${CARDCOL[c?.c] || '#fff'}">${c?.n || m.n}</b>`; w = m.c; const live = m.r && [...this.L.get(g.id)?.u.values() || []].some(p => p.c === m.c && p.room === m.r);
-      return `${h}<div class="ms1 ${me ? 'me' : ''}">${who}${m.t}${m.r && !me ? `<button data-pj="${m.r}" ${live ? '' : 'disabled'}>${Coop.code === m.r ? '参加しています' : live ? '参加する' : 'この誘いは終わりました'}</button>` : ''}<time class="num">${me ? (m.g.length ? `${m.g.length}人に届きました　` : 'だれかが開くと届きます　') : ''}${Pals.time(m.a)}</time></div>`; }).join(''); if (end) E.scrollTop = 1e6; Pals.talkFoot(k, on);
+      return `${h}<div class="ms1 ${me ? 'me' : ''}">${who}${m.t}${m.r && !me ? `<button data-pj="${m.r}" ${live ? '' : 'disabled'}>${Coop.code === m.r ? '参加しています' : live ? '参加する' : 'この誘いは終わりました'}</button>` : ''}<time class="num">${me ? (m.g.length ? `${m.g.length}人に届きました　` : m.p.length ? '預けました　' : 'だれかが開くと届きます　') : ''}${Pals.time(m.a)}</time></div>`; }).join(''); if (end) E.scrollTop = 1e6; Pals.talkFoot(k, on);
   },
   click(d) {
     if (d.ga !== 'quit') this.sure = null; const g = this.at(Pals.cur), e = this.inv(Pals.cur); if (d.gp) { this.pick.has(d.gp) ? this.pick.delete(d.gp) : 1 + this.pick.size >= GMMAX ? Link.say(`1つのグループは${GMMAX}人までです。`) : this.pick.add(d.gp); Pals.draw(); return true; } if (d.gc) { if (g) this.rename(g, g.n, +d.gc); else { this.col = +d.gc; Pals.draw(); } return true; }
