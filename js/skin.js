@@ -1,7 +1,7 @@
 // 主人公のスキン。形はそのままに、服、仮面、マントの色と飾りを替える。性能は変わらない
 // ramp: 服の [いちばん暗い所, 暗い布, 中間, 明るい所] の色、glow: 光る線、acc: 差し色、mark: 仮面の模様、add: 飾りの部品、pose: 待機モーションの説明（動きは idle.js）
 const SKINS = [
-  { id: 'k_base', star: 0, name: 'いつもの一着', note: '黒いフードに水色の光。街でいちばん見慣れた姿。' },
+  { id: 'k_base', star: 0, name: 'いつもの一着', note: '黒い上着に水色の光。フードを脱ぎ、素顔を出した。街でいちばん見慣れた姿。' },
   { id: 'k_snow', pose: '右肩の汚れを払い、朝の空気を深く吸いこむ。', star: 4, name: '夜明けの白', note: '夜勤明けの空の色。汚れが目立つので、撃たれないことが前提。', ramp: [0x3c4658, 0xb9c4d6, 0xe2e8f2, 0xffffff], glow: 0xffb84a, acc: 0xffb84a, mark: 0x2a3a5c, plate: 0xf4f7fc },
   { id: 'k_guren', pose: '手のひらに火を灯し、見つめて、握りつぶす。', star: 4, name: '紅蓮', note: '火事場から出てきた、と噂されている。火元は本人だとも。', ramp: [0x1c0808, 0x7a1420, 0xb83020, 0xffc890], glow: 0xff8a1a, acc: 0xffd040, mark: 0xffd84a, plate: 0x3a0c12, add: 'horn' },
   { id: 'k_sakura', pose: '落ちてきた花びらを受け、風に乗せて送り出す。', star: 4, name: '花筏', note: '川を流れる桜の帯。背中の一枚だけ、いつも散らない。', ramp: [0x4a2a44, 0xd87a9e, 0xf4b4c8, 0xfff4f6], glow: 0xff5a9a, acc: 0x7ac08a, mark: 0xe03a74, plate: 0xfff0f4, add: 'flower' },
@@ -52,7 +52,7 @@ const Skin = {
   },
   // 着た姿の絵
   img(k) {
-    const id = 'sk_' + k.id; if (Thumb.img[id]) return Thumb.img[id]; const was = this.now, S = Thumb.stage(); this.now = k; const h = Object.create(Hero); h.build(); h.root.rotation.y = .32; h.root.position.set(0, 0, 0); S.add(h.root); h.update(1); this.now = was;
+    const id = 'sk_' + k.id; if (Thumb.img[id]) return Thumb.img[id]; const was = this.now, S = Thumb.stage(); let h; if (Mdl.of(k)) { h = Model.make(k); h.turn(.32); S.add(h.root); for (let i = 0; i < 24; i++) h.tick(.04); } else { this.now = k; h = Object.create(Hero); h.build(); h.root.rotation.y = .32; h.root.position.set(0, 0, 0); S.add(h.root); h.update(1); this.now = was; }
     const url = Thumb.img[id] = Thumb.shoot(300, 400, a => { const c = new THREE.PerspectiveCamera(24, a, .05, 600); c.position.set(0, 1.42, 4); c.lookAt(0, 1.34, 0); Post.render(G.R, S, c); }); this.free(h.root); return url;
   },
   // 重い絵なので、画面を出してから1枚ずつ描く
