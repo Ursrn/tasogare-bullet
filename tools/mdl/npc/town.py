@@ -135,7 +135,13 @@ if WH=='u':
     # 襟巻き
     sp=[(.098*np.sin(a),1.478+.030*(1-np.cos(a))/2-.014*max(0,np.cos(a)),-.022+(.102 if np.cos(a)>0 else .104)*np.cos(a)) for a in np.linspace(0,2*np.pi,16,endpoint=False)]
     ringtube('scarf',sp,.034,.024,lambda k,a,b:cloth(k,G_,2,light=(.4,-.9),**KG),one(1),lo=(40,12),disp=lambda a,b:.0070*np.sin(b*6.283*3+a*6.283*2)+.0040*np.sin(b*6.283*5-a*6.283*5));at(0,opt='scarf')
-    finish('u',{'jacket':1,'jsl':1,'lapel':1,'jcol':1,'coat':1,'leg':2,'shin':2,'pelvis':2,'shirt':3,'col':3,'colB':3,'ssl':3,'sslc':3,'sro':3,'sroc':3,'shoe':4,'vest':5,'vestf':5,'apron':5,'apstr':5,'apbow':5,'bib':5,'strap':5,'tie':7,'knot':7,'scarf':7},W=2048,H=1024,q=84)
+    # 上着の上に巻く襟巻き。前に片方の端を垂らす
+    sp=[(.118*np.sin(a),1.500+.032*(1-np.cos(a))/2-.020*max(0,np.cos(a)),-.020+(.126 if np.cos(a)>0 else .122)*np.cos(a)) for a in np.linspace(0,2*np.pi,16,endpoint=False)]
+    ringtube('scarf2',sp,.040,.031,lambda k,a,b:cloth(k,G_,2,light=(.4,-.9),**KG),one(1),lo=(40,12),disp=lambda a,b:.0080*np.sin(b*6.283*3+a*6.283*2)+.0045*np.sin(b*6.283*5-a*6.283*5));at(0,opt='sco')
+    def st(k,u,Y):
+        t=cloth(k,G_,2,light=(.2,-.9),**KG);U,Y2=zm(u,2),zm(Y,2);return lines(lines(t,np.exp(-((Y2-1.150)/.0015)**2),k=.6),np.exp(-((Y2-1.140)/.0015)**2),k=.6)
+    front(CO,lambda y:.012+0*y,lambda y:.088+.010*(1.45-y),(1.115,1.470),.018,st,'sctail','sco',lo=(24,6),nv=260,both=False,h=lambda u,Y:.006*np.sin(np.pi*u)+.004*np.sin(u*9+Y*14),two=.005)
+    finish('u',{'jacket':1,'jsl':1,'lapel':1,'jcol':1,'coat':1,'leg':2,'shin':2,'pelvis':2,'shirt':3,'col':3,'colB':3,'ssl':3,'sslc':3,'sro':3,'sroc':3,'shoe':4,'vest':5,'vestf':5,'apron':5,'apstr':5,'apbow':5,'bib':5,'strap':5,'tie':7,'knot':7,'scarf':7,'scarf2':7,'sctail':7},W=2048,H=1024,q=84)
 
 if WH=='v': # 女の働き着。前を開けた作業シャツ、襟つきの制服、タンクトップ、細いズボン、前掛け、三角巾、はちまき
     chest(SKIN,.2,None,1,1.33);hands(SKIN,(),nail='#e2a898',tris=2200)
