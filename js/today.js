@@ -18,7 +18,7 @@ const TICO = { torii: '<path d="M6 11q18 5 36 0M10 20h28M15 13v27M33 13v27M24 13
 const TODAY = [
   // ---- 今日 ----
   { g: 'day', i: 'gem', c: ['#ff7ac8', '#a0286a'], f() { return Login.done ? null : { st: 'do', t: 'ログインボーナス', s: `ガチャチケットが1枚もらえる。通算${Login.s.n}日`, go: () => Login.show() }; } }, // 受け取ったら消える
-  { g: 'day', i: 'torii', c: ['#ff5a4a', '#a81218'], f() { if (!NY.on) return null; const n = NY.todo(), s = NY.s; return { st: n ? 'do' : 'done', t: '黄昏の正月', s: n ? [s.om[NY.now.d] ? '' : 'おみくじ', s.pray.length ? '' : '初詣', n > (s.om[NY.now.d] ? 0 : 1) + (s.pray.length ? 0 : 1) ? 'お年玉' : ''].filter(Boolean).join('、') : '今日の分は受け取り済み', r: n ? `残り${n}つ` : '', go: () => NYUI.open() }; } }, // 1月1日〜10日だけ
+  { g: 'day', i: 'torii', c: ['#ff5a4a', '#a81218'], f() { if (!NY.on) return null; const n = NY.todo(), s = NY.s; return { st: n ? 'do' : 'done', t: '黄昏の正月', s: n ? [s.fu[NY.now.d] ? '' : '大抽選会', s.om[NY.now.d] ? '' : 'おみくじ', s.pray.length ? '' : '初詣', n > (s.om[NY.now.d] ? 0 : 1) + (s.fu[NY.now.d] ? 0 : 1) + (s.pray.length ? 0 : 1) ? 'お年玉' : ''].filter(Boolean).join('、') : '今日の分は受け取り済み', r: n ? `残り${n}つ` : '', go: () => NYUI.open() }; } }, // 1月1日〜10日だけ
   { g: 'day', i: 'gavel', c: ['#ffc84a', '#8a3a1c'], f() {
     if (!Auc.can()) return { st: 'lock', t: '闇オークション', s: `一点物が毎日${AUC.n}品。金持ちと競り合う`, r: `Lv.${AUC.lv}から`, go: ['site', 'auction'] };
     const L = Auc.today(), s = Auc.s, rest = L.filter(k => s.r[k] === undefined && !LOT[k].own()), won = L.filter(k => s.r[k] === 1).length; if (!L.length) return null;

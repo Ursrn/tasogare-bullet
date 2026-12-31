@@ -10,12 +10,12 @@ const NY = {
   open(y = this.now.y) { return Date.UTC(y, 0, 1) - JST; }, close(y = this.now.y) { return Date.UTC(y, 0, NYD.days + 1) - JST; },
   left() { const s = Math.max(0, ((this.on ? this.close() : this.open()) - Clock.now()) / 1000 | 0), d = s / 86400 | 0, h = (s % 86400) / 3600 | 0, m = (s % 3600) / 60 | 0; return d ? `${d}日${h}時間` : h ? `${h}時間${m}分` : `${m}分${String(s % 60).padStart(2, '0')}秒`; },
 
-  // ---- 控え。年が変わったら新しくなる。y: 年、om: 日ごとのくじ [運, 番号, 結んだか]、got: 開けた袋、pray: 参拝した日 ----
-  fresh: y => ({ y: y || 0, om: {}, got: [], pray: [], seen: 0, wish: -1 }),
-  load(o) { const f = this.fresh(); if (!o || typeof o !== 'object') return f; const D = n => Number.isInteger(n) && n > 0 && n <= NYD.days, om = {}; for (const k in o.om || {}) if (D(+k) && Array.isArray(o.om[k])) om[k] = [clamp(o.om[k][0] | 0, 0, 5), clamp(o.om[k][1] | 0, 1, 99), o.om[k][2] ? 1 : 0]; return { y: Number.isInteger(o.y) ? o.y : 0, om, got: Array.isArray(o.got) ? [...new Set(o.got.filter(D))] : [], pray: Array.isArray(o.pray) ? [...new Set(o.pray.filter(D))] : [], seen: o.seen ? 1 : 0, wish: Number.isInteger(o.wish) ? clamp(o.wish, -1, 4) : -1 }; },
+  // ---- 控え。年が変わったら新しくなる。y: 年、om: 日ごとのくじ [運, 番号, 結んだか]、got: 開けた袋、fu: 日ごとの大抽選会（fuku.js）、pray: 参拝した日 ----
+  fresh: y => ({ y: y || 0, fu: {}, om: {}, got: [], pray: [], seen: 0, wish: -1 }),
+  load(o) { const f = this.fresh(); if (!o || typeof o !== 'object') return f; const D = n => Number.isInteger(n) && n > 0 && n <= NYD.days, om = {}; for (const k in o.om || {}) if (D(+k) && Array.isArray(o.om[k])) om[k] = [clamp(o.om[k][0] | 0, 0, 5), clamp(o.om[k][1] | 0, 1, 99), o.om[k][2] ? 1 : 0]; return { y: Number.isInteger(o.y) ? o.y : 0, fu: Fuku.load(o.fu), om, got: Array.isArray(o.got) ? [...new Set(o.got.filter(D))] : [], pray: Array.isArray(o.pray) ? [...new Set(o.pray.filter(D))] : [], seen: o.seen ? 1 : 0, wish: Number.isInteger(o.wish) ? clamp(o.wish, -1, 4) : -1 }; },
   get s() { const y = this.now.y; let s = Hunter.s.ny; if (!s || s.y !== y) { if (s?.y && !Login.sure) return this._s?.y === y ? this._s : this._s = this.fresh(y); s = Hunter.s.ny = this.fresh(y); } return s; }, // 端末の時計だけで年が変わって見えるときは、今年の控えを消さない
   // いま受け取れるものの数。LINK≡ の旗に出す
-  todo() { if (!this.on) return 0; const d = this.now.d, s = this.s; return (s.om[d] ? 0 : 1) + (s.pray.length ? 0 : 1) + Array.from({ length: d }, (_, i) => i + 1).filter(k => !s.got.includes(k)).length; },
+  todo() { if (!this.on) return 0; const d = this.now.d, s = this.s; return (s.om[d] ? 0 : 1) + (s.fu[d] ? 0 : 1) + (s.pray.length ? 0 : 1) + Array.from({ length: d }, (_, i) => i + 1).filter(k => !s.got.includes(k)).length; },
 };
 
 // ---- 街の飾り。時期に入ってから組み立て、終わったら片づける ----
