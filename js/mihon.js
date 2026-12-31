@@ -11,7 +11,7 @@ const Mihon = {
   },
   MOOD: [['calm', '無愛想'], ['smile', 'ほほえむ'], ['grin', '笑う'], ['angry', '怒る'], ['shock', 'おどろく']],
   mark() { const k = this.MOOD[this.mood], f = this.el.querySelector('[data-m]'); f.textContent = '表情：' + k[1]; f.hidden = this.kind !== 'kao'; if (this.m.kao) this.m.kao.mood = k[0]; for (const b of this.el.querySelectorAll('button:not([data-m])')) { const d = b.dataset; b.setAttribute('aria-pressed', d.a ? d.a === this.act : d.w ? d.w === this.view : d.n === this.kind); } },
-  make() { const o = this.m; if (o) { this.S.remove(o.root); o.guns = {}; o.hold.clear(); Skin.free(o.root); } Mdl.off = this.kind === 'old'; Mdl.kao = this.kind === 'kao'; const m = this.m = Model.make(ITEM.k_base); Mdl.off = false; m.stage = 0; m.far = true; m.mute = 1; m.q.gun.cur = Coop.arm(ITEM.r0); this.S = Thumb.stage(); this.S.add(m.root); this.n = this.ft = 0; },
+  make() { const o = this.m; if (o) { this.S.remove(o.root); o.guns = {}; o.hold.clear(); Skin.free(o.root); } Mdl.off = this.kind === 'old'; Mdl.mask = this.kind === 'base'; const m = this.m = Model.make(ITEM.k_base); Mdl.off = false; m.stage = 0; m.far = true; m.mute = 1; m.q.gun.cur = Coop.arm(ITEM.r0); this.S = Thumb.stage(); this.S.add(m.root); this.n = this.ft = 0; },
   step(dt) {
     const m = this.m, Q = m.q, P = Q.player, a = this.ACT[this.act][1], k = 1 - Math.exp(-7 * dt), v = this.v = (this.v || 0) + ((a.v || 0) - (this.v || 0)) * k; Q.safe = !a.gun; Q.gun.ads = a.aim ? 1 : 0; P.sprint = a.sprint ? 1 : 0; P.crouch += ((a.crouch || 0) - P.crouch) * k; P.yaw = -Math.PI; P.v.set(0, 0, v < .05 ? 0 : v); P.p.z += P.v.z * dt; const s = Sound.play; Sound.play = () => {}; try { m.tick(dt); } finally { Sound.play = s; }
   },
@@ -23,7 +23,7 @@ const Mihon = {
     const W = this.el.clientWidth, H = this.el.clientHeight, s = Math.min(devicePixelRatio || 1, 2), c = this.cv, V = this.VIEW[this.view], k = 1 - Math.exp(-6 * dt), C = this.cam, P = this.m.q.player.p; if (c.width !== Math.round(W * s) || c.height !== Math.round(H * s)) { c.width = Math.round(W * s); c.height = Math.round(H * s); } C[0] += (V[1] - C[0]) * k; C[1] += (V[2] * (H < 480 ? .98 : 1) * Math.max(1, (this.view === 'all' ? .62 : .55) / (W / H)) - C[1]) * k; const q = this.pc ||= new THREE.PerspectiveCamera(19, 1, .05, 60); q.aspect = W / H; if (H > W) q.setViewOffset(W, H, 0, 58, W, H); else if (H < 480) q.setViewOffset(W, H, 0, 24, W, H); else q.clearViewOffset(); q.updateProjectionMatrix(); q.position.set(P.x + Math.sin(-this.yaw + .9) * C[1], C[0] + .1, P.z + Math.cos(-this.yaw + .9) * C[1]); q.lookAt(P.x, C[0], P.z);
     const L = this.S.children[0]; L.position.set(P.x + 3, 4, P.z + 2.5); L.target.position.copy(P); L.target.updateMatrixWorld(); Thumb.frame(W, H, s, () => Post.render(G.R, this.S, q), c.getContext('2d'));
   },
-  close() { const o = this.m; this.S.remove(o.root); o.guns = {}; o.hold.clear(); Skin.free(o.root); this.el.remove(); G.held = this.held; Thumb.back(); Mdl.off = this.kind === 'old'; if (Skin.now.id === 'k_base') { Skin.rebuild(); Mdl.off = false; } G.resize(); },
+  close() { const o = this.m; this.S.remove(o.root); o.guns = {}; o.hold.clear(); Skin.free(o.root); this.el.remove(); G.held = this.held; Thumb.back(); Mdl.off = this.kind === 'old'; Mdl.mask = this.kind === 'base'; if (Skin.now.id === 'k_base') { Skin.rebuild(); Mdl.off = false; } G.resize(); },
   init() { if (location.hash === '#mihon' || window.MIHON) { const w = setInterval(() => { if (Mdl.ready && G.up) { clearInterval(w); this.open(); } }, 200); } },
 };
 Mihon.init();
