@@ -47,8 +47,9 @@ def pack(sz,W=2048):
         R[i]=(x,y);x+=w;h=max(h,H)
     return R,y+h
 def export(name,parts,W=2048,Hmax=2048):
-    M=[];im=[]
+    M=[];im=[];raw=[]
     for q in parts:
+        CTX['part']=q['name'];raw.append(q.get('raw'))
         if q['t']=='patch':
             P=q['P'];h=q['h'] if q['h'] is not None else np.zeros(P.shape[:2]);nv,nu=P.shape[:2];sv=np.median(np.linalg.norm(np.diff(P,axis=0),axis=-1));su=np.median(np.linalg.norm(np.diff(P,axis=1),axis=-1));N=nrm(P,q['closed']);sg=(7,0) if 0 else 6;PS=np.stack([gaussian_filter(P[...,i],sg,mode=('nearest','wrap' if q['closed'] else 'nearest')) for i in range(3)],-1);NL=nrm(PS,q['closed']);NL=np.where((NL*N).sum(-1,keepdims=True)<0,N,NL)
             if q['flip']:N=-N;NL=-NL
@@ -69,12 +70,12 @@ def export(name,parts,W=2048,Hmax=2048):
         for s in sides:
             vv=v*[s,1,1];ff=f if s>0 else f[:,::-1];wt=q['wt'][0 if s>0 else 1] if isinstance(q['wt'],tuple) else q['wt'];ix,w=weights(wt,vv);kd=q['kd'](vv) if callable(q['kd']) else np.full(len(vv),q['kd']);M.append((len(im),vv,ff,uv,n*[s,1,1],ix,w,kd,q['name']))
         im.append(t)
-    G=3;sz=[(t.shape[0]+2*G,t.shape[1]+2*G) for t in im];R,H=pack(sz,W);print('atlas',W,H,'fill',round(sum(a*b for a,b in sz)/W/max(H,1),2));A=np.zeros((Hmax,W,4));A[...,:3]=.1
+    G=3;sz=[(t.shape[0]+2*G,t.shape[1]+2*G) for t in im];R,H=pack(sz,W);print('atlas',W,H,'fill',round(sum(a*b for a,b in sz)/W/max(H,1),2));Hmax=Hmax or (H+3)//4*4;A=np.zeros((Hmax,W,4));A[...,:3]=.1
     if H>Hmax:raise SystemExit('atlas full')
     for t,(x,y) in zip(im,R):A[y:y+t.shape[0]+2*G,x:x+t.shape[1]+2*G]=np.pad(t,((G,G),(G,G),(0,0)),mode='edge')
     o=0;PO=[];NO=[];UV=[];SI=[];SW=[];KD=[];F=[];rng=[]
     for i,v,f,uv,n,ix,w,kd,nm in M:
-        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(warp(low(v) if nm in LOW else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
+        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(V(0,1.669,.012)+1.14*v if raw[i]==True else warp(low(v) if nm in LOW or raw[i]=='low' else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
     cat=np.concatenate;P=cat(PO).astype('<f4');N=np.round(cat(NO)*127).astype('i1');N=np.pad(N,((0,0),(0,1)));u=np.round(np.clip(cat(UV),0,1)*65535).astype('<u2');F=cat(F).astype('<u4' if o>65535 else '<u2')
     open(f'out/{name}.bin','wb').write(b''.join([P.tobytes(),N.tobytes(),u.tobytes(),cat(SI).astype('u1').tobytes(),cat(SW).astype('u1').tobytes(),cat(KD).astype('u1').tobytes(),b'\0'*((4-o%4)%4),F.tobytes()]))
     json.dump(dict(n=o,i=int(F.size),big=int(o>65535),J={k:list(map(float,warp(v))) for k,v in J.items()}),open(f'out/{name}.json','w'))

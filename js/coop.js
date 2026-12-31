@@ -137,6 +137,8 @@ const Coop = {
   // 街の持ち主が決めた番号を、合い札で受けとる
   numbers(u) { if (!Array.isArray(u)) return; for (const q of u.slice(0, this.MAX)) { if (!Array.isArray(q)) continue; const n = coNum(q[1], 0, 3) | 0, m = this.L.find(m => m.key === q[0]); if (q[0] === this.key) this.no = n; else if (m) m.no = n; } },
   // 体は作るのに時間がかかるので、つなぎ直しに備えて1つだけ取っておく
+  // 読み終えたスキンの友達を、新しい体に作り直す
+  redo(id) { for (const g of this.spare.filter(g => g.skin === id)) this.scrap(g); this.spare = this.spare.filter(g => g.skin !== id); for (const m of this.L) if (m.g?.skin === id && !m.g.skinm) { const o = m.g; m.g = null; m.dress(m.card); this.scrap(o); } },
   body(id) { const i = this.spare.findIndex(g => g.skin === id); if (i >= 0) return this.spare.splice(i, 1)[0]; const g = Guest.make(id); g.root.visible = false; G.scene.add(g.root); return g; },
   scrap(o) { G.scene.remove(o.root); o.guns = {}; o.hold.clear(); Skin.free(o.root); },
   // 相手が1人いなくなった。残った人がいれば、その人と続ける
