@@ -20,6 +20,7 @@ def skw(p,y0=.99,y1=.76):
     t=ss(y0,y1,p[...,1])*.98;s=ss(-.11,.11,p[...,0]);kn=ss(.60,.30,p[...,1])*.55;return [(np.full(t.shape,0),1-t),(np.full(t.shape,7),t*s*(1-kn)),(np.full(t.shape,8),t*s*kn),(np.full(t.shape,9),t*(1-s)*(1-kn)),(np.full(t.shape,10),t*(1-s)*kn)]
 def skwt(p): # 胴から裾まで1枚でつながる服
     t=ss(1.0,1.14,p[...,1]);q=skw(p);z=np.zeros(t.shape);return [(np.full(t.shape,1),t)]+[(b,w*(1-t)) for b,w in q]
+SZ=.110 if WH=='x' else .122
 def apron(T,y0,y1,w0,w1,opt,bib=None,seed=0,amp=.006,strap=True,pock=True):
     """前掛け。腰から下の布と、胸当て、肩ひも、腰ひも"""
     nv,nu=220,260;y=np.linspace(y1,y0,nv)[:,None];v=(y1-y)/(y1-y0);t_=np.linspace(-1,1,nu)[None]*lerp(w1,w0,v);P=T.at(t_,y+0*t_,.012+.012*v);h=amp*(np.sin(t_*8+v*2+seed)*.7+.3*np.sin(t_*17-v*3))*ss(.05,.8,v);n=nrm(P);sg=1 if n[...,2].mean()>0 else -1;P=P+n*sg*h[...,None]
@@ -45,7 +46,7 @@ def apron(T,y0,y1,w0,w1,opt,bib=None,seed=0,amp=.006,strap=True,pock=True):
             t=cloth(k,G_,2,light=(-.4,-1),**KG);U,Y2=zm(u,2),zm(Y,2);t=lines(t,(np.abs(U-.95)<.008)|(np.abs(Y2-yt+.016)<.0012),k=.6);return t
         front(T,f0,f1,(y1-.02,yt),.017,bp,'bib',opt,lo=(12,8),two=.003,nu=110)
         for sx in (1,-1):
-            a=T.at(np.array(np.arcsin(min(1,(wb-.012)/T.f(yt)[0]))**1.),np.array(yt-.01),.020);p=[V(wb-.012,yt-.012,a[2]),V(.078,1.425,.122),V(.080,1.492,.040),V(.074,1.497,-.040),V(.060,1.44,-.120),V(.034,1.32,-.148),V(-.010,1.18,-.146),V(-.045,y1,-.150)]
+            a=T.at(np.array(np.arcsin(min(1,(wb-.012)/T.f(yt)[0]))**1.),np.array(yt-.01),.020);p=[V(wb-.012,yt-.012,a[2]),V(.078,1.425,SZ),V(.080,1.492,.040),V(.074,1.497,-.040),V(.060,1.44,-.120),V(.034,1.32,-.148),V(-.010,1.18,-.146),V(-.045,y1,-.150)]
             c=CubicSpline(np.linspace(0,1,len(p)),np.array(p))(np.linspace(0,1,110));n=c-np.stack([0*c[:,0],c[:,1]*.45+.75,0*c[:,0]-.02],-1);d=np.gradient(c,axis=0);d/=np.linalg.norm(d,axis=1,keepdims=True);n-=d*(n*d).sum(1,keepdims=True);n/=np.linalg.norm(n,axis=1,keepdims=True);b=np.cross(d,n);uu=np.linspace(-1,1,16)[None,:,None];P=c[:,None]+b[:,None]*uu*.0125+n[:,None]*(.006+.0012*(1-uu**4));P=P*V(sx,1,1);N=nrm(P);patch('strap',P,lambda k:cloth(k,'#7d7d84',2,light=(0,1),**KG),'cloth',w_torso,False,(30,3),flip=(N*(n[:,None]*V(sx,1,1))).sum()<0,disp=np.zeros(P.shape[:2]),two=.003);PARTS[-1]['opt']=opt
 def forearm(opt):
     arm(SKIN,1.02,None,s0=.19,s=2)
@@ -196,3 +197,115 @@ if WH=='v': # 女の働き着。前を開けた作業シャツ、襟つきの制
     hsolid('hat',hf,(-.12,-.04,-.15),(.12,.20,.125),.0024,1100,lambda q,k:np.clip(flat(k['shape'],G_)*(1-.55*ss(.1,.8,k['ao']))[...,None]*(.88+.2*k['N'][...,1])[...,None],0,1),'hatch',tex=144,fk=.25)
     shoes('#9a9aa2','#8a8a92','#55555c','#efece4',2000);socks('#b9b2a6')
     finish('v',{'polo':1,'pcol':1,'ssl':1,'wshirt':1,'wcol':1,'wsl':1,'wslc':1,'leg':2,'pelvis':2,'tank':3,'shoe':4,'apron':5,'apstr':5,'apbow':5,'bib':5,'strap':5,'raw_ker':7,'raw_hat':7,'under':6},W=2048,H=1024,q=84)
+
+if WH=='x': # 女のよそゆき。ブラウス、ネクタイ、リボン、上着、コート、パーカー、ひだスカート、長いスカート、ズボン、長靴、襟巻き、前掛け
+    chest(SKIN,.2,None,1,1.38);hands(SKIN,(),nail='#e2a898',tris=2200)
+    _c=PARTS[0];_k=1-.15*ss(1.43,1.49,_c['P'][...,1]);_c['P'][...,0]*=_k;_c['P'][...,2]*=_k
+    _B=[(.86,.186,.130,.156),(.93,.172,.122,.144),(1.00,.151,.108,.125),(1.06,.130,.100,.108),(1.11,.126,.102,.102),(1.18,.138,.122,.106),(1.262,.156,.150,.112),(1.31,.163,.146,.115),(1.37,.172,.116,.118),(1.415,.176,.092,.115),(1.446,.168,.076,.108),(1.466,.146,.069,.102),(1.486,.106,.066,.096),(1.505,.080,.064,.090)]
+    grow=lambda dx,df,db,ex=():Tor([(y,w+dx,f+df,b+db) for y,w,f,b in ex]+[(y,w+dx,f+df,b+db) for y,w,f,b in _B],2.15)
+    W_=lambda col,hl='#d0d0d8':(lambda k,T,S_,L:cloth(k,col,2,light=(-.45,1.),cav=.6,edge=.35,hl=hl))
+    # ブラウス
+    TT=grow(.003,.003,.003);F=torsof(4,.5)
+    def bp_(k,th,Y):
+        t=cloth(k,'#d9d9de',2,light=(-.4,-1.),cav=.55,edge=.3,hl='#ffffff');P=zm(k['P'],2);x,y=P[...,0],P[...,1];f=(P[...,2]>0)*1.;t=lines(t,f*(np.abs(np.abs(x)-.014)<.0010),k=.45)
+        for b in np.arange(1.03,1.41,.062):t=over(t,f*(np.hypot(x,y-b)<.0046),'#f4f4f6');t=lines(t,f*(np.abs(np.hypot(x,y-b)-.0050)<.0008),k=.6)
+        return t
+    shell('blouse',TT,.945,1.500,lambda y,sd:np.zeros(len(y)),lambda x,y,p:F(x,y),bp_,(34,46),340,560,w_torso,closed=True,two=.004,off=.002,ytop=lambda th:1.500-.046*np.maximum(np.cos(th),0)**3,fade=(.004,.03));at(0,opt='bl',rimonly=1)
+    collarS('bl',nm='bcol',op=.012)
+    slv(-.085,LT-.030,prof([-.09,-.03,.03,.10,.20,.27,.34,.42,.475,.505,.53],[.017,.031,.046,.052,.053,.051,.050,.050,.050,.045,.036]),0,W_('#d9d9de','#ffffff'),name='bsl',folds=sleevef(.85),lo=(38,26),amp=.012,nv=300,nu=280,two=False)
+    for q in PARTS[-2:]:q['opt']='bsl'
+    slv(LT-.042,LT+.004,prof([LT-.05,LT-.02,LT+.01],[.0400,.0410,.0395]),0,lambda k,T,S_,L:lines(W_('#d9d9de','#ffffff')(k,T,S_,L),(np.abs(zm(S_,2)-LT+.030)<.001)*1.,k=.5),name='bslc',folds=lambda X,Y,W:0*X,lo=(5,22),nv=40,nu=240,two=.003)
+    for q in PARTS[-2:]:q['opt']='bsl'
+    # 襟と袖口。色つき（bc）と、白（bw）
+    for q in list(PARTS):
+        if q['name'] in ('bcol',) or q['name'].startswith('bslc'):
+            q['opt']='bc';PARTS.append(dict(q,name='w'+q['name'],opt='bw'))
+    # ネクタイとリボン
+    tw=PchipInterpolator([1.09,1.125,1.32,1.440,1.456],[.0008,.028,.018,.0105,.0105])
+    front(TT,lambda y:-tw(y),tw,(1.092,1.452),.011,lambda k,u,Y:cloth(k,G_,2,light=(-.4,-1.),cav=.5,edge=.4,hl='#e8e8f0'),'tie','tie',both=False,lo=(18,5),nu=70,h=lambda u,Y:.004*(1-(2*u-1)**4)*np.ones(Y.shape),two=.003)
+    KC=TT.at(np.array(0.),np.array(1.458),.020)
+    def ks(sc):return lambda k:np.clip(flat(k['shape'],G_)*(1-.5*ss(.2,.9,k['ao']))[...,None]*(.86+.26*k['N'][...,1])[...,None],0,1)
+    solid('knot',lambda p:smax(ell(p,KC,(.0185,.021,.014)),(np.abs(p[...,0])-(.0110+(p[...,1]-KC[1])*.42)),.004),tuple(KC-V(.03,.035,.03)),tuple(KC+V(.03,.035,.03)),.0012,280,ks(1),'cloth',one(1),64);PARTS[-1].update(opt='tie',fk=.4)
+    RC=TT.at(np.array(0.),np.array(1.430),.018)
+    def rf(p):
+        X=np.abs(p[...,0]);q=p-RC;r=np.stack([X,q[...,1]+.10*X,q[...,2]+.25*X],-1);d=ell(r,(.036,0,0),(.034,.0225,.0095));d=smin(d,ell(q,(0,0,.004),(.0105,.0125,.0095)),.0015)
+        t=np.stack([X-.010-(-q[...,1])*.28,q[...,1]+.050,q[...,2]+.012],-1);return np.minimum(d,smax(ell(t,(0,0,0),(.0145,.052,.0042)),-(q[...,1]+.088),.001))
+    solid('ribbon',rf,tuple(RC-V(.085,.11,.05)),tuple(RC+V(.085,.035,.03)),.0016,760,ks(1),'cloth',one(1),96);PARTS[-1].update(opt='rib',fk=.35)
+    # 腰まで絞った上着と、すその広がるコート。袖と襟は同じ
+    def opened(k,t,P,m=10):
+        nu=t.shape[1];e=np.minimum(np.arange(nu),nu-1-np.arange(nu))[None]*np.ones(t.shape[:2]);return lines(t,np.exp(-((e-m)/1.8)**2),k=.5)
+    def jp(y0,long=0):
+        def f(k,th,Y):
+            t=cloth(k,G_,2,light=(-.4,-1.),**KG);P=zm(k['P'],2);x,y,z=P[...,0],P[...,1],P[...,2];f_=(z>0)*1.;T=zm(th,2);t=opened(k,t,P);t=lines(t,np.exp(-((y-y0-.022)/.0012)**2),k=.5)
+            for a in (1.45,np.pi,2*np.pi-1.45):t=lines(t,np.exp(-((T-a)/.006)**2),k=.6)
+            t=lines(t,f_*np.exp(-((np.abs(x)-.082-.10*(y-1.1)**2)/.0012)**2)*(y>.96)*(y<1.26),k=.5)
+            yp=.945 if not long else .925;d=np.maximum(np.abs(np.abs(x)-.122)-.034,np.abs(y-yp)-.013);t=lines(t,f_*np.exp(-(d/.0014)**2),k=.85)
+            for b in ((1.085,1.015) if not long else (1.13,1.02,.91)):
+                bx=.014+np.interp(b,[.42,.86,1.0,1.1,1.2],[.110,.082,.058,.050,.052]);t=over(t,f_*(np.hypot(x-bx,y-b)<.0080),'#2c2c33');t=over(t,f_*(np.hypot(x-bx+.002,y-b-.002)<.0026),'#a0a0aa')
+            return t
+        return f
+    FJ=torsof(12,.65);JT=grow(.014,.015,.014);JO=opn(JT,[.84,.90,1.0,1.1,1.2,1.33,1.42,1.50],[.110,.080,.052,.046,.050,.058,.062,.058])
+    shell('jacket',JT,.868,1.500,JO,lambda x,y,p:FJ(x,y),jp(.868),(44,56),420,600,closed=False,two=.006,fade=(.01,.05));at(0,opt='jk',rimonly=5,back=1)
+    CO=grow(.018,.020,.018,((.38,.262,.202,.232),(.60,.234,.176,.204),(.76,.208,.150,.178)));KO=opn(CO,[.38,.78,1.0,1.1,1.2,1.33,1.42,1.50],[.110,.080,.056,.050,.054,.062,.066,.060])
+    def cof(x,y,p):th=x/.16;return FJ(x,y)+.020*(np.sin(th*7+1.2)*.6+.4*np.sin(th*12+y*4))*ss(.94,.45,y)
+    cw=lambda p:(lambda t,q,z:[(b,w*(1-t)) for b,w in q]+[(b,w*t) for b,w in z])(ss(1.0,1.12,p[...,1]),skw(p),w_torso(p))
+    shell('coat',CO,.40,1.500,KO,cof,jp(.40,1),(54,60),560,620,cw,closed=False,two=.006,fade=(.005,.05),amp=.026);at(0,opt='co',rimonly=6,back=1)
+    slv(-.085,LT-.004,prof([-.09,-.03,.03,.10,.20,.27,.34,.42,.48,.51,.53],[.022,.040,.0555,.0605,.0605,.0590,.0570,.0555,.0540,.0520,.0505]),0,lambda k,T,S_,L:lines(W_(G_)(k,T,S_,L),(np.abs(zm(S_,2)-LT+.040)<.0012)*1.,k=.5),name='jsl',folds=sleevef(.8),lo=(40,28),amp=.012,nv=300,nu=290,two=.004)
+    for q in PARTS[-2:]:q['opt']='js'
+    lw=PchipInterpolator([1.10,1.17,1.27,1.355,1.375,1.392,1.400,1.43,1.465,1.490],[.002,.026,.046,.058,.060,.040,.050,.052,.044,.036]);l0=PchipInterpolator([1.09,1.2,1.33,1.42,1.49],[.046,.044,.052,.056,.056])
+    def lp(k,u,Y):
+        t=cloth(k,'#94949a',2,light=(-.4,-1.),**KG);U,Y2=zm(u,2),zm(Y,2);t=lines(t,np.exp(-((U-.93)/.012)**2),k=.4);return lines(t,np.exp(-((Y2-1.398+.02*(U-.5))/.0016)**2),k=.9)
+    front(CO,l0,lambda y:l0(y)+lw(y),(1.10,1.488),.007,lp,'lapel','lp',wt=w_torso,lo=(26,6),nv=300,h=lambda u,Y:.005*np.sin(np.pi*np.clip(u,0,1)**.7)+.002,two=.004)
+    band('jcol',[[(.058,1.464,.080),(.092,1.476,.028),(.100,1.486,-.030),(.076,1.496,-.088),(.038,1.500,-.112),(0,1.501,-.116)],[(.054,1.492,.074),(.080,1.508,.024),(.086,1.519,-.034),(.065,1.529,-.080),(.032,1.533,-.100),(0,1.534,-.104)],[(.062,1.486,.084),(.092,1.501,.028),(.097,1.512,-.036),(.073,1.523,-.089),(.037,1.527,-.110),(0,1.528,-.114)],[(.094,1.444,.094),(.134,1.468,.030),(.134,1.478,-.040),(.092,1.482,-.104),(.042,1.485,-.128),(0,1.486,-.132)]],90,420,lambda k,U,V_:cloth(k,'#94949a',2,light=(0,1),**KG),one(1),(8,32),two=.004);at(0,opt='lp')
+    # パーカー。大きめの身ごろ、前のチャック、おなかのポケット、下ろした頭巾
+    HT=grow(.030,.024,.026);HT=Tor([(y,(w+.030)*(1 if y>1.2 or y<.93 else 1.10),f+.026,b+.026) for y,w,f,b in _B],2.15);FH=torsof(17,1.0)
+    def hp(k,th,Y):
+        t=cloth(k,G_,2,light=(-.4,-1.),**KG);P=zm(k['P'],2);x,y=P[...,0],P[...,1];f=(P[...,2]>0)*1.;t=lines(t,f*(np.abs(np.abs(x)-.0045)<.0012),k=.8);t=lines(t,f*(np.abs(np.abs(x)-.0125)<.0008),k=.45)
+        d=psdf(np.abs(x),y,[(.016,1.085),(.085,1.085),(.125,.985),(.125,.915),(.016,.915)]);t=lines(t,f*np.exp(-(d/.0015)**2),k=.8);r=(y<.900)*(.5+.5*np.sin(x*900));t=over(t,(y<.900)*.30,'#5a5a62');t=lines(t,np.exp(-((y-.900)/.0012)**2),k=.7)
+        return over(t,r*.18,'#55555c')
+    shell('hoodie',HT,.862,1.492,lambda y,sd:np.zeros(len(y)),lambda x,y,p:FH(x,y),hp,(42,52),400,560,w_torso,closed=True,two=.005,ytop=lambda th:1.492-.050*np.maximum(np.cos(th),0)**3,fade=(.004,.03));at(0,opt='hd',rimonly=1)
+    sp=[((.098+.014*(1-np.cos(a))/2)*np.sin(a),1.476+.026*(1-np.cos(a))/2-.040*max(0,np.cos(a))**2,-.030+(.112 if np.cos(a)>0 else .104)*np.cos(a)) for a in np.linspace(0,2*np.pi,16,endpoint=False)]
+    ringtube('hoodr',sp,.036,.030,lambda k,a,b:cloth(k,G_,2,light=(.4,-.9),**KG),one(1),lo=(38,11),disp=lambda a,b:.0045*np.sin(b*6.283*2+a*6.283*2));at(0,opt='hd')
+    solid('hoodb',lambda p:smin(ell(p,(0,1.445,-.150),(.098,.074,.050)),ell(p,(0,1.375,-.158),(.050,.050,.034)),.03),(-.13,1.30,-.23),(.13,1.54,-.06),.004,900,ks(1),'cloth',one(1),110);PARTS[-1].update(opt='hd',fk=.35)
+    for s in (1,-1): # 頭巾のひも
+        a=TT.at(np.array(s*.24),np.array(1.435),.048);b=TT.at(np.array(s*.26),np.array(1.34),.040);c=np.array([a,(a+b)/2+V(0,0,.004),b]);c=CubicSpline([0,.5,1],c)(np.linspace(0,1,24));P=np.stack([ring(c[i],np.gradient(c,axis=0)[i],V(0,0,1),12,.0032,.0032) for i in range(24)]);patch('hstr',P,lambda k:cloth(k,'#e8e8ec',1,light=(0,1),**KG),'cloth',w_torso,True,(5,6),flip=False,disp=np.zeros((24,12)));PARTS[-1]['opt']='hd'
+    # ひだスカート、長いスカート
+    ST=Tor([(.52,.262,.226,.246),(.60,.244,.208,.230),(.72,.220,.178,.206),(.82,.202,.154,.180),(.90,.186,.136,.160),(.96,.166,.122,.142),(1.00,.151,.112,.128),(1.04,.142,.108,.118)],2.1)
+    tri=lambda a:np.abs(((a/np.pi)%2)-1)*2-1
+    def skirt(nm,T,y0,opt,n,am,pl):
+        nv,nu=300,720;y=np.linspace(1.035,y0,nv)[:,None];th=(np.arange(nu)/nu*2*np.pi)[None];v=(1.035-y)/(1.035-y0);h=am*(tri(th*n) if pl else (.62*np.sin(th*n+.6)+.38*np.sin(th*(n+5)+v*2)))*ss(.10,.55 if pl else .9,v);P=T.at(th+0*y,y+0*th,.010+h+.004*(1-ss(.0,.10,v)))
+        def pt(k):
+            t=cloth(dict(k,h=h),G_,2,light=(.2,.6),**KG);V2=zm(v+0*th,2);A=zm(th+0*y,2);t=lines(t,np.exp(-((V2-.965)/.004)**2),k=.5);t=lines(t,np.exp(-((V2-.095)/.004)**2),k=.7)
+            if pl:t=lines(t,np.exp(-((((A*n/np.pi+.0)%2)-1)/.09)**2)*ss(.10,.2,V2),k=.75)
+            return t
+        patch(nm,P,pt,'cloth',lambda p:skw(p,.99,.70),True,((18 if pl else 22),(72 if pl else 48)),flip=False,disp=h,two=.004);q=PARTS[-1];q['opt']=opt;N=nrm(P,True);q['flip']=(N*(P*V(1,0,1))).sum()<0
+    skirt('pskirt',ST,.60,'ps',18,.0075,True)
+    LTo=Tor([(.20,.300,.262,.286),(.40,.268,.228,.254),(.60,.236,.192,.218),(.76,.212,.162,.188),(.90,.186,.136,.160),(.96,.166,.122,.142),(1.00,.151,.112,.128),(1.04,.142,.108,.118)],2.1);skirt('lskirt',LTo,.27,'ls',9,.020,False)
+    # 着物。前で合わせた身ごろと襟、広い袖、帯、細い裾。巫女の袴は、ひだの深い長い裾
+    KT=Tor([(y,(w+.018)*(1 if y>1.2 or y<.95 else 1.06),f+.014,b+.014) for y,w,f,b in _B],2.15);FK=torsof(23,.5)
+    shell('kimono',KT,.93,1.497,lambda y,sd:np.zeros(len(y)),lambda x,y,p:FK(x,y),lambda k,th,Y:cloth(k,G_,2,light=(-.4,-1.),**KG),(38,50),360,540,w_torso,closed=True,two=.005,ytop=lambda th:1.497-.150*np.maximum(np.cos(th),0)**7,fade=(.004,.02));at(0,opt='km',rimonly=2)
+    KF=grow(.020,.018,.016)
+    for nm_,of,c0,wd,yb in (('kerii',.004,.002,.030,1.08),('keri',.009,.016,.040,1.06)):
+        front(KF,lambda y,c0=c0:np.interp(y,[1.06,1.25,1.40,1.485],[-.075,-.018,.030,.056])+c0,lambda y,c0=c0,wd=wd:np.interp(y,[1.06,1.25,1.40,1.485],[-.075,-.018,.030,.056])+c0+wd,(yb,1.482),of,lambda k,u,Y:lines(cloth(k,'#94949a',2,light=(-.4,-1.),**KG),np.exp(-((zm(u,2)-.95)/.02)**2),k=.4),nm_,'km',lo=(24,5),nv=280,h=lambda u,Y:.003*np.sin(np.pi*u),two=.004)
+    band('kerib',[[(.060,1.464,.080),(.090,1.478,.026),(.094,1.488,-.032),(.070,1.492,-.092),(.036,1.490,-.120),(0,1.489,-.126)],[(.056,1.486,.078),(.080,1.504,.022),(.082,1.512,-.036),(.062,1.514,-.088),(.032,1.512,-.110),(0,1.511,-.116)],[(.092,1.462,.088),(.112,1.482,.026),(.110,1.490,-.040),(.082,1.492,-.104),(.040,1.488,-.134),(0,1.486,-.140)]],80,420,lambda k,U,V_:cloth(k,'#94949a',2,light=(0,1),**KG),one(1),(6,30),two=.004);at(0,opt='km')
+    slv(-.085,LT-.050,prof([-.09,-.03,.03,.10,.20,.27,.34,.42,.47,.49],[.024,.044,.062,.074,.090,.100,.108,.114,.117,.117]),0,lambda k,T,S_,L:lines(W_(G_)(k,T,S_,L),np.exp(-((zm(S_,2)-LT+.062)/.0014)**2),k=.6),name='kmsl',folds=sleevef(1.1),lo=(36,30),amp=.016,nv=300,nu=300,two=.006)
+    for q in PARTS[-2:]:q['opt']='km'
+    OT=grow(.020,.022,.022);yy=lerp(1.020,1.165,np.linspace(0,1,70))[:,None];th=(np.arange(420)/420*2*np.pi)[None];P=OT.at(th+0*yy,yy+0*th,.004);hh=.0022*np.sin(yy*170+np.sin(th*3)*1.4)*np.ones((1,420));patch('obi',P,lambda k:lines(lines(cloth(k,G_,2,light=(0,1),**KG),np.exp(-((zm(yy+0*th,2)-1.092)/.0045)**2),'#e8e2d2',.7),np.zeros((140,840))),'cloth',w_torso,True,(8,40),flip=False,disp=hh,two=.004);q=PARTS[-1];q['opt']='ob';N=nrm(P,True);q['flip']=(N*(P*V(1,0,1))).sum()<0
+    solid('obib',lambda p:smin(smax(np.abs(p[...,0])-.085,np.maximum(np.abs(p[...,1]-1.105)-.062,np.abs(p[...,2]+.158)-.018),.018),ell(p,(0,1.105,-.182),(.034,.040,.014)),.008),(-.12,1.02,-.22),(.12,1.19,-.12),.003,420,ks(1),'cloth',one(1),96);PARTS[-1].update(opt='obb',fk=.4)
+    KS=Tor([(.09,.196,.176,.186),(.30,.196,.172,.184),(.60,.198,.164,.184),(.76,.200,.156,.178),(.90,.184,.136,.158),(.96,.166,.122,.142),(1.00,.151,.112,.128),(1.04,.142,.108,.118)],2.2);skirt('kskirt',KS,.12,'ks',3,.006,False)
+    skirt('hskirt',LTo,.16,'hk',11,.017,True)
+    # ズボンと、スカートの下のタイツ。靴と長靴
+    CF=bagf(61,.34);n0=len(PARTS);legs([(.075,.052),(.12,.053),(.20,.055),(.30,.061),(.42,.066),(.52,.068),(.64,.081),(.76,.096),(.86,.103),(.93,.100),(.955,.094)],lambda x,y,p:CF(x,y,p),plain('#7c7c84','#33333a','#c0c0ca'),y1=.072,lo=(48,26),amp=.009);pelvis2(pvplain('#7c7c84',KG,'#33333a'))
+    for q in PARTS[n0:]:q['opt']='pt'
+    n0=len(PARTS);legs([(.075,.039),(.12,.041),(.20,.049),(.30,.057),(.42,.055),(.52,.058),(.64,.072),(.76,.086),(.86,.094),(.93,.094),(.955,.090)],lambda x,y,p:0*x,plain('#33313a','#26252c','#54525e'),y1=.072,lo=(34,18),amp=.01)
+    for q in PARTS[n0:]:q['opt']='tg';q['name']='tight'+q['name']
+    n0=len(PARTS);legs([(.085,.050),(.12,.049),(.20,.056),(.28,.065),(.345,.066),(.36,.064)],lambda x,y,p:.0022*np.sin(y*70+x*20)*ss(.26,.12,y),plain('#6a6a72','#33333a','#c8c8d0'),y0=.36,y1=.078,lo=(22,20),amp=.004)
+    for q in PARTS[n0:]:q['P']=q['P'];q['opt']='bo';q['name']='boot'+q['name']
+    shoes('#7a7a82','#6a6a72','#3c3c44','#d8d4cc',2000)
+    # 襟巻きと前掛け
+    sp=[(.108*np.sin(a),1.490+.032*(1-np.cos(a))/2-.020*max(0,np.cos(a)),-.022+(.122 if np.cos(a)>0 else .114)*np.cos(a)) for a in np.linspace(0,2*np.pi,16,endpoint=False)]
+    ringtube('scarf2',sp,.038,.029,lambda k,a,b:cloth(k,G_,2,light=(.4,-.9),**KG),one(1),lo=(40,12),disp=lambda a,b:.0080*np.sin(b*6.283*3+a*6.283*2)+.0045*np.sin(b*6.283*5-a*6.283*5));at(0,opt='sco')
+    front(CO,lambda y:.012+0*y,lambda y:.080+.010*(1.45-y),(1.135,1.460),.018,lambda k,u,Y:lines(cloth(k,G_,2,light=(.2,-.9),**KG),np.exp(-((zm(Y,2)-1.170)/.0015)**2),k=.6),'sctail','sco',lo=(24,6),nv=260,both=False,h=lambda u,Y:.006*np.sin(np.pi*u)+.004*np.sin(u*9+Y*14),two=.005)
+    AP=Tor([(q[0],q[1]+.012,q[2]+.016,q[3]) for q in ((.34,.262,.214,.24),(.65,.232,.186,.212),(.82,.210,.160,.180),(.93,.186,.136,.156),(1.0,.160,.118,.134),(1.05,.140,.110,.116),(1.11,.131,.107,.106),(1.18,.142,.126,.108),(1.262,.160,.156,.114),(1.32,.168,.147,.118),(1.37,.174,.122,.120),(1.45,.168,.082,.110))],2.15)
+    apron(AP,.50,1.075,1.05,1.20,'ba',bib=(1.325,.088),seed=1);apron(AP,.665,1.075,1.02,1.12,'sa',bib=(1.300,.082),seed=2)
+    finish('x',{'blouse':3,'bcol':3,'bsl':3,'bslc':3,'tie':7,'knot':7,'ribbon':7,'jacket':1,'coat':1,'jsl':1,'lapel':1,'jcol':1,'hoodie':1,'hoodr':1,'hoodb':1,'pskirt':2,'lskirt':2,'kskirt':2,'hskirt':2,'kimono':1,'kmsl':1,'keri':1,'kerib':1,'kerii':3,'obi':7,'obib':7,'leg':2,'pelvis':2,'bootleg':4,'shoe':4,'scarf2':7,'sctail':7,'apron':5,'apstr':5,'apbow':5,'bib':5,'strap':5},W=2048,H=1024,q=84)
