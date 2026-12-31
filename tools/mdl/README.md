@@ -1,4 +1,4 @@
-# 新しい体の作り方（見本）
+# 新しい体の作り方
 
 - `core.py` `kit.py` `xp.py`: 形と絵を作る道具。`p1.py`（頭、手、靴、小物）、`p2.py`（服）、`p3.py`（コートの絵）、`export.py`（等身の調整、骨、重み、書き出し）。
 - Python 3.13 に bpy、numpy、scipy、scikit-image、pillow を入れ、このフォルダを `/tmp/s` に置いて `pub.sh` を動かすと、`mdl/` に書き出す。
@@ -10,6 +10,13 @@
 - 服の形は `go2.py` が、フードと仮面を除いて `mdl/hito.*` に書き出す。
 - 顔、耳、髪は `js/kao.js` がその場で作る。目、まゆ、口はシェーダーで描くので、数字を変えるだけで表情になる。
 
+## 今あるスキン（仮面のまま、質だけ上げる）
+
+- 決まり: 仮面、頭の飾り、柄、色は変えない。素顔は、新しく作る素顔のスキンだけ。
+- `skins.py` に1着ぶんの色（js/skin.js と同じ数字）と飾りを書く。`all.sh k_snow k_guren` で書き出し、`put.sh k_snow k_guren` で `mdl/` に入れる。
+- `mdl/<id>.webp` 体の絵、`<id>-coat.webp` 上着の絵、`<id>-x.*` 飾り、`th/<id>.webp` 一覧の絵。体の形は `base.bin` を全員で使う。
+- ゲーム側は `js/mdl.js` の `SKIN` に足す（飾りがあれば `+`）。着るときや見るときに読み、使わない絵は手放す。
+
 ## ギャングとヤンキーの3人
 
 - `cast.py` は、3人で共通に使う道具（肌、素手、鎖、バンダナ柄、刺しゅう、ズボン、頭に付ける物）。`gang.py`（ギャング）、`ran.py`（学ラン）、`ska.py`（スカジャン）が服の形と塗り。
@@ -17,3 +24,4 @@
 - 刺しゅうとタトゥーの文字だけは、SIL Open Font License の Yuji Boku、Pirata One、UnifrakturCook を絵にして使う（npm の `@fontsource/*` を ttf に直して `/tmp/f/` に置く）。
 - 顔と髪の違いは `js/kao2.js` の `Kao.ST`。学ランの長いすそは `js/mdl.js` の `Mdl.COAT.ran` で、布として計算する。
 - 頭に付ける物の位置は `js/kao.js` の頭の数字を読んで決めるので、頭の形を変えたら書き出し直す。
+- 3人をスキンにした表は `js/roji.js`（名前、説明、待機モーション）。一覧の絵は `mdl/th/k_gang.webp` など。

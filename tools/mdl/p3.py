@@ -19,5 +19,7 @@ def capetex():
     for x0 in (70,760):u[...,:3]=over(u[...,:3],stroke(s,[(x0+(i%2)*44,330+i*26) for i in range(9)],7)*.85,'#eaf8fd')
     for x,yy in ((250,500),(275,470),(560,520),(590,560),(840,430)):u[...,:3]=over(u[...,:3],stroke(s,[(x,yy),(x+12,yy-24)],6),'#ffffff')
     u[...,:3]*=(1+.07*f*ss(.05,.6,y))[...,None];return t,np.clip(u,0,1)
-from PIL import Image
-a,b=capetex();o=np.concatenate([a,b],0);o[...,3]=1-.5*np.clip(o[...,3],0,1);Image.fromarray((np.clip(o,0,1)*255+.5).astype('u1')).resize((1024,1024),Image.LANCZOS).save('out/cape.png')
+def save_cape(fn,f=None):
+    from PIL import Image
+    a,b=(f or capetex)();o=np.concatenate([a,b],0);o[...,3]=1-.5*np.clip(o[...,3],0,1);Image.fromarray((np.clip(o,0,1)*255+.5).astype('u1')).resize((1024,1024),Image.LANCZOS).save(fn)
+if __name__=='__main__':save_cape('out/cape.png')

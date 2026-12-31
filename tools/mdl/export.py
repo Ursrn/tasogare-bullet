@@ -47,8 +47,9 @@ def pack(sz,W=2048):
         R[i]=(x,y);x+=w;h=max(h,H)
     return R,y+h
 def export(name,parts,W=2048,Hmax=2048,fit=False,keep=()):
-    M=[];im=[];NM=[]
+    M=[];im=[];NM=[];raw=[]
     for q in parts:
+        CTX['part']=q['name'];raw.append(q.get('raw'))
         if q['t']=='patch':
             P=q['P'];h=q['h'] if q['h'] is not None else np.zeros(P.shape[:2]);nv,nu=P.shape[:2];sv=np.median(np.linalg.norm(np.diff(P,axis=0),axis=-1));su=np.median(np.linalg.norm(np.diff(P,axis=1),axis=-1));N=nrm(P,q['closed']);sg=(7,0) if 0 else 6;PS=np.stack([gaussian_filter(P[...,i],sg,mode=('nearest','wrap' if q['closed'] else 'nearest')) for i in range(3)],-1);NL=nrm(PS,q['closed']);NL=np.where((NL*N).sum(-1,keepdims=True)<0,N,NL)
             if q['flip']:N=-N;NL=-NL
@@ -77,13 +78,13 @@ def export(name,parts,W=2048,Hmax=2048,fit=False,keep=()):
         k=1.;src=im;big=[t.shape[0]*t.shape[1]>60000 and n not in keep for t,n in zip(im,NM)]
         while pack([(int(t.shape[0]*(k if b else 1))+6,int(t.shape[1]*(k if b else 1))+6) for t,b in zip(src,big)],W)[1]>Hmax:k-=.02
         im=[np.stack([np.asarray(Image.fromarray(t[...,c].astype('f4')).resize((int(t.shape[1]*k),int(t.shape[0]*k)),Image.LANCZOS)) for c in range(4)],-1).clip(0,1) if b else t for t,b in zip(src,big)];print('atlas scale',round(k,2))
-    G=3;sz=[(t.shape[0]+2*G,t.shape[1]+2*G) for t in im];R,H=pack(sz,W);print('atlas',W,H,'fill',round(sum(a*b for a,b in sz)/W/max(H,1),2));A=np.zeros((Hmax,W,4));A[...,:3]=.1
+    G=3;sz=[(t.shape[0]+2*G,t.shape[1]+2*G) for t in im];R,H=pack(sz,W);print('atlas',W,H,'fill',round(sum(a*b for a,b in sz)/W/max(H,1),2));Hmax=Hmax or (H+3)//4*4;A=np.zeros((Hmax,W,4));A[...,:3]=.1
     if H>Hmax:raise SystemExit('atlas full')
     for t,(x,y) in zip(im,R):A[y:y+t.shape[0]+2*G,x:x+t.shape[1]+2*G]=np.pad(t,((G,G),(G,G),(0,0)),mode='edge')
     o=0;PO=[];NO=[];UV=[];SI=[];SW=[];KD=[];F=[];rng=[]
     for i,v,f,uv,n,ix,w,kd,nm in M:
-        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(v if nm.startswith('raw') else warp(low(v) if nm in LOW else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
+        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(v if nm.startswith('raw') else V(0,1.669,.012)+1.14*v if raw[i]==True else warp(low(v) if nm in LOW or raw[i]=='low' else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
     cat=np.concatenate;P=cat(PO).astype('<f4');N=np.round(cat(NO)*127).astype('i1');N=np.pad(N,((0,0),(0,1)));u=np.round(np.clip(cat(UV),0,1)*65535).astype('<u2');F=cat(F).astype('<u4' if o>65535 else '<u2')
     open(f'out/{name}.bin','wb').write(b''.join([P.tobytes(),N.tobytes(),u.tobytes(),cat(SI).astype('u1').tobytes(),cat(SW).astype('u1').tobytes(),cat(KD).astype('u1').tobytes(),b'\0'*((4-o%4)%4),F.tobytes()]))
-    json.dump(dict(n=o,i=int(F.size),big=int(o>65535),J={k:list(map(float,warp(v))) for k,v in J.items()}),open(f'out/{name}.json','w'))
+    json.dump(dict(n=o,i=int(F.size),big=int(o>65535),rng=[(a,int(b)) for a,b in rng],J={k:list(map(float,warp(v))) for k,v in J.items()}),open(f'out/{name}.json','w'))
     e=A[...,3];A[...,3]=1-.5*np.clip(e,0,1);Image.fromarray((np.clip(A,0,1)*255+.5).astype('u1')).save(f'out/{name}.png');print(name,'verts',o,'tris',F.size//3);print(sorted(((b,a) for a,b in rng),reverse=True)[:14])

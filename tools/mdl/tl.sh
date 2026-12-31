@@ -1,0 +1,1 @@
+cd /tmp/s; F=$1; shift; echo "$@" | tr ' ' '\n' | xargs -P4 -I{} sh -c "/tmp/v/bin/python $F.py {} $M > out/{}.log 2>&1 || (echo FAIL {}; grep -v '^ *[~^]*\$' out/{}.log | tail -4)"; grep -h "verts\|atlas" out/k_*.log | head -0

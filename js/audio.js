@@ -10,7 +10,8 @@ const Sound = {
     this.master = c.createGain(); this.master.gain.value = this.vol;
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000;
     const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; k.attack.value = .002; k.release.value = .16;
-    this.master.connect(this.muffle).connect(k).connect(c.destination);
+    this.duck = c.createGain(); this.out = k; // duck: 被弾の音が鳴る間だけ下げる。out: 被弾の音はここへ直接（pain.js）
+    this.master.connect(this.duck).connect(this.muffle).connect(k).connect(c.destination);
     // 街区に反射する残響
     const sr = c.sampleRate, n = sr * 2.2 | 0, ir = c.createBuffer(2, n, sr);
     for (let ch = 0; ch < 2; ch++) {
@@ -141,6 +142,7 @@ const Sound = {
   play(name, o = {}) {
     if (name !== 'radio') this.n++;
     const c = this.ctx; if (!c || c.state !== 'running') return;
+    if (!this.buf[name]) return; // 起動してすぐは、まだ作り終えていない音がある。鳴らさずに先へ進む
     const s = c.createBufferSource(); s.buffer = pick(this.buf[name]); s.playbackRate.value = (o.rate || 1) * rand(.96, 1.04);
     const g = c.createGain(); let v = o.vol ?? 1, node = s, delay = o.delay || 0, rev = o.rev || 0;
     if (o.pos) {

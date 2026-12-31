@@ -91,7 +91,7 @@ const Bank = {
   settle() { const s = this.s, h = Hunter.s; if (!(s.owe > 0)) return; const a = Math.min(s.owe, s.bal), b = Math.min(s.owe - a, h.money); if (!(a + b > 0)) return; s.bal -= a; h.money -= b; s.owe -= a + b; this.log('fix', a + b); },
 
   // ---- 画面。LINK≡ の ATM（#atm）、街のATMと窓口（駅の案内と同じ #term）、タソペイ（#taso）で、同じ中身を使う ----
-  get box() { return G.state === 'atm' ? $('atmbox') : G.state === 'taso' ? $('tasobox') : G.state === 'term' && ['atm', 'vault'].includes(TUI.mode) ? $('tbody') : null; },
+  get box() { return Till.on ? $('gatmbox') : G.state === 'atm' ? $('atmbox') : G.state === 'taso' ? $('tasobox') : G.state === 'term' && ['atm', 'vault'].includes(TUI.mode) ? $('tbody') : null; },
   reset() { this.amt = 0; this.ask = false; this.say(''); }, say(t, bad) { this.msg = t; this.bad = !!bad; if (bad) Sound.play('dry', { vol: .5 }); },
   app(go) { this.reset(); this.tab = ['log', 'rank'].includes(go) ? go : 'in'; if (G.state !== 'atm') G.go('atm'); this.draw(); Home.purse(); },
   pay(go) { this.reset(); this.ptab = go === 'log' ? 'log' : 'send'; if (this.to && !Pals.of(this.to)) this.to = null; if (G.state !== 'taso') G.go('taso'); this.draw(); },
@@ -106,7 +106,7 @@ const Bank = {
   },
   // 金額を打つ所。右に、額、早押し、実行のボタンが並ぶ
   keys(k, go, side = '') {
-    const m = this.room(k), n = this.amt; return `<div class="bkey"><div class="bpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map(q => `<button data-bk="k:${q}" ${q === '⌫' ? 'aria-label="1文字消す"' : ''}>${q}</button>`).join('')}</div><div class="bamt"><output class="num ${n ? '' : 'z'}">${yen(n)}</output><div class="bquick">${[1000, 10000, 100000].map(q => `<button data-bk="p:${q}">+${q >= 10000 ? q / 10000 + '万' : q.toLocaleString()}</button>`).join('')}<button data-bk="all">全額</button><button data-bk="c">クリア</button></div>${side}<p class="bmsg ${this.bad ? 'bad' : ''}" role="status">${this.msg || (k === 'send' ? '' : `あと ${yen(m)}まで`)}</p>${go}</div></div>`;
+    const m = this.room(k), n = this.amt; return `<div class="bkey"><div class="bpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '00', 0, '⌫'].map(q => `<button data-bk="k:${q}" ${q === '⌫' ? 'aria-label="1文字消す"' : ''}>${q}</button>`).join('')}</div><div class="bamt"><output class="num ${n ? '' : 'z'}">${yen(n)}</output><div class="bquick">${[1000, 10000, 100000].map(q => `<button data-bk="p:${q}">+${q >= 10000 ? q / 10000 + '万' : q.toLocaleString()}</button>`).join('')}<button data-bk="all">全額</button><button data-bk="c">クリア</button></div>${Till.on && k === 'out' && Till.need > 0 && Till.need !== n ? `<button class="bneed" data-bk="need">足りない分　${yen(Till.need)}</button>` : ''}${side}<p class="bmsg ${this.bad ? 'bad' : ''}" role="status">${this.msg || (k === 'send' ? '' : `あと ${yen(m)}まで`)}</p>${go}</div></div>`;
   },
   rows(L) { const day = a => { if (a === 1e12) return ''; /* 前の版で日時が消えた記録 */ const d = new Date(a); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }; return `<ul class="blog bscr">${[...L].reverse().map(q => { const up = ['in', 'over', 'int', 'recv', 'back'].includes(q.k); return `<li class="${up ? 'up' : ''}"><time class="num">${day(q.a)}</time><span>${q.t ? `${q.t}<small>${BKIND[q.k]}${q.m ? `「${q.m}」` : ''}</small>` : BKIND[q.k]}</span><b class="num">${up ? '+' : '−'}${q.n.toLocaleString()}</b><em class="num">${q.b.toLocaleString()}</em></li>`; }).join('') || '<li><span>まだ記録がありません</span></li>'}</ul>`; },
   vAtm() {
@@ -130,13 +130,13 @@ const Bank = {
     const [a, ...r] = v.split(':'), x = r.join(':'), s = this.s, max = k => this.room(k), kd = G.state === 'taso' ? 'send' : this.tab; if (!['k', 'p', 'c', 'all', 'm'].includes(a)) this.say('');
     const put = n => { const m = max(kd); this.amt = clamp(n, 0, Math.max(0, m)); this.say(n > m ? kd === 'out' && m === WALLET - Hunter.s.money ? `手持ちに入るのは、あと ${yen(m)}までです` : kd === 'send' && m === WALLET ? `1回に送れるのは ${yen(m)}までです` : `いまは ${yen(m)}までです` : '', n > m); };
     ({
-      k: () => put(x === '⌫' ? Math.floor(this.amt / 10) : +(String(this.amt) + x)), p: () => put(this.amt + +x), c: () => put(0), all: () => put(max(kd)), t: () => { this.reset(); this.tab = x; }, q: () => { this.reset(); this.ptab = x; },
+      k: () => put(x === '⌫' ? Math.floor(this.amt / 10) : +(String(this.amt) + x)), p: () => put(this.amt + +x), c: () => put(0), need: () => put(Till.need), all: () => put(max(kd)), t: () => { this.reset(); this.tab = x; }, q: () => { this.reset(); this.ptab = x; },
       new: () => { this.open(); Hunter.save(); Sound.play('rare', { vol: .5 }); this.say('口座ができました。まずは預けてみましょう'); }, in: () => this.go('in'), out: () => this.go('out'), f: () => { this.to = x; this.ask = false; }, m: () => { this.memo = PAYSAY[x]; },
       send: () => { if (Pals.of(this.to) && this.amt > 0 && this.amt <= max('send')) this.ask = true; }, no: () => { this.ask = false; }, yes: () => { const f = Pals.of(this.to), n = this.amt, on = f && this.can(Pals.L.get(f.c)); if (this.ask && f && this.send(f.c, n, this.memo)) { this.reset(); this.memo = ''; this.ptab = 'log'; Sound.play('coin', { vol: .7 }); Link.say(on ? `${Pals.card(f).n}に ${yen(n)}を送りました。` : '相手がゲームを開くと届きます。'); } else { this.ask = false; this.say(s.out.length >= 30 ? '届いていない送金が多すぎます。相手がゲームを開くのを待ってください' : '送れませんでした。もう一度お試しください', 1); } },
       u: () => Link.say(this.undo(x) ? '送金を取り消しました。' : 'もう送り出したので、取り消せません。'), fr: () => Link.launch('messages', 'fr_add'), atm: () => Link.launch('atm'), v: () => { this.ask = x; }, vn: () => { this.ask = false; }, vy: () => { const g = VGOODS.find(g => g.id === x), ok = this.ask === x && this.buy(x); this.ask = false; this.say(ok ? `「${g.name}」を受け取った。${g.got}` : '預金が足りません', !ok); },
     })[a]?.(); if (!['fr', 'atm'].includes(a)) this.draw(); Home.purse();
   },
-  go(k) { const n = this.amt; if (this.move(k, n)) { this.amt = 0; this.say(k === 'in' ? `${yen(n)}を預けました` : `${yen(n)}を引き出しました`); } else this.say('もう一度、金額を確かめてください', 1); },
+  go(k) { const n = this.amt; if (this.move(k, n)) { this.amt = 0; this.say(k === 'in' ? `${yen(n)}を預けました` : `${yen(n)}を引き出しました`); } else this.say('もう一度、金額を確かめてください', 1); if (Till.on) Till.need = 0; },
   init() {
     for (const id of ['atm', 'taso', 'tbody']) $(id).addEventListener('click', e => { const b = e.target.closest('button[data-bk]'); if (!b) return; e.stopPropagation(); if (!b.disabled) this.act(b.dataset.bk); });
     $('taso').addEventListener('input', e => { if (e.target.id === 'pmemo') this.memo = Card.text(e.target.value, 30); }); $('taso').addEventListener('keydown', e => { if (e.target.id === 'pmemo') { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) e.target.blur(); } });

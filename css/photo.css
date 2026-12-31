@@ -16,3 +16,6 @@
 .shotb{margin-top:6px}
 @container (max-aspect-ratio:1/1){#photo{--pw:0px}#phside{top:auto;left:0;width:auto;height:42%;border-left:0;border-top:3px solid var(--ph)}#phtabs{grid-template-columns:repeat(6,1fr)}#phtabs button{font-size:12.500px}#phgo{right:calc(50% - 37px);bottom:calc(42% + 14px)}#photo.bare #phgo{right:calc(50% - 37px);bottom:calc(20px + var(--sb))}#phsay{max-width:calc(100% - 24px)}}
 @media(prefers-reduced-motion:reduce){#phflash.on{animation:none}}
+
+/* 仮面の付け外し */
+#pimg .two{position:relative;display:flex;gap:6px;margin:0}#pimg .two button{flex:1;min-width:0;margin-top:0;padding:0 4px;font-size:13px}#detail .maskb{position:static!important;margin:0 0 6px}
