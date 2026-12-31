@@ -12,7 +12,7 @@ const Again = {
   ask() { const j = this.j; if (!j || Roam.job || Offer.cur || Coop.place || Race.on || G.state !== 'play' || !Roam.on) return; Offer.ask({ title: 'もう一度挑みますか', text: `${j.title}　${j.d.name}　${yen(Worn.pay(j))}`, no: 'やめておく', yes: 'もう一度', sec: this.SEC, job: 1, f: y => { if (y) this.go(); } }); },
   // 現場の手前へ移って、同じ依頼を受けなおす
   go() {
-    const j = this.j; if (!j || G.fading || !Roam.on) return; if (Roam.locked() || Fz.out) { this.say(Fz.out ? 'ここからは移れない。旧払暁市を出てから' : '戦いが終わってから'); return; } if (Hunter.packed() && !j.saga) return this.say('先に、事務所で仕事の報告を'); const q = Roam.spot(j.x, j.z, 82, 104) || Roam.spot(j.x, j.z, 76, 130); if (!q) return this.say('道が見つからなかった'); if (Coop.on) return Muster.call(j); this.j = null; if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; }
+    const j = this.j; if (!j || G.fading || !Roam.on) return; if ((Coop.on ? Muster.why() : Roam.locked()) || Fz.out) { this.say(Fz.out ? 'ここからは移れない。旧払暁市を出てから' : '戦いが終わってから'); return; } if (Hunter.packed() && !j.saga) return this.say('先に、事務所で仕事の報告を'); const q = Roam.spot(j.x, j.z, 82, 104) || Roam.spot(j.x, j.z, 76, 130); if (!q) return this.say('道が見つからなかった'); if (Coop.on) return Muster.call(j); this.j = null; if (G.state !== 'play') { Home.street = false; Link.closing = true; Roam.back(); Link.closing = false; }
     this.ride({ x: q.x, z: q.z, yaw: Math.atan2(q.x - j.x, q.z - j.z) }, () => { if (!Roam.job) Roam.take(j); });
   },
   say(t) { G.feed(t); if (Link.is(G.state)) Link.say(t); Sound.play('dry', { vol: .5 }); },

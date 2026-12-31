@@ -520,6 +520,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/fpeople.js` | 旧払暁市の住民、店、会話、記録 |
 | `js/fward.js`、`js/fwprops.js`、`js/fwin.js` | 進入禁止区域「東街区」の街区と道路（WARD）、看板と車と小物、室内と組織の拠点 |
 | `js/fwlook.js`、`js/fwar.js` | 東街区の4組織、政府軍、住民の見た目（WLOOK）と、持ち場、見回り、勢力どうしの抗争（War、Fighter） |
+| `js/fwbody.js` | 東街区の人の新しい体、顔、髪（WBody、WKao）。服は `mdl/w*.bin`、作る道具は `tools/mdl/npc/`。超軽量と、読み込めなかったときは fwlook.js の体のまま |
 | `js/fwcars.js`、`js/fwui.js` | 東街区を走る車（WRoad）と、区域に入った知らせ、音、レーダー、地図 |
 | `js/fzone.js`、`css/fugyo.css` | 区域の空の色、門と出口、通信障害、環境音、窓の人影、闘技場、賭場 |
 | `js/traffic.js`、`js/drive.js` | 車の往来、自分の車とバイクの運転と当たり |

@@ -1,6 +1,8 @@
 // 侵入禁止区域 東街区の人の、新しい体。服は mdl/w*.bin と w*.webp（作る道具は tools/mdl/npc.py）、顔と髪は js/kao.js の仕組みを軽くした物
 // 1つの服を、色、部品のあるなし、体格、顔、髪で着回す。近くでは体、顔、髪、銃の4回、遠くでは体と頭（銃つき）の2回で描く
 // 読めなかったときと超軽量では、今までの体（fwlook.js の folkGeo）のまま動く
+// 暗い街でも顔と服が見えるよう、暗い所だけ、見ている側から弱い光を足す
+const WLIT = 'float dk=dot(outgoingLight,vec3(.33));outgoingLight+=diffuseColor.rgb*vec3(.37,.34,.39)*(.35+.65*max(0.,normal.z+normal.y*.25))*(1.-smoothstep(.03,.30,dk));';
 const WKao = {
   geo: {}, hairs: {},
   // 顔の形。W: 正面の幅、J: 横顔、NW: 鼻の幅
@@ -29,7 +31,7 @@ const WKao = {
     R('ti=.035*q.x', 'ti=kE.x*q.x'); R('ti+.0096*pow', 'ti+kE.y*pow'); R('ti-.0050*2.60', 'ti-kE.z*2.60'); R('/vec2(.0080,.0088);float r', '/(vec2(.0080,.0088)*kE.w);float r'); R('y0=.1152+.0080', 'y0=.1152+kJ.y+kJ.z*t+.0080'); R('T=mix(.0037,.0027,t)*', 'T=mix(.0037,.0027,t)*kJ.x*'); R('/*個性*/', ''); const i = s.lastIndexOf('diffuseColor.rgb=c;'); return this.P = s.slice(0, i) + this.MORE + s.slice(i);
   },
   U(f) { return { ...Kao.U0(f), ...Kao.H0(f), kE: { value: new THREE.Vector4(...(f.eye || [.035, .0096, .0050, 1])) }, kJ: { value: new THREE.Vector4(...(f.brow || [1, 0, 0, 1])) }, kA: { value: new THREE.Vector4(f.beard || 0, f.scar || 0, f.old || 0, f.lip || 0) }, kC: { value: new THREE.Color(f.bc || '#140d0b') }, kI: { value: new THREE.Color(f.iris || '#3a2414') }, kH: { value: new THREE.Color(f.bc || '#1c1613') }, hA: { value: new THREE.Color(f.hair || '#15120f') }, hB: { value: new THREE.Color(f.tip || f.hair || '#15120f') } }; },
-  skin(U, col) { const has = Kao.SK.includes('kE'); return Toon.mat({}, { flat: 0, rim: .35, lamp: .4, last: 'float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(mx>1.)outgoingLight*=(1.+(mx-1.)*.2)/mx;', kd: -1, key: 'wkao', vertexColors: false, color: col, uniforms: U, vary: (has ? '' : 'uniform vec4 kE,kJ,kA;') + 'uniform vec3 kC;' + Kao.SK, extra: this.paint(), vs: ['attribute float nk;varying vec3 kP;varying vec3 kN;varying float kX,kNk;', 'kNk=nk;kP=position;kN=normal;{vec3 kc=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-vec3(0.,.08,.08);kX=kc.x/length(kc);}'] }); },
+  skin(U, col) { const has = Kao.SK.includes('kE'); return Toon.mat({}, { flat: 0, rim: .35, lamp: .4, last: WLIT + 'float mx=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b));if(mx>1.)outgoingLight*=(1.+(mx-1.)*.2)/mx;', kd: -1, key: 'wkao', vertexColors: false, color: col, uniforms: U, vary: (has ? '' : 'uniform vec4 kE,kJ,kA;') + 'uniform vec3 kC;' + Kao.SK, extra: this.paint(), vs: ['attribute float nk;varying vec3 kP;varying vec3 kN;varying float kX,kNk;', 'kNk=nk;kP=position;kN=normal;{vec3 kc=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-vec3(0.,.08,.08);kX=kc.x/length(kc);}'] }); },
   // ---- 髪 ----
   line: a => a < .95 ? lerp(.1725, .168, smooth(0, .35, a)) + .010 * smooth(.35, .72, a) - .004 * smooth(.72, .95, a) : a < 1.42 ? lerp(.174, .100, smooth(.95, 1.36, a)) : a < 1.9 ? lerp(.100, .112, smooth(1.42, 1.6, a)) : lerp(.112, .030, smooth(1.9, 2.4, a)),
   dome: (al, ps, off) => { const x = Math.sin(ps) * Math.sin(al), y = Math.sin(ps) * Math.cos(al), z = Math.cos(ps), k = smooth(1.45, 2.7, ps); return new V3(x * (.0745 + off), .125 + y * (.107 + off) - k * .060, -.006 + z * (.096 + off) + k * .006); },
@@ -100,7 +102,7 @@ const WBody = {
   // 色の区分ごとに塗り替える。col の頭が ! なら、刺しゅうなど色のある所は残す
   mat(n, tint, skin, t) {
     const Z = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)), Y = Array.from({ length: 8 }, () => new THREE.Vector2(1, 1)), c = new THREE.Color(), L = this.D[n].lum; for (const [z, q] of Object.entries({ ...tint, 6: skin })) { if (!L[z]) continue; const s = String(q), k = s[0] === '!'; c.set(typeof q === 'number' ? q : s.replace('!', '')); const l = c.r * .3 + c.g * .5 + c.b * .2; Z[z].set(c.r, c.g, c.b, k ? 2 : 1); Y[z].set(1 / Math.max(L[z], .002), clamp(l / L[z] > 3 ? .45 : 1, .4, 1)); }
-    return Toon.mat({ map: this.T[t || n] }, { flat: 0, rim: .5, cool: .5, kd: 'v', key: 'wbody', vertexColors: false, uniforms: { zc: { value: Z }, zd: { value: Y } }, vary: 'uniform vec4 zc[8];uniform vec2 zd[8];varying float vZ;', vs: ['attribute float zn;varying float vZ;', 'vZ=zn;'], extra: '{int zi=int(vZ+.5);vec4 q=zc[zi];if(q.a>0.){float l=dot(tx.rgb,vec3(.3,.5,.2)),s=max(tx.r,max(tx.g,tx.b))-min(tx.r,min(tx.g,tx.b)),k=q.a>1.5?1.-smoothstep(.03,.12,s):1.;diffuseColor.rgb=mix(diffuseColor.rgb,min(q.rgb*pow(l*zd[zi].x,zd[zi].y),min(q.rgb*1.6+.05,vec3(.60))),k);}}' });
+    return Toon.mat({ map: this.T[t || n] }, { flat: 0, rim: .5, cool: .5, kd: 'v', last: WLIT, key: 'wbody', vertexColors: false, uniforms: { zc: { value: Z }, zd: { value: Y } }, vary: 'uniform vec4 zc[8];uniform vec2 zd[8];varying float vZ;', vs: ['attribute float zn;varying float vZ;', 'vZ=zn;'], extra: '{int zi=int(vZ+.5);vec4 q=zc[zi];if(q.a>0.){float l=dot(tx.rgb,vec3(.3,.5,.2)),s=max(tx.r,max(tx.g,tx.b))-min(tx.r,min(tx.g,tx.b)),k=q.a>1.5?1.-smoothstep(.03,.12,s):1.;diffuseColor.rgb=mix(diffuseColor.rgb,min(q.rgb*pow(l*zd[zi].x,zd[zi].y),min(q.rgb*1.6+.05,vec3(zi==4?.36:.52))),k);}if(zi==4)diffuseColor.rgb=min(diffuseColor.rgb,vec3(.36));}' });
   },
   gun(k) { return (this.guns ||= {})[k] ||= [0, 1].map(far => { const b = new Builder(), X = { A: (bn, g, m, c) => b.add('m', g, m, c, undefined, KD.metal), B: BONE, far: !!far }; warGun(X, k); return b.geometry('m', 1.6, true); }); },
   // 1人に着せる
@@ -110,8 +112,8 @@ const WBody = {
     const old = u.mesh; u.gunG = L.gun ? this.gun(L.gun) : null; const M = L.mat ||= this.mat(b, n.tint, n.skin, n.t), m = mk(S[1][0], M); m.bind(new THREE.Skeleton(B, inv), new THREE.Matrix4()); m.castShadow = true; for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); old.removeFromParent(); u.face.removeFromParent(); u.root.add(m); u.mesh = m; u.lods = S; u.lod = S[L.gun ? 1 : 0];
     // 頭（近く）、頭と銃（遠く）、銃（近く）
     const F = n.f, U = u.U = WKao.U(F), hd = u.head = new THREE.Group(), fm = new THREE.Mesh(WKao.face(F.s || 'm'), WKao.skin(U, n.skin)); fm.receiveShadow = true; hd.add(fm); if (F.cut !== 'none') { const h = new THREE.Mesh(WKao.hair(F.cut || 'buzz'), Kao.hairMat(U)); h.receiveShadow = true; h.castShadow = true; hd.add(h); } for (const o of hd.children) { o.frustumCulled = false; o.material.userData.hero = 1; } hd.position.set(0, .034, .012); hd.scale.setScalar(1.14 * (F.k || 1)); B[k.head].add(hd);
-    const fg = L.farG ||= WKao.far({ skin: n.skin, f: F, gunG: u.gunG }, R.W[2], new THREE.Matrix4()), inv2 = inv.slice(); inv2[13] = new THREE.Matrix4(); const fh = u.fhead = mk(fg, Folk.mat); fh.bind(new THREE.Skeleton(B, inv2), new THREE.Matrix4()); u.root.add(fh);
-    if (u.gunG) { const g = u.gunM = new THREE.Mesh(u.gunG[0], Folk.mat); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; B[k.gun].add(g); } u.face = { visible: true }; u.kb = 1; u.nb1 = rand(1, 4); u.seen(true, 0);
+    const fg = L.farG ||= WKao.far({ skin: n.skin, f: F, gunG: u.gunG }, R.W[2], new THREE.Matrix4()), inv2 = inv.slice(); inv2[13] = new THREE.Matrix4(); const fh = u.fhead = mk(fg, this.dim ||= Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: .3, kd: 'v', last: WLIT, key: 'wfar' })); fh.bind(new THREE.Skeleton(B, inv2), new THREE.Matrix4()); u.root.add(fh);
+    if (u.gunG) { const g = u.gunM = new THREE.Mesh(u.gunG[0], this.dim); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; B[k.gun].add(g); } u.face = { visible: true }; u.kb = 1; u.nb1 = rand(1, 4); u.seen(true, 0);
   },
   // 銃を握る手の向き
   Q: new THREE.Quaternion(), Q2: new THREE.Quaternion(), M: new THREE.Matrix4(), E: new THREE.Euler(), F: new V3(0, 0, 1),
@@ -131,7 +133,7 @@ const WBody = {
     ],
     B: [
       { b: 'j', on: 'chain capf', tint: { 1: '!#4d2688', 5: '#3f1f70' }, skin: 0x70462f, f: { s: 'g', cut: 'buzz', hair: '#0e0b0a', eye: hard, brow: [1.2, 0, 0, 1], beard: 3, iris: '#2c170c', calm: mean } },
-      { b: 'h', on: 'up chain', tint: { 1: '#9b9a98', 2: '#39465e', 4: '#a32a24' }, skin: 0x7d5238, f: { cut: 'crop', hair: '#0f0c0b', eye: slim2, brow: [1.1, 0, 0, 1], beard: 1, iris: '#2c170c', calm: [-.3, 0, .7, .30] } },
+      { b: 'h', on: 'up chain', tint: { 1: '#9b9a98', 2: '#39465e', 4: '#a32a24' }, skin: 0x7d5238, f: { cut: 'buzz', hair: '#0f0c0b', eye: slim2, brow: [1.1, 0, 0, 1], beard: 1, iris: '#2c170c', calm: [-.3, 0, .7, .30] } },
       { b: 'j', on: 'chain', w: 1.14, tint: { 1: '!#1b1a1f', 2: '#59677f', 4: '#26262c' }, skin: 0x57361f, f: { s: 'g', cut: 'buzz', hair: '#0b0908', eye: hard, brow: tough, beard: 2, scar: 1, iris: '#1f1008', calm: [-.6, 0, 1, .24] } },
       { b: 'h', on: 'down chain capb', w: .95, tint: { 1: '#c39a2e', 2: '#262a34', 4: '#e6e3da', 5: '#43237a' }, skin: 0x855a3e, f: { s: 'f', cut: 'pony', hair: '#120c0b', tip: '#5b3a8a', eye: [.045, .0110, .0048, 1.02], brow: [.8, .0006, .001, 1], lip: .5, iris: '#2c170c', calm: [0, 0, .45, .16] } },
     ],

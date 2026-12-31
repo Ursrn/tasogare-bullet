@@ -2,16 +2,20 @@
 // アジト、射撃場、集会所、街、メニューのどこにいても答えられる。答えがそろうと、参加する人が全員、現場の手前へ一緒に移る
 // 札の中身と全員の答えは、街を貸している人の端末が持ち、Duo.status に載せて配る。数えるのも出発を決めるのも、その端末だけ
 const Muster = {
-  SEC: 30, LATE: 40, cur: null, late: null, pass: false, id: 0, hush: 0, rest: 0, // rest: 全員が着くまで、現場の敵を出さない時刻。 cur: 呼びかけの最中、late: 先に出発した仲間を追う札
+  SEC: 30, LATE: 40, cur: null, late: null, pass: false, id: 0, min: null, hush: 0, rest: 0, // rest: 全員が着くまで、現場の敵を出さない時刻。 min: 札を小さくしているか（null は自動。撃ち合いの間だけ小さい）。cur: 呼びかけの最中、late: 先に出発した仲間を追う札
   // 旧払暁市の物語は、その場で始まる1人用の戦いなので、呼びかけない
   want(j) { return Coop.on && !this.pass && !j.tale; },
   need(j) { return Hall.need(j); },
   init() {
-    const e = this.el = $('muster'); e.innerHTML = '<small></small><h3></h3><p></p><ul></ul><em role="status"></em><div><button data-mu="0"></button><button data-mu="1" class="go"></button></div><s><i></i></s>'; [this.$who, this.$t, this.$p, this.$m, this.$e] = ['small', 'h3', 'p', 'ul', 'em'].map(q => e.querySelector(q)); [this.$n, this.$y] = e.querySelectorAll('button'); this.$bar = e.querySelector('s i');
-    e.onclick = v => { const b = v.target.closest('button'); if (b) this.answer(b.dataset.mu === '1'); }; setInterval(() => this.tick(), 150);
+    const e = this.el = $('muster'); e.innerHTML = '<small></small><h3></h3><p></p><ul></ul><em role="status"></em><div><button data-mu="0"></button><button data-mu="1" class="go"></button></div><button class="mn" data-mu="m" aria-label="小さくする"><i></i></button><button class="pl" data-mu="m" aria-label="札を開く"></button><s><i></i></s>'; [this.$who, this.$t, this.$p, this.$m, this.$e] = ['small', 'h3', 'p', 'ul', 'em'].map(q => e.querySelector(q)); [this.$n, this.$y] = e.querySelectorAll('div button'); this.$x = e.querySelector('.mn'); this.$l = e.querySelector('.pl'); this.$bar = e.querySelector('s i');
+    e.onclick = v => { const b = v.target.closest('button'); if (b) b.dataset.mu === 'm' ? this.fold() : this.answer(b.dataset.mu === '1'); }; setInterval(() => this.tick(), 150);
     // マウスのときは照準で指せないので、キーでも答えられる
-    addEventListener('keydown', v => { if (e.hidden || v.repeat || Net.typing() || !['Enter', 'Backspace'].includes(v.code) || G.state !== 'play') return; v.preventDefault(); v.stopImmediatePropagation(); this.answer(v.code === 'Enter'); }, true);
+    addEventListener('keydown', v => { if (e.hidden || v.repeat || Net.typing() || !['Enter', 'Backspace', 'Minus'].includes(v.code) || G.state !== 'play') return; v.preventDefault(); v.stopImmediatePropagation(); v.code === 'Minus' ? this.fold() : this.answer(v.code === 'Enter'); }, true);
   },
+
+  // 札を小さくする、元に戻す。小さい間も返事は続き、街やメニューを使える
+  small() { return this.min ?? (G.state === 'play' && G.enemies.some(e => e.alive && !e.calm && (e.see || e.flee))); },
+  fold() { this.min = !this.small(); Sound.ui(this.min ? 'uiBack' : 'uiTap'); this.draw(); },
 
   // ---- 呼びかける ----
   // 自分が依頼を受けた。Roam.take から呼ばれる
@@ -19,11 +23,12 @@ const Muster = {
     if (this.cur) { G.banner('返事を待っている依頼がある', this.cur.t || this.cur.j.title); return Sound.play('dry', { vol: .6 }); } if (Duo.guest) return Duo.ask(j); if (Roam.job) { G.banner('いまの依頼を終えてから', '一緒に受けられるのは1件ずつ'); return Sound.play('dry', { vol: .6 }); } this.start(j, Coop.key);
   },
   // 親：札を配りはじめる。key: 言いだした人の合い札
-  start(j, key) { this.late = null; this.cur = { id: ++this.id, j, by: key, ans: new Map([[key, 1]]), end: performance.now() + this.SEC * 1000, go: 0 }; Sound.play('chime', { vol: .5 }); this.share(); this.draw(); },
+  start(j, key) { this.late = this.min = null; this.cur = { id: ++this.id, j, by: key, ans: new Map([[key, 1]]), end: performance.now() + this.SEC * 1000, go: 0 }; Sound.play('chime', { vol: .5 }); this.share(); this.draw(); },
   share() { if (Duo.host && Roam.on) Duo.status(); },
   // いま現場へ移れない理由。late: 仲間がもう始めているとき
+  // Roam.fight は見ない。敵が消えても数秒残り、メニューを開いている間は減らないので、依頼を終えた直後に答えられなくなる。残った敵は、移るときに消える
   why(late) {
-    return G.state === 'talk' || Talk.on ? '会話を終えると参加できます' : !(G.player.hp > 0) ? '立ち上がると参加できます' : Race.on ? 'レースを終えると参加できます' : Heat.on ? '追っ手を振り切ると参加できます' : Duo.out ? '倒れた依頼が終わると参加できます' : Arena.shut || (late ? Roam.fight > 0 : Roam.locked()) ? '戦いを終えると参加できます' : ['f_ruin', 'f_seal', 'f_under', 'f_war'].includes(Fz.key) ? 'スラムまで戻ると参加できます' : '';
+    return G.state === 'talk' || Talk.on ? '会話を終えると参加できます' : !(G.player.hp > 0) ? '立ち上がると参加できます' : Race.on ? 'レースを終えると参加できます' : Heat.on ? '追っ手を振り切ると参加できます' : Duo.out ? '倒れた依頼が終わると参加できます' : Arena.shut || (!late && ['on', 'meet'].includes(Roam.job?.stage)) ? '戦いを終えると参加できます' : ['f_ruin', 'f_seal', 'f_under', 'f_war'].includes(Fz.key) ? 'スラムまで戻ると参加できます' : '';
   },
   answer(y) {
     const L = this.late, c = this.cur; if (L) { if (y && this.why(1)) return Sound.play('dry', { vol: .6 }); this.late = null; this.hush = performance.now() + 6e4; Sound.ui(y ? 'uiGo' : 'uiBack'); this.draw(); if (y) this.ride(L); return; }
@@ -68,14 +73,14 @@ const Muster = {
   // 子：配られた札を写す
   read(d) {
     if (!Duo.guest) return; const J = Array.isArray(d) && own(JOBS, d[1]) && JOBS[d[1]]; if (!J) { if (this.cur) { this.cur = null; this.draw(); } return; } const now = performance.now(), id = coNum(d[0], 0, 1e9), was = this.cur?.id === id ? this.cur : null; const m = (Array.isArray(d[11]) ? d[11] : []).slice(0, Coop.MAX).filter(Array.isArray).map(q => [coNum(q[0], -1, 3) | 0, coNum(q[1], 0, 2) | 0]), me = m.find(q => q[0] === Coop.no)?.[1];
-    const mine = was && now - (was.mineT || 0) < 900 ? was.mine : me === 2 ? undefined : me; this.cur = { id, J, t: Card.text(d[2], 24) || J.name, d: [...DISTRICTS, ...WARDS, ...KWARDS, ...FWARDS].find(q => q.id === d[3])?.name || '', pay: coNum(d[4], 0, 999999), hard: coNum(d[5], 1, 10), nm: NM.bits(d[6]), by: coNum(d[7], -1, 3) | 0, need: coNum(d[8], 1, 3) | 0, end: now + coNum(d[9], 0, 60) * 1000, go: d[10] ? now + coNum(d[10], 0, 9) * 1000 : 0, m, mine, mineT: was?.mineT }; if (!was) { this.late = null; if (this.cur.by !== Coop.no) Sound.play('chime', { vol: .5 }); } this.draw();
+    const mine = was && now - (was.mineT || 0) < 900 ? was.mine : me === 2 ? undefined : me; this.cur = { id, J, t: Card.text(d[2], 24) || J.name, d: [...DISTRICTS, ...WARDS, ...KWARDS, ...FWARDS].find(q => q.id === d[3])?.name || '', pay: coNum(d[4], 0, 999999), hard: coNum(d[5], 1, 10), nm: NM.bits(d[6]), by: coNum(d[7], -1, 3) | 0, need: coNum(d[8], 1, 3) | 0, end: now + coNum(d[9], 0, 60) * 1000, go: d[10] ? now + coNum(d[10], 0, 9) * 1000 : 0, m, mine, mineT: was?.mineT }; if (!was) { this.late = this.min = null; if (this.cur.by !== Coop.no) Sound.play('chime', { vol: .5 }); } this.draw();
   },
   // 'ak' の便のうち、頭が 'mu' のもの
   got(d, m) {
     if (Duo.host) { if (d[1] === this.cur?.id) this.heard(m.key, d[2] === 1); return; } if (m !== Coop.hm) return; const a = Array.isArray(d[2]) && d[2].length === 5 ? { x: coNum(d[2][0], CITY.x0, CITY.x1), z: coNum(d[2][1], CITY.zn, CITY.z1), yaw: coNum(d[2][2], -7, 7), jx: coNum(d[2][3], CITY.x0, CITY.x1), jz: coNum(d[2][4], CITY.zn, CITY.z1) } : null;
     if (d[1] === 'end') { this.cur = null; Duo.unask(); this.told(Card.text(d[3], 40)); } if (d[1] === 'go') { this.cur = null; this.draw(); this.ride(a); } if (d[1] === 'late') { this.cur = null; this.chase(a, Card.text(d[3], 24), '仲間が先に出発しました'); }
   },
-  chase(a, t, s) { this.late = { ...a, t, s, on: a ? 1 : 0, at: performance.now(), end: performance.now() + this.LATE * 1000 }; if (!a) this.late = null; else Sound.play('chime', { vol: .5 }); this.draw(); },
+  chase(a, t, s) { this.min = null; this.late = { ...a, t, s, on: a ? 1 : 0, at: performance.now(), end: performance.now() + this.LATE * 1000 }; if (!a) this.late = null; else Sound.play('chime', { vol: .5 }); this.draw(); },
   // 集会所などから出発したとき、そこにいなかった人にも聞く
   others(L, q, j) { for (const m of L) this.bid('late', m, this.stand(q, j, Math.max(0, m.no)), j.title); },
 
@@ -89,10 +94,11 @@ const Muster = {
     const c = this.cur, L = this.late; if (L) return { late: 1, who: L.s, t: L.t, p: '', m: [], end: L.end, max: this.LATE }; if (!c) return null; const j = c.j; if (!j) return { ...c, max: this.SEC, mine: c.mine }; return { t: j.title, J: j.J, d: j.d.name, pay: j.reward, hard: j.hard, nm: j.nm || 0, by: this.men().find(m => m.key === c.by)?.no ?? -1, need: this.need(j), end: c.end, go: c.go, m: this.men().map(m => [m.no, c.ans.get(m.key) ?? 2]), mine: c.ans.get(Coop.key), max: this.SEC };
   },
   draw() {
-    const e = this.el, v = this.view(), hide = !v || v.mine === 0 || ['photo', 'pad'].includes(G.state); if (e.hidden !== hide) e.hidden = hide; if (hide) return; const set = (n, h) => { if (n._h !== h) { n._h = h; n.innerHTML = h; } }, now = performance.now(), me = v.by === Math.max(0, Coop.no), who = n => n === Math.max(0, Coop.no) ? Card.mine() : Coop.by(n)?.card, w = this.why(v.late), left = v.go ? Math.max(1, Math.min(3, Math.ceil((v.go - now) / 1000))) : 0, ok = v.mine === 1;
+    const e = this.el, v = this.view(), hide = !v || v.mine === 0 || ['photo', 'pad'].includes(G.state); if (e.hidden !== hide) e.hidden = hide; if (hide) return; const set = (n, h) => { if (n._h !== h) { n._h = h; n.innerHTML = h; } }, now = performance.now(), me = v.by === Math.max(0, Coop.no), who = n => n === Math.max(0, Coop.no) ? Card.mine() : Coop.by(n)?.card, w = this.why(v.late), left = v.go ? Math.max(1, Math.min(3, Math.ceil((v.go - now) / 1000))) : 0, ok = v.mine === 1, small = this.small(), M = v.m.filter(q => who(q[0]));
     set(this.$who, v.late ? v.who : me ? 'みんなの返事を待っています' : `${who(v.by)?.n || '仲間'}が、依頼に誘っています`); set(this.$t, v.t); set(this.$p, v.late ? '現場の近くへ、すぐに移れます' : `${v.d}　${yen(Worn.pay({ title: v.t }, v.pay))}${dangerDots(v.hard)}${v.nm ? `<b>縛り　${NM.list(v.nm).map(q => q.name).join('、')}</b>` : ''}`);
-    set(this.$m, v.m.filter(q => who(q[0])).map(([n, a]) => `<li class="${['no', 'ok', ''][a]}">${Card.icon(who(n))}<b>${who(n).n}</b><span>${['残る', '参加OK', '返事待ち'][a]}</span></li>`).join('')); set(this.$e, left ? `<b class="num">${left}</b>一緒に出発します` : w && !ok ? w : v.need > 1 && !v.late ? `${v.need}人${v.need > 2 ? 'そろうと' : 'から'}出発できます` : ok && w && Duo.host ? w : '');
-    const key = G.touch || G.state !== 'play' ? ['', ''] : ['<u>Backspace</u>', '<u>Enter</u>']; set(this.$n, (me && !v.late ? '取りやめる' : ok ? '参加をやめる' : v.late ? 'ここに残る' : '今回は残る') + key[0]); set(this.$y, ok ? '参加OK 済み' : (v.late ? '一緒に行く' : '参加OK') + key[1]); this.$y.disabled = ok || !!w; e.classList.toggle('cd', !!left); e.classList.toggle('mini', G.state === 'play' && !!w && !ok); // 戦っている間は、照準をふさがないように小さくする
+    set(this.$m, M.map(([n, a]) => `<li class="${['no', 'ok', ''][a]}">${Card.icon(who(n))}<b>${who(n).n}</b><span>${['残る', '参加OK', '返事待ち'][a]}</span></li>`).join('')); set(this.$e, left ? `<b class="num">${left}</b>一緒に出発します` : w && !ok ? w : v.need > 1 && !v.late ? `${v.need}人${v.need > 2 ? 'そろうと' : 'から'}出発できます` : ok && w && Duo.host ? w : '');
+    const key = G.touch || G.state !== 'play' ? ['', ''] : ['<u>Backspace</u>', '<u>Enter</u>']; set(this.$n, (me && !v.late ? '取りやめる' : ok ? '参加をやめる' : v.late ? 'ここに残る' : '今回は残る') + key[0]); set(this.$y, ok ? '参加OK 済み' : (v.late ? '一緒に行く' : '参加OK') + key[1]); this.$y.disabled = ok || !!w; e.classList.toggle('cd', !!left); e.classList.toggle('mini', small);
+    set(this.$x, '<i></i>' + (key[0] && '<u>-</u>')); set(this.$l, `<b>${v.t}</b><span>${left ? `<b class="num">${left}</b>出発します` : v.late ? '仲間が待っています' : `参加OK <b class="num">${M.filter(q => q[1] === 1).length}/${M.length}</b>`}</span>${left || ok || w ? '' : '<em>返事をする</em>'}`);
     this.$bar.style.transform = `scaleX(${clamp((v.end - now) / 1000 / v.max, 0, 1)})`;
   },
 };
