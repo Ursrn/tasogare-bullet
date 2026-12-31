@@ -21,7 +21,15 @@ const Skin = {
   css(s) { return this.now.ramp && /^#[0-9a-f]{6}$/.test(s) ? '#' + this.c(parseInt(s.slice(1), 16)).toString(16).padStart(6, '0') : s; },
   // 絵に使う色も同じ決まりで置きかえる
   paint(g) { const S = this; return new Proxy(g, { get: (t, k) => typeof t[k] === 'function' ? t[k].bind(t) : t[k], set: (t, k, v) => { t[k] = typeof v === 'string' && (k === 'fillStyle' || k === 'strokeStyle') ? S.css(v) : v; return true; } }); },
-  get id() { return Hunter.s.skin || 'k_base'; }, has(id) { return id === 'k_base' || !!Hunter.s.skins?.[id]; },
+  get id() { return this.face(Hunter.s.skin || 'k_base'); }, has(id) { return this.plain(id) || !!Hunter.s.skins?.[id]; },
+  // 「いつもの一着」の仮面。素顔は k_base、仮面は k_basem。一覧の先頭には、いま選んでいるほうを置く。着ている服の記録はどちらも k_base で、仮面は s.mask に残す
+  plain(id) { return id === 'k_base' || id === 'k_basem'; }, face(id) { return this.plain(id) ? SKINS[0].id : id; },
+  masks() { ITEM.k_basem ||= { ...ITEM.k_base, id: 'k_basem', note: '黒いフードに水色の光。仮面を付けた、街でいちばん見慣れた姿。' }; SKINS[0] = Hunter.s.mask ? ITEM.k_basem : ITEM.k_base; },
+  maskBtn(k, a) { return this.plain(k.id) && Mdl.has(k) ? `<button ${a}>${Hunter.s.mask ? '仮面を外す' : '仮面を付ける'}</button>` : ''; },
+  // 付け外し。新しい姿を読み終えてから替える
+  async mask() {
+    const s = Hunter.s, to = s.mask ? 'k_base' : 'k_basem'; if (this.wait) return; this.wait = 1; try { if (!Mdl.D[to]) await Promise.race([Mdl.want(to), new Promise(r => setTimeout(r, 8000))]); } finally { this.wait = 0; } const on = this.plain(this.now.id); s.mask = to === 'k_basem' ? 1 : 0; Hunter.save(); this.masks(); if (on) { this.now = SKINS[0]; this.rebuild(); } Sound.play('bolt', { vol: .5 });
+  },
   // 頭と体の飾り
   head(H) {
     const a = this.now.add, c = this.now; if (a === 'cat') for (const s of [-1, 1]) { H(new THREE.ConeGeometry(.052, .12, 4), xf(s * .088, .205, -.02, -.12, s * .5, s * -.38), c.ramp[1]); H(new THREE.ConeGeometry(.03, .08, 4), xf(s * .088, .197, .004, -.12, s * .5, s * -.38), c.glow); }
@@ -36,10 +44,10 @@ const Skin = {
     if (a === 'gear') for (const s of [-1, 1]) { const m = xf(s * .245, .425, 0, 0, 0, s * -.7); A(B.chest, Cyl(.1, .1, .03, 16), m, c.ramp[2]); for (let i = 0; i < 8; i++) A(B.chest, Box(.028, .028, .235), m.clone().multiply(xf(0, 0, 0, 0, i * .7854 / 2)), c.ramp[2]); L(B.chest, Cyl(.034, .034, .045, 12), m, c.glow); }
     if (a === 'horn') for (const s of [-1, 1]) A(B.chest, new THREE.ConeGeometry(.05, .13, 6), xf(s * .285, .43, 0, 0, 0, s * -1), c.acc);
   },
-  init() { const s = Hunter.s; s.skins ||= {}; if (!ITEM[s.skin] || !this.has(s.skin)) s.skin = 'k_base'; this.now = ITEM[s.skin]; },
+  init() { const s = Hunter.s; s.skins ||= {}; this.masks(); if (!ITEM[s.skin] || !this.has(s.skin) || this.plain(s.skin)) s.skin = 'k_base'; this.now = ITEM[this.id]; },
   // 着替える。ホームの立ち姿と街の体を作り直す
   wear(id, quiet) {
-    if (!this.has(id) || id === this.id) return; const s = Hunter.s; s.skin = id; s.seen[id] = 1; s.skinSaw = {}; s.skinCh = (s.skinCh || 0) + 1; Hunter.save(); this.now = ITEM[id]; this.rebuild(); if (!quiet) Sound.play('bolt', { vol: .5 });
+    id = this.face(id); if (!this.has(id) || id === this.id) return; const s = Hunter.s; s.skin = this.plain(id) ? 'k_base' : id; s.seen[id] = 1; s.skinSaw = {}; s.skinCh = (s.skinCh || 0) + 1; Hunter.save(); this.now = ITEM[id]; this.rebuild(); if (!quiet) Sound.play('bolt', { vol: .5 });
   },
   // 使い終わった形と絵を片づける。共用のものは、次に描くときに自動で送り直される
   // 主人公の材質は1着ごとに作るので、材質と元の絵（1枚4MB）まで手放す。残すと、着替えや絵を描くたびにメモリが減って落ちる
@@ -70,16 +78,16 @@ const Skin = {
   },
   // ---- 装備画面の「見た目」 ----
   gear() {
-    const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[Home.sel] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = [...SKINS, ...Dye.own()].map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${k === sel}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${k === this.now ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
-    $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3><p>${own ? sel.note : sel.lim ? this.lately(sel) : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.ny && NY.on ? 'skny' : sel.lim ? 'sklim' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
+    const sel = ITEM[Home.sel]?.slot === 'skin' ? ITEM[this.face(Home.sel)] : this.now, own = this.has(sel.id), on = sel === this.now; $('items').innerHTML = [...SKINS, ...Dye.own()].map(k => { const o = this.has(k.id); return `<button class="it sk s${k.star} ${o ? '' : 'none'}" data-i="${k.id}" aria-pressed="${k === sel}"><span class="art">${this.lazy(k)}</span><b>${o ? k.name : '未入手'}</b><small>${k.star ? stars(k.star) : '最初の姿'}</small>${k === this.now ? '<em>着用中</em>' : o && k.star && !Hunter.s.seen[k.id] ? '<em class="new">新着</em>' : ''}</button>`; }).join('');
+    $('detail').innerHTML = `<div class="big tallart s${sel.star} ${own ? '' : 'none'}">${this.lazy(sel)}</div><div class="spec"><h3>${own ? sel.name : '未入手'} <small class="s${sel.star}">${sel.star ? stars(sel.star) : ''}</small></h3>${this.maskBtn(sel, 'class="maskb" data-skm')}<p>${own ? sel.note : sel.lim ? this.lately(sel) : 'スキンの調達で手に入ります。'}</p><p class="hint">見た目だけが変わります。強さは変わりません。</p>${own ? on ? '<button disabled>着用中</button>' : `<button class="go" data-skw="${sel.id}">この姿に着替える</button>` : `<button class="go" data-skg="${sel.ny && NY.on ? 'skny' : sel.lim ? 'sklim' : 'skin'}">スキンの調達へ</button>`}<button class="dosb" data-dos="gear">BLACK DOSSIER の名簿</button></div>`;
   },
   // 期間限定の衣装が、いつ手に入るか
   lately(k) { const u = SkLim.when(k.id); return `${k.ny ? '正月限定' : '期間限定'}スキン「${u.t}」で手に入ります。${u.on ? `いま開催中で、${Market.date(u.end)}までです。` : `次は ${Market.date(u.from)}からです。`}`; },
   // ---- 街の人の反応。着替えたあと、最初に会ったときだけ ----
   greet(p) {
-    const s = Hunter.s; if (!s.skinCh || !p) return null; const k = p.id, saw = s.skinSaw ||= {}; if (k) { if (saw[k]) return null; saw[k] = 1; } else if (Math.random() > .22) return null; const base = this.id === 'k_base', L = base ? SKINTALK.back : SKINTALK[k]; return pick(L || (k ? SKINTALK.any : SKINTALK.street));
+    const s = Hunter.s; if (!s.skinCh || !p) return null; const k = p.id, saw = s.skinSaw ||= {}; if (k) { if (saw[k]) return null; saw[k] = 1; } else if (Math.random() > .22) return null; const base = this.plain(this.id), L = base ? SKINTALK.back : SKINTALK[k]; return pick(L || (k ? SKINTALK.any : SKINTALK.street));
   },
-  radio() { const s = Hunter.s; if (!s.skinCh || s.skinSaw?.radio) return; (s.skinSaw ||= {}).radio = 1; Radio.push('minato', this.id === 'k_base' ? 'smile|あ、いつもの格好に戻ってます。……やっぱり、しっくりきますね。' : pick(['smile|カメラ越しですけど……ちょっと、変わりました？　歩き方でわかりましたよ。', 'surprise|一瞬、別の人かと。……あ、いつもの足音だ。おかえりなさい。']), 2); },
+  radio() { const s = Hunter.s; if (!s.skinCh || s.skinSaw?.radio) return; (s.skinSaw ||= {}).radio = 1; Radio.push('minato', this.plain(this.id) ? 'smile|あ、いつもの格好に戻ってます。……やっぱり、しっくりきますね。' : pick(['smile|カメラ越しですけど……ちょっと、変わりました？　歩き方でわかりましたよ。', 'surprise|一瞬、別の人かと。……あ、いつもの足音だ。おかえりなさい。']), 2); },
 };
 const SKINTALK = {
   minato: ['smile|あれ、ちょっと変わりました？　……髪、じゃないですよね。', 'smile|どこか違う気がします。言わないでください、当てますから。……靴ひも？'], gonzo: ['お前、少し痩せたか？　……気のせいか。', '何か変わったな。まあ、弾が当たるなら何でもいい。'], ritsu: ['ん、雰囲気変わった？　銃の持ち方は、相変わらずだけど。'], shion: ['少し、装いを変えられましたね。お客さまはお客さまです。いつもの席へどうぞ。'], nemu: ['……ん。足音は同じ。目で見ると、ちょっと違う。ふああ。'], bakuto: ['ほう、仕立て直したか？　うちで扱った布じゃねえな。'],

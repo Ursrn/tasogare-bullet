@@ -18,8 +18,9 @@ const Toon = {
     if(wf&&tx.a<.5){if(t2.a>.5)tx.rgb=t2.rgb*.42;else{gl=1.;tx=t2;float wz=length(vWp-cameraPosition);vec2 cs=vec2(${cw.toFixed(2)},3.2),wp=vMapUv*16./cs,id=floor(wp);float h1=fract(sin(dot(id+floor(vWn.xz*3.+.5),vec2(12.99,78.23)))*43758.5);room=step(.2,fract(h1*7.+floor(gTime/(50.+h1*70.)+h1*9.)*.37));
       if(wz<75.){vec2 f=fract(wp)*cs;vec3 q=vec3((step(0.,wt.x)*cs.x-f.x)/(abs(wt.x)<1e-3?(wt.x<0.?-1e-3:1e-3):wt.x),(step(0.,wt.y)*cs.y-f.y)/(abs(wt.y)<1e-3?(wt.y<0.?-1e-3:1e-3):wt.y),3.6/wn);float m=min(q.x,min(q.y,q.z));vec3 e=vec3(f+wt*m,wn*m);float s=m==q.y?(wt.y>0.?1.25+.9*step(abs(fract(e.z*.8)-.5),.14):.45):m==q.z?(.82-.4*step(e.y,.7+fract(h1*13.)*1.3)*step(fract(h1*5.),abs(fract(e.x*.7+h1)-.5)*2.)):.62;s*=mix(1.2,.7,e.z/3.6);if(h1>.72)s=.72+.08*sin(f.x*26.);room*=mix(s,1.,smoothstep(45.,75.,wz));}}}diffuseColor*=vec4(tx.rgb,1.);`,
   // o.flat: 模様をどれだけ平らに塗るか(0-1)、o.rim: 縁の光、o.extra: 色への追加処理、o.cool: 黒や灰色が夕日で茶色くならない強さ
+  // o.soft: つやの照り返しを小さく、ふちをぼかす（新しい体の丸い兜で、白い丸に見えないように）
   // o.kd: 材質の種類（'v' なら頂点ごと）、o.refl: 空の映り込み、o.win: 窓の幅、o.lamp: 近くの灯りを受ける強さ
-  mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, cool = 0, extra = '', vary = '', uniforms = {}, key = '', kd = -1, refl = 0, win = 0, lamp = 1, last = '', vs, ...o } = {}) {
+  mat({ map, emissiveMap }, { flat = .5, rim = 0, spec = 0, cool = 0, extra = '', vary = '', uniforms = {}, key = '', kd = -1, refl = 0, win = 0, lamp = 1, last = '', soft = false, vs, ...o } = {}) {
     const m = new THREE.MeshToonMaterial({ vertexColors: true, map: map || null, emissiveMap: emissiveMap || null, gradientMap: this.ramp(), ...o }), v = kd === 'v', chr = v || kd >= 0; this.all.add(m); m.addEventListener('dispose', () => this.all.delete(m));
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, Gfx.U, uniforms); const lo = Gfx.q < 1;
@@ -31,7 +32,7 @@ const Toon = {
         .replace('#include <opaque_fragment>', `{${cool ? `vec3 dc=diffuseColor.rgb;float st=max(dc.r,max(dc.g,dc.b))-min(dc.r,min(dc.g,dc.b));outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.5,.2))*vec3(.92,.98,1.16),${cool.toFixed(2)}*(1.-smoothstep(.1,.3,st)));` : ''}
           vec3 vd=normalize(vViewPosition),wN=normalize((vec4(normal,0.)*viewMatrix).xyz),wV=normalize(cameraPosition-vWp);float rm=1.-max(dot(normal,vd),0.);
           ${lo ? '' : `vec3 lp=gLamp(vWp,wN)*${lamp.toFixed(2)};outgoingLight+=diffuseColor.rgb*lp;`}
-          ${chr ? `float kd=${v ? 'vKd' : kd.toFixed(1)},sh=clamp(dot(reflectedLight.directDiffuse,vec3(.4))/max(dot(diffuseColor.rgb,vec3(.4)),.01)*.9,0.,1.),sp0=dot(wN,normalize(wV+gSun));${lo ? '' : this.KIND}` : ''}
+          ${chr ? `float kd=${v ? 'vKd' : kd.toFixed(1)},sh=clamp(dot(reflectedLight.directDiffuse,vec3(.4))/max(dot(diffuseColor.rgb,vec3(.4)),.01)*.9,0.,1.),sp0=dot(wN,normalize(wV+gSun));${lo ? '' : soft ? this.KIND.replace('smoothstep(.93,.95,sp0)', 'smoothstep(.968,.997,sp0)*.7').replace('smoothstep(.95,.965,sp0)', 'smoothstep(.972,.997,sp0)*.7') : this.KIND}` : ''}
           ${rim ? `outgoingLight+=smoothstep(.66,.7,rm)*(diffuseColor.rgb*.8+${chr ? `gRim*(.12+.5*smoothstep(-.1,.7,dot(wN,gSun)))${lo ? '' : '+lp*.35'}` : 'vec3(.22,.12,.3)'})*${rim.toFixed(2)};` : ''}
           ${spec ? `outgoingLight+=smoothstep(.955,.965,dot(wN,normalize(wV+gSun)))*(gRim+.3)*${spec.toFixed(2)};` : ''}
           ${refl && !lo ? `{float F=${refl.toFixed(2)}*(.1+.9*pow(rm,3.));outgoingLight=mix(outgoingLight,gSky(reflect(-wV,wN)),F);}` : ''}

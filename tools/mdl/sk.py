@@ -60,3 +60,6 @@ def ex(d2,z,h,b=.002):
     q=np.stack([d2+b,np.abs(z)-h+b],-1);return np.linalg.norm(np.maximum(q,0),axis=-1)+np.minimum(q.max(-1),0)-b
 def torus(p,c,R,r,ax=1):
     q=p-np.asarray(c,float);o=[i for i in range(3) if i!=ax];return np.hypot(np.hypot(q[...,o[0]],q[...,o[1]])-R,q[...,ax])-r
+def em(t,m,c):t=t.copy();t[...,:3]=over(t[...,:3],m,raw_(c) if isinstance(c,str) else c);t[...,3]=np.maximum(t[...,3],m);return t
+def pt(t,m,c,k=1.):t=t.copy();t[...,:3]=over(t[...,:3],np.clip(m,0,1)*k,raw_(c));return t
+ab=lambda p:np.stack([np.abs(p[...,0]),p[...,1],p[...,2]],-1)

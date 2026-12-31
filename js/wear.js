@@ -153,13 +153,14 @@ const hemAt = (T, u) => { let i = 0; while (i < T.length - 2 && u > T[i + 1][0])
 class Dress {
   // at(骨) は、その骨と一緒に動く置き場所を返す
   constructor(k, at) {
-    this.k = k; this.at = at; this.cloths = []; this.t = 0; const f = this['_' + k.add]; this.on = []; f?.call(this, k, at, k.ramp, BONE);
+    this.k = k; this.at = at; this.cloths = []; this.t = 0; this.md = Mdl.of(k); const f = this['_' + k.add]; this.on = []; f?.call(this, k, at, k.ramp, BONE);
   }
   get any() { return this.cloths.length || this.on.length; }
   map() { return (Hero.capes ||= {})[this.k.id] ||= Wear.tex(this.k); }
   put(b, bone, shadow = true) { const g = b.group({ m: this.m ||= this.k.full ? BD.mat() : Wear.mat(), l: Hero.neon() }, 1); g.traverse(o => { if (o.isMesh) { o.castShadow = shadow && o.material === this.m; o.frustumCulled = false; } }); this.at(bone).add(g); return g; }
   // 肩から下がる外套。wide: 裾の広がり、a0: 前の開き
   cape(H, { len = 1.17, wide = .34, a0 = 1.05, r0 = .255, y0 = .422, z = 0, fl = 1, nu = 36, nv = 14, tex = true, out = 0xffffff, inn = 0xffffff } = {}) {
+    if (this.md) return null; // 新しい体の布は js/mdl.js の Coat が動かす
     if (Lite.on) { nu = 26; nv = 10; } const D = this, q = Hero.cloth(nu, nv, (u, v, t, o) => {
       const S = D.S, I = D.I, s = S.sp, m = Math.min(1.3, s), l = v * hemAt(H, u), a = lerp(a0, 6.2832 - a0, u), back = (1 - Math.cos(a)) / 2, w = smooth(.1, 1, l), gu = I.gu || 0, r = lerp(r0, wide + s * .03 + gu * .05, w), F = Math.sin(t * (2.1 + s * 9 + gu * 4) - l * 5 + u * 9) * fl;
       o.set(Math.sin(a) * r * (1 + .06 * Math.sin(u * 25) * w), y0 - l * len - .045 * Math.abs(Math.sin(a)) * (1 - w), Math.cos(a) * r * lerp(.76, .86, w) - .02 - z); o.z -= w * w * (.05 + .5 * m + gu * .42) * (.4 + .6 * back); o.y += w * w * (.01 + .3 * m + gu * .2 - Math.max(0, S.leanX || 0) * .25 * back + S.up * .34 + S.low * .4) * (.4 + .6 * back) + w * F * .022 * (.4 + m + gu); o.x += w * (S.lag * .55 * w + F * .022 * (.4 + m + gu) + (I.gx || 0) * w * .4); o.z += w * F * .016; if (I.wrap) { o.x *= 1 - I.wrap * .3 * (1 - back); o.z += I.wrap * .05 * (1 - back) * (1 - w * .5); }
@@ -167,6 +168,7 @@ class Dress {
   }
   // 腰から下がる外套の裾。前が開き、脚の動きに合わせて分かれる
   skirt(H, { len = .74, r0 = .2, r1 = .33, a0 = .42, y0 = .1, tex = true, out = 0xffffff, inn = 0xffffff, nu = 34, nv = 11, fl = 1 } = {}) {
+    if (this.md) return null;
     if (Lite.on) { nu = 26; nv = 8; } const D = this, q = Hero.cloth(nu, nv, (u, v, t, o) => {
       const S = D.S, I = D.I, s = S.sp, m = Math.min(1.2, s) * fl, up = S.up * fl, lo = S.low * fl, l = v * hemAt(H, u), g = a0 + m * .5 * v + lo * .5 * v, a = lerp(g, 6.2832 - g, u), back = (1 - Math.cos(a)) / 2, w = smooth(.02, 1, l), gu = (I.gu || 0) * fl, r = lerp(r0, r1 + s * .03 + gu * .06, w), F = Math.sin(t * (2 + s * 9 + gu * 4) - l * 4 + u * 11);
       o.set(Math.sin(a) * r * (1 + .05 * Math.sin(u * 31) * w), y0 - l * len, Math.cos(a) * r * lerp(.8, .92, w)); o.z -= w * w * (.02 + .36 * m + gu * .26) * (.25 + .75 * back) - w * F * .014; o.y += w * w * (.2 * m + gu * .14 + up * .3 + lo * .42) * (.3 + .7 * back); o.x += w * (S.lag * .35 * w + F * .016 * (.5 + m + gu) + (I.gx || 0) * fl * w * .3);
@@ -174,6 +176,7 @@ class Dress {
   }
   // 細長い布。p: 付け根、w: 幅、len: 長さ、d: 流れる向き
   strip(bone, p, w, len, c, c2, { ph = 0, out = [0, 0, -1], sway = 1 } = {}) {
+    if (this.md && this.md.coat !== '') return null;
     const D = this, q = Hero.cloth(2, Lite.on ? 9 : 14, (u, v, t, o) => {
       const S = D.S, I = D.I, gu = I.gu || 0, m = Math.min(1.2, S.sp), e = clamp(.22 + m * .85 + gu * .75 + S.up * .3, 0, 1.25), F = Math.sin(t * (2.3 + m * 7 + gu * 5) - v * 5.2 + ph) * sway, l = v * len, dn = Math.cos(e * 1.25), bk = Math.sin(e * 1.25), k = (u - .5) * w * (1 - .25 * v); o.set(p[0] + out[0] * bk * l + k + F * .05 * v + S.lag * .5 * v * v + (I.gx || 0) * v * .35, p[1] - dn * l + F * .035 * v * (.4 + e), p[2] + out[2] * bk * l - v * .05 + Math.cos(t * 2 - v * 4 + ph) * .02 * v);
     }, c, c2, null); this.cloths.push(q); this.at(bone).add(q); return q;
@@ -198,7 +201,7 @@ class Dress {
     g.add(this.hl, this.hf, this.pin, this.beam); g.traverse(o => { o.frustumCulled = false; }); this.beam.renderOrder = 4; g.visible = false; at(BONE.chest).add(g); this.on.push(g);
   }
   _tetsu(k, at, c) { // 左の前腕の、開く装甲。蝶番を軸に外へ跳ねる
-    const M = KD.metal; this.flaps = [[-.35, -1.05, 1], [.95, 1.05, -1]].map(([a, , d], i) => { const b = new Builder(), h = new THREE.Group(), hx = Math.sin(a + (i ? .72 : -.72) + .3) * .17, hz = Math.cos(a + (i ? .72 : -.72) + .3) * .17, off = xf(-hx, 0, -hz); b.add('m', Wear.arc(.182, .19, -.22, -.005, a - .38, a + .98, .026, 6, 1, .015), off, i ? c[2] : k.acc, 0, M); b.add('m', rbox(.018, .16, .018, .005), xf(0, -.11, 0), c[3], 0, M); const m = a + .3; b.add('l', rbox(.01, .13, .01, .003), off.clone().multiply(xf(Math.sin(m) * .19, -.11, Math.cos(m) * .19, 0, m)), k.glow); const g = b.group({ m: this.m ||= Wear.mat(), l: Hero.neon() }, 1); g.traverse(o => { o.frustumCulled = false; o.castShadow = o.material === this.m; }); h.add(g); h.position.set(hx, 0, hz); h.d = i ? 1 : -1; at(BONE.fal).add(h); this.on.push(h); return h; });
+    const M = KD.metal; this.flaps = [[-.35, -1.05, 1], [.95, 1.05, -1]].map(([a, , d], i) => { const b = new Builder(), h = new THREE.Group(), hx = Math.sin(a + (i ? .72 : -.72) + .3) * .17, hz = Math.cos(a + (i ? .72 : -.72) + .3) * .17, off = xf(-hx, 0, -hz); b.add('m', Wear.arc(.182, .19, -.22, -.005, a - .38, a + .98, .026, 6, 1, .015), off, i ? c[2] : k.acc, 0, M); b.add('m', rbox(.018, .16, .018, .005), xf(0, -.11, 0), c[3], 0, M); const m = a + .3; b.add('l', rbox(.01, .13, .01, .003), off.clone().multiply(xf(Math.sin(m) * .19, -.11, Math.cos(m) * .19, 0, m)), k.glow); const g = b.group({ m: this.m ||= Wear.mat(), l: Hero.neon() }, 1); g.traverse(o => { o.frustumCulled = false; o.castShadow = o.material === this.m; }); h.add(g); h.position.set(hx, 0, hz); h.d = i ? 1 : -1; if (this.md) h.scale.set(.74, .9, .74), h.position.multiplyScalar(.80); at(BONE.fal).add(h); this.on.push(h); return h; });
     const b = new Builder(); b.add('l', Cyl(.02, .02, .13, 10), xf(.075, -.115, .15), 0xd8ffd0); b.add('m', Cyl(.027, .027, .02, 10), xf(.075, -.045, .15), c[3], 0, M); b.add('m', Cyl(.027, .027, .02, 10), xf(.075, -.185, .15), c[3], 0, M); this.cell = this.put(b, BONE.fal); this.on.push(this.cell);
     this.strip(BONE.hips, [.12, .04, -.165], .13, .5, k.acc, c[0], { ph: 1, sway: .7 }); this.strip(BONE.hips, [-.06, .04, -.17], .16, .56, c[1], c[0], { ph: 2.4, sway: .7 });
   }
