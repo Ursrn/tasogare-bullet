@@ -1,9 +1,12 @@
-// 路地裏三人衆：素顔のスキン3着と、その3着だけのガチャ。ギャング、学ラン、スカジャン。形と絵は mdl/（gang、ran、ska）、顔と髪は kao2.js の Kao.ST
+// 路地裏連合：素顔のスキン6着と、その6着だけのガチャ。ギャング、学ラン、スカジャン、特攻服の総長、スケーター、用心棒。形と絵は mdl/（gang、ran、ska、sou、skt、yoj）、顔と髪は kao2.js と kao4.js の Kao.ST
 // ほかのガチャには出ない（roji: 1 を Skin.all が外す）。ramp などの色は、画質が「超軽量」のときの今までの体と、一覧や演出の色に使う
 const ROJI = [
   { id: 'k_gang', star: 5, name: '陽だまりの顔役', pose: '胸の金の鎖をつまみ上げ、手招きで相手を呼ぶ。', note: '赤いバンダナに黒いスカーフ。この通りで揉めるなら、まず挨拶がいる。', ramp: [0x140c0c, 0x3a1c1e, 0x8c3a2c, 0xe8d4ac], glow: 0xffb83c, acc: 0xd0202c, mark: 0xffd070, plate: 0x1a1214 },
   { id: 'k_ran', star: 6, name: '黄昏上等', pose: '金髪を両手でかき上げ、学ランの襟を正す。', note: '炎のすそは自分で縫った。卒業式には出ていないが、喧嘩には全部出席している。', ramp: [0x08080c, 0x15151c, 0x7c1c18, 0xf4e6cc], glow: 0xffa62c, acc: 0xe01c20, mark: 0xffc84a, plate: 0x101016 },
   { id: 'k_ska', star: 5, name: '月夜の昇り鯉', pose: '襟をつかんで上着をはたき、親指で背中の鯉を指す。', note: '背中の鯉は、月まで登る途中。袖の波は、縫い目がひとつも途切れていない。', ramp: [0x0a0e20, 0x1c2850, 0x4a66b0, 0xf4ead2], glow: 0x9a9cff, acc: 0xe8482c, mark: 0xd8dcff, plate: 0x141a34 },
+  { id: 'k_sou', star: 6, name: '夜露死苦', pose: '鉢巻きを両手で締め直し、腕を組んで見下ろす。', note: '白い特攻服は、一度も汚されたことがない。路地裏の揉めごとは、この人の前で終わる。', ramp: [0x1c1430, 0xb8b0c4, 0x5a34a0, 0xf6f0e4], glow: 0xb48cff, acc: 0x6a34c0, mark: 0xffd070, plate: 0xd8d2dc },
+  { id: 'k_skt', star: 5, name: '夜風スライダー', pose: '首のヘッドホンに手をそえて拍子を取り、手を振る。', note: '終電のあとの広場は、ぜんぶ自分のもの。背中の板は、三枚目の相棒。', ramp: [0x14202a, 0x2a6a64, 0xe8688a, 0xf6e6cc], glow: 0x6ee8cc, acc: 0xf0648c, mark: 0xffd84a, plate: 0x1c4a48 },
+  { id: 'k_yoj', star: 5, name: '牡丹の用心棒', pose: 'めがねを押し上げ、こぶしを手のひらに打ちつける。', note: '店の前に立つだけで、その夜は静かになる。牡丹の水やりは、毎朝欠かさない。', ramp: [0x120c0c, 0x2c161c, 0xb01c34, 0xe8dcc4], glow: 0xffb040, acc: 0xc81c38, mark: 0xf0c050, plate: 0x181216 },
 ];
 for (const k of ROJI) { k.slot = 'skin'; k.roji = 1; ITEM[k.id] = k; }
 // 一覧では、期間限定の前に並べる
@@ -28,22 +31,40 @@ Object.assign(IDLES, {
     if (t < 3.8) { I.rw = a; I.lh.set(.14 + p * .05, .22 - p * .02, .175 + p * .05); I.rh.set(-.14 - p * .05, .22 - p * .02, .175 + p * .05); } else I.lh.set(.27, .50 + d * .02, .10 - d * .03);
     I.hx = .14 * a - .08 * b; I.cy = -.34 * b; I.hy = .46 * b; I.hz = .10 * b; I.cx = .03 * a - .04 * b; I.px = -.6 * b; I.gu = p * .5; I.gx = p * .2; I.fs = Math.max(a * .85, b * .8);
   } },
+  // 頭の後ろで鉢巻きの結び目を二度引き、腕を組んで、ゆっくりあごを上げる
+  k_sou: { T: 9.5, f(t, I, E) {
+    const a = E(t, .3, 1.2, 2.9, 3.7), b = E(t, 4, 5, 7.8, 9), p = Math.max(0, Math.sin((t - 1.4) * 7.5)) * E(t, 1.3, 1.45, 2.8, 2.95), n = E(t, 5.6, 6.4, 7.4, 8.4); I.lw = a + b; I.rw = t < 3.85 ? a : b;
+    if (t < 3.85) { I.lh.set(.12 + p * .05, .56, -.10); I.rh.set(-.12 - p * .05, .56, -.10); } else { I.lh.set(-.165, .15, .175); I.rh.set(.165, .20, .125); }
+    I.hx = .20 * a - .16 * n; I.hy = -.14 * n; I.cx = .03 * a - .05 * b; I.py = -.006 * b; I.px = .5 * b; I.gu = p * .5; I.fs = a * .85 + b * .9;
+  } },
+  // 首のヘッドホンに手をそえて、拍子に合わせて首と体をゆらし、顔の横で手を振る
+  k_skt: { T: 9, f(t, I, E) {
+    const a = E(t, .3, 1.1, 4, 4.8), b = E(t, 5, 5.8, 7.4, 8.4), s = Math.sin((t - 1) * 6.4), w = Math.sin((t - 5.7) * 9) * E(t, 5.6, 5.9, 7, 7.4); I.lw = a + b;
+    if (t < 4.9) I.lh.set(.15, .33, .16); else I.lh.set(.30 + w * .05, .52, .22);
+    I.hx = .10 * a + (.09 + .07 * s) * a; I.hz = .07 * s * a - .10 * b; I.hy = -.16 * a + .12 * b; I.cr = .035 * s * a; I.px = .7 * s * a - .6 * b; I.py = -.006 * Math.abs(s) * a; I.gu = Math.abs(w) * .2; I.fs = a * .35;
+  } },
+  // めがねを押し上げ、こぶしを手のひらに二度打ちつけて、首を鳴らす
+  k_yoj: { T: 9.5, f(t, I, E) {
+    const a = E(t, .3, 1.1, 2.1, 2.9), b = E(t, 3.4, 4.2, 6, 6.8), p = Math.max(0, Math.sin((t - 4.2) * 7.2)) * E(t, 4.1, 4.3, 5.8, 6), c = E(t, 6.4, 6.9, 7.2, 7.6) - E(t, 7.4, 7.9, 8.3, 9); I.lw = a + b; I.rw = b;
+    if (t < 3.15) I.lh.set(.075, .485 + .012 * E(t, 1.2, 1.5, 1.8, 2), .235); else { I.lh.set(.055 + p * .10, .17, .30); I.rh.set(-.030, .155, .30); }
+    I.hx = .10 * a + .10 * b; I.hy = -.10 * a; I.hz = .24 * c; I.cx = .03 * b; I.px = .5 * b; I.gu = (1 - p) * b * .35; I.fs = a * .35 + b * .8;
+  } },
 });
-// ---- ガチャ「路地裏三人衆」。3着だけが出る。期限はない ----
+// ---- ガチャ「路地裏連合」。6着だけが出る。期限はない ----
 // 値段は REAL MACHINE と同じ。★6が当たるまでの平均の額（50万 G）は、仕立屋の夜の★6とそろえてある
 const ROJIPULL = { cost: 25000, rate: { 5: .95, 6: .05 } };
 {
   const S = SkLim, is = S.is, list = S.list, odds = S.odds, from = S.from;
-  S.is = T => T === 'roji' || is(T); S.list = function (T) { return T === 'roji' ? ROJI : list.call(this, T); }; S.from = k => k.roji ? '路地裏三人衆' : from(k);
-  S.odds = function (T) { return T === 'roji' ? [6, 5].map(n => { const R = ROJI.filter(k => k.star === n); return { n, p: ROJIPULL.rate[n], L: R, U: [], R }; }) : odds.call(this, T); }; GPOOL.roji = '路地裏三人衆';
+  S.is = T => T === 'roji' || is(T); S.list = function (T) { return T === 'roji' ? ROJI : list.call(this, T); }; S.from = k => k.roji ? '路地裏連合' : from(k);
+  S.odds = function (T) { return T === 'roji' ? [6, 5].map(n => { const R = ROJI.filter(k => k.star === n); return { n, p: ROJIPULL.rate[n], L: R, U: [], R }; }) : odds.call(this, T); }; GPOOL.roji = '路地裏連合';
 }
 const Roji = {
   // 調達の画面
   page(btn) {
     const L = [...ROJI].sort((a, b) => b.star - a.star), left = Skin.left('roji').length, f = L.find(k => k.id === Market.look) || L[0], F = SKINPULL.frag;
-    $('show').innerHTML = `<div class="sks sku rj"><div class="rjw" aria-hidden="true"><b>夕闇</b><i>TASOGARE</i></div><p class="lim"><b>路地裏三人衆</b><span class="num">${3 - left}/3着${left ? '' : '　完成'}</span></p><div class="bigsk">${Skin.lazy(f)}</div><div class="nm"><h3><small>${stars(f.star)}${Skin.has(f.id) ? '　所持済み' : '　未所持'}</small>${f.name}</h3><p>${f.note}</p></div><div class="row12 n3">${L.map(k => `<figure data-k="${k.id}" class="s${k.star} ${k === f ? 'on' : ''}" title="${k.name}">${Skin.lazy(k)}${Skin.has(k.id) ? '<i>済</i>' : ''}<figcaption>★${k.star}</figcaption></figure>`).join('')}</div></div>`;
+    $('show').innerHTML = `<div class="sks sku rj"><div class="rjw" aria-hidden="true"><b>夕闇</b><i>TASOGARE</i></div><p class="lim"><b>路地裏連合</b><span class="num">${ROJI.length - left}/${ROJI.length}着${left ? '' : '　完成'}</span></p><div class="bigsk">${Skin.lazy(f)}</div><div class="nm"><h3><small>${stars(f.star)}${Skin.has(f.id) ? '　所持済み' : '　未所持'}</small>${f.name}</h3><p>${f.note}</p></div><div class="row12 n3">${L.map(k => `<figure data-k="${k.id}" class="s${k.star} ${k === f ? 'on' : ''}" title="${k.name}">${Skin.lazy(k)}${Skin.has(k.id) ? '<i>済</i>' : ''}<figcaption>★${k.star}</figcaption></figure>`).join('')}</div></div>`;
     Fitting.mount($('show').querySelector('.bigsk'), f); Home.sure = false; btn('pull1', '1着もらう', ROJIPULL.cost); btn('pull10', '10着もらう', ROJIPULL.cost * 10);
-    $('pity').innerHTML = `<b>出るのは、この3着だけです。</b>この3着は、ほかのガチャには出ません。期限もありません。<br><b>立ち止まると</b>　${f.pose}<br>${left ? '' : '3着がそろいました。いま引くと、かならずかぶります。<br>'}持っているスキンも出ます。かぶると欠片をもらえます（★5 ${F[5]}個、★6 ${F[6]}個）。いま ${Hunter.s.frag.toLocaleString()} 個。<br>見た目だけの品で、強さは変わりません。スキンチケットは使えません。`;
+    $('pity').innerHTML = `<b>出るのは、この6着だけです。</b>この6着は、ほかのガチャには出ません。期限もありません。<br><b>立ち止まると</b>　${f.pose}<br>${left ? '' : '6着がそろいました。いま引くと、かならずかぶります。<br>'}持っているスキンも出ます。かぶると欠片をもらえます（★5 ${F[5]}個、★6 ${F[6]}個）。いま ${Hunter.s.frag.toLocaleString()} 個。<br>見た目だけの品で、強さは変わりません。スキンチケットは使えません。`;
     $('odds').innerHTML = SkLim.odds('roji').map(({ n, p, L: l }) => `<p><b class="s${n}">★${n}　${+(p * 100).toFixed(1)}%</b>${l.length > 1 ? `（1着あたり${(p * 100 / l.length).toFixed(1)}%）` : ''}<br>${l.map(i => i.name).join('、')}</p>`).join('') + '<p>確率はいつも同じです。何回引いたら必ず出る、という回数はありません。10着まとめて引いても、1着ごとの確率は変わりません。</p>';
   },
   // ---- 演出の絵。流れは tailor.js のまま、部屋を路地裏に、布を赤いバンダナの柄に、はさみをナイフに替える ----
@@ -64,7 +85,7 @@ const Roji = {
       g.strokeStyle = '#ffc84a'; g.lineWidth = u * .022; g.lineJoin = 'round'; g.beginPath(); const cx = sx + sw * .5, cy = sy + (fy - sy) * .17, cr = u * .12; g.moveTo(cx - cr, cy + cr * .5); g.lineTo(cx - cr * 1.1, cy - cr * .5); g.lineTo(cx - cr * .45, cy); g.lineTo(cx, cy - cr * .75); g.lineTo(cx + cr * .45, cy); g.lineTo(cx + cr * 1.1, cy - cr * .5); g.lineTo(cx + cr, cy + cr * .5); g.closePath(); g.stroke();
       this.neon(g, '喧嘩上等', wx * .93, H * .06, V * .058, '#ff3a5c');
       // 右：配管と室外機、青い看板、壁いっぱいの夕日と波
-      const rx = wx + ww, mx = rx + wx * .52, my = H * .52, mr = Math.min(wx * .33, H * .24); let q = g.createLinearGradient(0, my - mr, 0, my + mr); q.addColorStop(0, '#ffc84a'); q.addColorStop(1, '#e8402c'); g.fillStyle = q; g.globalAlpha = .82; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(mx, my, mr * 1.02, 0, 7); g.clip(); for (let j = 0; j < 3; j++) for (let i = -3; i < 4; i++) { const x = mx + i * mr * .5 + (j % 2) * mr * .25, y = my + mr * (.42 + j * .24); for (const [k, c] of [[1, '#1c2c5c'], [.74, '#e8ecff'], [.5, '#2c4a94']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y + mr * .12, mr * .28 * k, 3.1416, 0); g.fill(); } } g.restore(); g.globalAlpha = 1; this.tag(g, '三人衆', mx, my - mr * .15, mr * .52, .06, ['#ffffff', '#c8d4ff'], '#1c2c5c');
+      const rx = wx + ww, mx = rx + wx * .52, my = H * .52, mr = Math.min(wx * .33, H * .24); let q = g.createLinearGradient(0, my - mr, 0, my + mr); q.addColorStop(0, '#ffc84a'); q.addColorStop(1, '#e8402c'); g.fillStyle = q; g.globalAlpha = .82; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(mx, my, mr * 1.02, 0, 7); g.clip(); for (let j = 0; j < 3; j++) for (let i = -3; i < 4; i++) { const x = mx + i * mr * .5 + (j % 2) * mr * .25, y = my + mr * (.42 + j * .24); for (const [k, c] of [[1, '#1c2c5c'], [.74, '#e8ecff'], [.5, '#2c4a94']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y + mr * .12, mr * .28 * k, 3.1416, 0); g.fill(); } } g.restore(); g.globalAlpha = 1; this.tag(g, '連合', mx, my - mr * .15, mr * .66, .06, ['#ffffff', '#c8d4ff'], '#1c2c5c');
       g.fillStyle = '#4a4058'; g.fillRect(W - wx * .1, 0, H * .022, fy); g.fillStyle = '#6a5e7c'; g.fillRect(W - wx * .1 + 2, 0, 3, fy); for (const y of [.16, .47, .7]) { g.fillStyle = '#2e2638'; g.fillRect(W - wx * .1 - 4, H * y, H * .022 + 8, H * .02); } this.neon(g, '夜鳴き蕎麦', rx + wx * .09, H * .05, V * .05, '#38d8ff');
       // 奥の街。屋根の影と、電線、提灯、金網
       g.save(); g.beginPath(); g.rect(wx, 0, ww, fy); g.clip(); for (let x = wx - 6; x < wx + ww;) { const w = 16 + r() * 28, h = H * (.16 + r() * .24); g.fillStyle = '#0d0a20'; g.fillRect(x, fy - h, w, h); g.fillStyle = 'rgba(255,186,104,.6)'; for (let n = 0; n < 6; n++) if (r() < .55) g.fillRect(x + 3 + r() * (w - 8), fy - h + 6 + r() * (h * .6), 2.6, 3.6); x += w + 1; }
