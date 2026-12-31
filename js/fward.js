@@ -72,6 +72,8 @@ Object.assign(City, {
       if (k % 12 === 8) this.fgr(x, .03, c + (r() - .5) * h, r() * 6, 5 + r() * 3, 5 + r() * 3, pick2(r, ['crack', 'crack2', 'patch', 'oil', 'crack']), true); if (k % 24 === 11 && !near(x, V, 2)) { const s = r() < .5 ? -1 : 1; W.stamp(pick2(r, ['wtrash', 'fdust', 'wtrash']), x, 0, c + s * (h + .8), r() * 6, 0xffffff, .8, .7, .8); }
     }
     for (const [v, a] of V) for (const [q, b] of H) if (inX(v) && inZ(q)) { for (let i = 0; i < b * 2 - 1; i += .95) for (const s of [-1, 1]) this.line(W, v + s * (a + 1.6), q - b + .8 + i, 2.4, .46, 0xa8a69c); for (let i = 0; i < a * 2 - 1; i += .95) for (const s of [-1, 1]) if (q !== 134 || s < 0) this.line(W, v - a + .8 + i, q + s * (b + 1.6), .46, 2.4, 0xa8a69c); if (b > 4 && v === 1290) { this.put.signal(v - a - .5, q + b + .5, Math.PI / 2); this.put.signal(v + a + .5, q - b - .5, -Math.PI / 2); } if (q !== 134) this.fgr(v + a * .5, .032, q + b + 5, 0, 2.2, 3.2, 'stop', true); }
+    // 道ばたのドラム缶の火。角のかげで、だれかが暖をとっていた跡
+    for (const [x, z] of [[1281.6, -26], [1298.6, -62], [1281.8, -100], [1298.4, 14], [1281.4, 38], [1298.8, 74], [1281.6, 112], [1370.6, -30], [1370.8, 26], [1389.4, 40], [1370.4, 82], [1389.6, 100], [1389.2, -76], [1246, -127], [1322, -127], [1420, -127], [1330, 47.6], [1352, 62], [1424, 62.4], [1326, -21.4]]) if (inX(x) && inZ(z)) { W.stamp('fire', x, 0, z); W.solid(x - .3, 0, z - .3, x + .3, .9, z + .3, 'metal'); W.glow(x, .05, z, 8.5, 8.5, 0x8a3a0c); W.stamp('wtrash', x + 1.2, 0, z + .5, x, 0xffffff, .7, .6, .7); }
     // 頭上の電線
     if (inX(1290)) for (let z = Math.max(-158, Z0 + 4); z < Math.min(138, Z1 - 2); z += 9 + r() * 6) W.stamp('fwires', 1290, 6.4 + r() * 2, z, (r() - .5) * .6, 0xffffff, 1.7, 1.2, 1.4); for (const [c] of H) if (inZ(c)) for (let x = Math.max(1228, X0 + 5); x < Math.min(1452, X1 - 2); x += 12 + r() * 8) if (Math.abs(x - 1380) > 12) W.stamp('fwires', x, 6.2 + r() * 2, c, Math.PI / 2 + (r() - .5) * .5, 0xffffff, 1.6, 1.2, 1.4);
     // 歩道（区画の縁を、道の幅だけ残して敷く）
@@ -96,7 +98,17 @@ Object.assign(City, {
       for (let i = 0; i < L / 9; i++) { const w = 3 + r() * 2.4, [x, z] = at((r() - .5) * Math.max(0, L - w), .24); this.fgr(x, h - 1.6 - r() * Math.max(0, h - 9), z, ry, w, 3.2, 'drip'); }
       const bal = !o.flat && h > 8 && r() < (road ? .5 : .4); for (let y = 4.4; y < Math.min(h - 2.4, 18); y += 3.2) for (let a = -L / 2 + 2.2; a < L / 2 - 1.9; a += 4 + r() * .8) { const q = r(), [x, z] = at(a, .02); if (bal) W.stamp(q < .5 ? 'wbalc' : 'wbalx', x, y, z, ry); else if (q < .2) W.stamp('wbrok', x, y + 1.2, z, ry); else if (q < .32) W.stamp('wboard', x, y + 1.2, z, ry); else if (q < .42) W.stamp('ac', x, y + .6, z, ry); }
       if (!o.y0) { for (let i = 0; i < (road ? L / 12 : L / 8); i++) { const s = r(), w = s < .4 ? 4.6 : 2, [x, z] = at((r() - .5) * Math.max(0, L - w - .4), road ? .2 : .08); this.fgr(x, 1.7, z, ry, Math.min(w, L - .4), s < .4 ? 2.3 : 2, s < .4 ? o.fac || pick2(r, ['sombra', 'crown', 'kiwami', 'volk']) : pick2(r, ['tag0', 'tag1', 'tag2', 'tag3', 'hole'])); } if (r() < .7) for (let i = 0; i < 3; i++) { const [x, z] = at(-L / 2 + .5 + r() * (L - 1), road ? .24 : .06); this.fgr(x, 1.5 + r() * .5, z, ry, .84, 1.1, pick2(r, ['post0', 'post1', 'post2', 'post3'])); } if (!road && r() < .8) { const [x, z] = at((r() - .5) * (L - 2), .8); W.stamp(r() < .7 ? 'wtrash' : 'wbox', x, 0, z, ry); } }
+      this.wneon(W, X, Z, fx, fz, ry, L, h, road);
     } W.b.far = F;
+  },
+  // 闇にともる、生き残りのネオン。壁の縦の管、矢印、×印。並びは場所だけで決まる
+  NEON: [[0xff2a3c, 0x7a0c14], [0xff2a8c, 0x780a3c], [0x9a3cff, 0x3c1070], [0x3cff9a, 0x0c5a30], [0xff7a1e, 0x743008], [0xff2a3c, 0x7a0c14]],
+  wneon(W, X, Z, fx, fz, ry, L, h, road) {
+    const q = seeded(Math.abs((X * 73.1 + Z * 151.7 + ry * 9) | 0) + 11); q(); if (q() > (road ? .8 : .42) || L < 4 || h < 4) return; const n = Math.min(2, 1 + (L / 16 | 0)); for (let i = 0; i < n; i++) {
+      const [c, g] = this.NEON[q() * 6 | 0], a = (L / 2 - .5) * (i ? 1 : -1), k = q() * 4 | 0, y = 4.5 + q() * Math.max(0, Math.min(2, h - 7)), P = (u, v, w, t, rz = 0) => W.b.add('lit', Box(w, t, .06), xf(X + (fz ? a + u : 0) + fx * .16, y + v, Z + (fz ? 0 : a + u) + fz * .16, 0, ry, rz), c), s = i ? -1 : 1;
+      if (k === 0) { P(0, 0, .09, 2.6); P(s * .24, .2, .09, 1.8); } else if (k === 1) { P(s * .7, 0, .1, 1.5, .785); P(s * .7, 0, .1, 1.5, -.785); } else if (k === 2) for (let j = 0; j < 3; j++) P(s * (.5 + j * .1), .5 - j * .4, 1 - j * .16, .08); else { P(0, 0, .09, 3); P(s * .6, 1.5, 1.2, .09); }
+      const x = X + (fz ? a : 0), z = Z + (fz ? 0 : a); W.glow(x + fx * 1.9, .05, z + fz * 1.9, 6.4, 6.4, g); W.glow(x + fx * .2, y - .3, z + fz * .2, 4.6, 4.8, new THREE.Color(g).multiplyScalar(.8), false, ry);
+    }
   },
   wbld(W, r, x0, z0, x1, z1, h, f, o = {}) { this.bld(W, r, x0, z0, x1, z1, h, f, { cols: WC, neon: .4, dead: .62, mat: h > 15 ? 'apart' : r() < .3 ? 'brick' : 'zak', ...o }); this.wdress(W, r, x0, z0, x1, z1, h, f, o); },
   sandbag(W, x, z, ry = 0) { W.stamp('wsand', x, 0, z, ry); this.put.sol(x, z, ry, 1.5, .24, .95, 'cloth'); },

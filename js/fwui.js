@@ -52,6 +52,8 @@ Object.assign(War, {
     for (const f of this.on ? this.fights : []) { const x = X(f), y = Z(f); g.strokeStyle = '#ff7a2a'; g.lineWidth = 5; for (const r of [15, 25]) { g.globalAlpha = r > 20 ? .5 : 1; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } g.globalAlpha = 1; g.lineWidth = 5; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(x - 8 * q, y - 8); g.lineTo(x + 8 * q, y + 8); g.stroke(); } if (full) T('交戦中', x, y - 36, 21, '#ffb07a', 6); } g.restore();
   },
 });
+// 画面のふちの暗さ。東街区でいちばん濃く、撃たれた直後と体力の少ないときは、さらに狭まる
+Post.dark = () => { const k = Fz.key, P = G.player; if (Base.on || (k !== 'f_war' && k !== 'f_seal')) return 0; return Math.min(1, (k === 'f_war' ? .82 : .5) * (City.here ? .9 : 1) + (P.hp < 45 ? .14 : 0) + (P.hurtT < .6 ? .12 : 0)); };
 // ---- つなぎ ----
 {
   const wrap = (o, k, f) => { const g = o[k]; o[k] = function (...a) { return f.call(this, g.bind(this), ...a); }; }; wrap(War, 'stop', function (g) { g(); this.hush(); });

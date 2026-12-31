@@ -11,6 +11,8 @@ const WARMS = {
   ak: { range: 17, acc: .95, dmg: 1.05, burst: [2, 4], gap: .12, rest: [.9, 2.2], snd: 'ak', rate: 1 }, smg: { range: 12, acc: .85, dmg: .8, burst: [3, 5], gap: .085, rest: [.8, 1.9], snd: 'smg', rate: .95 }, pistol: { range: 11, acc: .9, dmg: .95, burst: [1, 3], gap: .24, rest: [.7, 1.6], snd: 'ak', rate: 1.35 },
   shot: { range: 8, acc: 1.15, dmg: 1.5, burst: [1, 1], gap: .5, rest: [1.3, 2.4], snd: 'shotgun', rate: 1 }, m4: { range: 20, acc: 1.1, dmg: 1, burst: [2, 3], gap: .1, rest: [.8, 1.8], snd: 'rifle', rate: 1.04 },
 };
+// 主人公に対する強さ。3人に囲まれて立ち止まると、3秒ほどで倒れる
+const WHARD = { hp: 1.75, acc: 2.3, dmg: 2.3, rest: .6, see: 34, call: 30, hold: 13 };
 // 持ち場ごとの姿勢。gun: 銃を手に持って立つ
 const WPOST = { gate: ['gun'], guard: ['gun'], watch: ['gun', 'cross', 'phone'], chat: ['cross', 'hip', 'idle'], lean: ['cross', 'phone'], base: ['idle', 'cross', 'phone', 'hip'], deal: ['cross', 'gun', 'hip'], desk: ['idle'], shop: ['hip', 'idle', 'cross'], home: ['idle', 'cross', 'phone'], in: ['idle', 'phone', 'cross'], wait: ['idle', 'cross'] };
 // どこも押さえきれていない街区の、たまり場
@@ -22,12 +24,12 @@ class Fighter extends Person {
   constructor(fac, i) {
     const L = WLOOK[fac], k = i % L.length, look = L[k]; super('w_' + fac + k, look, true); this.fac = fac; this.no = i; this.war = 1; this.isBoss = true; /* ふつうの敵の使い回しに混ざらないようにする印 */ this.live = false; G.scene.remove(this.root); this.scl = this.root.scale.x; this.off = true; this.key = 'war' + fac + i;
     if (fac === 'V') { this.name = this.role = FSAY.war[0]; this.org = '旧払暁市　侵入禁止区域'; this.n = i * 3; this.talk = () => { const S = FSAY.war[1], t = S[this.n = (this.n + 1) % S.length]; Talk.open(this, { start: [[null, 'a']], nodes: { a: { t: [t], ch: [['ほかには', 'b'], ['気をつけて', null]] }, b: { t: [S[(this.n + 1) % S.length]], ch: [['そうか', null]] } } }, { quick: 1 }); }; return; }
-    this.T = { ...GUNNER, ...WARMS[look.gun], id: 'gun', geo: 1, name: WFAC[fac].one, hp: look.big ? 1.25 : 1 }; Aim.dress(this); const s = this.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.red, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s);
+    this.T = { ...GUNNER, ...WARMS[look.gun], id: 'gun', geo: 1, name: WFAC[fac].one, hp: look.big ? 1.3 : 1 }; this.TM = { ...this.T, acc: this.T.acc * WHARD.acc, dmg: this.T.dmg * WHARD.dmg }; Aim.dress(this); const s = this.tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: Aim.red, transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, fog: false })); s.material.color.setScalar(1.7); s.renderOrder = 20; s.visible = false; G.scene.add(s);
   }
   // 現れる。role: post 持ち場、patrol 見回り、raid 攻めこむ、back 引きあげる
   come(x, z, yaw, role, o = {}) {
     Object.assign(this, { gen: (this.gen || 0) + 1, live: true, off: false, alive: true, t: 0, yaw, crouch: 0, crT: 0, aim: 0, aimP: 0, state: 'idle', path: [], pi: 0, repath: 0, see: false, sees: false, seeT: rand(.4), spot: 0, burst: 0, shotT: 0, dieT: 0, hurt: 0, kick: 0, walk: 0, stuck: 0, shown: 0, calm: true, flee: null, job: false, acc: 0, fr: this.no, tgt: null, lost: 0, alarm: 0, limp: 0, role, q: null, goal: false, lead: null, home: { x, z, yaw }, post: 'idle', say: false, mood: 'n', un: 0, vis: false, turn: 0, reach: 0, mute: false, scare: 0, quiet: 0, ran: 0, hear: null, out: false, wt: 0, idT: rand(12, 30), to0: null, ...o });
-    const lv = WARD.block(x, z)?.lv || 2; this.lv = lv; this.hp = this.maxHp = (92 + lv * 9 + (this.fac === 'G' ? 26 : 0)) * (this.T?.hp || 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.y0 = 0; G.scene.add(this.root); this.root.visible = this.mesh.visible = true; this.root.rotation.set(0, 0, 0); if (this.fac !== 'V') { if (!G.enemies.includes(this)) G.enemies.push(this); this.draw(role !== 'post' || (this.pst || 'gun') === 'gun' || this.fac === 'G'); } this.pose(0); return this;
+    const lv = WARD.block(x, z)?.lv || 2; this.lv = lv; this.hp = this.maxHp = (92 + lv * 9 + (this.fac === 'G' ? 26 : 0)) * (this.fac === 'V' ? 1 : WHARD.hp) * (this.T?.hp || 1); this.p.set(x, 0, z); this.v.set(0, 0, 0); this.y0 = 0; G.scene.add(this.root); this.root.visible = this.mesh.visible = true; this.root.rotation.set(0, 0, 0); if (this.fac !== 'V') { if (!G.enemies.includes(this)) G.enemies.push(this); this.draw(role !== 'post' || (this.pst || 'gun') === 'gun' || this.fac === 'G'); } this.pose(0); return this;
   }
   // 銃を手に取る、しまう
   draw(on) { this.armed = on; this.hands = on ? null : Person.prototype.hands; this.bones[BONE.gun].scale.setScalar(on ? 1 : .001); if (!on) this.post = this.pst && this.pst !== 'gun' ? this.pst : 'idle'; else this.post = 'idle'; }
@@ -47,8 +49,8 @@ class Fighter extends Person {
   look0(d) {
     if (G.time < this.seeT) return; const P = G.player, hot = this.alarm > G.time; this.seeT = G.time + (this.tgt ? .2 : .36) + Math.random() * .1;
     // 主人公。政府軍は、撃たれるまでは敵と見なさない
-    let me = false; if (War.hates(this) && P.hp > 0 && G.state === 'play' && !Coop.place) { const f = Math.cos(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw), r = this.tgt === P ? 48 : hot ? 40 : (f > .2 ? 27 : 8) * (P.crouch > .5 ? .6 : 1); me = d < r && World.los(this.eye, P.eye); }
-    if (this.tgt === P) { this.see = me; this.lost = me ? 0 : this.lost + .3; if (this.lost > 8 || P.hp <= 0) this.drop(); } else { this.see = false; this.spot = me ? this.spot + (d < 10 ? .5 : .3) * (hot ? 2 : 1) : Math.max(0, this.spot - .15); if (this.spot > .8 && (!this.tgt || d < 12 || !this.sees)) return this.engage(P); }
+    let me = false; if (War.hates(this) && P.hp > 0 && G.state === 'play' && !Coop.place) { const f = Math.cos(Math.atan2(P.p.x - this.p.x, P.p.z - this.p.z) - this.yaw), r = this.tgt === P ? 60 : hot ? 48 : (f > .2 ? WHARD.see : 9) * (P.crouch > .5 ? .6 : 1); me = d < r && World.los(this.eye, P.eye); }
+    if (this.tgt === P) { this.see = me; this.lost = me ? 0 : this.lost + .3; if (this.lost > WHARD.hold || P.hp <= 0) this.drop(); } else { this.see = false; this.spot = me ? this.spot + (d < 12 ? .85 : .42) * (hot ? 2 : 1) : Math.max(0, this.spot - .15); if (this.spot > .8 && (!this.tgt || d < 12 || !this.sees)) return this.engage(P); }
     if (this.tgt === P && this.see) return;
     // ほかの組織と政府軍
     if (this.quiet > G.time) return; const R = hot || this.role === 'raid' || this.tgt ? 38 : War.lull > G.time ? 8 : 21; let b = null, bs = R; for (const u of War.live) if (u.alive && u.fac !== this.fac && u.fac !== 'V') { const x = u.p.x - this.p.x, z = u.p.z - this.p.z, l = Math.hypot(x, z), f = hot || this.tgt ? 1 : Math.cos(Math.atan2(x, z) - this.yaw), s = l * (f > .1 ? 1 : 2.4) - (u === this.tgt ? 5 : 0); if (s < bs) { bs = s; b = u; } }
@@ -65,13 +67,16 @@ class Fighter extends Person {
   fight(dt) {
     const P = G.player, T = this.tgt, me = T === P, tp = T.p, te = T.eye, dx = tp.x - this.p.x, dz = tp.z - this.p.z, D = Math.hypot(dx, dz), can = me ? this.see : this.sees; let sp = 0, want = Math.atan2(dx, dz);
     if (this.hp < this.maxHp * .28 && !this.ran && !me) { this.ran = 1; if (Math.random() < .45) { this.role = 'back'; this.drop(); this.alarm = G.time + 12; return; } }
-    if (this.state === 'move') { const n = this.path[this.pi]; if (n) { sp = can && D < 18 ? 2.4 : 3.9; const a = this.toward(n, sp, dt); if (!can) want = a; } if ((this.repath -= dt) < 0 || !n) { if (can && D < this.T.range + 12) { this.state = 'hold'; this.repath = rand(2.4, 5); this.crT = Math.random() < .45 ? 1 : 0; } else if (War.turn(this)) this.plan(tp, te, D); } }
+    if (this.state === 'move') { const n = this.path[this.pi]; if (n) { sp = can && D < 18 ? (me ? 3.2 : 2.4) : me ? 4.7 : 3.9; const a = this.toward(n, sp, dt); if (!can) want = a; } if ((this.repath -= dt) < 0 || !n) { if (can && D < this.T.range + 12) { this.state = 'hold'; this.repath = me ? rand(1.3, 2.8) : rand(2.4, 5); this.crT = Math.random() < .45 ? 1 : 0; } else if (War.turn(this)) this.plan(tp, te, D); } }
     else if ((this.repath -= dt) < 0 || (!can && this.lost > 1.2)) { this.crT = 0; if (War.turn(this)) { this.plan(tp, te, D); this.state = 'move'; } }
+    // 物かげに居つづけると、手榴弾であぶり出される
+    if (me && this.no % 3 === 0 && !Lite.on) { this.ncd = (this.ncd ?? rand(4, 8)) - dt * (P.crouch > .5 || !can ? 1.7 : 1); if (this.ncd < 0 && D > 8 && D < 30 && P.hp > 0 && !G.nades.some(n => n.foe) && this.lost < 6) { this.ncd = rand(8, 13); this.toss(P.p, D); } }
     this.step(dt, sp, want); this.aim = damp(this.aim, can ? 1 : .2, 8, dt); this.aimP = damp(this.aimP, Math.atan2(te.y - .15 - this.eye.y, D), 8, dt); let dy = want - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    if (can && this.aim > .8 && Math.abs(dy) < .3 && (this.shotT -= dt) < 0) { if (this.burst <= 0) this.burst = this.T.burst[0] + rand(this.T.burst[1]) | 0; if (me) this.fire(D, this.lv); else this.shoot(T, D); this.shotT = --this.burst > 0 ? this.T.gap : rand(...this.T.rest) * (me ? 1 : 1.25); }
+    if (can && this.aim > .8 && Math.abs(dy) < .3 && (this.shotT -= dt) < 0) { if (this.burst <= 0) this.burst = this.T.burst[0] + rand(this.T.burst[1]) | 0; if (me) { const T0 = this.T; this.T = this.TM; this.fire(D, this.lv + 2); this.T = T0; } else this.shoot(T, D); this.shotT = --this.burst > 0 ? this.T.gap : rand(...this.T.rest) * (me ? WHARD.rest : 1.25); }
   }
+  toss(q, D) { const a = new V3(this.p.x, 1.7, this.p.z), t = clamp(D / 12, .8, 1.9), v = new V3((q.x + rand(-1.4, 1.4) - a.x) / t, (q.y + .2 - a.y) / t + 4.9 * t, (q.z + rand(-1.4, 1.4) - a.z) / t); Foes.lob(a, v, t + 1.2, q); this.shown = 2.5; Sound.play('pin', { vol: .8, pos: this.p, ref: 12 }); }
   // 相手が見えて、物かげに近い場所を選ぶ
-  plan(tp, te, D) { let best = -1e9, at = null; const N = World.N; for (let i = 0; i < 9; i++) { const c = i < 6 ? World.around(this.p.x, this.p.z, 11) : World.around(tp.x, tp.z, this.T.range), q = World.pos(c), a = Math.hypot(q.x - tp.x, q.z - tp.z), m = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (a < 5 || q.x < WARD.x0 - 40) continue; let cov = 0; for (const e of [1, -1, N, -N]) if (World.grid[c + e]) cov++; const s = (World.los(_q.set(q.x, 1.4, q.z), te) ? 9 : 0) + cov * 2 - m * .35 - Math.abs(a - this.T.range) * .35 + rand(3); if (s > best) { best = s; at = q; } } if (at) this.go2(at.x, at.z); this.repath = rand(2.5, 5); }
+  plan(tp, te, D) { let best = -1e9, at = null, sx = null, sz = 0; /* 主人公を追うとき、2人に1人は横や背中へ回りこむ */ if (tp === G.player.p && this.no % 2) { const y = G.player.yaw; sx = -Math.sin(y); sz = -Math.cos(y); } const N = World.N; for (let i = 0; i < 9; i++) { const c = i < 6 ? World.around(this.p.x, this.p.z, 11) : World.around(tp.x, tp.z, this.T.range), q = World.pos(c), a = Math.hypot(q.x - tp.x, q.z - tp.z), m = Math.hypot(q.x - this.p.x, q.z - this.p.z); if (a < 5 || q.x < WARD.x0 - 40) continue; let cov = 0; for (const e of [1, -1, N, -N]) if (World.grid[c + e]) cov++; const s = (World.los(_q.set(q.x, 1.4, q.z), te) ? 9 : 0) + cov * 2 - m * .35 - Math.abs(a - this.T.range) * .35 + rand(3) + (sx === null ? 0 : 5 * (1 - (sx * (q.x - tp.x) + sz * (q.z - tp.z)) / (a || 1))); if (s > best) { best = s; at = q; } } if (at) this.go2(at.x, at.z); this.repath = rand(2.5, 5); }
   go2(x, z) { this.path = World.path(this.p.x, this.p.z, x, z); this.pi = 0; }
   // 道のりの次の点へ向かう速さを決める。返り値は、その向き
   toward(n, sp, dt) { const x = n.x - this.p.x, z = n.z - this.p.z, l = Math.hypot(x, z) || 1; if (l < .45) this.pi++; this.v.x = damp(this.v.x, x / l * sp, 9, dt); this.v.z = damp(this.v.z, z / l * sp, 9, dt); return Math.atan2(x, z); }
@@ -86,7 +91,7 @@ class Fighter extends Person {
   shoot(T, D) {
     const mz = new V3(0, .004, .5).applyMatrix4(this.bones[BONE.gun].matrixWorld), hit = Math.random() < clamp(.68 - D / 62, .12, .6) * this.T.acc * (this.state === 'move' ? .55 : 1) * (T.crouch > .5 ? .75 : 1), to = T.chestP.clone(); if (!hit) { to.x += rand(-1, 1) * .9; to.y += rand(-.6, .9); to.z += rand(-1, 1) * .9; } const dir = to.sub(mz), L = dir.length(); dir.divideScalar(L || 1); this.kick = 1; this.shown = Math.max(this.shown, .4);
     const h = World.ray(mz, dir, 90), end = mz.clone().addScaledVector(dir, h ? Math.min(h.t, hit ? L : 90) : hit ? L : 70); if (this.d < 95) FX.streak.tracer(mz, end, this.fac === 'G' ? [2.6, 4.2, 1.8] : [4.6, 2.9, 1.1]);
-    if (hit && (!h || h.t > L - .4)) { T.take(rand(8, 14) * this.T.dmg * (this.look.gun === 'shot' ? clamp(1.8 - D / 14, .5, 1.6) : 1), dir, this); if (this.d < 40) FX.bleed(end, dir, false, !T.alive); } else if (h && this.d < 46) { FX.impact(end, h.n, h.s, .7); FX.decal(end, h.n, .1); if (h.b?.ref) G.hitBarrel(h.b.ref, 6); } this.flash(mz, dir); War.bang(this);
+    if (hit && (!h || h.t > L - .4)) { T.take(rand(8, 14) * WHARD.hp * this.T.dmg * (this.look.gun === 'shot' ? clamp(1.8 - D / 14, .5, 1.6) : 1), dir, this); if (this.d < 40) FX.bleed(end, dir, false, !T.alive); } else if (h && this.d < 46) { FX.impact(end, h.n, h.s, .7); FX.decal(end, h.n, .1); if (h.b?.ref) G.hitBarrel(h.b.ref, 6); } this.flash(mz, dir); War.bang(this);
   }
   flash(mz, dir) { if (this.d < 70) { FX.glow.emit({ x: mz.x, y: mz.y, z: mz.z, vx: 0, vy: 0, vz: 0, r: 7, gC: 4.5, b: 1.8, a: 1, s0: .7, s1: .32, life: .055, fin: 999 }); if (this.d < 34) FX.smoke(mz, dir, .5); } const T = this.T; Sound.play(T.snd, { vol: .95, pos: mz, ref: 9, rev: .6, rate: T.rate, block: !this.vis }); if (this.tgt === G.player) War.bang(this); }
   // ほかの組織の弾が当たった
@@ -136,12 +141,12 @@ const War = {
   // 決まった持ち主のいない街区は、来るたびに顔ぶれが変わる
   turnHold() { for (const b of WARD.blocks) if (b.fac === 'N') { const a = pick(WGANG), c = pick(WGANG.filter(f => f !== a)); this.hold[b.id] = [a, c]; } this.hT = G.time + 420; },
   own(b) { return b ? b.fac === 'N' ? this.hold[b.id]?.[0] || 'A' : b.fac : 'G'; },
-  stop() { this.on = false; for (const u of this.live) u.gone(); this.live = []; this.fights = []; this.cars?.(0); this.wanted = 0; },
+  stop() { this.on = false; for (const u of this.live) u.gone(); this.live = []; this.fights = []; this.cars?.(0); this.wanted = 0; this.huT = undefined; },
   // ---- 毎フレーム ----
   tick(dt) {
     const P = G.player.p, x = P.x, k = Fz.key, near = (k === 'f_war' || (k === 'f_seal' && x > 1176)) && Roam.on && !Base.on; if (k === 'f_seal' || k === 'f_war') { if (!this.ready && (this.mk = (this.mk || 0) - dt) < 0) { this.mk = k === 'f_war' ? .12 : .4; this.make(); } } else { if (this.on) this.stop(); if (Lite.on && this.fat) { this.fat = 0; for (const u of this.all) u.sleep(); } /* 超軽量では、街を離れたら体を手放す */ return; } if (!near) { if (this.on) this.stop(); return; } if (!this.on) { this.start(); this.fat = 1; }
     for (const u of this.live) { if (u.live && !u.root.visible) u.gone(); if (u.fac === 'V') u.update(dt); } if (this.live.some(u => !u.live)) this.live = this.live.filter(u => u.live);
-    this.apart(dt); if ((this.tt -= dt) < 0) { this.tt = .32; this.people(P); this.watch(P); } this.move?.(dt); if (this.ui) this.ui(dt, P);
+    this.apart(dt); if ((this.tt -= dt) < 0) { this.tt = .32; this.people(P); this.watch(P); this.hunt(P); } this.move?.(dt); if (this.ui) this.ui(dt, P);
   },
   // 同じ場所に重なって立たない
   apart(dt) {
@@ -166,6 +171,11 @@ const War = {
     if (this.raidOn) { if (this.fights.length) this.raidOn = Math.max(this.raidOn, G.time + 8); if (this.help && this.help.t < G.time) { this.aid(this.help); this.help = null; } if (this.raidOn < G.time) { this.raidOn = 0; this.next = G.time + rand(45, 95); } } else if (this.next < G.time && !Heat.on && G.state === 'play') { this.next = G.time + 5; this.raid(P); }
   },
   bang(u) { const f = this.fights.find(f => Math.hypot(f.x - u.p.x, f.z - u.p.z) < 34), t = u.tgt === G.player ? 'me' : u.tgt?.fac; if (f) { f.at = G.time; f.n++; f.s.add(u.fac); if (t) f.s.add(t); f.x = lerp(f.x, u.p.x, .06); f.z = lerp(f.z, u.p.z, .06); } else this.fights.push({ x: u.p.x, z: u.p.z, at: G.time, t0: G.time, n: 1, s: new Set([u.fac, t].filter(Boolean)) }); if ((this.bT || 0) < G.time) { this.bT = G.time + .6; this.scare(u.p, 40); } },
+  // 主人公を狩りに来る。縄張りに長くいると、見えない所から3人組が近づく。政府軍の街区にいる間は来ない
+  hunt(P) {
+    if (!(this.huT ??= G.time + rand(20, 35)) || this.huT > G.time || G.state !== 'play' || Coop.place || Heat.on) return; const b = WARD.block(P.x, P.z), f = b && this.own(b); this.huT = G.time + 8; if (!b || f === 'G' || this.live.some(u => u.tgt === G.player)) return; const room = this.cap.f + 2 - this.live.filter(u => u.fac !== 'V').length; if (room < 2) return;
+    for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, r = rand(24, 40), q = World.pos(World.near(World.cell(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r))); if (q.x < WARD.x0 + 2 || !this.hid(q.x, q.z, 20)) continue; let L = null, n = 0; for (let k = 0; k < Math.min(Lite.on ? 2 : 3, room); k++) { const p = World.pos(World.near(World.cell(q.x + (k % 2) * 1.6, q.z + (k > 1 ? 1.6 : 0)))), u = this.put(f, p.x, p.z, Math.atan2(P.x - p.x, P.z - p.z), 'raid', { to0: G.player.p, alarm: G.time + 40 }); if (!u) break; L ||= u; u.lead = L; n++; } if (n) { this.huT = G.time + rand(50, 85); if (Math.random() < .7) Sound.play('fcall', { vol: .8, pos: q, ref: 14, rate: .85 }); } return; }
+  },
   // 2つの勢力を、見えない所からぶつける
   raid(P) {
     const c = this.cap, room = c.f + 1 - this.live.filter(u => u.fac !== 'V').length; if (room < 4 && !this.live.some(u => !u.tgt && u.role === 'patrol')) return; let at = null; for (let i = 0; i < 14 && !at; i++) { const a = Math.random() * 6.283, r = rand(26, 58), x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r, b = WARD.block(x, z); if (!b || x > WARD.x1 - 8) continue; const q = World.pos(World.near(World.cell(x, z))); if (PLACES.some(p => q.x > p.x0 && q.x < p.x1 && q.z > p.z0 && q.z < p.z1)) continue; at = { ...q, b }; } if (!at) return;
@@ -176,7 +186,7 @@ const War = {
   // 政府軍が駆けつける
   aid(at) { if (this.carAid?.(at)) return; for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, q = World.pos(World.near(World.cell(at.x + Math.sin(a) * 26, at.z + Math.cos(a) * 26))); if (q.x < WARD.x0 + 2 || !this.hid(q.x, q.z, 24)) continue; for (let k = 0; k < 2; k++) this.put('G', q.x + k * 1.2, q.z, 0, 'raid', { to0: at, alarm: G.time + 30 }); return; } },
   // 仲間に知らせる
-  call(u, t) { for (const o of this.live) if (o !== u && o.alive && o.fac === u.fac && Math.hypot(o.p.x - u.p.x, o.p.z - u.p.z) < 17) { o.alarm = G.time + 9; o.hear = { x: t.p.x, z: t.p.z }; if (t !== G.player) continue; o.spot = Math.max(o.spot, .6); } },
+  call(u, t) { for (const o of this.live) if (o !== u && o.alive && o.fac === u.fac && Math.hypot(o.p.x - u.p.x, o.p.z - u.p.z) < (t === G.player ? WHARD.call : 17)) { o.alarm = G.time + 9; o.hear = { x: t.p.x, z: t.p.z }; if (t !== G.player) continue; o.spot = Math.max(o.spot, .75); if (!o.tgt) { o.go2(t.p.x + rand(-6, 6), t.p.z + rand(-6, 6)); } } },
   // 主人公の銃声。組織は身構え、住民は逃げる
   hear(p, r) { if (!this.on) return; for (const u of this.live) if (u.alive && u.fac !== 'V' && !u.tgt && Math.hypot(u.p.x - p.x, u.p.z - p.z) < r) { u.alarm = G.time + 7; u.hear = { x: p.x, z: p.z }; if (this.hates(u)) u.spot = Math.max(u.spot, .45); } this.scare(p, r + 8); },
   scare(p, r) { this.loud = G.time + 6; this.loudP = { x: p.x, z: p.z }; for (const u of this.live) if (u.fac === 'V' && u !== Talk.p && Math.hypot(u.p.x - p.x, u.p.z - p.z) < r) u.panic(p); },
