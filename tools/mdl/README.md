@@ -32,6 +32,7 @@
 ## BLACK DOSSIER の素顔
 
 - `js/kao3.js` の `Kao.ST` に6人の顔、`Kao.hairD…` に髪。`hat` は帽子に収める量、`neck` は首を閉じる高さ、`mark` の負の数はひげ、しわ、傷。
+- めがねのある5人（BLACK MARKET のほか）は、素顔のときだけ掛け外しできる。めがねを掛けた姿は `bd_god_g`、形は `js/kao3.js` の `KAOMEG`、はじめから掛けているかは `js/mdl.js` の `MEGANE`、保存は `s.meg`。
 - 仮面の姿は `bd_god`、素顔は `bd_god_f`。組み合わせは `js/mdl.js` の `BARE`。体と絵は同じものを使い、仮面の部品だけ外す。
 - 持ち物と着ている服の記録は元の番号のまま。素顔かどうかは保存の `bare` に残す（`Skin.root`、`Skin.face`、`Skin.mask`）。
 - 顔を変えたら、東街区の人の顔（`js/fwbody.js` の `WKao`）が変わっていないかも見る。
