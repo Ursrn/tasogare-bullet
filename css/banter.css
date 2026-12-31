@@ -1,13 +1,2 @@
-/* 戦闘中のふきだし。敵は白、大物は黒、守っている人は水色 */
-#barks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-#barks>div{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;will-change:transform;text-shadow:none}
-#barks p{position:absolute;left:0;bottom:0;margin:0;width:max-content;max-width:min(236px,38cqw);translate:-50% 0;padding:5px 11px 6px;background:#fffdf6;color:#1a1024;border:2.5px solid #1a1024;border-radius:13px;font-size:13.5px;font-weight:900;line-height:1.35;transform-origin:50% 100%}
-#barks p::before,#barks p::after{content:"";position:absolute;left:calc(50% + var(--t,0px));top:100%;translate:-50% 0;border:solid transparent;border-bottom-width:0}
-#barks p::before{border-width:10px 8px 0;border-top-color:#1a1024}#barks p::after{border-width:6px 4.5px 0;border-top-color:#fffdf6}
-#barks b{display:block;font-size:10.5px;line-height:1.3;color:#d01c46;letter-spacing:.04em}#barks b:empty{display:none}
-#barks .sh p{border-radius:5px;rotate:-2deg;font-size:14.5px}
-#barks .bs p{background:#1a0d1c;color:#fff;border-color:#ff3f68;border-radius:4px;font-size:14.5px}#barks .bs b{color:#ff8aa4}#barks .bs p::before{border-top-color:#ff3f68}#barks .bs p::after{border-top-color:#1a0d1c}
-#barks .vp p{background:#e6fbff;border-color:#0f5a6c}#barks .vp b{color:#0f7186}#barks .vp p::before{border-top-color:#0f5a6c}#barks .vp p::after{border-top-color:#e6fbff}
-#barks .on p{animation:bkin .16s cubic-bezier(.2,1.5,.4,1)}@keyframes bkin{from{scale:.5;opacity:0}}
-.scoped #barks,.cine #barks,.photo #barks{visibility:hidden}.scoped #barks>div,.cine #barks>div{visibility:hidden!important}
-@media(prefers-reduced-motion:reduce){#barks .on p{animation:none}#barks .sh p{rotate:none}}
+/* 戦闘中の掛け合い。敵が話しているときは、左上の枠を赤くする */
+#radio.foe{background:linear-gradient(90deg,rgba(64,8,26,.9),rgba(30,8,18,.62))}#radio.foe img{background:linear-gradient(150deg,#3a0c1c 50%,var(--c) 50%)}#radio.foe b{color:#ff8aa4}

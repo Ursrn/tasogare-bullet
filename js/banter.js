@@ -1,13 +1,11 @@
-// 戦闘中の掛け合い：敵は頭の上のふきだし、ミナトと依頼主と相棒は無線で話す。台詞は serifu.js
+// 戦闘中の掛け合い：敵も、ミナトも、依頼主も、相棒も、左上の無線の枠で順番に話す。台詞は serifu.js
 // ひとこと（bark）はその場の様子に合わせて敵が言う。掛け合い（cv）は、だれかが話し終わるのを待って順に進む
 // 2人以上で遊ぶときは、掛け合いを進めるのは親だけ。ひとことは、それぞれの端末で出す
-const BANT = { far: 42, gap: [2.3, 4], own: 6, first: [2.4, 4], next: [12, 20], wait: 5 }; // メートルと秒
+const BANT = { far: 42, gap: [4.2, 7], own: 6, first: [2.4, 4], next: [12, 20], wait: 5 }; // メートルと秒
 const NOCLIENT = ['riot', 'raid', 'tower', 'taboo', 'titan', 'cashvan', 'intruder'];
 const Banter = {
-  a: [], cv: null, bye: null, cl: null, clT: 0, t: 0, nb: 0, np: 0, nc: 0, lowT: 0, calmT: 0, hot: false, used: [], said: [], v: new V3(), rad: null,
-  init() { for (let i = 0; i < 3; i++) { const el = document.createElement('div'); el.innerHTML = '<p><b></b><span></span></p>'; $('barks').append(el); this.a.push({ el, p: el.firstChild, b: el.querySelector('b'), s: el.querySelector('span'), t: 9, life: 0, who: null, w: 0, h: 0 }); } },
-  clear() { for (const o of this.a) this.off(o); this.cv = this.bye = null; this.hot = false; this.lastJ = null; },
-  off(o) { o.t = 9; o.life = 0; o.who = null; o.el.style.visibility = 'hidden'; },
+  cv: null, bye: null, cl: null, clT: 0, t: 0, nb: 0, np: 0, nc: 0, lowT: 0, calmT: 0, hot: false, used: [], said: [], v: new V3(),
+  clear() { if (Radio.cur?.foe) Radio.clear(1); this.cv = this.bye = null; this.hot = false; this.lastJ = null; },
   get idle() { return !G.opt.talk || Field.in || Range.on || Hall.on || Base.on || Race.on || Coop.place; },
 
   // ---- だれが話せるか ----
@@ -26,30 +24,39 @@ const Banter = {
     return k === Buddy.cur || k === j.p?.id ? 'gonzo' : k;
   },
 
-  // ---- ふきだし ----
-  put(e, text, cls = '', name = '') {
-    let o = this.a.find(o => o.who === e) || this.a.find(o => !o.who) || this.a.reduce((a, b) => b.t / b.life > a.t / a.life ? b : a); Object.assign(o, { who: e, gen: e.gen, t: 0, life: 1.15 + text.length * .085, n: 0, seen: 0 });
-    o.b.textContent = name; o.s.textContent = text; o.el.className = cls; void o.p.offsetWidth; o.el.classList.add('on'); o.w = o.p.offsetWidth; o.h = o.p.offsetHeight; o.len = Math.min(9, 2 + text.length * .35 | 0); o.rate = e.T ? (e.boss ? .62 : e.T.scale > 1 ? .66 : .74 + ((G.enemies.indexOf(e) * 7) % 10) * .032) : 1.22; e.bkT = G.time + BANT.own; return o.life;
-  },
-  // 話している人の頭の上へ動かす。ほかのふきだし、無線の枠、照準には重ねない。置けないときは出さない
-  draw(dt) {
-    const C = G.camera, W = G.W, H = G.H, rad = this.rad, up = [];
-    for (const o of [...this.a].sort((a, b) => a.t - b.t)) {
-      if (!o.who) continue; const e = o.who; o.t += dt; if (o.t > o.life || (e.gen !== o.gen) || !e.root.visible) { this.off(o); continue; }
-      if (o.n < o.len && o.t > o.n * .075) { o.n++; Sound.play('blip', { vol: .42, rate: o.rate * rand(.92, 1.08), pos: e.headP, ref: 7 }); }
-      const l = C.position.distanceTo(e.headP), v = this.v.copy(e.headP); v.y += e.T ? .34 + l * .012 : .3; v.project(C); if (v.z > 1 || Math.abs(v.x) > 1.15 || Math.abs(v.y) > 1.3) { o.el.style.visibility = 'hidden'; continue; }
-      const k = clamp(1.12 - l / 90, .84, 1), w = o.w * k / 2, h = o.h * k + 10, X = (v.x + 1) / 2 * W; let x = clamp(X, w + 8, W - w - 8), y = Math.max((1 - v.y) / 2 * H - 15, h + 8), hit = null;
-      if (Math.abs(x - W / 2) < w + 20 && y > H / 2 - 24 && y - h < H / 2 + 24) y = H / 2 - 24; // 照準は隠さない
-      for (let i = 0; i < 5; i++) { hit = rad && x - w < rad.right + 4 && x + w > rad.left - 4 && y - h < rad.bottom + 4 && y > rad.top ? rad : up.find(q => Math.abs(q.x - x) < q.w + w + 4 && y > q.y - q.h && y - h < q.y); if (!hit) break; if (hit === rad) x = rad.right + 6 + w; else y = hit.y - hit.h - 3; } if (hit || y - h < 4 || x + w > W - 4) { o.el.style.visibility = 'hidden'; continue; }
-      up.push({ x, y, w, h }); const S = o.el.style; S.visibility = 'visible'; S.opacity = o.t > o.life - .18 ? Math.max(0, (o.life - o.t) / .18).toFixed(2) : 1; S.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)})`; S.setProperty('--t', clamp((X - x) / k, -w / k + 16, w / k - 16).toFixed(1) + 'px');
+  // ---- 左上の枠 ----
+  // 話す人の顔。同じ人は一度だけ描く。撃ち合いの最中は画面が引っかからないように、同じ種類の描いてある顔で代える
+  pic(e, make = !this.hot) {
+    if (!e.T || e.war) {
+      if (!e.war && CAST[e.id]) return Folk.portrait(e.id); if (!e.war && e.vipJ !== Roam.job) { e.vipJ = Roam.job; e.vipN = this.vn = (this.vn || 0) + 1; }
+      const k = e.war ? 'por_' + e.key : 'por_vip' + e.vipN, I = Thumb.img, C = Folk.cast; if (I[k]) return I[k]; C.tmp_ = e; try { I[k] = (e.war && e.nb ? this.shotW(e) : Folk.portrait('tmp_')) || ''; } finally { delete C.tmp_; delete I.por_tmp_n; } return I[k];
     }
+    const b = e.nb; if (!b) return Thumb.face(e.boss ? e.boss.geo : e.T.geo ?? e.base ?? 0); const L = FBod.T[b.v], i = L.indexOf(b.L.n), has = q => Thumb.img[`fp${b.v}_${q}`], o = make || has(i) ? -1 : L.findIndex((_, q) => has(q)); return this.shot(b.v, o < 0 ? i : o);
   },
+  shot(v, i) {
+    const k = `fp${v}_${i}`; if (Thumb.img[k]) return Thumb.img[k]; const S = Thumb.stage(), e = Thumb.model2 ||= new Enemy(0, G.bossE.mesh.material); S.children[0].intensity = 2.5; S.children[1].intensity = 1.9; FBod.stand(e, v, i); e.yaw = .34; e.pose(); S.add(e.root); const { x, y } = e.headP;
+    return Thumb.img[k] = Thumb.shoot(180, 180, a => { const c = new THREE.PerspectiveCamera(24, a, .05, 600); c.position.set(x, y + .06, 1.26); c.lookAt(x, y + .005, 0); Post.render(G.R, S, c); });
+  },
+  // 東街区の人。銃を下ろして立った姿で描き、元の様子に戻す
+  shotW(u) {
+    const K = ['yaw', 'y0', 'walk', 'post', 'mood', 'turn', 'nod', 'reach', 'crouch', 'aim', 'aimP', 'hurt', 'kick'], was = K.map(k => u[k]), at = u.p.clone(), par = u.root.parent, vis = u.root.visible, arm = u.armed, S = Thumb.stage(); S.children[0].intensity = 2.5; S.children[1].intensity = 1.9; for (const k of K) if (typeof u[k] === 'number') u[k] = 0; u.yaw = .34; u.p.set(0, 0, 0); u.root.visible = true; u.look0(0); u.pose(0); S.add(u.root); const { x, y } = u.headP;
+    try { return Thumb.shoot(180, 180, a => { const c = new THREE.PerspectiveCamera(24, a, .05, 600); c.position.set(x, y + .06, 1.26); c.lookAt(x, y + .005, 0); Post.render(G.R, S, c); }); } finally { par ? par.add(u.root) : S.remove(u.root); K.forEach((k, i) => { u[k] = was[i]; }); u.p.copy(at); u.root.visible = vis; u.armed = arm; u.pose(0); }
+  },
+  // 枠に出せるか。pr が高ければ割りこめる
+  free(pr) { return Radio.cur ? pr > Radio.cur.pr : !Radio.q.length; },
+  // 枠に出す。pr: 0 ひとこと、.5 急ぎのひとこと、2 掛け合い、2.5 名前のある相手の最後の台詞
+  put(e, text, pr = 0) {
+    if (!this.free(pr)) return null; const T = e.T, o = { who: '@', foe: e, vip: !T, pr, mood: 'n', text, name: this.name(e), col: !T ? '#5fd8ea' : e.war ? WFAC[e.fac].col : '#ff3f68', img: this.pic(e), life: (pr < 1 ? 1.2 : 1.7) + text.length * .085, n: 0, t: 0, len: Math.min(9, 2 + text.length * .35 | 0), rate: T ? (e.boss ? .62 : T.scale > 1 ? .66 : .74 + ((G.enemies.indexOf(e) * 7 + 70) % 10) * .032) : 1.22 };
+    Radio.q = Radio.q.filter(q => q.pr >= pr); Radio.start(o); e.bkT = G.time + BANT.own; return o;
+  },
+  // 話し声の音
+  voice(dt) { const o = Radio.cur; if (!o?.foe) return; o.t += dt; if (o.n < o.len && o.t > o.n * .075) { o.n++; Sound.play('blip', { vol: .42, rate: o.rate * rand(.92, 1.08), pos: o.foe.headP, ref: 7 }); } },
   // 束から、最近言っていない台詞を選ぶ
   line(L) { const ok = L.filter(s => !this.said.includes(s) && !(/ひとりで来た/.test(s) && (this.mate() || Duo.out || Coop.here.length))), s = pick(ok.length ? ok : L); this.said.push(s); if (this.said.length > 26) this.said.shift(); return s; },
   // 名前のある相手は、決まった台詞だけを話す。ひとこと。pr 1 は急ぎ（手榴弾など）で、間をつめて割りこむ
   bark(e, key, pr = 0) {
-    const T = G.time, L = BARK[key] || BARKT[key]; if (!e || !L || this.named(e) || T < (pr ? this.np : this.nb) || (this.cv && !pr) || this.cv?.sp === e || (e.bkT > T && key !== 'die')) return false; if (!this.see(e)) return false;
-    this.nb = T + rand(...BANT.gap); this.np = T + 1.1; const c = ['nade', 'fallen', 'fear', 'spot', 'shield'].includes(key) ? 'sh' : ''; this.put(e, this.line(L), e.boss ? 'bs' : c); return true;
+    const T = G.time, L = BARK[key] || BARKT[key]; if (!e || !L || this.named(e) || T < (pr ? this.np : this.nb) || (this.cv && !pr) || this.cv?.sp === e || (e.bkT > T && key !== 'die') || !this.free(pr / 2)) return false; if (!this.see(e)) return false;
+    this.nb = T + rand(...BANT.gap); this.np = T + 1.1; this.put(e, this.line(L), pr / 2); return true;
   },
   // 見えている敵からひとり。近い人ほど選ばれやすい
   some(L, not) { const P = G.player.p, S = L.filter(e => e !== not && !this.named(e) && !(e.bkT > G.time) && this.see(e)); if (!S.length) return null; return S.sort((a, b) => Math.hypot(a.p.x - P.x, a.p.z - P.z) - Math.hypot(b.p.x - P.x, b.p.z - P.z))[Math.random() * Math.min(3, S.length) | 0]; },
@@ -60,19 +67,20 @@ const Banter = {
     const W = { ...o.who }, F = this.foes().filter(e => !e.calm); for (const [r] of L) {
       if (W[r]) continue; if (r === 'f') W.f = this.some(F); if (r === 'g') W.g = this.some(F, W.f); if (r === 'v') W.v = this.vip; if (r === 'b') W.b = this.mate(); if (r === 'c') W.c = this.cl; if (r === 'm') W.m = 'minato'; if (!W[r]) return false;
     }
-    this.cv = { L, W, i: 0, w: o.delay || 0, late: 0 }; return true;
+    this.cv = { L, W, boss: !!o.who?.f, i: 0, w: o.delay || 0, late: 0 }; return true;
   },
   // 無線で話す。親なら、友達にも届く
   radio(who, text) { const c = Duo.cast; Duo.cast = Duo.host && Roam.job ? 1 : 0; this.mine = 1; try { Radio.push(who, text, 2); } finally { Duo.cast = c; this.mine = 0; } return Radio.cur; },
-  speak(e, text, name) { const s = text.replace(/^\w+\|/, ''), i = e.T ? G.enemies.indexOf(e) : -1; if (Duo.host) Duo.send('bn', ['s', String(i), s]); return this.put(e, s, e.T ? e.boss ? 'bs' : '' : 'vp', name ?? this.name(e)); },
-  name(e) { return e.T ? e.boss && !e.flee ? e.boss.name : '' : CAST[e.id]?.name || e.name || '依頼人'; },
+  speak(e, text) { const s = text.replace(/^\w+\|/, ''), o = this.put(e, s, 2); if (o) this.tell(e, s); return o; },
+  tell(e, s) { if (Duo.host) Duo.send('bn', ['s', String(e.T ? G.enemies.indexOf(e) : -1), s]); },
+  name(e) { return e.T ? e.boss ? e.boss.name : e.T.name === '敵' ? '一味の構成員' : e.T.name : CAST[e.id]?.name || e.name || '依頼人'; },
   // 友達の端末から届いた、敵や守っている人の台詞
-  hear(i, text) { if (!text || this.idle || G.state !== 'play') return; const e = i < 0 ? Roam.job?.p : G.enemies[i | 0]; if (e?.headP && e.root.visible && this.see(e)) this.put(e, text, e.T ? e.boss ? 'bs' : '' : 'vp', this.name(e)); },
+  hear(i, text) { if (!text || this.idle || G.state !== 'play') return; const e = i < 0 ? Roam.job?.p : G.enemies[i | 0]; if (e?.headP && (i < 0 || e.T)) this.put(e, text, 2.5); },
   step(dt) {
-    const c = this.cv; if (!c) return; if (c.hold) { if (Radio.cur && Radio.cur !== c.hold) return this.stop(); /* ほかの無線に割りこまれた */ if (Radio.cur && Radio.t > ('fgv'.includes(c.L[c.i]?.[0] || '-') ? 1 : .35)) return; /* 敵は、無線が消える前に言い返す */ c.hold = null; c.w = .1; }
-    if ((c.w -= dt) > 0) return; const q = c.L[c.i]; if (!q) return this.stop(); const [r, s] = q, who = c.W[r]; c.sp = null;
-    if (r === 'f' || r === 'g' || r === 'v') { if ((who.T && !who.alive) || who.off) return this.stop(); if (!this.see(who)) { if ((c.late += dt) > 2.5) this.stop(); return; } c.sp = who; c.w = this.speak(who, s) * .9 + .15; }
-    else { if (Radio.cur || Radio.q.length) { if ((c.late += dt) > BANT.wait) this.stop(); return; } const text = s === '*' ? MATEBIG[who] && this.line(MATEBIG[who]) : s; if (!text) return this.stop(); c.hold = this.radio(who, text); } c.i++; c.late = 0;
+    const c = this.cv; if (!c) return; if (c.hold) { if (Radio.cur && Radio.cur !== c.hold) return this.stop(); /* ほかの無線に割りこまれた */ if (Radio.cur) return; c.hold = null; c.w = .05; }
+    if ((c.w -= dt) > 0) return; const q = c.L[c.i]; if (!q) return this.stop(); const [r, s] = q, who = c.W[r]; c.sp = null; if (Radio.cur || Radio.q.length) { if ((c.late += dt) > (c.boss ? 10 : BANT.wait)) this.stop(); return; }
+    if (r === 'f' || r === 'g' || r === 'v') { if ((who.T && !who.alive) || who.off) return this.stop(); if (!this.see(who)) { if ((c.late += dt) > 2.5) this.stop(); return; } c.sp = who; c.hold = this.speak(who, s); }
+    else { const text = s === '*' ? MATEBIG[who] && this.line(MATEBIG[who]) : s; if (!text) return this.stop(); c.hold = this.radio(who, text); } c.i++; c.late = 0;
   },
   stop() { this.cv = null; this.nc = Math.max(this.nc, G.time + rand(...BANT.next)); this.nb = Math.max(this.nb, G.time + .8); },
   // 場面に合う束から、まだ使っていない掛け合いを選ぶ
@@ -87,14 +95,15 @@ const Banter = {
 
   // ---- 毎フレーム ----
   tick(dt) {
-    if (G.state !== 'play' && G.state !== 'dying' || this.idle) { if (this.cv || this.a.some(o => o.who)) this.clear(); return; } this.draw(dt); if (!Duo.guest) this.step(dt); if ((this.t -= dt) > 0) return; this.t = .15; this.scan();
+    if (G.state !== 'play' && G.state !== 'dying' || this.idle) { if (this.cv || Radio.cur?.foe) this.clear(); return; } this.voice(dt); if (!Duo.guest) this.step(dt); if ((this.t -= dt) > 0) return; this.t = .15; this.scan();
   },
   // 変わったことを探す。敵の体は使い回すので、出てきた回の番号で見分ける
   scan() {
-    const r = Radio.cur && !$('radio').hidden && $('radio').getBoundingClientRect(); this.rad = r && (G.rot ? { left: r.top, right: r.bottom, top: innerWidth - r.right, bottom: innerWidth - r.left } : r);
     const T = G.time, P = G.player, j = Roam.on ? Roam.job : G.mission; if (this.nb > T + 60) this.nb = this.np = this.nc = this.lowT = this.calmT = 0;
     const cl = this.client(j); if (cl !== this.cl) { if (cl || T > this.clT) { this.cl = cl; if (cl && !this.hot) for (const m of Lite.on ? ['n'] : ['n', 'smile']) Folk.portrait(cl, m); /* 戦いの最中に描くと引っかかるので、先に顔を描いておく */ } } else if (cl) this.clT = T + 15;
     const L = this.foes(), F = L.filter(e => !e.calm), live = F.some(e => e.see || e.spot > 0), big = Titan.now?.alive; let dead = null;
+    // 撃ち合いになる前に、出てきた人の顔を1人ずつ描いておく
+    if (!this.hot && !live && (this.pt = (this.pt || 0) - 1) < 0) { this.pt = 2; const v = this.vip, e = v && v.vipJ !== j ? v : L.find(e => e.pd !== e.gen); if (e) { e.pd = e.gen; this.pic(e, true); } }
     for (const e of G.enemies) {
       if (e.titan || e.mark || !e.T) continue; const q = e.bq ||= {}, fresh = q.gen !== e.gen; if (fresh) Object.assign(q, { gen: e.gen, hp: e.hp, calm: e.calm, shp: e.shp, al: e.alive, op: 0, hf: 0, late: e.alive && !e.calm && this.hot && !e.boss ? T + 7 : 0 });
       if (q.al && !e.alive) { q.al = false; if (e.root.visible && (e.dieT || 0) < 1.2) { dead = e; if (!this.named(e) && Math.random() < .3) this.cry(e); } continue; } if (!e.alive) continue; q.al = true;
@@ -103,7 +112,7 @@ const Banter = {
       if (e.hp < q.hp - (e.maxHp || 100) * .2) { if (Math.random() < .3) this.bark(e, 'hurt'); q.hp = e.hp; } if (q.late > T && Math.random() < .12 && this.see(e)) { q.late = 0; this.bark(e, 'more'); }
       const B = this.named(e); if (B && !e.calm && !Duo.guest) { if (!q.op && Math.hypot(e.p.x - P.p.x, e.p.z - P.p.z) < 45) { q.op = T; this.meet(e, B); } else if (q.op && !q.hf && e.hp < e.maxHp / 2 && Roam.job?.story !== 'st4') { q.hf = 1; if (!this.cv) this.begin([['f', B.half]], { who: { f: e }, delay: .3 }); } }
     }
-    if (this.bye && T > this.bye.t + 3) { if (!Radio.cur) this.radio('minato', this.bye.s); this.bye = null; }
+    if (this.bye && T > this.bye.t + 3) { this.radio('minato', this.bye.s); this.bye = null; }
     // 掛け合い
     if (live && !this.hot) this.nc = Math.max(this.nc, T + rand(...BANT.first)); this.hot = live || (this.hot && F.length > 0); if (big && !this.cv && this.nc < T - 40) this.nc = T + rand(7, 11);
     if (!this.cv && !Duo.guest && P.hp > 0) {
@@ -124,17 +133,20 @@ const Banter = {
   // ---- 名前のある相手 ----
   named(e) { return e.boss && !e.flee ? BOSSTALK[e.boss.name] : null; },
   meet(e, B) { this.cv = null; this.begin([['f', B.open], ['m', B.mi]], { who: { f: e }, delay: 2.4 }); },
-  cry(e) { if (this.see(e)) this.put(e, this.line(BARK.die)); },
-// 倒れたとき。仕事が終わると体はすぐ片づけられるので、台詞はその場所に残す
-  fell(e, B) { this.cv = null; const o = this.put({ T: e.T, boss: e.boss, gen: e.gen, headP: e.headP.clone(), root: { visible: true } }, B.end, 'bs', e.boss.name); this.np = this.nb = G.time + o; this.bye = !Duo.guest && B.mi2 ? { s: B.mi2, t: G.time } : null; },
+  cry(e) { if (this.free(.5) && this.see(e)) this.put(e, this.line(BARK.die), .5); },
+  // 倒れたとき
+  fell(e, B) { this.cv = null; if (this.put(e, B.end, 3.5)) this.tell(e, B.end); this.np = this.nb = G.time + 4; this.bye = !Duo.guest && B.mi2 ? { s: B.mi2, t: G.time } : null; },
 };
 {
   const wrap = (o, k, f) => { const g = o[k]; o[k] = function (...a) { return f.call(this, g.bind(this), ...a); }; };
   // 掛け合いの途中は、急ぎでない無線をはさまない
   wrap(Radio, 'push', (g, who, text, pr = 1) => Banter.cv && !Banter.mine && pr < 2 ? undefined : g(who, text, pr));
-  wrap(Radio, 'start', (g, o) => { g(o); if (o.who === Banter.cl && o.who !== Buddy.cur && o.who !== 'minato') $('rname').textContent += '　依頼主'; });
+  // 同じ枠を使うので、撃ち合いの間は、ミナトのお決まりの合いの手と敵の声を交互にする。体力や目標の知らせは止めない
+  wrap(Radio, 'say', (g, k) => { if (['seen', 'more', 'kill3', 'head'].includes(k) && !Banter.idle && G.state === 'play' && Banter.foes().length) { if (Banter.own1) return; if (Radio.cur || Radio.q.length) return; Banter.own1 = 1; } g(k); });
+  wrap(Radio, 'start', (g, o) => { g(o); if (o.foe) Banter.own1 = 0; if (o.who === Banter.cl && o.who !== Buddy.cur && o.who !== 'minato') $('rname').textContent += '　依頼主'; });
   // 終わったら、依頼主からもひとこと
   wrap(Minato, 'won', (g, j) => { const y = Banter.bye; Banter.bye = null; if (y && G.time < y.t + 3) { Minato.run = Math.max(0, Minato.run) + 1; Radio.push('minato', y.s, 2); } else g(j); if (!G.opt.talk) return; const k = Banter.client(j); if (k) { Banter.cl = k; Banter.clT = G.time + 15; Radio.push(k, Banter.line(CLIENTS[k].win), 2); } });
   wrap(Enemy.prototype, 'kill', function (g, ...a) { g(...a); const B = !this.titan && !this.war && !Banter.idle && G.state === 'play' && Banter.named(this); if (B) Banter.fell(this, B); });
-  wrap(Hunter, 'load', g => { g(); if (!Banter.a.length) Banter.init(); });
+// 敵の顔は、ホームにいる間などに少しずつ描いておく
+  wrap(Foes, 'warm', g => { if (g()) return true; if (!FBod.on || !FBod.ready || !G.opt.talk) return false; const lv = Life.level(), Q = Banter.pq ||= Object.keys(FBODY).filter(v => !(Object.values(FOES).find(t => t.geo === +v)?.req > lv)).flatMap(v => FBODY[v].map((_, i) => [+v, i])); while (Q.length) { const [v, i] = Q.shift(); if (Thumb.img[`fp${v}_${i}`]) continue; Banter.shot(v, i); return true; } return false; });
 }
