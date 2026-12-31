@@ -12,3 +12,5 @@
 @container (max-aspect-ratio:1/1){#pfbox{grid-template-columns:minmax(0,1fr)}#pfbox figure{position:relative;height:300px;max-height:none}}
 /* 小さい画面で相手がいないとき、名前が切れすぎないように詰める */
 @media (max-width:740px){#mhead:has(.pfc):has(.pon:not(.on)){gap:6px;padding:5px 6px}#mhead .pfc{gap:7px}#mhead .pfc~.pon:not(.on){width:5.2em;line-height:1.35;font-size:11.5px;overflow-wrap:anywhere}.link .sub #mhead .pfc~button{padding:0 7px}}
+/* 自己紹介 */
+.pfw{margin:9px 0 0;padding:8px 12px;border-left:3px solid var(--sun);background:rgba(110,155,255,.12);font-size:14px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}.pfw[hidden]{display:none}
