@@ -1,0 +1,8 @@
+/* 被弾の知らせ。街区の暗い縁取りより手前に置く（#hud の直前） */
+#pain,#pain>*{position:absolute;inset:0;pointer-events:none}#pain{display:none}[data-s=play] #pain{display:block}#pain>*{opacity:0}
+#painr{background:#ff1f38}#paine{background:radial-gradient(ellipse at center,transparent 52%,rgba(255,26,48,.3) 82%,rgba(255,40,56,.72) 110%)}#painn{width:100%;height:100%;image-rendering:pixelated}
+/* HPのバー。#hpg は減った分で、少し残ってから縮む */
+#hp div{position:relative;height:8px}#hpg{position:absolute;inset:0;background:#ff9a1e;transform-origin:0 0}#hpb{position:relative}
+#hp.ouch>div{animation:pns .28s}#hp.ouch #hpn{display:inline-block;animation:pns .28s,pnc .5s}
+@keyframes pnc{0%,40%{color:#ff4a62}}@keyframes pns{20%{transform:translate(-4px,1px)}45%{transform:translate(4px,-1px)}70%{transform:translate(-2px,0)}}
+@media(prefers-reduced-motion:reduce){#hp.ouch>div{animation:none}#hp.ouch #hpn{animation:pnc .5s}}
