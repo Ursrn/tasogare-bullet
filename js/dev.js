@@ -35,7 +35,7 @@ const Dev = {
   // 署名（gf）は合図に毎回添えるので、相手が閉じていても、次につながったときに届く。相手が称号を持つと gt が返り、gok を残す
   GIFT: 'toshi', sure: null,
   okSig(x) { return typeof x === 'string' && /^[0-9a-f]{128}$/.test(x); },
-  kept(o) { return { ...(this.okSig(o.gf) ? { gf: o.gf } : {}), ...(o.gok ? { gok: 1 } : {}) }; },
+  kept(o) { return { ...(this.okSig(o.gf) ? { gf: o.gf } : {}), ...(o.gok ? { gok: 1 } : {}), ...(o.gp ? { gp: 1 } : {}) /* 通知サーバーに預けた */ }; },
   gsum(code) { return bBytes(bHex(bSha(bEnc.encode(`tasogare-gift-1|${this.GIFT}|${code}`)))); },
   give(c) { const f = Pals.of(c); return { ...(f?.gf && !f.gok ? { gf: f.gf } : {}), ...(Card.has(this.GIFT) ? { gt: 1 } : {}) }; },
 // 会話のいちばん下に出す。相手が称号を持ったら消える
@@ -44,7 +44,7 @@ const Dev = {
   async gift(f) {
     if (!this.me || f.gf || f.gok) return; if (this.sure !== f.c) { this.sure = f.c; return Pals.draw(); } this.sure = null;
     try { const L = await Board.lib(); f.gf = bToHex(await L.schnorr.signAsync(this.gsum(f.c), bBytes(Board.s.k))); } catch (e) { Link.say('贈れませんでした。少し待って、もう一度試してください。'); return Pals.draw(); }
-    Hunter.save(); Pals.tellAll(); Link.say(Pals.online(f.c) ? '称号を贈りました。' : '称号を贈りました。次につながったときに届きます。'); Pals.draw();
+    Hunter.save(); Pals.tellAll(); Push.soon(); Link.say(Pals.online(f.c) ? '称号を贈りました。' : '称号を贈りました。次につながったときに届きます。'); Pals.draw();
   },
   // フレンド f からの合図を見る
   async got(f, d) {

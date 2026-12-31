@@ -19,7 +19,7 @@ const Bank = {
   load(o) {
     const s = this.fresh(), n = v => Number.isFinite(v) ? clamp(Math.floor(v), 0, 1e12) : 0, at = v => Number.isFinite(v) ? clamp(Math.floor(v), 0, 8e15) : 0, A = v => Array.isArray(v) ? v : []; if (!o || typeof o !== 'object') return s; s.on = o.on ? 1 : 0; s.no = /^\d{7}$/.test(o.no) ? o.no : ''; s.bal = n(o.bal); s.top = n(o.top); s.net = Number.isFinite(o.net) ? clamp(Math.trunc(o.net), -1e12, 1e12) : 0; s.day = n(o.day);
     s.log = A(o.log).slice(-60).filter(q => q && Object.hasOwn(BKIND, q.k)).map(q => ({ a: at(q.a), k: q.k, n: n(q.n), b: n(q.b), t: Card.text(q.t, 60), m: Card.text(q.m, 30) })); s.got = A(o.got).filter(q => typeof q === 'string' && q.length < 40).slice(-400);
-    s.out = A(o.out).filter(q => q && Pals.okCode(q.c) && Pals.okId(q.i, 12) && n(q.n) > 0).slice(0, 30).map(q => ({ i: q.i, c: q.c, n: n(q.n), t: Card.text(q.t, 30), w: Card.text(q.w, 20), a: at(q.a), tx: q.tx ? 1 : 0, k: q.k ? 1 : 0 })); s.owe = n(o.owe); for (const f of ['snt', 'rcv']) for (const c in o[f] || {}) if (Pals.okCode(c) && n(o[f][c])) s[f][c] = n(o[f][c]); if (s.on && !s.no) s.no = Net.id(7, '0123456789'); return s;
+    s.out = A(o.out).filter(q => q && Pals.okCode(q.c) && Pals.okId(q.i, 12) && n(q.n) > 0).slice(0, 30).map(q => ({ i: q.i, c: q.c, n: n(q.n), t: Card.text(q.t, 30), w: Card.text(q.w, 20), a: at(q.a), tx: q.tx ? 1 : 0, p: q.p === 2 ? 2 : q.p ? 1 : 0, k: q.k ? 1 : 0 })); s.owe = n(o.owe); for (const f of ['snt', 'rcv']) for (const c in o[f] || {}) if (Pals.okCode(c) && n(o[f][c])) s[f][c] = n(o[f][c]); if (s.on && !s.no) s.no = Net.id(7, '0123456789'); return s;
   },
   // ---- 口座 ----
   open() { const s = this.s; if (s.on) return; s.on = 1; s.no = Net.id(7, '0123456789'); s.day = Clock.day(); },
@@ -55,11 +55,11 @@ const Bank = {
   deal(L) { return this.cut(1000) === 1000 ? L : L.map(w => w.price ? { ...w, price: this.cut(w.price), was: w.price } : w); },
   tag(w) { return w.was > w.price ? `<s>${w.was.toLocaleString()}</s> ` : ''; },
 
-  // ---- 友達への送金。預かるサーバーはないので、先に口座から引いて手元に残し、相手とつながったときに渡す。相手が保存できたと返すまで、同じ印で送り直す ----
+  // ---- 友達への送金。先に口座から引いて手元に残し、相手とつながったときに渡す。相手が閉じていれば通知サーバー（push.js）にも預ける（o.p は 1: 送っている途中、2: 預けた）。相手が保存できたと返すまで、同じ印で送り直す ----
   can(l) { return !!(l?.user && l.p); },
   send(c, n, t) {
     const f = Pals.of(c), s = this.s; if (!f || !s.on || !Number.isInteger(n) || n < 1 || n > this.room('send') || s.out.length >= 30) return false; const w = Pals.card(f).n, o = { i: Net.id(12), c, n, t: Card.text(t, 30), w, a: Date.now(), tx: 0, k: 1 }; s.bal -= n; s.net -= n; s.snt[c] = (s.snt[c] || 0) + n; s.out.push(o); this.log('send', n, w, o.t);
-    if (!Hunter.save()) { s.out.pop(); s.log.pop(); s.bal += n; s.net += n; s.snt[c] -= n; return false; } Life.stat('paid'); this.flush(f); return true;
+    if (!Hunter.save()) { s.out.pop(); s.log.pop(); s.bal += n; s.net += n; s.snt[c] -= n; return false; } Life.stat('paid'); this.flush(f); Push.soon(); return true;
   },
   flush(f) { const l = Pals.L.get(f.c), L = this.can(l) ? this.s.out.filter(o => o.c === f.c) : []; if (!L.length) return; for (const o of L) o.tx = 1; if (Hunter.save()) for (const o of L) netSend(l.pay, { i: o.i, n: o.n, t: o.t, k: o.k }, l.user); },
   beat() { for (const f of Pals.s.fr) this.flush(f); },
@@ -73,7 +73,12 @@ const Bank = {
   },
   acked(f, i) { const s = this.s, o = s.out.find(o => o.c === f.c && o.i === i); if (!o || !o.tx) return; s.out = s.out.filter(q => q !== o); Hunter.save(); this.note(f.c); if (G.state === 'taso') Link.say(`${o.w}に ${yen(o.n)}が届きました。`); this.redraw(); },
   // 取り消せるのは、まだ一度も送り出していない分だけ
-  undo(i) { const s = this.s, o = s.out.find(o => o.i === i); if (!o || o.tx) return false; s.out = s.out.filter(q => q !== o); s.bal += o.n; s.net += o.n; if (o.k) s.snt[o.c] = Math.max(0, (s.snt[o.c] || 0) - o.n); this.log('back', o.n, o.w); Hunter.save(); return true; },
+  undo(i) { const s = this.s, o = s.out.find(o => o.i === i); if (!o || o.tx || o.p) return false; s.out = s.out.filter(q => q !== o); s.bal += o.n; s.net += o.n; if (o.k) s.snt[o.c] = Math.max(0, (s.snt[o.c] || 0) - o.n); this.log('back', o.n, o.w); Hunter.save(); return true; },
+  // 預けた分は、サーバーにまだ残っているときだけ取り戻せる
+  async cancel(i) {
+    const o = this.s.out.find(o => o.i === i), f = o && Pals.of(o.c); if (o?.p && !o.tx && f) { if (o.p === 1 && Push.busy) return 'いま送っている途中です。少し待ってから試してください。'; const r = await Push.recall(f.k, f.c, i); if (r === null) return '通知サーバーにつながりませんでした。少し待ってから試してください。'; if (!r && o.p === 2) return 'もう相手に届いているので、取り消せません。'; if (!o.tx) o.p = 0; }
+    return this.undo(i) ? '送金を取り消しました。' : 'もう送り出したので、取り消せません。';
+  },
   unfriend(c) { for (const o of this.s.out.filter(o => o.c === c)) this.undo(o.i); this.s.out = this.s.out.filter(o => o.c !== c); },
 
   // ---- 送ったあとに古い控えを読み込むと、送ったお金が手元に戻って増えてしまう。それを見つけて引く ----
@@ -118,7 +123,7 @@ const Bank = {
   },
   vPay() {
     const s = this.s, F = Pals.s.fr, f = Pals.of(this.to), k = this.ptab; if (!s.on) return `<div class="bnone"><h3>タソペイ</h3><p>フレンドにお金を送れます。使うには、極光銀行の口座がいります。</p><button class="go" data-bk="new">口座を作る（無料）</button></div>`; if (!Pals.s.on || !F.length) return '<div class="bnone"><h3>まだフレンドがいません</h3><p>フレンドになると、お金を送り合えます。メッセージの「フレンド」で、コードを交換してください。</p><button class="go" data-bk="fr">フレンドを追加する</button></div>';
-    const L = s.log.filter(q => ['send', 'recv', 'back'].includes(q.k)), W = s.out, wait = W.length ? `<div class="bwt">${W.map(o => `<p><span><b>${o.w}</b>へ ${yen(o.n)}<small>${o.tx ? '相手の返事を待っています' : '相手がゲームを開くと届きます'}</small></span>${o.tx ? '' : `<button data-bk="u:${o.i}">取り消す</button>`}</p>`).join('')}</div>` : '';
+    const L = s.log.filter(q => ['send', 'recv', 'back'].includes(q.k)), W = s.out, wait = W.length ? `<div class="bwt">${W.map(o => `<p><span><b>${o.w}</b>へ ${yen(o.n)}<small>${o.tx ? '相手の返事を待っています' : o.p === 2 ? '預けました。相手がゲームを開くと届きます' : '相手がゲームを開くと届きます'}</small></span>${o.tx ? '' : `<button data-bk="u:${o.i}">取り消す</button>`}</p>`).join('')}</div>` : '';
     const n = this.amt, no = !f || !n || n > this.room('send'), side = `<input id="pmemo" type="text" maxlength="30" autocomplete="off" enterkeyhint="done" placeholder="ひとこと（なくてもよい）" aria-label="ひとこと" value="${this.memo}"><div class="bsay">${PAYSAY.map((t, i) => `<button data-bk="m:${i}">${t}</button>`).join('')}</div>`;
     const body = k === 'log' ? `<div class="bplog bscr">${wait}${this.rows(L).replace(' bscr', '')}</div>` : this.ask && f ? `<div class="bask"><p>${Card.view(Pals.card(f))}</p><strong class="num">${yen(n)}</strong>${this.memo ? `<p>「${this.memo}」</p>` : ''}<small>${this.can(Pals.L.get(f.c)) ? '相手がつながっています。すぐに届きます。' : '相手がゲームを開いたときに届きます。それまでは取り消せます。'}</small><div class="row"><button data-bk="no">やめる</button><button class="go" data-bk="yes">送る</button></div></div>` : this.keys('send', `<button class="go" data-bk="send" ${no ? 'disabled' : ''}>${f ? `${Pals.card(f).n}に送る` : '送る相手を選ぶ'}</button>`, side);
     return `<div class="bl"><div class="bbal"><small>口座の残高</small><strong class="num">${yen(s.bal)}</strong><button data-bk="atm">ATM</button></div><div class="bfr">${F.map(q => `<button data-bk="f:${q.c}" aria-pressed="${q.c === this.to}">${Card.view(Pals.card(q))}<em class="${Pals.online(q.c) ? 'on' : ''}">${Pals.online(q.c) ? 'オンライン' : 'オフライン'}</em></button>`).join('')}</div></div><div class="br"><nav><button data-bk="q:send" aria-pressed="${k === 'send'}">送る</button><button data-bk="q:log" aria-pressed="${k === 'log'}">履歴${W.length ? `<i>${W.length}</i>` : ''}</button></nav>${body}</div>`;
@@ -133,7 +138,7 @@ const Bank = {
       k: () => put(x === '⌫' ? Math.floor(this.amt / 10) : +(String(this.amt) + x)), p: () => put(this.amt + +x), c: () => put(0), need: () => put(Till.need), all: () => put(max(kd)), t: () => { this.reset(); this.tab = x; }, q: () => { this.reset(); this.ptab = x; },
       new: () => { this.open(); Hunter.save(); Sound.play('rare', { vol: .5 }); this.say('口座ができました。まずは預けてみましょう'); }, in: () => this.go('in'), out: () => this.go('out'), f: () => { this.to = x; this.ask = false; }, m: () => { this.memo = PAYSAY[x]; },
       send: () => { if (Pals.of(this.to) && this.amt > 0 && this.amt <= max('send')) this.ask = true; }, no: () => { this.ask = false; }, yes: () => { const f = Pals.of(this.to), n = this.amt, on = f && this.can(Pals.L.get(f.c)); if (this.ask && f && this.send(f.c, n, this.memo)) { this.reset(); this.memo = ''; this.ptab = 'log'; Sound.play('coin', { vol: .7 }); Link.say(on ? `${Pals.card(f).n}に ${yen(n)}を送りました。` : '相手がゲームを開くと届きます。'); } else { this.ask = false; this.say(s.out.length >= 30 ? '届いていない送金が多すぎます。相手がゲームを開くのを待ってください' : '送れませんでした。もう一度お試しください', 1); } },
-      u: () => Link.say(this.undo(x) ? '送金を取り消しました。' : 'もう送り出したので、取り消せません。'), fr: () => Link.launch('messages', 'fr_add'), atm: () => Link.launch('atm'), v: () => { this.ask = x; }, vn: () => { this.ask = false; }, vy: () => { const g = VGOODS.find(g => g.id === x), ok = this.ask === x && this.buy(x); this.ask = false; this.say(ok ? `「${g.name}」を受け取った。${g.got}` : '預金が足りません', !ok); },
+      u: () => this.cancel(x).then(t => { Link.say(t); this.redraw(); }), fr: () => Link.launch('messages', 'fr_add'), atm: () => Link.launch('atm'), v: () => { this.ask = x; }, vn: () => { this.ask = false; }, vy: () => { const g = VGOODS.find(g => g.id === x), ok = this.ask === x && this.buy(x); this.ask = false; this.say(ok ? `「${g.name}」を受け取った。${g.got}` : '預金が足りません', !ok); },
     })[a]?.(); if (!['fr', 'atm'].includes(a)) this.draw(); Home.purse();
   },
   go(k) { const n = this.amt; if (this.move(k, n)) { this.amt = 0; this.say(k === 'in' ? `${yen(n)}を預けました` : `${yen(n)}を引き出しました`); } else this.say('もう一度、金額を確かめてください', 1); if (Till.on) Till.need = 0; },

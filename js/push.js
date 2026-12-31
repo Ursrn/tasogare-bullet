@@ -1,10 +1,11 @@
 // 閉じていても届く通知：相手がゲームを閉じている間のメッセージを、通知サーバー（server/）に預ける。相手の端末には通知が出て、次に開いたときに会話へ入る
 // 本文は、2人（またはグループ）の合鍵で暗号化してから預ける。サーバーにも、通知を運ぶ Apple などにも読めない。通知を出すときに、受けとった端末の中（sw.js）で元に戻す
+// 送金、グループの招待、贈った称号は中身ごと預かる。フレンド申請と承認は知らせるだけで、登録は2人がそろったときに直接すませる（合鍵のもとをサーバーに置かないため）
 // つながっている相手には、いままでどおり直接届く。返事がないときだけ預けるので、サーバーが止まっても会話は続けられる
 const PUSHURL = 'https://tasogare-push.7mmn7r8skd.workers.dev'; // 通知サーバーのアドレス。空なら、この機能はどこにも出ない
 const PWAIT = 6000, POLD = 3 * 86400000; // 届いた返事を待つ時間、さかのぼって預ける長さ
 const Push = {
-  me: null, wait: 0, bad: 0, nextPull: 0, box: new Map(), going: null, msg: '',
+  me: null, seen: new Map(), wait: 0, bad: 0, nextPull: 0, box: new Map(), going: null, msg: '',
   get ok() { return !!PUSHURL && !!Pals.s.on && !!this.me; },
   // この端末で通知を出せるか。ios: ホーム画面に追加すれば出せる
   get can() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }, get ios() { return (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !(navigator.standalone || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches); },
@@ -22,7 +23,9 @@ const Push = {
   async seal(k, b, o) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bEnc.encode(b) }, await this.aes(this.lock(k), 'encrypt'), bEnc.encode(JSON.stringify(o)))); return btoa(String.fromCharCode(...iv, ...c)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); },
   async unseal(k, b, d) { const v = Uint8Array.from(atob(d.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: v.slice(0, 12), additionalData: bEnc.encode(b) }, await this.aes(this.lock(k), 'decrypt'), v.slice(12)))); },
   // 自分あての受け箱
-  mine() { const c = Pals.s.code, M = new Map(); for (const f of Pals.s.fr) M.set(this.to(f.k, c), { k: f.k, f, go: 'fr_' + f.c }); for (const g of Pals.s.gr) M.set(this.to(g.k, c), { k: g.k, g, go: 'fr_g:' + g.id }); return M; },
+  mine() { const c = Pals.s.code, M = new Map(); for (const f of Pals.s.fr) M.set(this.to(f.k, c), { k: f.k, f, go: 'fr_' + f.c }); for (const g of Pals.s.gr) M.set(this.to(g.k, c), { k: g.k, g, go: 'fr_g:' + g.id }); M.set(this.door(c), { k: this.gate(c), door: 1, go: 'fr_add' }); return M; },
+  // まだ合鍵のない人から、知らせだけを受けとる箱。フレンドコードを知っている人が使える
+  gate(c) { return 'door ' + c; }, door(c) { return this.to(this.gate(c), c); },
 
   // ---- サーバーとのやりとり ----
   async call(p, o, keep) { const r = await fetch(PUSHURL + p, { method: o ? 'POST' : 'GET', body: o && JSON.stringify(o), keepalive: !!keep, signal: keep ? undefined : AbortSignal.timeout(15000) }); if (r.status === 429 || r.status >= 500) throw new Error('通知サーバー ' + r.status); return r.json(); },
@@ -55,22 +58,36 @@ const Push = {
     const t = Date.now(), n = Card.mine().n, me = Pals.s.code, L = [], old = m => t - m.a > POLD, slow = m => now || t - m.a > PWAIT; let late = false; const add = (on, m, q) => { if (on && !slow(m)) late = true; else L.push(q); };
     for (const f of Pals.s.fr) for (const m of f.log) if (m.me && !m.ok && !m.p && !old(m) && Pals.live(m)) add(Pals.online(f.c), m, { k: f.k, c: f.c, i: m.i, o: { i: m.i, t: m.t, a: m.a, r: m.r, n }, done: () => { m.p = 1; } });
     for (const g of Pals.s.gr) for (const m of g.log) if (m.c === me && !m.y && !old(m) && Pals.live(m)) for (const q of Groups.list(g)) if (m.a >= q.t && !m.g.includes(q.c) && !m.p.includes(q.c)) add(Groups.on(g, q.c), m, { k: g.k, c: q.c, i: m.i, o: { i: m.i, t: m.t, a: m.a, r: m.r, n: m.n, c: me, g: g.n }, done: () => { m.p.push(q.c); } });
+    for (const o of Bank.s.out) { const f = o.p !== 2 && Pals.of(o.c); if (f) add(Pals.online(f.c), o, { k: f.k, c: f.c, i: o.i, o: { y: 'pay', i: o.i, g: o.n, m: o.t, k: o.k, a: o.a, n }, pre: () => { o.p = 1; }, done: () => { o.p = 2; } }); }
+    for (const g of Pals.s.gr) for (const v of g.inv) { const f = !v.p && !v.d && Pals.of(v.c); if (f) add(Pals.online(f.c), { a: v.a || 0 }, { k: f.k, c: f.c, i: v.n, o: { y: 'gin', a: t, n, v: { id: g.id, k: g.k, n: g.n, co: g.co, nt: g.nt, iv: v.n, m: Groups.pack(g).filter(q => !q.x).map(q => ({ c: q.c, t: q.t, x: 0, card: { n: Card.read(q.card).n } })) } }, done: () => { v.p = 1; } }); }
+    for (const f of Pals.s.fr) { if (f.gf && !f.gok && !f.gp && !Pals.online(f.c)) L.push({ k: f.k, c: f.c, i: this.sha('gift ' + f.k).slice(0, 12), o: { y: 'gift', gf: f.gf, a: t, n }, done: () => { f.gp = 1; } }); if (f.w) { if (Pals.online(f.c)) delete f.w; else L.push({ k: this.gate(f.c), c: f.c, i: this.sha('acc ' + f.k).slice(0, 12), o: { y: 'acc', a: t, n }, done: () => { delete f.w; } }); } }
+    for (const p of Pals.s.pend) if (!p.p) { const at = this.seen.get(p.n); if (!at) this.seen.set(p.n, t); add(true, { a: at || t }, { k: this.gate(p.c), c: p.c, i: this.askId(p.n), o: { y: 'ask', a: t, n }, done: () => { p.p = 1; } }); }
     if (late) this.due = true; if (L.length > 20) this.due = true; return L.slice(0, 20);
   },
   async flush(now) {
     if (!this.ok || (now && Date.now() < this.wait)) return; const L = this.list(now); if (!L.length) return;
+    const P = L.filter(q => q.pre); if (P.length) { for (const q of P) q.pre(); if (Hunter.save() === false) return; }
     try { const m = await Promise.all(L.map(async q => { q.b = this.to(q.k, q.c); return { b: q.b, i: q.i, d: await this.seal(q.k, q.b, q.o) }; })), r = await this.call('/send', { m }, now), S = new Set((r.ok || []).map(q => q.join())); for (const q of L) if (S.has(q.b + ',' + q.i)) q.done(); if (S.size) { Hunter.save(); Pals.draw(); } } catch (e) { if (!now) throw e; }
   },
+
+  askId(n) { return this.sha('ask ' + n).slice(0, 12); },
+  // 預けたものを取り戻す。true: 取り戻した、false: もうない（届いた）、null: サーバーと話せない
+  async recall(k, c, i) { if (!PUSHURL) return false; const b = this.to(k, c); try { const r = await this.call('/pull', { boxes: [b] }); if (!r.m.some(q => q.i === i)) return false; await this.call('/ack', { m: [[b, i]] }); return true; } catch (e) { return null; } },
+  unask(c) { const p = Pals.s.pend.find(p => p.c === c); if (this.ok && p?.p) this.recall(this.gate(c), c, this.askId(p.n)); },
 
   // ---- 受けとる ----
   async pull() {
     const M = this.mine(); if (!M.size) return; const r = await this.call('/pull', { boxes: [...M.keys()] }), L = []; if (!Array.isArray(r.m) || !r.m.length) return;
     for (const q of r.m) { const e = M.get(q.b); if (!e) continue; let o = null; try { o = await this.unseal(e.k, q.b, q.d); } catch (x) {} L.push({ q, e, o }); } L.sort((a, b) => (a.o?.a || 0) - (b.o?.a || 0));
     const G1 = new Map(), done = []; for (const { q, e, o } of L) {
-      if (o && e.f && Pals.s.fr.includes(e.f)) { const l = Pals.L.get(e.f.c); if (!l) continue; Pals.come(e.f, l, o); e.f.log.sort((a, b) => a.a - b.a); } else if (o && e.g && Pals.s.gr.includes(e.g)) { if (!Groups.L.has(e.g.id)) continue; G1.set(e.g, [...(G1.get(e.g) || []), o]); } done.push([q.b, q.i]);
+      if (o && e.door) this.knocked(o); else if (o?.y && e.f && Pals.s.fr.includes(e.f)) { const l = Pals.L.get(e.f.c); if (!l) continue; this.given(e.f, l, o); } else if (o && e.f && Pals.s.fr.includes(e.f)) { const l = Pals.L.get(e.f.c); if (!l) continue; Pals.come(e.f, l, o); e.f.log.sort((a, b) => a.a - b.a); } else if (o && e.g && Pals.s.gr.includes(e.g)) { if (!Groups.L.has(e.g.id)) continue; G1.set(e.g, [...(G1.get(e.g) || []), o]); } done.push([q.b, q.i]);
     }
     for (const [g, D] of G1) Groups.take(g, Groups.L.get(g.id), null, D); if (Hunter.save() === false) return; Pals.draw(); if (done.length) await this.call('/ack', { m: done });
   },
+
+  // メッセージ以外。直接届いたときと同じ受けとり方を通すので、二重に届いても1回だけ数える
+  given(f, l, o) { if (o.y === 'pay') Bank.recv(f, l, { i: o.i, n: o.g, t: o.m, k: o.k }); else if (o.y === 'gin') Groups.invited(f, l, o.v); else if (o.y === 'gift') Dev.got(f, { gf: o.gf }); },
+  knocked(o) { const n = Card.text(o.n, Card.MAX) || Card.NAME; if (o.y === 'ask' && !Pals.asks.some(a => a.card.n === n)) Link.note('messages', 'フレンド申請が届いています', `${n}。2人ともゲームを開いていると、承認できます`, { k: 'fr_ask', go: 'fr_add', one: 1 }); else if (o.y === 'acc') Link.note('messages', n, 'フレンド申請が承認されました。2人がそろうと登録されます', { k: 'fr_ask', go: 'fr_add', one: 1 }); },
 
   // ---- この端末の登録 ----
   // 受け箱の鍵を sw.js に渡し、通知の宛先をサーバーに知らせる。フレンドやグループが変わったとき、開いたときに送り直す
@@ -97,15 +114,15 @@ const Push = {
 
   // ---- 通知を押して開いたとき、その会話へ進む ----
   open(go) { if (typeof go === 'string') this.going = { go, t: Date.now() }; },
-  jump() { const q = this.going; if (!q) return; if (Date.now() - q.t > 60000) { this.going = null; return; } if (!G.up || G.boot || G.fading || !$('how').hidden || Link.busy || !Link.calm()) return; this.going = null; if (!this.ok) return; if (!Link.is(G.state)) Home.street = false; Pals.show(q.go); },
+  jump() { const q = this.going; if (!q) return; if (Date.now() - q.t > 60000) { this.going = null; return; } if (!G.up || G.boot || G.fading || !$('how').hidden || Link.busy || !Link.calm()) return; this.going = null; if (!this.ok) return; if (q.go === 'taso') { if (!Link.locked('taso')) { if (!Link.is(G.state)) Home.street = false; APPS.taso.open('log'); } return; } if (!Link.is(G.state)) Home.street = false; Pals.show(q.go); },
 
   // ---- 画面 ----
   row() { return this.ok ? `<button data-f="push" aria-pressed="${Pals.cur === 'push'}" class="${this.live ? 'on' : ''}"><span class="cic plus">!</span><span><b>通知</b><small>${this.live ? 'オン　閉じていても届きます' : 'オフ　閉じていても届くようにする'}</small></span></button>` : ''; },
-  about() { return PUSHURL ? '<p>相手がゲームを閉じている間のメッセージは、暗号化して通知サーバーに最長30日預けます。読めるのは、会話の相手だけです。</p>' : ''; },
+  about() { return PUSHURL ? '<p>相手がゲームを閉じている間のメッセージや送金は、暗号化して通知サーバーに最長30日預けます。読めるのは、会話の相手だけです。</p>' : ''; },
   draw() {
-    $('mhead').style.setProperty('--c', '#48dcf0'); $('mhead').innerHTML = `<span><b>通知</b><small>ゲームを閉じていても、フレンドとグループのメッセージが届きます</small></span>`; Pals.foot('push', '<p>お金はかかりません。</p>');
+    $('mhead').style.setProperty('--c', '#48dcf0'); $('mhead').innerHTML = `<span><b>通知</b><small>ゲームを閉じていても、メッセージ、送金、申請、招待が届きます</small></span>`; Pals.foot('push', '<p>お金はかかりません。</p>');
     const no = this.ios ? '<p><b>いまは Safari などのタブで開いているので、通知を出せません。</b></p><p>共有ボタンから「ホーム画面に追加」を選び、ホーム画面のアイコンから開いて、もう一度ここを押してください。</p>' : !this.can ? '<p>この端末では通知を使えません。iPhone は iOS 16.4 以上が必要です。</p>' : Notification.permission === 'denied' ? '<p><b>通知が止められています。</b></p><p>iPhone の「設定」→「通知」→「黄昏バレット」で「通知を許可」をオンにして、ゲームを開き直してください。</p>' : '';
-    const h = no || (this.live ? `<button class="prq" data-pu="body" aria-pressed="${!!this.me.body}"><span>通知にメッセージの中身を出す</span><em class="gck">${this.me.body ? '✓' : ''}</em></button><button class="go" data-pu="test">ためしに自分へ送る</button><button data-pu="off">通知をオフにする</button>` : '<p>オンにすると、フレンドが送ったメッセージや遊びの誘いが、ロック画面に出ます。次の画面で「許可」を押してください。</p><button class="go" data-pu="on">通知をオンにする</button>') + (this.live ? '' : '<p>相手にも通知を出すには、相手の端末でも同じ設定が必要です。</p>');
+    const h = no || (this.live ? `<button class="prq" data-pu="body" aria-pressed="${!!this.me.body}"><span>通知に中身（文や金額）を出す</span><em class="gck">${this.me.body ? '✓' : ''}</em></button><button class="go" data-pu="test">ためしに自分へ送る</button><button data-pu="off">通知をオフにする</button>` : '<p>オンにすると、メッセージ、遊びの誘い、送金、フレンド申請、グループの招待が、ロック画面に出ます。次の画面で「許可」を押してください。</p><button class="go" data-pu="on">通知をオンにする</button>') + (this.live ? '' : '<p>相手にも通知を出すには、相手の端末でも同じ設定が必要です。</p>');
     $('mlog').innerHTML = `<div class="padd">${h}<p class="pst" role="status">${this.msg}</p></div>`;
   },
   click(d) { if (d.f && d.f !== 'push') this.msg = ''; if (!d.pu) return false; ({ on: () => this.on(), off: () => this.off(), test: () => this.test(), body: () => { this.me.body = this.me.body ? 0 : 1; this.keep(); Pals.draw(); } })[d.pu]?.(); return true; },
