@@ -21,7 +21,7 @@ def row(k,on,w,h,cut,eye,brow,calm,g,b='u',tint={},**f):
         v=rgb(int(t[q][1:],16));
         if max(v)-min(v)>70:t[q]=tone(int(t[q][1:],16),.80,.80)
     t.update(tint);hair=rgb(L['hair']);tip=rgb(L.get('tip',L['hair']))
-    post={x:f.pop(x) for x in ('hat','meg','hc','bag','ear') if x in f}
+    post={x:f.pop(x) for x in ('hat','meg','hc','bag','ear','ca') if x in f}
     F=dict(s='b' if b=='u' else 'w',kx=1.03 if b=='u' else 1.06,ky=.95,cut=cut,hair=hx([x*.86 for x in hair]),tip=hx([min(255,x*1.0+(14 if tip==hair else 0)) for x in tip]),bc=hx([x*.62 for x in hair]),iris=L.get('iris',['','#6a4a34'])[1],eye=eye,brow=brow,calm=calm)
     if L.get('old'):F['old']=1
     if L.get('scar'):F['scar']=1
