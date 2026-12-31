@@ -614,6 +614,9 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/music.js`、`audio/` | BGM（ホーム、戦闘、賞金首）の再生とMP3 |
 | `tools/bgm.html`、`tools/bgm.js` | BGMの作曲と書き出し |
 | `js/hero.js` | 主人公の見た目（ホーム画面と街で共通） |
+| `js/mdl.js`、`mdl/` | 作り直した体（いまは「いつもの一着」）。読み込み、骨、手と指、コートの布。`Mdl.SKIN` にスキンの番号と形の名前を足すと替わる。超軽量では使わない。作り方は `tools/mdl/README.md` |
+| `js/kao.js` | 作り直した体の顔と髪。まばたき、視線、表情、髪の遅れ |
+| `js/mihon.js` | 今までの体と見くらべる画面。`#mihon` を付けて開いたときだけ出る |
 | `js/util.js` | 共通処理、質感の生成 |
 
 銃、音、BGM、質感はすべてコードで生成しており、素材ファイルはアイコンと、コードから書き出したBGMのMP3だけです。

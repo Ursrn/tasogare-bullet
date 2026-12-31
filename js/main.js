@@ -281,7 +281,7 @@ const G = {
 };
 // 起動（読み込み表示を先に描いてから組み立てる。部品がすべて届くのを待つ）
 requestAnimationFrame(() => setTimeout(() => { const go = () => {
-  try { G.init(); if (!/notloop/.test(location.hash)) requestAnimationFrame(t => G.loop(t)); }
+  try { G.init(); Mdl.boot(); if (!/notloop/.test(location.hash)) requestAnimationFrame(t => G.loop(t)); }
   catch (e) { console.error(e); bootFail(); }
   }, run = () => Lite.fell ? Lite.ask(go) : go(); document.readyState === 'loading' ? addEventListener('DOMContentLoaded', run, { once: true }) : run();
 }, 30));

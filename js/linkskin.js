@@ -33,8 +33,10 @@ const LinkSkin = {
   },
   // 胸から上を、大きめに描く。Skin.img と同じ手順で、寄りと向きだけが違う
   shot(k) {
-    const was = Skin.now, S = Thumb.stage(), h = Object.create(Hero); try { Skin.now = k; h.build(); } finally { Skin.now = was; } h.root.rotation.y = -.42; h.root.position.set(0, 0, 0); S.add(h.root); h.update(1);
-    try { return Thumb.shoot(560, 600, a => { const c = new THREE.PerspectiveCamera(20, a, .05, 600); c.position.set(0, 1.5, 3.9); c.lookAt(0, 1.53, 0); Post.render(G.R, S, c); }); } finally { Skin.free(h.root); }
+    const was = Skin.now, S = Thumb.stage(); if (Mdl.of(k)) { const m = Mdl.stand({}, k); m.root.rotation.y = -.42; S.add(m.root); m.update(1); return this.snap(S, m.root); } const h = Object.create(Hero); try { Skin.now = k; h.build(); } finally { Skin.now = was; } h.root.rotation.y = -.42; h.root.position.set(0, 0, 0); S.add(h.root); h.update(1); return this.snap(S, h.root);
+  },
+  snap(S, r) {
+    try { return Thumb.shoot(560, 600, a => { const c = new THREE.PerspectiveCamera(20, a, .05, 600); c.position.set(0, 1.5, 3.9); c.lookAt(0, 1.53, 0); Post.render(G.R, S, c); }); } finally { Skin.free(r); }
   },
   home() {
     document.body.classList.toggle('lkfx', !!G.opt.fxs && !Gfx.lite); if (G.state !== 'home') return; this.stand();

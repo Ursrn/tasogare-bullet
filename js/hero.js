@@ -43,6 +43,7 @@ const Hero = {
   },
   // 頭：頭の骨の中心を原点にする
   makeHead() {
+    if (Mdl.of(Skin.now)) return new THREE.Group(); // 新しい体は、頭も mdl/ の形に入っている
     const g = new THREE.Group(), h = new Builder(), H = (q, m, c) => h.add('m', q, m, Skin.c(c), 0, this.kind(c)), S = this.shell();
     const f = new THREE.Mesh(S, Toon.mat({ map: this.mask() }, { flat: 0, rim: .35, spec: 0, cool: .8, kd: KD.metal, key: 'heroF', vertexColors: false })), l = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ map: this.mask(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.material.userData.hero = l.material.userData.hero = 1; for (const q of [f, l]) { q.position.set(0, -.012, .002); q.scale.set(1.05, .97, 1); q.rotation.x = .12; q.frustumCulled = false; g.add(q); }
     const K = Skin.now, W = (q, m, c, d = 0) => h.add('m', q, m, c, 0, d); if (K.helm) { if (K.helm === 'hoshi' || K.nof) { for (const q of [f, l]) { g.remove(q); q.material.map.dispose(); q.material.dispose(); } S.dispose(); } Wear.helms[K.helm](W, g, K); } else {
@@ -134,6 +135,7 @@ const Hero = {
   },
   // 立ち姿。骨の向きを直接決めて、街と同じ部品を置く
   build() {
+    if (this.was) Object.assign(this, this.was); this.m = null; if (Mdl.of(Skin.now)) return Mdl.stand(this, Skin.now);
     const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(), b = new Builder(), k = BONE, ink = Skin.c(0x1c2029), at = [], frame = (a, c, f = [0, 0, 1]) => { const p = new V3(...a), y = p.clone().sub(new V3(...c)).normalize(), z = new V3(...f); z.addScaledVector(y, -z.dot(y)).normalize(); return new THREE.Matrix4().makeBasis(new V3().crossVectors(y, z), y, z).setPosition(p); }; root.add(body);
     const sR = [-.235, 1.42, -.01], eR = [-.404, 1.152, -.045], wR = [-.272, 1.165, .2], sL = [.235, 1.42, -.01], eL = [.374, 1.14, -.058], wL = [.396, .9, .05]; at[k.hips] = xf(0, .94, 0); at[k.chest] = xf(0, 1.04, 0); at[k.uar] = frame(sR, eR); at[k.far] = frame(eR, wR, [0, 1, 0]); at[k.ual] = frame(sL, eL); at[k.fal] = frame(eL, wL, [-.5, .3, 1]);
     for (const [t, s, f, hip, kn, an, toe] of [[k.thr, k.shr, k.ftr, [-.092, .97, 0], [-.112, .53, .035], [-.125, .1, -.02], -.2], [k.thl, k.shl, k.ftl, [.092, .96, 0], [.172, .54, .1], [.235, .1, .035], .5]]) { at[t] = frame(hip, kn); at[s] = frame(kn, an); at[f] = xf(an[0], .1, an[2], 0, toe); }
