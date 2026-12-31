@@ -28,7 +28,7 @@ const Muster = {
   // いま現場へ移れない理由。late: 仲間がもう始めているとき
   // Roam.fight は見ない。敵が消えても数秒残り、メニューを開いている間は減らないので、依頼を終えた直後に答えられなくなる。残った敵は、移るときに消える
   why(late) {
-    return G.state === 'talk' || Talk.on ? '会話を終えると参加できます' : !(G.player.hp > 0) ? '立ち上がると参加できます' : Race.on ? 'レースを終えると参加できます' : Heat.on ? '追っ手を振り切ると参加できます' : Duo.out ? '倒れた依頼が終わると参加できます' : Arena.shut || (!late && ['on', 'meet'].includes(Roam.job?.stage)) ? '戦いを終えると参加できます' : ['f_ruin', 'f_seal', 'f_under'].includes(Fz.key) ? 'スラムまで戻ると参加できます' : '';
+    return G.state === 'talk' || Talk.on ? '会話を終えると参加できます' : !(G.player.hp > 0) ? '立ち上がると参加できます' : Race.on ? 'レースを終えると参加できます' : Heat.on ? '追っ手を振り切ると参加できます' : Duo.out ? '倒れた依頼が終わると参加できます' : Arena.shut || (!late && ['on', 'meet'].includes(Roam.job?.stage)) ? '戦いを終えると参加できます' : ['f_ruin', 'f_seal', 'f_under', 'f_war'].includes(Fz.key) ? 'スラムまで戻ると参加できます' : '';
   },
   answer(y) {
     const L = this.late, c = this.cur; if (L) { if (y && this.why(1)) return Sound.play('dry', { vol: .6 }); this.late = null; this.hush = performance.now() + 6e4; Sound.ui(y ? 'uiGo' : 'uiBack'); this.draw(); if (y) this.ride(L); return; }
