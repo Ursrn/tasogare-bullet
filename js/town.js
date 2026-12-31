@@ -188,7 +188,8 @@ const Town = {
       U.kB.value = Math.max(this.kq, this.kb < 1 ? Math.sin(Math.min(1, this.kb * 1.25) * Math.PI) : 0); U.kS.value = lerp(U.kS.value, m[0], e); U.kM.value = lerp(U.kM.value, Math.max(m[1], open * .7), 1 - Math.exp(-24 * dt)); U.kW.value = lerp(U.kW.value, m[2], e); U.hT.value = t; const k = Math.abs(this.turn) > .05 ? 0 : 1; U.kG.value.set(Math.sin(t * .7 + this.no * 2) * Math.sin(t * .31) * .5 * k, 0); U.hL.value.set(0, 0, -Math.min(this.walk, 4) * .004);
     },
   },
-  tick() { if (!this.on) return; if (!this.ready) return void this.want(); for (const k in TOWN) { const p = Folk.cast[k]; if (p && !p.nb) return this.dress(p); } },
+  // 近い人から、1コマに1人ずつ着せる
+  tick() { if (!this.on) return; if (!this.ready) return void this.want(); let b = null, m = 75; for (const k in TOWN) { const p = Folk.cast[k]; if (!p || p.nb || p.off) continue; const d = Math.hypot(p.p.x - G.player.p.x, p.p.z - G.player.p.z); if (d < m) { m = d; b = p; } } if (b) this.dress(b); },
   shot(p, mood) {
     const keep = [p.p.clone(), p.yaw, p.y0, p.walk, p.post, p.mood, p.root.visible, p.turn, p.nod, p.reach, p.crouch, p.scare], S = Thumb.stage(), par = p.root.parent, tool = p.tool?.visible; S.children[0].intensity = 2.5; S.children[1].intensity = 1.9; if (p.tool) p.tool.visible = false; p.p.set(0, 0, 0); p.y0 = p.walk = p.turn = p.nod = p.reach = p.crouch = p.scare = 0; p.hl = p.ws = 0; p.yaw = .34; p.post = 'idle'; p.mood = mood; p.root.visible = true; p.seen(true, 0); p.feel(); p.pose(); S.add(p.root);
     const y = p.headP.y, url = Thumb.shoot(300, 300, a => { const c = new THREE.PerspectiveCamera(24, a, .05, 600); c.position.set(p.headP.x, y + .06, 1.36); c.lookAt(p.headP.x, y - .005, 0); Post.render(G.R, S, c); }); par?.add(p.root); p.p.copy(keep[0]);[, p.yaw, p.y0, p.walk, p.post, p.mood, p.root.visible, p.turn, p.nod, p.reach, p.crouch, p.scare] = keep; if (p.tool) p.tool.visible = tool; p.feel(); p.pose(); return url;
