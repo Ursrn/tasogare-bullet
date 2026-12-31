@@ -16,3 +16,9 @@
 - `skins.py` に1着ぶんの色（js/skin.js と同じ数字）と飾りを書く。`all.sh k_snow k_guren` で書き出し、`put.sh k_snow k_guren` で `mdl/` に入れる。
 - `mdl/<id>.webp` 体の絵、`<id>-coat.webp` 上着の絵、`<id>-x.*` 飾り、`th/<id>.webp` 一覧の絵。体の形は `base.bin` を全員で使う。
 - ゲーム側は `js/mdl.js` の `SKIN` に足す（飾りがあれば `+`）。着るときや見るときに読み、使わない絵は手放す。
+
+## BLACK DOSSIER（bd_*、c_* の色違い）
+
+- スーツの体は `suit.py`、衣装は `dos.py` と `dos7.py`。色違いは `dos.py` の `dye(...)` に色だけを書く。
+- 布の柄（裏地、龍）は、ゲームの絵を `bdt.cjs` で書き出したものを `bdt/` に置いて使う。色違いの柄は `recol.py`。
+- 作る: `M="x c t" sh tl.sh dos bd_god`、入れる: `sh put.sh bd_god`。色違いは絵だけを入れ、形は元の衣装のものを使う。

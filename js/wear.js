@@ -153,7 +153,7 @@ const hemAt = (T, u) => { let i = 0; while (i < T.length - 2 && u > T[i + 1][0])
 class Dress {
   // at(骨) は、その骨と一緒に動く置き場所を返す
   constructor(k, at) {
-    this.k = k; this.at = at; this.cloths = []; this.t = 0; this.md = Mdl.of(k); const f = this['_' + k.add]; this.on = []; f?.call(this, k, at, k.ramp, BONE);
+    this.k = k; this.at = at; this.cloths = []; this.t = 0; this.md = Mdl.of(k); const f = this[(this.md?.dos ? '_n' : '_') + k.add]; this.on = []; f?.call(this, k, at, k.ramp, BONE);
   }
   get any() { return this.cloths.length || this.on.length; }
   map() { return (Hero.capes ||= {})[this.k.id] ||= Wear.tex(this.k); }
