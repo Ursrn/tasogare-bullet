@@ -215,7 +215,7 @@ const MiHead = {
     c=mix(c,LN*1.4,.85*(1.-smoothstep(.0004,.0004+aa,el(vec2(ax,p.y),vec2(w+.0004,my+.0003*sign(cr)),vec2(1.))))*fr);c=mix(c,sk*vec3(.90,.68,.64),.8*exp(-pow(p.x/.0060,4.)-pow((p.y-(min(dn,my)-.0062))/.0009,2.))*fr);}
    /* 目 */
    {const float EX=.0448,EW=.0262,EY=.0975;vec2 q=vec2(ax-EX,p.y-EY);float t=q.x/EW,o=clamp(sd>0.?mA.x:mA.y,0.,1.2),T2=t*t,vis=step(abs(t),1.);
-    float U0=.0196*pow(max(0.,1.-pow(abs(t*(t<0.?1.:.985)),t<0.?2.1:3.0)),.62)-.0016*(1.-t)*.5-.0050*t*smoothstep(-.6,1.,t),L0=-.0180*pow(max(0.,1.-pow(abs(t),t<0.?2.2:3.2)),.70)-.0010*(1.-t)*.5-.0040*t*smoothstep(-.6,1.,t);
+    float U0=.0196*pow(max(0.,1.-pow(abs(t*(t<0.?1.:.985)),t<0.?2.1:3.0)),.62)-.0016*(1.-t)*.5-.0072*t*smoothstep(-.6,1.,t),L0=-.0180*pow(max(0.,1.-pow(abs(t),t<0.?2.2:3.2)),.70)-.0010*(1.-t)*.5-.0056*t*smoothstep(-.6,1.,t);
     float Cl=mE>0.?-.0050+.0088*mE*(1.-T2):-.0085+.0070*mE*(1.-T2)*.9+.0020*t;float oo=smoothstep(0.,.35,o),U=mix(Cl,U0*o+(1.-o)*(-.0040-.0050*t*step(0.,-mE)),oo),L=mix(Cl,L0+mL*.0125*(1.-T2),oo);U=max(U,L);
     float in1=smoothstep(-aa,aa,U-q.y)*smoothstep(-aa,aa,q.y-L)*vis;
     /* まぶたの影 */c=mix(c,sk*vec3(.93,.74,.70),.55*exp(-pow((t-.1)/1.05,4.))*sg(U,U+.0070,q.y,.0012)*fr);
@@ -266,7 +266,7 @@ const MiHead = {
     return Kao.geo(H.P, H.N, H.I, { ha: [H.a, 4], hs: [H.s, 2] });
   },
   hairMat(U) {
-    return Toon.mat({}, { flat: 0, rim: .22, kd: -1, lamp: .7, key: 'mih', vertexColors: false, color: 0xffffff, side: THREE.DoubleSide, uniforms: U, vary: 'uniform vec3 mB;varying vec4 hV;varying vec3 hP,hN;float sgh(float a,float b,float x){return smoothstep(a-.0012,a+.0012,x)*(1.-smoothstep(b-.0012,b+.0012,x));}', vs: ['attribute vec4 ha;attribute vec2 hs;uniform vec3 hL;uniform float hT;varying vec4 hV;varying vec3 hP,hN;', 'hV=ha;hP=position;hN=normal;vec3 hd=hL*hs.x*1.8;hd.z*=mix(1.,hL.z<0.?.12:1.,smoothstep(.0,.06,position.z));hd.x*=mix(1.,step(0.,hL.x*position.x)*.8+.2,smoothstep(.03,.07,abs(position.x)));transformed+=hd+vec3(sin(hT*1.7+hs.y),0.,cos(hT*1.3+hs.y*1.9))*hs.x*.0016;'],
+    return Toon.mat({}, { flat: 0, rim: .22, kd: -1, lamp: .7, key: 'mih', last: 'float hq=max(0.,outgoingLight.b-outgoingLight.g);outgoingLight.g+=hq*.55;outgoingLight*=1.+min(.22,hq*1.2);', vertexColors: false, color: 0xffffff, side: THREE.DoubleSide, uniforms: U, vary: 'uniform vec3 mB;varying vec4 hV;varying vec3 hP,hN;float sgh(float a,float b,float x){return smoothstep(a-.0012,a+.0012,x)*(1.-smoothstep(b-.0012,b+.0012,x));}', vs: ['attribute vec4 ha;attribute vec2 hs;uniform vec3 hL;uniform float hT;varying vec4 hV;varying vec3 hP,hN;', 'hV=ha;hP=position;hN=normal;vec3 hd=hL*hs.x*1.8;hd.z*=mix(1.,hL.z<0.?.12:1.,smoothstep(.0,.06,position.z));hd.x*=mix(1.,step(0.,hL.x*position.x)*.8+.2,smoothstep(.03,.07,abs(position.x)));transformed+=hd+vec3(sin(hT*1.7+hs.y),0.,cos(hT*1.3+hs.y*1.9))*hs.x*.0016;'],
       extra: `{float u=hV.x,v=hV.y,k=hV.w,w=fwidth(u);vec3 A=vec3(.045,.355,.375),D=vec3(.018,.175,.215),B=vec3(.17,.63,.62);vec3 c=A*(.93+.13*hV.z);c=mix(c,D,.55*smoothstep(.62,1.,v)*step(k,2.5));
        float ln=0.;ln+=smoothstep(.055,.0,abs(u-.40+.12*v))*.55+smoothstep(.045,.0,abs(u+.28-.10*v))*.65+smoothstep(.04,.0,abs(u+.66+.08*v))*.4;c=mix(c,D,.55*ln*smoothstep(.02,.22,v)*(1.-smoothstep(.25,.8,w))*step(k,2.5));
        if(k>2.5&&k<3.5){c=mix(c,D,.55);}
