@@ -168,7 +168,7 @@ const Town = {
   gear(p, n) {
     if (n.meg) { const g = Kao.glass(n.meg); g.scale.set(1.05, 1, 1); g.position.z = .0015; p.head.add(g); }
     const put = (kind, col, bone, dim = 1) => { const G = this.hats ||= {}, c = new THREE.Color(col).multiplyScalar(dim).getHex(), id = kind + c; if (!G[id]) { const b = new Builder(); THAT[kind]((g, k, m, in_) => { if (in_ === 1) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.computeVertexNormals(); } if (in_ === 2) { const I = [...g.index.array]; for (let i = 0; i < g.index.count; i += 3) I.push(I[i + 1], I[i], I[i + 2]); g.setIndex(I); } b.add('m', g, m || null, k, 0, KD.cloth); }, c); G[id] = b.geometry('m', 1); } const m = new THREE.Mesh(G[id], Toon.mat({}, { key: 'umb' })); m.castShadow = true; m.frustumCulled = false; p.bones[bone].add(m); return m; };
-    for (const [k, c] of [[n.hat, n.hc || n.tint[7] || n.tint[1]], [n.ear && 'ear', n.ear]]) if (k) { const m = put(k, c, BONE.head, .78); m.position.copy(p.head.position); m.scale.copy(p.head.scale); if (n.f.t) { const s = m.scale.x; const q = k === 'ban' || k === 'cap2' ? 1.04 : 1; m.scale.set(s * 1.40 * q, s * 1.13 * q, s * 1.24 * q); m.position.y += s * (k === 'ear' ? -.024 : -.002); } }
+    for (const [k, c] of [[n.hat, n.hc || n.tint[7] || n.tint[1]], [n.ear && 'ear', n.ear]]) if (k) { const m = put(k, c, BONE.head, .78); m.position.copy(p.head.position); m.scale.copy(p.head.scale); if (n.f.t) { const s = m.scale.x; const q = k === 'ban' || k === 'cap2' ? 1.04 : 1; k === 'kat' ? m.scale.set(s * 1.24, s * 1.07, s * 1.15) : m.scale.set(s * 1.40 * q, s * 1.13 * q, s * 1.24 * q); m.position.y += s * (k === 'ear' ? -.024 : -.002); } }
     if (n.bag) { put('bag', n.bag, 0); put('strap', n.bag, 1); }
   },
   // 腕組みと、腰に手を当てる形。手首の位置と手の向き
@@ -196,7 +196,7 @@ const Town = {
 };
 {
   const tick = Folk.tick, anim = Folk.anim, por = Folk.portrait; Folk.tick = function (dt) { Town.tick(); tick.call(this, dt); };
-  // 低負荷では、5メートルほど離れたら軽い形にする
-  Folk.anim = function (p, dt, d, s) { if (p.own && !Gfx.q && p !== Talk.p) d += 5.5; anim.call(this, p, dt, d, s); if (p.own && p.root.visible) p.seen(s, p === Talk.p ? 0 : d); };
+  // 低負荷では、3.5メートルほど離れたら軽い形にする
+  Folk.anim = function (p, dt, d, s) { if (p.own && !Gfx.q && p !== Talk.p) d += 8; anim.call(this, p, dt, d, s); if (p.own && p.root.visible) p.seen(s, p === Talk.p ? 0 : d); };
   Folk.portrait = function (k, mood = 'n') { const p = this.cast[k]; if (Town.on && TOWN[k] && p && !p.nb && Town.ready) Town.dress(p); return p?.own ? Thumb.img['por_' + k + mood] ||= Town.shot(p, mood) : por.call(this, k, mood); };
 }
