@@ -10,7 +10,8 @@ const Sound = {
     this.master = c.createGain(); this.master.gain.value = this.vol;
     this.muffle = c.createBiquadFilter(); this.muffle.type = 'lowpass'; this.muffle.frequency.value = 20000;
     const k = c.createDynamicsCompressor(); k.threshold.value = -14; k.ratio.value = 5; k.attack.value = .002; k.release.value = .16;
-    this.master.connect(this.muffle).connect(k).connect(c.destination);
+    this.duck = c.createGain(); this.out = k; // duck: 被弾の音が鳴る間だけ下げる。out: 被弾の音はここへ直接（pain.js）
+    this.master.connect(this.duck).connect(this.muffle).connect(k).connect(c.destination);
     // 街区に反射する残響
     const sr = c.sampleRate, n = sr * 2.2 | 0, ir = c.createBuffer(2, n, sr);
     for (let ch = 0; ch < 2; ch++) {
