@@ -20,6 +20,8 @@ const COATS = {
 };
 // BLACK DOSSIER。スーツの体 mdl/suit を使う
 const DHEAD = 'mask skull shinL shinR', DOSS = Object.fromEntries([['god', '', 'god'], ['gik', '', ''], ['mar', 'shinL shinR', 'mar'], ['exe', 'shinL shinR', 'exe'], ['fix', '', ''], ['enf', DHEAD, 'enf'], ['iro', DHEAD, ''], ['ops', DHEAD, ''], ['aft', DHEAD, ''], ['mkt', DHEAD, ''], ['gho', DHEAD, 'gho'], ['was', DHEAD, 'was']].flatMap(([n, no, coat]) => ['bd_', 'c_', ...({ god: ['c_kokuyo'], iro: ['c_kinko'] }[n] || [])].map(p => { const t = p.length > 3 ? p : p + n; return [t, { b: 'suit', t, x: 1, g: 'bd_' + n, no: no.split(' '), coat }]; })));
+// 素顔のある6人（色違いも同じ顔）。仮面、サングラス、仮面用の髪を外して、js/kao3.js の顔を付ける。FIXER のめがねは顔のほうで作る
+const BARE = Object.fromEntries([['god', 'hair frame lens'], ['gik', 'hair frame lens'], ['mar', 'hair frame lens'], ['exe', 'hair frame lens'], ['fix', 'hair frame lens'], ['mkt', 'resp']].flatMap(([n, nx]) => ['bd_' + n, 'c_' + n, ...(n === 'god' ? ['c_kokuyo'] : [])].map(id => { const q = DOSS[id]; DOSS[id + '_f'] = { ...q, no: [...q.no, 'mask', 'skull', 'neck'].filter(Boolean), nx: nx.split(' '), kao: 'd' + n }; return [id, id + '_f']; })));
 const Mdl = {
   // SKIN: スキンごとの、体の形 b、絵 t（なければ b と同じ）、飾り x。D: 読み終えたもの
   D: {}, B: {}, W: {}, SKIN: { k_base: { b: 'hito' }, k_basem: { b: 'base' }, ...Object.fromEntries('k_snow k_guren+ k_sakura+ k_neko+ k_kikou+ k_ou+ k_veil k_line k_term c_snow c_guren+ c_sakura+ c_neko+ c_kikou+ c_ou+ c_kin+ c_makie+'.split(' ').map(q => { const t = q.replace('+', ''); return [t, { b: 'base', t, x: q !== t }]; })), ...TAILOR, ...DOSS }, FACE: { hito: 1 }, V: 3, off: false, mask: false, // mask: 仮面の姿（見本の画面だけ）
@@ -38,7 +40,7 @@ const Mdl = {
   async load(id) {
     const q = this.SKIN[id] || { b: id }, n = q.b, t = q.t || n, B = this.B[n] ||= this.geo(n), [b, m, c, x, xm] = await Promise.all([B.catch(e => { delete this.B[n]; throw e; }), this.tex(t + '.webp'), q.coat !== '' && this.tex((q.t || 'base') + '-coat.webp'), q.x && this.geo((q.g || t) + '-x'), q.x && this.tex(t + '-x.webp')]);
     const g = q.no ? this.less(b, q.no) : b.g, last = 'outgoingLight=mix(tx.rgb*1.25,outgoingLight,smoothstep(.55,.95,tx.a));', M = (map, key, kd) => Toon.mat({ map }, { flat: 0, rim: .5, spec: 0, cool: .6, kd, key, last, soft: true, vertexColors: false, side: THREE.FrontSide });
-    return this.D[id] = { ...b, g, n, id, own: g !== b.g, coat: q.coat ?? 'base', at: performance.now(), m: M(m, 'mdl', 'v'), c: c ? M(c, 'mdlc', KD.cloth) : null, dos: !!DOSS[id], x: x ? { g: x.g, hb: x.hb, m: M(xm, 'mdl', 'v') } : null };
+    return this.D[id] = { ...b, g, n, id, own: g !== b.g, coat: q.coat ?? 'base', at: performance.now(), m: M(m, 'mdl', 'v'), c: c ? M(c, 'mdlc', KD.cloth) : null, dos: !!DOSS[id], kao: q.kao || (this.FACE[n] ? n : ''), x: x ? { g: q.nx ? this.less(x, q.nx) : x.g, hb: x.hb, m: M(xm, 'mdl', 'v') } : null };
   },
   // 読み終えたスキンを、いま見えている所すべてに着せる。使っていない絵は手放す
   fresh(id) {
@@ -67,7 +69,7 @@ const Mdl = {
   dress(w, d) {
     w.rig = d.rig; const B = w.bones, k = BONE; for (let i = 14; i < 44; i++) { const b = new THREE.Bone(); b.position.copy(d.loc[i]); B.push(b); B[d.par[i]].add(b); }
     B[k.head].clear(); if (w.dress.late) B[k.head].add(w.dress.late); for (const c of w.cloths) c.removeFromParent(); w.cloths = []; for (const c of [...w.root.children]) if (c.isSkinnedMesh && c !== w.mesh) c.visible = false; const m = new THREE.SkinnedMesh(d.g, d.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
-    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; if (d.x) { const x = new THREE.SkinnedMesh(d.x.g, d.x.m); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.boundingSphere = m.boundingSphere; x.bind(d.x.hb ? this.hinges(w, d) : m.skeleton, m.bindMatrix); w.root.add(x); } w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.cloths = []; if (d.c) w.cloths.push(w.coat = new Coat(w, d)); if (this.FACE[d.n]) w.cloths.push(w.kao = new KaoFace(w)); w.hand = { l: 0, r: 0 };
+    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; if (d.x) { const x = new THREE.SkinnedMesh(d.x.g, d.x.m); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.boundingSphere = m.boundingSphere; x.bind(d.x.hb ? this.hinges(w, d) : m.skeleton, m.bindMatrix); w.root.add(x); } w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.cloths = []; if (d.c) w.cloths.push(w.coat = new Coat(w, d)); if (d.kao) w.cloths.push(w.kao = new KaoFace(w, d.kao)); w.hand = { l: 0, r: 0 };
   },
   // 飾りの動く部品（バイザー、帽子など）。頭か胸に、骨を足して回す。hb: [付く骨, 元の位置]
   hinges(w, d) { const B = w.bones, L = d.x.hb.map(([i, p]) => { const b = new THREE.Bone(), q = new V3(...p), o = new V3().setFromMatrixPosition(d.inv[i]); b.position.copy(q).add(o); b.p0 = b.position.clone(); b.m0 = new THREE.Matrix4().makeTranslation(-q.x, -q.y, -q.z); B[i].add(b); return b; }); w.dress.hb = L; w.dress.on.push(...L); return new THREE.Skeleton([...B, ...L], [...d.inv, ...L.map(b => b.m0)]); },
