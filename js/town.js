@@ -179,7 +179,7 @@ const Town = {
     p.rig = { ...p.rig, hd: [0, n.b !== 'u' ? .430 : .444, 0] }; const H = p.bones[BONE.head].scale; H.x *= n.f.kx || 1; H.y *= n.f.ky || 1; if (n.f.t) { TKao.on(p, n); p.rig.st = .072; p.toe = -.02; } this.gear(p, n); for (const id in Thumb.img) if (id.startsWith('por_' + p.id)) delete Thumb.img[id];
   },
   F: {
-    pose() { if (this.mU) this.cl = smooth(-.1, .35, Math.sin(G.time * .23 + this.no * 1.9)); Fighter.prototype.pose2.call(this); }, seen(s, d) { Fighter.prototype.seen.call(this, s, d); }, paint() {}, wake() {}, sleep() {},
+    pose() { if (this.mU) this.cl = smooth(-.1, .35, Math.sin(G.time * .23 + this.no * 1.9)); Fighter.prototype.pose2.call(this); }, seen(s, d) { if (this.mU) this.lod = this.lods[this.cl > .5 && this.post === 'idle' && this.walk < .5 && this.reach < .5 ? 1 : 0]; Fighter.prototype.seen.call(this, s, d); }, paint() {}, wake() {}, sleep() {},
     feel(k) { const U = this.U, f = this.look.n.f, m = TMOOD[this.mood] || f.calm; U.kS.value = m[0]; U.kM.value = m[1]; U.kW.value = m[2]; U.kB.value = this.kq = m[3]; U.kG.value.set(0, 0); U.hL.value.set(0, 0, 0); },
     blinking(dt, open = 0) {
       const U = this.U, t = G.time, m = this.scare > 0 ? TMOOD.surprise : TMOOD[this.mood] || this.look.n.f.calm, e = 1 - Math.exp(-10 * dt); if ((this.nb1 -= dt) < 0) { this.nb1 = Math.random() < .2 ? .25 : rand(2, 5); this.kb = 0; } this.kb = Math.min(1, this.kb + dt / .2); this.kq = lerp(this.kq ?? m[3], m[3], e);
