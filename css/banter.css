@@ -1,0 +1,2 @@
+/* 戦闘中の掛け合い。敵が話しているときは、左上の枠を赤くする */
+#radio.foe{background:linear-gradient(90deg,rgba(64,8,26,.9),rgba(30,8,18,.62))}#radio.foe img{background:linear-gradient(150deg,#3a0c1c 50%,var(--c) 50%)}#radio.foe b{color:#ff8aa4}
