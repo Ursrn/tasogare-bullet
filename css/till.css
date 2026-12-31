@@ -1,0 +1,18 @@
+/* ガチャの会計。所持金の残額とATMのボタン、その場で開くATM */
+.till{display:flex;align-items:stretch;flex:none;min-height:46px;color:#fff;pointer-events:auto}.till span{display:flex;flex-direction:column;justify-content:center;padding:2px 14px;background:rgba(10,8,16,.86);box-shadow:inset 3px 0 0 #ffb020;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap}.till b{font-size:20px;line-height:1.1;color:#ffcf5a}
+#app .till button,#app #rvbtn .till button,#app .tlatm{flex:none;min-height:46px;padding:0 16px;border-radius:0;transform:none;background:#ffcf5a;color:#2a1804;font-size:16px;font-weight:900;box-shadow:none}#app .tlatm{min-height:44px}
+/* 車両調達：鑑賞は左上、10件の一覧は見出しの右 */
+.vpan>.till{position:absolute;left:var(--l);top:max(10px,var(--st,0px))}.vpan:has(>.till) .vhint{top:calc(max(10px,var(--st,0px)) + 54px)}.full header .till,.dten header .till{margin-left:auto}
+/* 極秘名簿：人物の上 */
+.dpan>.till{position:absolute;top:max(12px,var(--st,0px));left:calc(var(--l) + 318px*var(--z,1))}.result .dpan>.till{left:var(--l)}.dten header .till{align-self:center}.dten header .till span{font-size:12px;color:#fff}.dten header .till b{font-family:inherit;font-size:20px;font-weight:800;line-height:1.1;letter-spacing:0}
+#gatm{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;gap:8px;overflow:hidden;background:linear-gradient(160deg,#0d1836,#080c1c);color:#eef5ff;border:0 solid transparent;border-width:var(--st) var(--sr) var(--sb) var(--sl);background-origin:border-box}#gatm[hidden]{display:none}.rot #gatm,.rot #gatm *{touch-action:none}
+#gatm header{flex:none;display:flex;align-items:center;gap:16px;padding:8px 14px 0}#gatm h2{font-size:24px}#gatm header p{margin:0 0 0 auto;font-size:13px;font-weight:700}#gatm header b{margin-left:8px;font-size:22px;color:#ffcf5a}#gatx{min-height:44px;padding:0 18px;border-radius:11px;background:#fff;color:#14203e;font-size:15px;font-weight:900}
+#gatmbox{flex:1;min-height:0;padding:0 14px 10px;display:grid}#gatmbox>*{min-width:0;min-height:0}
+#gatm .bkx .go{flex:none;min-height:46px;margin:0;padding:0 14px;border-radius:12px;font-size:16px;font-weight:900;background:var(--e);color:var(--e2)}#gatm .bkx .go:disabled{background:#46506e;color:#d2dcf2}
+@container (max-aspect-ratio:1/1){#rvbtn{flex-wrap:wrap}#rvbtn .till{flex:1 0 100%;justify-content:center}.full header,.dten header{flex-wrap:wrap}.dpan>.till{left:var(--l)}}
+.bneed{flex:none;min-height:40px;border-radius:10px;font-size:14px;font-weight:800;background:rgba(255,207,90,.2);box-shadow:inset 0 0 0 1px #ffcf5a;color:#ffe6a8}
+.full header:has(.till) h2{white-space:nowrap}.full header:has(.till) p{min-width:0;line-height:1.4}
+@container (max-width:860px){.dpan>.till{left:calc(var(--l) + 278px)}.result .dpan>.till{left:var(--l)}.full header:has(.till) h2{font-size:26px}}
+@container (max-aspect-ratio:1/1){.dpan>.till{left:var(--l)}}
+.dten header:has(.till)>b{white-space:nowrap}
+@container (max-width:800px) and (min-aspect-ratio:1/1){#dos:not(.result) .dpan>.till{flex-direction:column}#dos:not(.result) .dpan>.till span{padding:4px 10px}#dos:not(.result) .dpan>.till b{font-size:17px}}
