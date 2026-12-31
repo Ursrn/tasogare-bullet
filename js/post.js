@@ -58,8 +58,8 @@ const Post = {
       void main(){float d=texture2D(z,u).r;if(d<.02||d>=.99999){gl_FragColor=vec4(1.);return;}vec3 p=vp(u,d),n=normalize(cross(dFdx(p),dFdy(p)));float dd=-p.z,R=mix(.5,1.6,smoothstep(8.,60.,dd)),rs=min(R*P[1][1]*.5/dd,.16),a0=fract(52.98*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))*6.283,s=0.;
       for(int i=0;i<AN;i++){float f=float(i),l=(f+.6)/float(AN),a=a0+f*2.4;vec2 q=u+vec2(cos(a)/asp,sin(a))*l*rs;float e=texture2D(z,q).r;if(e<.02)continue;vec3 v=vp(q,e)-p;float m=dot(v,v);s+=max(0.,dot(v,n)-.015-dd*.0016)/(m+.03)*(1.-smoothstep(R*R*.6,R*R*2.2,m))*R;}
       gl_FragColor=vec4(vec3(clamp(1.-s*1.5/float(AN),0.,1.)),1.);}`); this.mA.defines = { AN: 7 };
-    const V2 = () => new THREE.Vector2(), V4 = () => new THREE.Vector4(), C1 = (r, g, b) => ({ value: new THREE.Color(r, g, b) }), m = this.mat = M({ ...E, bl: { value: this.U2[0].texture }, ao: { value: this.ao.texture }, px: { value: V2() }, ap: { value: V2() }, w: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, hit: { value: 0 }, asp: { value: 1 }, cut: { value: 0 }, wet: { value: 0 }, pol: { value: 0 }, flo: { value: 0 }, pw: { value: 1 }, nz: { value: Tex.noise() }, H0: Gfx.U.gH0, H1: Gfx.U.gH1, SC: Gfx.U.gSC, sun: Gfx.U.gSun, aer: { value: 0 }, expo: { value: 1 }, blm: { value: .8 }, lift: C1(0, 0, 0), gain: C1(1, 1, 1), sat: { value: 1.16 }, dof: { value: V2() }, sh: { value: [V4(), V4()] }, sp: { value: new V3() } },
-      `uniform sampler2D t,z,bl,ao;uniform vec2 px,ap,dof;uniform float w,time,speed,hit,asp,cut,wet,pol,flo,pw,aer,expo,blm,sat;uniform mat4 iP,P,V,C;uniform sampler2D nz;uniform vec3 H0,H1,SC,sun,lift,gain,sp;uniform vec4 sh[2];
+    const V2 = () => new THREE.Vector2(), V4 = () => new THREE.Vector4(), C1 = (r, g, b) => ({ value: new THREE.Color(r, g, b) }), m = this.mat = M({ ...E, bl: { value: this.U2[0].texture }, ao: { value: this.ao.texture }, px: { value: V2() }, ap: { value: V2() }, w: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, vig: { value: 0 }, hit: { value: 0 }, asp: { value: 1 }, cut: { value: 0 }, wet: { value: 0 }, pol: { value: 0 }, flo: { value: 0 }, pw: { value: 1 }, nz: { value: Tex.noise() }, H0: Gfx.U.gH0, H1: Gfx.U.gH1, SC: Gfx.U.gSC, sun: Gfx.U.gSun, aer: { value: 0 }, expo: { value: 1 }, blm: { value: .8 }, lift: C1(0, 0, 0), gain: C1(1, 1, 1), sat: { value: 1.16 }, dof: { value: V2() }, sh: { value: [V4(), V4()] }, sp: { value: new V3() } },
+      `uniform sampler2D t,z,bl,ao;uniform vec2 px,ap,dof;uniform float w,time,speed,vig,hit,asp,cut,wet,pol,flo,pw,aer,expo,blm,sat;uniform mat4 iP,P,V,C;uniform sampler2D nz;uniform vec3 H0,H1,SC,sun,lift,gain,sp;uniform vec4 sh[2];
       float h(float n){return fract(sin(n*127.1)*43758.5453);}
       ${Gfx.PUD}
       // 奥行きは画面上で平面なら直線的に変わるので、2階差分が出る所だけが輪郭になる
@@ -109,6 +109,8 @@ const Post = {
         float q=dz(u,g),ed=max(edge(u,vec2(px.x*w,0.),q,g),edge(u,vec2(0.,px.y*w),q,g)),far=g?1.:clamp((1.-d)*420.,0.,1.);float ln=smoothstep(g?.02:.035,g?.05:.09,ed)*mix(.12,1.,far)*s.a;
         c=tone(c);c=mix(c,c*c*(3.-2.*c),.42);c=mix(c,mix(vec3(.055,.02,.11),c*.3,.5),ln*.92);
         vec2 p=(u-.5)*vec2(asp,1.);float r=length(p)/length(vec2(asp,1.)*.5),an=atan(p.y,p.x)*26.,k=floor(an),f=fract(an),n=h(k+floor(time*18.)*7.);
+        // 画面のふちを、まるく暗く落とす。ふちほど色も抜ける
+        if(vig>.001){float v=smoothstep(.24,1.02,r+.02*sin(time*1.7));v*=v*(3.-2.*v);c=mix(c,vec3(lum(c))*vec3(1.05,.92,.92),v*vig*.55);c*=1.-min(.94,v*vig);}
         float L=step(.52,n)*smoothstep(.5,.0,abs(f-.5))*smoothstep(1.08-n*.62*speed,1.12-n*.2*speed,r+.12)*step(.01,speed);c=mix(c,vec3(1.),L*min(1.,speed*1.1)*.85);
         if(hit>.01){float l=lum(c);vec3 m=mix(vec3(.10,.02,.18),vec3(1.,.93,.9),smoothstep(.27,.33,l));c=mix(c,m,hit);}
         gl_FragColor=vec4(c,1.);
@@ -129,7 +131,7 @@ const Post = {
   // 空気のゆがみ。p: 中心、r: 広がる大きさ（m）、k: 強さ
   shock(p, r, k = 1, life = .4) { if (!G.opt.fxs || this.q < 1) return; if (this.shocks.length > 1) this.shocks.shift(); this.shocks.push({ p: p.clone(), r, k, t: 0, life }); },
   update(dt) {
-    this.hit = this.hit > .55 ? this.hit - dt * 7 : damp(this.hit, 0, 22, dt); this.speed = damp(this.speed, G.opt.fxs && G.state === 'play' ? (G.player.dodge ? 1 : G.player.slide ? .75 : G.player.sprint * .3) : 0, 6, dt); const u = this.mat.uniforms; u.time.value = G.time; u.speed.value = this.speed; u.hit.value = this.hit;
+    this.hit = this.hit > .55 ? this.hit - dt * 7 : damp(this.hit, 0, 22, dt); this.speed = damp(this.speed, G.opt.fxs && G.state === 'play' ? (G.player.dodge ? 1 : G.player.slide ? .75 : G.player.sprint * .3) : 0, 6, dt); const u = this.mat.uniforms; u.time.value = G.time; u.speed.value = this.speed; this.vig = damp(this.vig || 0, G.state === 'play' || G.state === 'dying' ? this.dark?.() || 0 : 0, 3, dt); u.vig.value = this.vig; u.hit.value = this.hit;
     this.shocks = this.shocks.filter(s => (s.t += dt) < s.life); const inn = City.here?.light ? 1 : 0, K = this.q > 0; this.inn = damp(this.inn || 0, inn, 5, dt); u.pol.value = K ? this.inn * .16 : 0; u.flo.value = Term.fl && G.player.p.y > 2 ? G.player.p.y - (G.player.air ? 9 : 0) : 0; if (u.flo.value > 2) u.pol.value = .2; u.pw.value = this.dry ? 0 : 1 - this.inn; u.aer.value = (Env.cur?.aer ?? 1) * (1 - this.inn); u.expo.value = Gfx.expo; u.dof.value.set(Gfx.focus, Gfx.far);
   },
   pass(R, m, rt, W, H) { if (rt.width !== W || rt.height !== H) rt.setSize(W, H); this.quad.material = m; R.setRenderTarget(rt); R.render(this.scene, this.cam); },

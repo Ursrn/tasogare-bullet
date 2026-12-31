@@ -55,7 +55,7 @@ const Roam = {
   },
   // 市民の街では銃をしまう。仕事の現場と縄張り、撃たれているときだけ抜ける
   zone(dt) {
-    const P = G.player.p, j = this.job, t = TURF.find(t => Math.hypot(t.x - P.x, t.z - P.z) < t.r + 12), on = !!(t || Heat.on || (Arena.shut) || G.enemies.some(e => e.alive && !e.calm && Math.hypot(e.p.x - P.x, e.p.z - P.z) < 70) || (j && (j.stage === 'on' && (j.kind !== 'probe' || j.trap) && j.kind !== 'courier' && this.far(j) < 82))); if (on) this.zT = 5; else this.zT = Math.max(0, (this.zT || 0) - dt); const armed = on || this.zT > 0; if (armed === this.armed) return;
+    const P = G.player.p, j = this.job, t = TURF.find(t => Math.hypot(t.x - P.x, t.z - P.z) < t.r + 12), on = !!(t || Heat.on || Fz.key === 'f_war' || Fz.key === 'f_seal' || (Arena.shut) || G.enemies.some(e => e.alive && !e.calm && Math.hypot(e.p.x - P.x, e.p.z - P.z) < 70) || (j && (j.stage === 'on' && (j.kind !== 'probe' || j.trap) && j.kind !== 'courier' && this.far(j) < 82))); if (on) this.zT = 5; else this.zT = Math.max(0, (this.zT || 0) - dt); const armed = on || this.zT > 0; if (armed === this.armed) return;
     const first = this.armed === null; this.armed = armed; G.safe = !armed; document.body.classList.toggle('safe', !armed); const z = $('zone'); z.textContent = armed ? '戦闘区域' : '安全区域'; z.classList.toggle('hot', armed); if (first) return; Sound.play(armed ? 'bolt' : 'swap', { vol: .5 }); if (armed) { G.input.fire = G.input.pressed = false; Radio.say('zone'); } else { G.input.ads = G.input.fire = false; $('ba').classList.remove('on'); Radio.say('safe'); }
   },
   // 赤い壁を出す場所。仕事の現場、縄張り、護衛中の襲撃。仕事へ向かう途中は、縄張りの壁で足止めしない
@@ -68,7 +68,7 @@ const Roam = {
   },
   // 縄張りの一団。近づくか撃つまでは襲ってこない
   turf(d) {
-    if (Duo.guest) return; const D = e => Duo.dist(e.p), free = () => G.enemies.filter(e => e.alive && !e.job && !Heat.is(e)); for (const e of free()) if (D(e) > 100) { e.alive = false; e.root.visible = false; }
+    if (Duo.guest) return; const D = e => Duo.dist(e.p), free = () => G.enemies.filter(e => e.alive && !e.job && !e.war && !Heat.is(e)); for (const e of free()) if (D(e) > 100) { e.alive = false; e.root.visible = false; }
     for (const t of [...TURF].sort((a, b) => Duo.dist(a) - Duo.dist(b))) { const l = Duo.dist(t); if (t.live && !free().length) { t.live = false; if (l < 80) { t.clear = G.time + 300; Duo.over('turf', TURF.indexOf(t)); this.swept(t, districtAt(t.x, t.z)); } } if (t.live || l > 78 || l < 24 || t.clear > G.time || this.job?.stage === 'on' || Heat.on || this.fight || free().length) continue; t.live = true; const n = t.n || clamp(d.foes + { dawn: -1, noon: -1, dusk: 0, night: 1 }[Life.phase()], 3, 6); G.wave = d.danger * 2; for (let i = 0; i < n; i++) this.foe(t, 8, true); }
   },
   swept(t, d) { if (this.far(t) > 80) return; const n = Math.round(130 * d.danger * (1 + G.mods.gold)); Hunter.earn(n); Life.stat('turf'); Life.gain(12); Hunter.save(); G.banner('縄張りを一掃!!', `賞金 +${yen(n)}`); Radio.say('turf'); Link.on('turf', t); },
@@ -82,7 +82,7 @@ const Roam = {
     const P = G.player.p; let q; for (let i = 0; i < 12; i++) { q = World.pos(World.around(at.x, at.z, r)); if (Arena.has(q, 2) && Duo.dist(q) > 15 && !(Math.hypot(q.x - P.x, q.z - P.z) < 50 && World.los(new V3(q.x, 1.5, q.z), G.player.eye))) break; }
     e.spawn(q.x, q.z, G.wave); if (!boss) { e.hp *= this.job?.hpx || 1; e.maxHp = e.hp; } e.home = { x: at.x, z: at.z, r: Math.max(9, r) }; if (calm) { e.calm = true; e.state = 'calm'; e.yaw = rand(6.28); e.path = []; e.idle = rand(1, 5); } return e;
   },
-  alert(p, r) { if (Duo.guest) { if (G.enemies.some(e => e.alive && e.calm && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r)) Duo.send('ak', ['alert', coRnd(p.x), coRnd(p.z), r]); return; } for (const e of G.enemies) if (e.alive && e.calm && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r) { e.calm = false; e.goto(); } },
+  alert(p, r) { if (Duo.guest) { if (G.enemies.some(e => e.alive && e.calm && !e.war && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r)) Duo.send('ak', ['alert', coRnd(p.x), coRnd(p.z), r]); return; } for (const e of G.enemies) if (e.alive && e.calm && !e.war && Math.hypot(e.p.x - p.x, e.p.z - p.z) < r) { e.calm = false; e.goto(); } },
   // ---- 仕事 ----
   make(kind, d, near, o = {}) {
     const J = JOBS[kind], P = G.player.p, danger = d.danger; let q = o.at || (near ? this.spot(P.x, P.z, 55, 110) || this.spot(P.x, P.z, 40, 130) : this.spot(P.x, P.z, this.on ? 60 : 0, 0, d) || this.spot(P.x, P.z, 20, 0, d)); if (!q) return null; if (near) d = districtAt(q.x, q.z); const up = o.hard || kind === 'dread' ? 0 : pick([-1, 0, 0, 0, 1, 1, 2]), hard = o.hard || (kind === 'dread' ? 5 : clamp(danger + 1 + up, 1, 5)), b = o.foe ? o.foe : kind === 'duel' ? pick(DUEL) : kind === 'dread' ? DREAD[o.boss ?? (Math.random() * 2 | 0)] : kind === 'bounty' || kind === 'chase' ? pick(WANTED) : null; let to = null; if (kind === 'escort') { to = o.to || this.spot(q.x, q.z, 58, 105) || this.spot(q.x, q.z, 40, 120); if (!to) return null; }
