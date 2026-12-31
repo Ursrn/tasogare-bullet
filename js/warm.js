@@ -1,8 +1,9 @@
 // 下ごしらえ：材質の計算（シェーダー）を、使う前に組み立てておく。撃ち始めや爆発の瞬間に、初めての材質を組み立てて画面が止まらないようにする
 const Warm = {
   L: null, i: 0,
+  // 形のない物（材質だけを持つまとまり）が1つでも混ざると three.js が止まるので、除く。下ごしらえに失敗しても、ゲームは止めない
   // list の物が G.scene（または S）の中で使う材質を、組み立て始める。待たないので、端末が得意なら何個も同時に進む
-  make(list, S = G.scene, cam = G.camera) { const R = G.R, t = R.getRenderTarget(); R.setRenderTarget(Post.rt); try { R.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, cam, S); } finally { R.setRenderTarget(t); } },
+  make(list, S = G.scene, cam = G.camera) { list = list.filter(o => o.geometry); const R = G.R, t = R.getRenderTarget(); R.setRenderTarget(Post.rt); try { R.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, cam, S); } catch (e) { console.warn('warm', e); } finally { R.setRenderTarget(t); } },
   dark: { isScene: true, fog: null, background: null, environment: null, traverseVisible: f => G.scene.traverseVisible(f) }, // 影を描くときの場面。光は同じで、霧がない
   // 最初の1枚に写る物。描く前にまとめて始めておく
   first() { if (!Coop.place && !Kura.on) World.cull(G.camera); const L = []; G.scene.traverseVisible(o => { if (o.material) L.push(o); }); this.make(L); },
