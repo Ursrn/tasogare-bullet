@@ -30,6 +30,29 @@ const Dev = {
   // この端末に残した名札。確かめ済みの印を保つ。相手から届いたものには使わない
   keep(o) { const c = Card.read(o); if (o?.t === 'dev') c.t = 'dev'; return c; },
 
+  // ---- 称号を贈る ----
+  // 開発者だけが、フレンドを選んで年越しの称号を贈れる。相手のフレンドコードへの署名なので、ほかの人は使えず、まねもできない
+  // 署名（gf）は合図に毎回添えるので、相手が閉じていても、次につながったときに届く。相手が称号を持つと gt が返り、gok を残す
+  GIFT: 'toshi', sure: null,
+  okSig(x) { return typeof x === 'string' && /^[0-9a-f]{128}$/.test(x); },
+  kept(o) { return { ...(this.okSig(o.gf) ? { gf: o.gf } : {}), ...(o.gok ? { gok: 1 } : {}) }; },
+  gsum(code) { return bBytes(bHex(bSha(bEnc.encode(`tasogare-gift-1|${this.GIFT}|${code}`)))); },
+  give(c) { const f = Pals.of(c); return { ...(f?.gf && !f.gok ? { gf: f.gf } : {}), ...(Card.has(this.GIFT) ? { gt: 1 } : {}) }; },
+// 会話のいちばん下に出す。相手が称号を持ったら消える
+  row(f) { return !this.me || f.gok ? '' : f.gf ? '<div class="prq wait"><span>年越しの称号を贈りました。つながると届きます</span></div>' : `<div class="prq"><span>称号「${this.gname()}」を贈れます</span><button class="go" data-pa="gift">${this.sure === f.c ? '本当に贈る' : '贈る'}</button></div>`; },
+  gname() { return FEATS.find(q => q.id === this.GIFT).name; },
+  async gift(f) {
+    if (!this.me || f.gf || f.gok) return; if (this.sure !== f.c) { this.sure = f.c; return Pals.draw(); } this.sure = null;
+    try { const L = await Board.lib(); f.gf = bToHex(await L.schnorr.signAsync(this.gsum(f.c), bBytes(Board.s.k))); } catch (e) { Link.say('贈れませんでした。少し待って、もう一度試してください。'); return Pals.draw(); }
+    Hunter.save(); Pals.tellAll(); Link.say(Pals.online(f.c) ? '称号を贈りました。' : '称号を贈りました。次につながったときに届きます。'); Pals.draw();
+  },
+  // フレンド f からの合図を見る
+  async got(f, d) {
+    if (d.gt && !f.gok) { if (f.gf) Link.note('messages', Pals.card(f).n, '贈った称号が届きました', { k: 'fr_' + f.c, go: 'fr_' + f.c, one: 1 }); f.gok = 1; delete f.gf; Hunter.save(); } if (!this.okSig(d.gf) || Card.has(this.GIFT)) return;
+    try { const L = await Board.lib(), h = this.gsum(Pals.s.code); let ok = false; for (const p of DEVS) ok ||= await L.schnorr.verifyAsync(bBytes(d.gf), h, bBytes(p)).catch(() => false); if (!ok || Card.has(this.GIFT)) return; } catch (e) { return; }
+    Life.stat(this.GIFT); Link.note('profile', `${Pals.card(f).n}から称号が届きました`, `「${this.gname()}」。マイページで名札に付けられます`, { k: 'gift', one: 1 }); Hunter.save(); Pals.tellAll();
+  },
+
   // ---- 見た目 ----
   chip() { return `<small class="dv${G.opt.fxs ? ' mv' : ''}">${this.MARK}${this.NAME}<u>DEVELOPER</u></small>`; },
 };
