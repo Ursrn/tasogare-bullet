@@ -9,7 +9,7 @@ const CARDICON = [
 const CARDCOL = ['#ff3f68', '#ff8a2a', '#ffc22e', '#4ad08a', '#35c8e0', '#5a8cff', '#a478ff', '#e8e4f0'];
 // 名札の地。見た目は css/plate.css の .pb-（id）。g: Gで買う値段、f: 開くための実績（FEATS の id）。どちらも書かなければ、はじめから選べる。dev: 開発者だけの地で、ほかの人の一覧には出ず、名のっても映らない（js/dev.js）
 const PLATE = [
-  { id: 'none', name: 'いつもの' }, { id: 'dawn', name: 'DAWN', dev: 1 },
+  { id: 'none', name: 'いつもの' }, { id: 'revo', name: 'リボルバー', dev: 1 },
   { id: 'ichi', name: '市松', g: 1000 }, { id: 'take', name: '青竹', g: 1000 }, { id: 'ame', name: '雨の路地', g: 2000 }, { id: 'toge', name: '立入禁止', g: 2000 }, { id: 'yoi', name: '宵闇', g: 3000 }, { id: 'nami', name: '青海波', g: 3000 }, { id: 'yuu', name: '夕焼け', g: 5000 },
   { id: 'sakura', name: '夜桜', f: 'met' }, { id: 'kyo', name: '極光', f: 'kyo' }, { id: 'hoshi', name: '星空', f: 'tw10' }, { id: 'tetsu', name: '鉄板', f: 'tek1' }, { id: 'sumi', name: '墨流し', f: 'bk25' }, { id: 'yuki', name: '雪明かり', f: 'day30' }, { id: 'hi', name: '漆黒と緋', f: 'dire' }, { id: 'kin', name: '金襴', f: 'g1m' },
 ];
@@ -37,9 +37,9 @@ const Card = {
   },
   buy() { const p = PLATE.find(p => p.id === this.saw), S = Hunter.s; if (!p?.g || this.can(p.id) || S.money < p.g) return; S.money -= p.g; (this.s.own ||= {})[p.id] = 1; this.saw = null; Life.stat('buy'); this.put('b', p.id); Home.purse(); Sound.play('coin', { vol: .7 }); },
   icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : Feat.top(c.t) ? ' gki' : ''}${c.b && c.b !== 'none' ? ' pb pb-' + c.b : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
-  // 動く地の重ね。名札を全部出す所だけに敷く（css/dawn.css）。名前が DAWN なら、絵の文字が名前を兼ねる（own）
-  layer(b, n = '') { return b === 'dawn' ? `<span class="pbx${G.opt.fxs ? ' mv' : ''}${/^dawn$/i.test(n.normalize('NFKC')) ? ' own' : ''}" aria-hidden="true"><span class="kx"><span class="kg"><span class="ks"><span class="ka"></span><span class="kb"></span></span><span class="kl"></span></span><span class="kd"></span><span class="kw"></span></span></span>` : ''; },
-  view(c) { return `${this.layer(c.b, c.n)}${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : Feat.chip(c)}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
+  // 開発者だけの地の重ね。名札を全部出す所だけに敷く（css/revo.css）
+  layer(b) { return b === 'revo' ? `<span class="pbx${G.opt.fxs ? ' mv' : ''}" aria-hidden="true"><span class="kr"></span><span class="kp"></span><span class="kv"></span></span>` : ''; },
+  view(c) { return `${this.layer(c.b)}${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : Feat.chip(c)}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
   edit: false,
