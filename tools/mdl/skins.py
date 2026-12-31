@@ -14,6 +14,16 @@ S=dict(
  k_veil=T_('08080c 1c1c26 3a3440 e8c8a0','e8c078','b03048','e8c078','141418'),
  k_line=T_('2a4a6a 9ab8d0 e8e4dc ffffff','40a8e8','2a6ab0','1c3a6a','f0ece4'),
  k_term=T_('0a1024 18264a 3a5a90 c8f4ff','48dcf0','48dcf0','f0f4ff','c2cad8'))
+S.update( # 色違い。形は元の衣装と同じ
+ c_snow=T_('05060a 1c1f29 363b48 98a0b0','ff5a4a','ff5a4a','ff6a5a','14161d'),
+ c_guren=T_('06101e 123a7a 2080c8 b8f0ff','30c8ff','9af0ff','8af0ff','0a1c3c','horn'),
+ c_sakura=T_('241a4a 8f7ce0 b4a6ee f6f2ff','8a5aff','9ac45a','5a3ad0','f4f0ff','flower'),
+ c_neko=T_('5a4840 c4b4a6 eee2d4 ffffff','ff7a5a','ffb820','e8704a','faf6f0','cat'),
+ c_kikou=T_('180a10 8c2a42 b4bcc8 f4f8ff','ff5a7a','e0e6f0','ff5a7a','8a92a0','gear'),
+ c_ou=T_('081a30 2a6ea4 d4dce8 ffffff','8ae8ff','ffc850','f0f8ff','143a5c','crown'),
+ c_kin=T_('2a1a04 d2920f e8b83c fff2b8','ffd040','16131a','fff4c8','1a1408','crown'),
+ c_makie=T_('0a070a 1c1318 c8902c ffe8a8','ff5030','c82a1c','ffc84a','8a1a14','gear'))
+S['c_sakura']['pet']=('#dccfff','#8a5aff','#f8f4ff');GOLD=lambda k:'#'+''.join('%02x'%min(255,int(c*255*1.13)) for c in raw_(k['ramp'][2]))
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4);srg=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
 def look(k):
     R=[lin(raw_(c)) for c in k['ramp']];st=[.04,.28,.58,.97];g,ac,mk,pl=(raw_(k[n]) for n in('glow','acc','mark','plate'))
@@ -24,7 +34,8 @@ def look(k):
         if part=='mask':
             if m>.95:return mk
             v=c[0]*255/52;return np.clip(pl*np.clip(v,.35,1.25),0,1) if v<2 else lerp(pl,np.ones(3),.5)
-        i=0
+        if part=='tee' and k.get('tee'):m=min(m,.95)*.30
+        m=min(1,m+k.get('lift',0)*(m<.5));i=0
         while i<2 and m>st[i+1]:i+=1
         t=np.clip((m-st[i])/(st[i+1]-st[i]),0,1);return srg(R[i]+(R[i+1]-R[i])*t)
     return f
@@ -46,6 +57,7 @@ def horned(k):
         q=ab(kk['P']);u=(q-V(.235,1.456,-.004))@V(.8,.6,0);t=metal('#'+k['acc'],spec=.7)(kk);return over(t,(u<.012)*1.,raw_(k['ramp'][1])*.8)
     for sd in(1,-1):xs('spike%d'%sd,lambda q,sd=sd:np.where(q[...,0]*sd>0,sp(q),.2),(.18,1.39,-.06) if sd>0 else (-.33,1.39,-.06),(.33,1.53,.05) if sd>0 else (-.18,1.53,.05),.0026,420,sa,'metal',wt=SHO(sd),tex=128,head=False)
 def flowers(k):
+    p1,p2_,p3_=k.get('pet',('#ffc4d8','#ff5c94','#fff4f7'))
     F_=[(hp(.112,.132,.084)+V(.004,.004,.012),1.25,.2),(hp(.138,.068,.072)+V(.0,0,.012),.88,.9),(hp(.072,.178,.095)+V(0,.004,.012),.62,1.3)]
     def fr(q,c,r0,a0):
         R=rot(0,.35,0)@rot(-.12,0,0);return ((q-c)@R)/r0
@@ -57,8 +69,8 @@ def flowers(k):
             d=np.minimum(d,ell(z,(0,0,.005),(.0068,.0068,.006))*r0)
         return d
     def fp(kk):
-        t=np.ones(kk['shape']+(3,))*raw_('#ffc4d8')
-        for c,r0,a0 in F_:z=fr(kk['P'],c,r0,a0);e=np.hypot(z[...,0],z[...,1]);t=over(t,ss(.028,.006,e)*(e<.043),raw_('#ff5c94'));an=np.arctan2(z[...,0],z[...,1])-a0;t=over(t,(e<.043)*(e>.008)*ss(.93,.995,np.cos(an*5))*.5,raw_('#fff4f7'));t=over(t,(e<.0074)*1.,raw_('#ffd63a'))
+        t=np.ones(kk['shape']+(3,))*raw_(p1)
+        for c,r0,a0 in F_:z=fr(kk['P'],c,r0,a0);e=np.hypot(z[...,0],z[...,1]);t=over(t,ss(.028,.006,e)*(e<.043),raw_(p2_));an=np.arctan2(z[...,0],z[...,1])-a0;t=over(t,(e<.043)*(e>.008)*ss(.93,.995,np.cos(an*5))*.5,raw_(p3_));t=over(t,(e<.0074)*1.,raw_('#ffd63a'))
         return t*(1-.4*kk['ao'])[...,None]
     xs('flower',fl,(.02,1.72,.0),(.165,1.91,.12),.0019,3200,fp,'cloth',head='low',tex=256)
 def cat(k):
@@ -72,7 +84,7 @@ def cat(k):
     def tp(kk):n,m=kk['shape'];y=np.arange(n)[:,None]/n*np.ones(m);r=np.random.default_rng(5);z=gaussian_filter(r.normal(size=(n,m)),(5,1.2),mode='wrap');z/=z.std();t=np.ones((n,m,3))*lerp(raw_(k['ramp'][1])*1.1,raw_(k['ramp'][2])*1.3,ss(.72,.82,y)[...,None]);return over(t,ss(.6,1.8,z)*.4,raw_(k['ramp'][3])*.7)
     tubep('tail',[(0,.985,-.120),(.035,.885,-.235),(.115,.800,-.330),(.225,.860,-.395),(.285,1.010,-.400),(.262,1.075,-.392)],[.022,.024,.0245,.0235,.021,.004],tp,wt=one(0),n=200,m=48,lo=(30,10),h=lambda x,th:.0016*np.sin(th*9+x*60)*np.sin(x*70))
 def gear(k):
-    g0='#c8923e';G='#'+k['glow']
+    g0=GOLD(k);G='#'+k['glow']
     def cup(q):
         q=ab(q);c=hp(.142,.03,-.02);u=np.stack([q[...,1]-c[1],q[...,2]-c[2],q[...,0]-c[0]+.004],-1);r=np.hypot(u[...,0],u[...,1]);d=ex(gear2(u,.0455,14,.09),u[...,2],.012,.002);d=np.minimum(d,ex(r-.034,u[...,2]-.012,.009,.003));d=smax(d,-ex(r-.024,u[...,2]-.022,.006,.001),.001);return np.minimum(d,np.hypot(r,u[...,2]-.013)-.0165)
     def cp(kk):
@@ -90,7 +102,7 @@ def gear(k):
             w=((kk['P']-O)@R);r=np.hypot(w[...,0],w[...,2]);t=metal(g0,'#fff2cc',spec=.75)(kk);t=over(t,((r>.043)&(r<.061)&(w[...,1]<.047))*.75,raw_('#3a2814'));t=np.concatenate([t,np.zeros(kk['shape']+(1,))],-1);m=((r<.0200)&(w[...,1]>.055))*1.;t[...,:3]=over(t[...,:3],m,raw_(G));t[...,3]=m;return t
         xs('gear%d'%sd,f,tuple(O-V(.12,.12,.10)),tuple(O+V(.12,.14,.10)),.0026,2600,pa,'metal',wt=SHO(sd),tex=256,head=False)
 def crown(k):
-    G='#d8a030';J='#'+k['acc'];O=V(0,1.838,.010);Rm=rot(.10,0,0)
+    G=GOLD(k);J='#'+k['acc'];O=V(0,1.838,.010);Rm=rot(.10,0,0)
     def W(q):return (q-O)@Rm
     def cr(q):
         w=W(q);a=np.arctan2(w[...,0],w[...,2]);y=w[...,1];r=np.hypot(w[...,0]/.0905,w[...,2]/.106);u=np.abs(((a/(2*np.pi)*7+.5)%1)-.5)*2;mid=np.exp(-(a/.42)**2);top=.016+(.050+.038*mid)*np.clip(1-u,0,1)**1.5;d=np.maximum(np.abs(r-1-1.0*np.clip(y,0,1))*.097-.0034,np.maximum(-y-.012,(y-top)*.55));d=np.minimum(d,np.maximum(np.abs(r-1.0)*.097-.0055,np.minimum(np.abs(y+.010),np.abs(y-.012))-.0028))
