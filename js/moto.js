@@ -65,13 +65,14 @@ const Rig = {
   },
   // 形の中で呼ばれた順に、部品を書きとめる。A.ex(先の一覧, 中身) で囲んだところがマフラー
   calls(id) { const L = [], piv = { body: [0, 0, 0] }, can = []; let at = 'body', ex = 0; const A = (m, g, q, c) => { L.push({ n: at, m, g, q, c: m[0] === '*' ? undefined : c, ex }); }; A.on = (n, p, f) => { const was = at; at = n; piv[n] ||= p; f(); at = was; }; A.ex = (P, f) => { can.push(...P.map(p => ({ n: at, p }))); ex = 1; f(); ex = 0; }; Car.shape[id](A); return { L, piv, can }; },
+  shed(k) { const S = this.geo[k]; if (!S) return; delete this.geo[k]; for (const o of S.out) o.g.dispose(); },
   make(id, col, code = '') {
     const body = Tune.body(code), key = id + body, S = this.geo[key] ||= this.cast(id, col, body), g = new THREE.Group(), sus = new THREE.Group(), R = g.rig = { id, code, g, sus, K: RIDE[id] || RIDE.base, p: {}, lit: {}, mesh: [], on: 0, spin: 0, sa: 0, a: 0, v: 0, y: 0, vy: 0, t: rand(9), lean: 0, amp: 0, slip: 0 }; g.add(sus);
     for (const { n, k, g: q } of S.out) {
       const o = R.p[n] ||= (() => { const e = new THREE.Group(); e.position.set(...S.piv[n]); e.at = e.position.clone(); (/^(body|eng|st)$/.test(n) || n[0] === '_' ? sus : g).add(e); return e; })(), lit = k.startsWith('lit'), m = new THREE.Mesh(q, lit ? R.lit[k.slice(4)] ||= this.basic(0xffffff, { vertexColors: true }) : S.neo ? this.mat : World.mats.metal);
       m.lay = lit ? 3 : k === 'paint' ? 2 : /^(fw|rw|g\d)/.test(n) ? 1 : 0; if (!lit) m.castShadow = m.receiveShadow = true; o.add(m); R.mesh.push(m);
     }
-    R.fan = S.fan; R.tick = (dt, s) => this.tick(R, dt, s); S.use = (S.use || 0) + 1; R.free = () => { if (R.gone) return; R.gone = 1; Wake.drop(R); for (const k in R.lit) R.lit[k].dispose(); if (!--S.use && body && this.geo[key] === S) { delete this.geo[key]; for (const o of S.out) o.g.dispose(); } }; // 改造した形は1台ごとに違うので、使い終えたら手放す
+    R.fan = S.fan; R.tick = (dt, s) => this.tick(R, dt, s); S.use = (S.use || 0) + 1; R.free = () => { if (R.gone) return; R.gone = 1; Wake.drop(R); for (const k in R.lit) R.lit[k].dispose(); if (--S.use) return; S.at = performance.now(); if (body) this.shed(key); else for (const k of Object.keys(this.geo).filter(k => !this.geo[k].use).sort((a, b) => this.geo[b].at - this.geo[a].at).slice(2)) this.shed(k); }; // 改造した形は1台ごとに違うので、使い終えたら手放す。ふつうの形は、新しい2台だけ残す
     this.tick(R, 0, {}); return g;
   },
   // s: v 速さ、st 舵（-1〜1）、th アクセル、on 動いているか、lean 車体の傾き、slip 横すべり、show 展示中

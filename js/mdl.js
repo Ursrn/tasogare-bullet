@@ -1,5 +1,5 @@
 // 新しい体（見本）。形は mdl/*.bin、絵は mdl/*.webp。骨組みと動きは Walker のまま使い、関節の位置、腕の振り、手首と指を足す
-// 読めなかったときと超軽量では、今までの体のまま動く。作り方は tools/mdl/ にある
+// 読めなかったときは、今までの体のまま動く。超軽量では、絵を半分の大きさにして使う。作り方は tools/mdl/ にある
 const RIG0 = { hy: .945, hd: [0, .5, .012], sh: [.228, .392, 0], l1: .3136, l2: .3136, k1: .44, k2: .42, hx: .092, st: .115 };
 // 体の一部を使わないスキン。no: 外す部品、coat: 布の形（COATS の名前、'' は布なし）
 const NOBAG = 'lapel bag sash hang tail patchL patchR pouch harL harR', NOHEAD = 'hood mask skull gaiter collar armor buckle cargoL cargoR';
@@ -40,7 +40,7 @@ const MEGANE = Object.fromEntries(Object.keys(BARE).filter(id => DOSS[id + '_g']
 const Mdl = {
   // SKIN: スキンごとの、体の形 b、絵 t（なければ b と同じ）、飾り x。D: 読み終えたもの
   D: {}, B: {}, W: {}, SKIN: { k_base: { b: 'hito' }, k_basem: { b: 'base' }, ...Object.fromEntries('k_snow k_guren+ k_sakura+ k_neko+ k_kikou+ k_ou+ k_veil k_line k_term c_snow c_guren+ c_sakura+ c_neko+ c_kikou+ c_ou+ c_kin+ c_makie+'.split(' ').map(q => { const t = q.replace('+', ''); return [t, { b: 'base', t, x: q !== t }]; })), ...TAILOR, ...LIMS, ...DOSS, k_gang: { b: 'gang', web: true, coat: '' }, k_ran: { b: 'ran', web: true, t: 'ran', coat: 'ran' }, k_ska: { b: 'ska', web: true, coat: '' }, k_sou: { b: 'sou', web: true, t: 'sou', coat: 'ran' }, k_skt: { b: 'skt', web: true, coat: '' }, k_yoj: { b: 'yoj', web: true, coat: '', kao: 'yoj+' } }, FACE: { hito: 1, gang: 1, ran: 1, ska: 1, sou: 1, skt: 1, yoj: 1 }, V: 3, off: false, mask: false, // mask: 仮面の姿（見本の画面だけ）
-  has(k) { return !this.off && !Gfx.lite && !Lite.on && !!this.SKIN[k?.id]; },
+  has(k) { return !this.off && !!this.SKIN[k?.id]; },
   // 使える体を返す。まだなら読み始めて null を返す（読めたら fresh が作り直す）
   of(k) { if (!this.has(k)) return null; const id = this.mask && k.id === 'k_base' && this.D.base ? 'base' : k.id, d = this.D[id]; if (d) { d.at = performance.now(); return d; } this.want(id); return null; },
   // 読み終わるのを待ってから見せたい画面で使う
@@ -68,7 +68,8 @@ const Mdl = {
   // 使わない部品を抜いた体。点は元の体と同じものを使い、面の並びだけ作る
   less(b, no) { const g = new THREE.BufferGeometry(), I = b.g.index.array, L = []; for (const k in b.g.attributes) g.setAttribute(k, b.g.attributes[k]); let o = 0, n = 0; for (const [k, c] of b.rng) { if (!no.includes(k)) { L.push([o, o + c * 3]); n += c * 3; } o += c * 3; } const X = new I.constructor(n); o = 0; for (const [a, e] of L) { X.set(I.subarray(a, e), o); o += e - a; } g.setIndex(new THREE.BufferAttribute(X, 1)); g.boundingSphere = b.g.boundingSphere; return g; },
   none() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12), 4)); return g; },
-  async tex(n) { const i = new Image(); i.src = this.url(n); await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; },
+  // 超軽量では、縦横を半分にした絵（mdl/lo/）を使う。まだ作っていない絵は、ふつうの大きさで読む
+  async tex(n) { let i = new Image(); i.src = this.url((Lite.on ? 'lo/' : '') + n); try { await i.decode(); } catch (e) { if (!Lite.on) throw e; i = new Image(); i.src = this.url(n); await i.decode(); } const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; },
   // 形を作ったときの関節の位置から、骨の元の姿勢を決める
   rest(J) {
     const P = (k, s = 1) => new V3(J[k][0] * s, J[k][1], J[k][2]), F = new V3(0, 0, 1), k = BONE, W = [], loc = [], par = [], T = p => new THREE.Matrix4().setPosition(p), aim = (a, b) => new THREE.Matrix4().makeRotationFromQuaternion(aimBone(new THREE.Quaternion(), b.clone().sub(a), F)).setPosition(a);
@@ -148,4 +149,4 @@ class Coat {
   }
 }
 // 起動のあとに、着ている1着だけを読む。ほかは、着るときや見るときに読む
-Mdl.boot = async () => { if (Lite.on) return; if (Mdl.has(Skin.now)) await Mdl.want(Skin.now.id); if (window.MIHON || location.hash === '#mihon') { await Mdl.want('k_base'); await Mdl.want('base'); } Mdl.ready = true; };
+Mdl.boot = async () => { if (Mdl.has(Skin.now)) await Mdl.want(Skin.now.id); if (window.MIHON || location.hash === '#mihon') { await Mdl.want('k_base'); await Mdl.want('base'); } Mdl.ready = true; };

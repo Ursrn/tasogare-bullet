@@ -180,7 +180,7 @@ const Tex = {
     for (let i = 0; i < 34; i++) { const a = r() * 6.283, l = 44 + r() * 74, s = 1.5 + r() * 7 * (1 - l / 150); g.save(); g.rotate(a); g.beginPath(); g.ellipse(l, 0, s * (1.3 + r() * 1.8), s, 0, 0, 7); g.fill(); if (r() < .35) { g.beginPath(); g.moveTo(26, -4); g.lineTo(l, -.8); g.lineTo(l, .8); g.lineTo(26, 4); g.fill(); } g.restore(); }
   }),
   // 看板：横10種（512x128）と縦8種（128x384）を、上下2組
-  signs: () => Tex.canvas([1024, 4608], g => {
+  signs: () => Tex.big([1024, 4608], g => {
     const F = '"Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif', H = [['喫茶 夕凪', '#f6e7c8', '#7a1f2b'], ['BAR MIDNIGHT', '#17121f', '#ff4d7d'], ['ラーメン 一番星', '#c8202f', '#fff3dc'], ['24H STORE', '#f4f4f0', '#0a6f8f'], ['HOTEL 黄昏', '#1b1430', '#ffc46b'], ['レコード店', '#ffb03a', '#24130c'], ['CLUB NOIR', '#0d0c12', '#8fe6ff'], ['花屋 すみれ', '#efe9f7', '#5b3a8c'], ['CINEMA 9', '#8c1530', '#ffe9b8'], ['薬局', '#f1fbf6', '#0c7a58']], V = [['酒場', '#b81d2c', '#fff1d6'], ['映画館', '#16121e', '#ffcf70'], ['カラオケ', '#ff3f74', '#fff'], ['ホテル', '#1c1838', '#9be4ff'], ['珈琲', '#f3e4c6', '#4a2415'], ['居酒屋', '#f2ede2', '#b3202c'], ['BAR', '#121018', '#ff5c86'], ['書店', '#0e5f74', '#f2fbff']];
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const H2 = [['大衆酒場 とんぼ', '#1d1420', '#ffb347'], ['焼肉 牛若丸', '#7c1018', '#ffe7b0'], ['MANGA CAFE', '#ffe14a', '#1c1a2a'], ['GAME ARCADE', '#2a0f58', '#5cf2ff'], ['寿司 いなせ', '#f6efe2', '#17356b'], ['中華 龍門', '#c8141e', '#ffd84a'], ['PACHINKO 777', '#ff2f7a', '#fff6c8'], ['古着 ほころび', '#e6dccb', '#4a2c20'], ['CURRY & BEER', '#f08a1c', '#2a1206'], ['LIVE HOUSE 灯', '#0b0d1c', '#b38cff']], V2 = [['ラーメン', '#ffcf2e', '#a3101c'], ['スナック', '#2b1040', '#ff8fd0'], ['焼鳥', '#a91420', '#fff0d0'], ['質屋', '#103a2c', '#ffe08a'], ['麻雀', '#0f5a3a', '#f4fff2'], ['整体', '#e8f4ff', '#1c4c9c'], ['おでん', '#3a1d10', '#ffb45c'], ['占い', '#38106a', '#ffd6ff']];
@@ -248,6 +248,9 @@ const Tex = {
     const t = dataTex(d, n); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   },
   canvas(n, f, srgb = true) { const c = document.createElement('canvas'), [w, h] = [n].flat(); const k = Lite.on && w * (h || w) > 65536 ? .5 : 1, g = c.getContext('2d'); c.width = w * k; c.height = (h || w) * k; g.scale(k, k); f(g, n); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; },
+  // 大きな一枚絵。初めて映すときに描き、GPUへ送り終えたら手元の画面を手放す。送り直しが要るときは、もう一度描かれる
+  late(make) { let c = null; const t = new THREE.CanvasTexture(null), S = t.source; Object.defineProperty(S, 'data', { get: () => c ||= make(), set() {} }); t.onUpdate = () => { if (c) c.width = c.height = 0; c = null; }; return t; },
+  big(n, f) { const t = Tex.late(() => Tex.canvas(n, f).image); t.colorSpace = THREE.SRGBColorSpace; return t; },
   glow: () => Tex.canvas(64, (g, n) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); }),
   flash: () => Tex.canvas(256, (g, n) => { // 星形のマズルフラッシュ
     const r = seeded(5); g.translate(128, 128); const st = (k, a, b, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < k * 2; i++) { const l = i & 1 ? b : a * (.6 + r() * .4), t = i / k * Math.PI; g.lineTo(Math.cos(t) * l, Math.sin(t) * l); } g.fill(); };

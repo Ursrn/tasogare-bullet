@@ -109,6 +109,8 @@ const WKao = {
     const G2 = new THREE.BufferGeometry(), n = P.length / 3, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4); S.forEach((b, i) => { si[i * 4] = b; sw[i * 4] = 255; }); G2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G2.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); G2.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G2.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); G2.setAttribute('kd', new THREE.Float32BufferAttribute(K, 1)); G2.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G2.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G2.setIndex(I); G2.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2); return G2;
   },
 };
+// 画面の外にいる人は描かない。体は半径2メートル、頭や持ち物は1メートルの玉で囲んで調べる（影は、影の範囲で別に調べる）
+const BALL = [new THREE.Sphere(new V3(0, 1, 0), 2), new THREE.Sphere(new V3(), 1)], cullBy = (m, i = 1) => { m.boundingSphere = BALL[i]; m.frustumCulled = true; };
 const WBody = {
   V: 1, D: {}, W: {}, T: {}, G: {}, bad: false,
   get on() { return !this.bad && !Lite.on && !Gfx.lite; },
@@ -143,12 +145,12 @@ const WBody = {
   // 1人に着せる
   wear(u) {
     const L = u.look, n = L.n, R = this.R, k = BONE, B = u.bones, b = 'w' + n.b, sc = (L.h || 1) * .955; u.nb = true; u.rig = R.rig; for (const [i, f] of [[14, k.fal], [29, k.far]]) { const q = new THREE.Bone(); q.position.copy(R.loc[i]); B.push(q); B[f].add(q); }
-    u.scl = sc; const w = n.w || 1; u.root.scale.set(sc * w, sc, sc * (1 + (w - 1) * .8)); B[k.head].scale.set(1 / w, 1, 1 / (1 + (w - 1) * .8)); const inv = [...R.inv.slice(0, 14), R.inv[14], R.inv[29]], sph = new THREE.Sphere(new V3(0, 1, 0), 2), S = this.shape(b, n.on || ''), mk = (g, m) => { const o = new THREE.SkinnedMesh(g, m); o.frustumCulled = false; o.boundingSphere = sph; o.receiveShadow = true; return o; };
+    u.scl = sc; const w = n.w || 1; u.root.scale.set(sc * w, sc, sc * (1 + (w - 1) * .8)); B[k.head].scale.set(1 / w, 1, 1 / (1 + (w - 1) * .8)); const inv = [...R.inv.slice(0, 14), R.inv[14], R.inv[29]], S = this.shape(b, n.on || ''), mk = (g, m) => { const o = new THREE.SkinnedMesh(g, m); cullBy(o, 0); o.receiveShadow = true; return o; };
     const old = u.mesh; u.gunG = L.gun ? this.gun(L.gun) : null; const M = L.mat ||= this.mat(b, n.tint, n.skin, n.t), m = mk(S[1][0], M); m.bind(new THREE.Skeleton(B, inv), new THREE.Matrix4()); m.castShadow = true; for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); old.removeFromParent(); u.face.removeFromParent(); u.root.add(m); u.mesh = m; u.lods = S; u.lod = S[L.gun ? 1 : 0];
     // 頭（近く）、頭と銃（遠く）、銃（近く）
-    const F = n.f, U = u.U = WKao.U(F), hd = u.head = new THREE.Group(), fm = new THREE.Mesh(F.G3 ||= WKao.bones(F.s || 'm', F.g), WKao.skin(U, n.skin)); fm.receiveShadow = true; hd.add(fm); if (F.cut !== 'none') { const h = new THREE.Mesh(WKao.hair(F.cut || 'buzz'), Kao.hairMat(U)); h.receiveShadow = true; h.castShadow = true; hd.add(h); } for (const o of hd.children) { o.frustumCulled = false; o.material.userData.hero = 1; } hd.position.set(0, .034, .012); hd.scale.setScalar(1.14 * (F.k || 1)); B[k.head].add(hd);
+    const F = n.f, U = u.U = WKao.U(F), hd = u.head = new THREE.Group(), fm = new THREE.Mesh(F.G3 ||= WKao.bones(F.s || 'm', F.g), WKao.skin(U, n.skin)); fm.receiveShadow = true; hd.add(fm); if (F.cut !== 'none') { const h = new THREE.Mesh(WKao.hair(F.cut || 'buzz'), Kao.hairMat(U)); h.receiveShadow = true; h.castShadow = true; hd.add(h); } for (const o of hd.children) { cullBy(o); o.material.userData.hero = 1; } hd.position.set(0, .034, .012); hd.scale.setScalar(1.14 * (F.k || 1)); B[k.head].add(hd);
     const fg = L.farG ||= WKao.far({ skin: n.skin, f: F, gunG: u.gunG }, R.W[2], new THREE.Matrix4()), inv2 = inv.slice(); inv2[13] = new THREE.Matrix4(); const fh = u.fhead = mk(fg, this.dim ||= Toon.mat({ map: Tex.wool().map }, { flat: 1, rim: .3, kd: 'v', last: WLIT, key: 'wfar' })); fh.bind(new THREE.Skeleton(B, inv2), new THREE.Matrix4()); u.root.add(fh);
-    if (u.gunG) { const g = u.gunM = new THREE.Mesh(u.gunG[0], this.dim); g.castShadow = g.receiveShadow = true; g.frustumCulled = false; B[k.gun].add(g); } u.face = { visible: true }; u.kb = 1; u.nb1 = rand(1, 4); u.seen(true, 0);
+    if (u.gunG) { const g = u.gunM = new THREE.Mesh(u.gunG[0], this.dim); g.castShadow = g.receiveShadow = true; cullBy(g); B[k.gun].add(g); } u.face = { visible: true }; u.kb = 1; u.nb1 = rand(1, 4); u.seen(true, 0);
   },
   // 銃を握る手の向き
   Q: new THREE.Quaternion(), Q2: new THREE.Quaternion(), M: new THREE.Matrix4(), E: new THREE.Euler(), F: new V3(0, 0, 1),
