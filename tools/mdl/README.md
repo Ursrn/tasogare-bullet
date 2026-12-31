@@ -16,3 +16,10 @@
 - `skins.py` に1着ぶんの色（js/skin.js と同じ数字）と飾りを書く。`all.sh k_snow k_guren` で書き出し、`put.sh k_snow k_guren` で `mdl/` に入れる。
 - `mdl/<id>.webp` 体の絵、`<id>-coat.webp` 上着の絵、`<id>-x.*` 飾り、`th/<id>.webp` 一覧の絵。体の形は `base.bin` を全員で使う。
 - ゲーム側は `js/mdl.js` の `SKIN` に足す（飾りがあれば `+`）。着るときや見るときに読み、使わない絵は手放す。
+
+## 東街区の人（`npc/`）
+
+- `npc.py <a|h|j|r|s|s2|t|g|w>` が、服1つぶんの形と絵を `out/w*.bin`、`.json`、`.webp` に書き出す。これを `mdl/` に入れる。
+- a シャツとタンクトップ、h パーカー、j バスケ、r 長ランと特攻服、s スカジャン（s2 は革ジャンの絵だけ）、t ジャージ、g 政府軍、w 住民の上着とスカート。
+- 近くの形と遠くの形を1つの .bin に入れる。帽子やフードは部品として分かれていて、`js/fwbody.js` の表 `N` で、色、部品、体格、顔、髪を選ぶ。
+- 文字は OFL のフォント（Yuji Boku、Pirata One、UnifrakturCook）を `/tmp/f/` に置く。`ska_l.py` は `npc.py s` が `ska.py` から作る。

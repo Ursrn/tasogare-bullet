@@ -18,11 +18,12 @@ const FSKY = {
   f_slum: { mul: .72, sat: .92, tint: [1.12, .9, 1.02], sun: .62, hemi: .92, dens: .0085, win: [1.1, 1.7], sign: [1.25, 1.7], lit: 2.5, glow: [1, 1.7], neon: C3(.56, .19, .2), gun: .9, aer: 1.05, fog: C3(.34, .13, .2), fk: .34, blm: 1, gsat: 1.13, lift: C3(.012, .004, .014), gain: C3(1.03, .985, .97) },
   f_ruin: { mul: .66, sat: .3, tint: [.9, 1, .98], sun: .6, hemi: .92, dens: .0092, win: [0, .05], sign: [.35, .5], lit: 1.2, glow: [.25, .6], neon: C3(.03, .045, .045), gun: .85, aer: 1.35, fog: C3(.13, .17, .18), fk: .3, blm: .6, gsat: .84, lift: C3(.002, .008, .01), gain: C3(.97, 1, 1) },
   f_seal: { mul: .37, sat: .14, tint: [.88, .98, 1.12], sun: .42, hemi: .74, dens: .0108, win: [0, 0], sign: [.55, .75], lit: 1.9, glow: [.5, .9], neon: C3(.03, .04, .055), gun: .7, aer: 1.5, fog: C3(.07, .09, .115), fk: .4, blm: .8, gsat: .62, lift: C3(0, .004, .011), gain: C3(.95, 1, 1.05) },
+  f_war: { at: 'night', mul: .34, sat: .5, tint: [1.06, .96, .92], sun: .5, hemi: .62, dens: .0125, win: [.5, .5], sign: [1.15, 1.15], lit: 2.7, glow: [1.75, 1.75], neon: C3(.2, .05, .05), gun: .74, aer: 1.35, fog: C3(.062, .036, .040), fk: .62, blm: 1.12, gsat: .98, lift: C3(.004, .001, .004), gain: C3(1.02, .985, .95) }, // 東街区。黒い煙が空をふさぎ、昼でも夜のように暗い。灯りと火だけが浮く
   base: { mul: .42, sat: .16, tint: [.96, 1, 1.05], sun: 0, hemi: 1.62, dens: .0012, win: [0, 0], sign: [1, 1], lit: 1.7, glow: [0, 0], neon: C3(.01, .012, .014), gun: .7, aer: .15, fog: C3(.2, .22, .24), fk: .9, blm: .55, gsat: .96, lift: C3(.002, .005, .007), gain: C3(.98, 1, 1.02) }, // アジトの中。外の時間によらず、蛍光灯の白い光
   f_under: { mul: .1, sat: .3, tint: [.9, 1, 1.05], sun: 0, hemi: 1.05, dens: .0185, win: [0, 0], sign: [.8, .8], lit: 1.9, glow: [1, 1], neon: C3(.02, .03, .035), gun: .4, aer: .6, fog: C3(.026, .04, .046), fk: .85, blm: .9, gsat: .84, lift: C3(0, .004, .008), gain: C3(.96, 1, 1.02) },
 };
 const fSky = (key, time) => (FSKY[key].made ||= {})[time] ||= (() => {
-  const t = TIMES[key === 'base' ? 'noon' : time], q = FSKY[key], dk = key === 'f_under' || key === 'base' ? 0 : time === 'night' || time === 'late' ? 1 : time === 'dusk' ? .7 : 0, o = { ...t }, g = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, q.sat) * q.tint[0], lerp(l, c.g, q.sat) * q.tint[1], lerp(l, c.b, q.sat) * q.tint[2]).multiplyScalar(lerp(q.mul, 1, dk * .45)); };
+  const q = FSKY[key], t = TIMES[key === 'base' ? 'noon' : q.at || time], dk = q.at ? 0 : key === 'f_under' || key === 'base' ? 0 : time === 'night' || time === 'late' ? 1 : time === 'dusk' ? .7 : 0, o = { ...t }, g = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, q.sat) * q.tint[0], lerp(l, c.g, q.sat) * q.tint[1], lerp(l, c.b, q.sat) * q.tint[2]).multiplyScalar(lerp(q.mul, 1, dk * .45)); };
   for (const k of ['fog', 'T', 'A0', 'A1', 'H0', 'H1', 'C0', 'C1', 'L0', 'L1', 'SC']) o[k] = g(t[k]); o.fog.lerp(q.fog, q.fk); const m = key === 'base' ? .1 : Math.max(.4, q.sat), s = c => { const l = c.r * .3 + c.g * .55 + c.b * .15; return C3(lerp(l, c.r, m) * q.tint[0], lerp(l, c.g, m) * q.tint[1], lerp(l, c.b, m) * q.tint[2]); }; for (const k of ['sunC', 'hs', 'hg']) o[k] = s(t[k]);
   return Object.assign(o, { sun: t.sun * q.sun, hemi: t.hemi * q.hemi, dens: q.dens, win: lerp(...q.win, dk), sign: lerp(...q.sign, dk), lit: q.lit, glow: lerp(...q.glow, dk), neon: q.neon.clone().multiplyScalar(lerp(.35, 1, dk)), gun: t.gun * q.gun, dust: t.dust * q.mul, aer: q.aer, blm: q.blm, sat: q.gsat, lift: q.lift.clone(), gain: q.gain.clone(), stars: key === 'f_under' ? 0 : t.stars * .6, shaft: t.shaft * (key === 'f_seal' ? .3 : .7) });
 })();
@@ -57,6 +58,7 @@ const FAMB = {
   f_slum: { wind: .12, rev: .16, loops: { fcrowd: 1, fmach: .55, cook: .16 }, odd: [['fcall', 13, .5, 16], ['fpan', 9, .4, 12], ['fclank', 21, .35, 26], ['fsway', 17, .5, 12]] },
   f_ruin: { wind: .62, rev: .75, loops: { fgap: .5, fdeep: .28 }, odd: [['fmetal', 24, .8, 45], ['fclank', 31, .5, 42], ['fsway', 15, .8, 18], ['fodd', 58, .5, 38]] },
   f_seal: { wind: .3, rev: 1.3, loops: { fgap: .62, fdeep: .5 }, odd: [['fmetal', 38, .7, 60], ['fsway', 23, .7, 22], ['fclank', 52, .35, 55], ['fodd', 46, .55, 34]] },
+  f_war: { wind: .26, rev: .7, loops: { fgap: .3, fdeep: .16, fmach: .12 }, odd: [['fclank', 33, .4, 40], ['fsway', 21, .5, 20], ['fcall', 26, .35, 46], ['fmetal', 60, .5, 60]] },
   f_under: { wind: 0, rev: 1.5, loops: { fgap: .22, fdeep: .85, fmach: .06 }, odd: [['fwater', 3.4, .5, 9], ['fmetal', 41, .7, 40], ['fodd', 64, .5, 30]] },
 };
 Object.assign(RADIO, {
@@ -74,11 +76,11 @@ SPOTS.push({ id: 'f_in_k', x: 514.6, z: 25.25, label: '封鎖門をくぐる　�
 
 const Fz = {
   key: null, ambT: 0, t: 0, eyes: [], drift: { x: 0, z: 0, r: 12 }, wk: 0, chip: 0,
-  at(p) { if (!p || !inFugyo(p.x)) return null; if (p.x >= FUG.seal) return 'f_seal'; if ((p.y || 0) < -2 && !(p.x > FHOLE[0] - 1 && p.x < FHOLE[2] + 1 && p.z > FHOLE[1] - 1 && p.z < FHOLE[3] + 1)) return 'f_under'; return p.x < FUG.ruin ? 'f_slum' : 'f_ruin'; },
+  at(p) { if (!p || !inFugyo(p.x)) return null; if (p.x >= FUG.seal) return p.x > WARD.x0 - 3 ? 'f_war' : 'f_seal'; if ((p.y || 0) < -2 && !(p.x > FHOLE[0] - 1 && p.x < FHOLE[2] + 1 && p.z > FHOLE[1] - 1 && p.z < FHOLE[3] + 1)) return 'f_under'; return p.x < FUG.ruin ? 'f_slum' : 'f_ruin'; },
   // 空の色の鍵。夕闇市なら 'yami'、ほかの街なら false
   sky(p) { return inYami(p.x) ? 'yami' : this.at(p) || false; },
   // その場所でふだん流れる曲
-  song() { return { yami: 'yami', f_slum: 'fslum', f_ruin: 'fruin', f_under: 'fruin', f_seal: 'fruin' }[Env.gloom] || 'home'; },
+  song() { return { yami: 'yami', f_slum: 'fslum', f_ruin: 'fruin', f_under: 'fruin', f_seal: 'fruin', f_war: 'fruin' }[Env.gloom] || 'home'; },
   // いま、または続きから始める場所が、圏外（この都市の中）か
   get out() { return inFugyo(Roam.on ? G.player.p.x : Roam.at.x); },
   // ファストトラベルを止める。x: 行き先
@@ -87,7 +89,7 @@ const Fz = {
   NET: ['recruit', 'market', 'news'],
   cut(id) { if (!this.out || (id && !this.NET.includes(id))) return false; Link.say('NETWORK DISCONNECTED　旧払暁市の外に出るまで使えません'); Sound.play('dry', { vol: .4 }); return true; },
   // GPSのずれ。区域が深いほど大きい
-  gps(p) { const k = this.key; return k === 'f_seal' || k === 'f_under' ? null : { x: p.x + this.drift.x, z: p.z + this.drift.z, r: this.drift.r }; },
+  gps(p) { const k = this.key; return k === 'f_war' ? { x: p.x, z: p.z, r: 0 } : k === 'f_seal' || k === 'f_under' ? null : { x: p.x + this.drift.x, z: p.z + this.drift.z, r: this.drift.r }; },
   // ---- 毎フレーム ----
   tick(dt, now) {
     const P = G.player.p, k = this.at(P); Fug.sync(now); if (k !== this.key) this.turn(k, now); if (!k) return; if (now) return this.doors(0, P); this.doors(dt, P); this.watch(dt, P); this.follow(dt, P); if ((this.t -= dt) < 0) { this.t = 2.6; const s = { f_slum: 9, f_ruin: 20 }[k] || 30, a = rand(6.283), r = rand(s * .4, s); this.drift.to = [Math.cos(a) * r, Math.sin(a) * r, s * 1.5]; } const q = this.drift; if (q.to) { q.x = damp(q.x, q.to[0], 1.2, dt); q.z = damp(q.z, q.to[1], 1.2, dt); q.r = damp(q.r, q.to[2], 1.2, dt); }
@@ -95,14 +97,14 @@ const Fz = {
   },
   // 区域が替わった
   turn(k, now) {
-    const was = this.key; this.key = k; Env.shade(Base.on ? 'base' : k || (inYami(G.player.p.x) ? 'yami' : false), now, k === 'f_under' || was === 'f_under' ? 2.4 : 6); Music.hush(k === 'f_seal'); document.body.classList.toggle('fout', !!k);
+    const was = this.key; this.key = k; Env.shade(Base.on ? 'base' : k || (inYami(G.player.p.x) ? 'yami' : false), now, k === 'f_under' || was === 'f_under' ? 2.4 : 6); Music.hush(k === 'f_seal' || k === 'f_war'); document.body.classList.toggle('fout', !!k);
     if (!k) { for (const q of ['fcrowd', 'fmach', 'fgap', 'fdeep']) Term.Amb.set(q, 0); for (const e of this.eyes) e.m.visible = false; $('fsig').hidden = true; this.wk = 0; if (was && Roam.on) { Radio.cd = {}; if (!now || G.state === 'play') { Radio.say('fback'); Link.note('messages', '通信が復旧しました', 'LINK≡がふつうに使えます', { k: 'net', one: 1 }); } } Link.draw(); return; }
-    this.odd = {}; this.chip = 0; this.sigN = 0; this.sig(); if (!was) Radio.say(Buddy.cur === 'minato' ? 'fugyo2' : 'fugyo');
+    this.odd = {}; this.chip = 0; this.sigN = k === 'f_war' && was ? 4 : 0; this.sig(); if (!was) Radio.say(Buddy.cur === 'minato' ? 'fugyo2' : 'fugyo');
     if (was === 'f_ruin' && k === 'f_slum' || was === 'f_under' && k === 'f_slum' && this.deep) { if (this.deep) { this.deep = 0; Life.stat('fesc2'); G.banner('廃墟地帯から脱出', 'スラムの灯りが見える'); Life.check?.(); } } if (k === 'f_ruin') this.deep = 1; Link.draw();
   },
   // LINK≡ の異常を、画面の端に順に出す。はじめの3つのあとは、小さな印だけを残す
   SIG: [['SIGNAL LOST', '電波がつながらない'], ['GPS UNSTABLE', '現在地がずれている'], ['NETWORK DISCONNECTED', '通信が切れた'], ['FAST TRAVEL UNAVAILABLE', '高速移動は使えない']],
-  sig() { const e = $('fsig'), q = this.SIG[this.sigN]; e.hidden = false; e.classList.toggle('mini', !q); e.innerHTML = q ? `<b>${q[0]}</b><i>${q[1]}</i>` : `<b>${this.key === 'f_seal' || this.key === 'f_under' ? 'NO SIGNAL' : 'SIGNAL LOST'}</b>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); if (q) { this.sigN++; this.chip = 1.9; } },
+  sig() { const e = $('fsig'), q = this.SIG[this.sigN]; e.hidden = false; e.classList.toggle('mini', !q); e.innerHTML = q ? `<b>${q[0]}</b><i>${q[1]}</i>` : `<b>${['f_seal', 'f_under', 'f_war'].includes(this.key) ? 'NO SIGNAL' : 'SIGNAL LOST'}</b>`; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); if (q) { this.sigN++; this.chip = 1.9; } },
   // 小さなレーダーの乱れ。禁止区域と地下では何も映らない
   stat(c) {
     const dead = this.key === 'f_seal' || this.key === 'f_under'; c.save(); c.beginPath(); c.arc(88, 88, 86, 0, 7); c.clip(); if (dead) { c.fillStyle = 'rgba(9,11,15,.93)'; c.fillRect(0, 0, 176, 176); } for (let i = 0; i < (dead ? 46 : 12); i++) { c.fillStyle = `rgba(${dead ? '150,190,205' : '255,150,130'},${(Math.random() * (dead ? .4 : .3)).toFixed(2)})`; c.fillRect(Math.random() * 176, Math.random() * 176, 6 + Math.random() * 44, 2); } if (dead) { c.fillStyle = '#ff6a58'; c.font = '700 22px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.fillText('NO SIGNAL', 88, 134); } c.restore();
@@ -129,10 +131,10 @@ const Fz = {
     for (const [n, gap, vol, far] of A.odd) { const o = this.odd; o[n] ??= rand(gap * .2, gap); if ((o[n] -= .2) > 0) continue; o[n] = gap * rand(.55, 1.6); if (h && this.key !== 'f_slum') continue; const a = rand(6.283), d = far * rand(.6, 1.3); Sound.play(n, { vol: vol * (h ? .5 : 1), rate: rand(.8, 1.15), rev: A.rev * .5, pos: { x: P.x + Math.cos(a) * d, y: P.y + 3, z: P.z + Math.sin(a) * d }, ref: far * .7 }); }
   },
   // 足音。廃墟と禁止区域では、瓦礫を踏む音と響きが足される
-  step(vol) { const k = this.key; if (!k || k === 'f_slum') return; if (!City.here && Math.random() < (k === 'f_under' ? .2 : .42)) Sound.play('fgrit', { vol: vol * .9, rate: rand(.8, 1.2), rev: FAMB[k].rev * .3 }); if (k !== 'f_ruin') Sound.play('step', { vol: vol * .28, rate: .8, delay: .13, rev: 1 }); },
+  step(vol) { const k = this.key; if (!k || k === 'f_slum') return; if (!City.here && Math.random() < (k === 'f_under' ? .2 : .42)) Sound.play('fgrit', { vol: vol * .9, rate: rand(.8, 1.2), rev: FAMB[k].rev * .3 }); if (k !== 'f_ruin' && k !== 'f_war') Sound.play('step', { vol: vol * .28, rate: .8, delay: .13, rev: 1 }); },
   // ---- 見られている ----
   // 立ち止まると、半歩遅れて止まる足音
-  follow(dt, P) { const v = Math.hypot(G.player.v.x, G.player.v.z), k = this.key; if (k === 'f_slum' || City.here || G.rider || Roam.fight) { this.wlk = 0; return; } if (v > 2) this.wlk = (this.wlk || 0) + dt; else { if (this.wlk > 7 && Math.random() < .3 && !(this.fT > G.time)) { this.fT = G.time + 45; const y = G.player.yaw, at = { x: P.x + Math.sin(y) * 9, y: P.y, z: P.z + Math.cos(y) * 9 }; for (const [d, g] of [[.35, .8], [.85, .55]]) Sound.play('step', { vol: g, rate: .86, delay: d, pos: at, ref: 9, rev: .8 }); } this.wlk = 0; } },
+  follow(dt, P) { const v = Math.hypot(G.player.v.x, G.player.v.z), k = this.key; if (k === 'f_slum' || k === 'f_war' || City.here || G.rider || Roam.fight) { this.wlk = 0; return; } if (v > 2) this.wlk = (this.wlk || 0) + dt; else { if (this.wlk > 7 && Math.random() < .3 && !(this.fT > G.time)) { this.fT = G.time + 45; const y = G.player.yaw, at = { x: P.x + Math.sin(y) * 9, y: P.y, z: P.z + Math.cos(y) * 9 }; for (const [d, g] of [[.35, .8], [.85, .55]]) Sound.play('step', { vol: g, rate: .86, delay: d, pos: at, ref: 9, rev: .8 }); } this.wlk = 0; } },
   // 遠くの窓に立つ人影。目を向けると消え、しばらくして別の窓に立つ
   mesh() {
     const t = Tex.canvas([64, 96], g => { const w = g.createRadialGradient(32, 50, 6, 32, 50, 54); w.addColorStop(0, 'rgba(190,176,132,.95)'); w.addColorStop(1, 'rgba(96,96,86,.55)'); g.fillStyle = w; g.fillRect(2, 2, 60, 92); g.fillStyle = '#050608'; g.beginPath(); g.ellipse(32, 36, 8.5, 11, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(12, 96); g.quadraticCurveTo(12, 54, 27, 50); g.lineTo(37, 50); g.quadraticCurveTo(52, 54, 52, 96); g.fill(); g.fillStyle = 'rgba(8,10,12,.8)'; g.fillRect(0, 0, 64, 3); g.fillRect(31, 0, 2, 26); g.fillRect(0, 0, 3, 96); g.fillRect(61, 0, 3, 96); }), g = new THREE.PlaneGeometry(1.25, 1.85);
@@ -184,7 +186,7 @@ Object.assign(Roam.ACT, { fgo: 'M4 20V5h10v15M14 8h6v12M10 12v2M3 20h18', fgate:
 
 // ---- LINK≡ ----
 // 途切れとぎれの無線。禁止区域と地下では、まったく入らない
-{ const f = Radio.start; Radio.start = function (o) { const k = Fz.key; if (!k || (Buddy.live && Buddy.cur === o.who)) return f.call(this, o); /* となりにいる相棒の声は届く */ if (k === 'f_seal' || k === 'f_under') { this.cur = null; return; } let t = o.text, n = Math.ceil(t.length / 14); while (n--) { const i = Math.random() * (t.length - 4) | 0; if (i > 0) t = t.slice(0, i) + '――' + t.slice(i + 2 + (Math.random() * 3 | 0)); } f.call(this, { ...o, text: t }); }; }
+{ const f = Radio.start; Radio.start = function (o) { const k = Fz.key; if (!k || (Buddy.live && Buddy.cur === o.who)) return f.call(this, o); /* となりにいる相棒の声は届く */ if (k === 'f_seal' || k === 'f_under' || k === 'f_war') { this.cur = null; return; } let t = o.text, n = Math.ceil(t.length / 14); while (n--) { const i = Math.random() * (t.length - 4) | 0; if (i > 0) t = t.slice(0, i) + '――' + t.slice(i + 2 + (Math.random() * 3 | 0)); } f.call(this, { ...o, text: t }); }; }
 // 曲を止める。入った瞬間に消えていき、出るまで、どの場面の曲もラジオも鳴らない
 Object.assign(Music, {
   hush(on) { if (on === !!this.mute) return; this.mute = on; const c = Sound.ctx; if (!on) { if (G.state) this.sync(); FM.draw?.(); return; } if (c && this.cur) { const g = this.cur.g.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 2.6); this.cur.s.stop(t + 2.8); this.cur = null; } if (FM.on) FM.draw(); },
@@ -192,11 +194,11 @@ Object.assign(Music, {
 { const f = FM.draw, n = FM.next, t = FM.tune; FM.draw = function () { if (!Music.mute) return f.call(this); const e = $('fm'); e.classList.add('off'); e.classList.remove('dj'); e.innerHTML = '<b class="num">--.-</b><span><i>受信できません</i><u>電波がない</u></span>'; }; FM.next = function () { if (Music.mute) return Sound.play('fmoff', { vol: .25 }); n.call(this); }; FM.tune = function (h) { if (Music.mute) { this.sounds(); this.t = this.say = 0; Music.tune(this.st ? 'fm_' + this.song : null); return this.draw(); } t.call(this, h); }; }
 // 地図の下絵。都市の中だけを描く
 Fz.map = function () {
-  const K = 2.5, b = this.baseC = document.createElement('canvas'), w = FUG.x1 - FUG.x0, h = FUG.z1 - FUG.z0; b.width = w * K; b.height = h * K; const g = b.getContext('2d'); g.scale(K, K); g.translate(-FUG.x0, -FUG.z0); for (const [x0, x1, c] of [[660, 860, '#1f1418'], [860, 1060, '#161b1d'], [1060, 1220, '#0f1114']]) { g.fillStyle = c; g.fillRect(x0, FUG.z0, x1 - x0, h); }
+  const K = 2.5, b = this.baseC = document.createElement('canvas'), w = FUG.x1 - FUG.x0, h = FUG.z1 - FUG.z0; b.width = w * K; b.height = h * K; const g = b.getContext('2d'); g.scale(K, K); g.translate(-FUG.x0, -FUG.z0); for (const [x0, x1, c] of [[660, 860, '#1f1418'], [860, 1060, '#161b1d'], [1060, 1460, '#0f1114']]) { g.fillStyle = c; g.fillRect(x0, FUG.z0, x1 - x0, h); }
   const C = x => x < FUG.ruin ? ['#57434a', '#3a272e', '#48303a'] : x < FUG.seal ? ['#3f4a4c', '#283032', '#323c3e'] : ['#30363c', '#1e2328', '#262c32']; for (const r of ROADS.v) if (r.c > 600) { g.fillStyle = C(r.c)[0]; g.fillRect(r.c - r.w / 2, r.a, r.w, r.b - r.a); } for (const r of ROADS.h) if (r.a > 600) { g.fillStyle = C(r.a + 5)[0]; g.fillRect(r.a, r.c - r.w / 2, r.b - r.a, r.w); }
   for (const q of World.boxes) { if (q.x0 < FUG.x0 || q.y1 < 2.2 || q.y0 > 9 || q.y1 < 0) continue; g.fillStyle = C(q.x0)[q.y1 > 12 ? 2 : 1]; g.fillRect(q.x0, q.z0, q.x1 - q.x0, q.z1 - q.z0); } g.strokeStyle = 'rgba(120,210,190,.35)'; g.lineWidth = 1; g.setLineDash([4, 3]); g.strokeRect(UND.x0, UND.z0, UND.x1 - UND.x0, UND.z1 - UND.z0); g.setLineDash([]); return b;
 };
 // 地図の上に重ねる、壊れた表示
 Fz.noise = function (g, X, Z, s, on) {
-  const V = [[FUG.seal, FUG.x1, Life.n('v_f_seal')], [FUG.ruin, FUG.seal, Life.n('v_f_ruin')]]; g.save(); g.textAlign = 'center'; for (const [a, b, seen] of V) if (!seen) { g.fillStyle = 'rgba(10,11,14,.86)'; g.fillRect(X({ x: a }), Z({ z: FUG.z0 }), (b - a) * s, (FUG.z1 - FUG.z0) * s); g.fillStyle = 'rgba(255,90,80,.75)'; g.font = '700 34px "Barlow Condensed",sans-serif'; g.fillText('NO DATA', X({ x: (a + b) / 2 }), Z({ z: -10 })); } g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < g.canvas.height; y += 6) g.fillRect(0, y, g.canvas.width, 2); g.font = '700 30px "Barlow Condensed",sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ff6a58'; g.fillText(on ? this.gps(G.player.p) ? 'GPS UNSTABLE' : 'SIGNAL LOST' : 'OFFLINE MAP', 18, 40); g.restore();
+  const V = [[WARD.x0, FUG.x1, Life.n('v_f_war')], [FUG.seal, WARD.x0, Life.n('v_f_seal')], [FUG.ruin, FUG.seal, Life.n('v_f_ruin')]]; g.save(); g.textAlign = 'center'; for (const [a, b, seen] of V) if (!seen) { g.fillStyle = 'rgba(10,11,14,.86)'; g.fillRect(X({ x: a }), Z({ z: FUG.z0 }), (b - a) * s, (FUG.z1 - FUG.z0) * s); g.fillStyle = 'rgba(255,90,80,.75)'; g.font = '700 34px "Barlow Condensed",sans-serif'; g.fillText('NO DATA', X({ x: (a + b) / 2 }), Z({ z: -10 })); } g.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < g.canvas.height; y += 6) g.fillRect(0, y, g.canvas.width, 2); g.font = '700 30px "Barlow Condensed",sans-serif'; g.textAlign = 'left'; g.fillStyle = '#ff6a58'; g.fillText(on ? this.gps(G.player.p) ? 'GPS UNSTABLE' : 'SIGNAL LOST' : 'OFFLINE MAP', 18, 40); g.restore();
 };

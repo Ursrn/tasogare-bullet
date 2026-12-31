@@ -86,7 +86,7 @@ const Base = {
 
   // ---- 出入り ----
   // 地図から行けない理由。行けるなら空
-  no() { return !this.cur ? 'アジトの用意ができるまで待ってください' : this.on ? 'いまアジトにいます' : Link.mid ? '依頼中は移動できません' : Race.on ? 'レース中は移動できません' : Heat.on ? '追われている間は移動できません' : Roam.locked() ? '戦闘エリアの中では移動できません' : Roam.job?.limit ? '急ぎの仕事を終えてから' : ['f_ruin', 'f_seal', 'f_under'].includes(Fz.key) ? 'ここからは、決まった道で出てから' : Duo.out ? '仲間の依頼が終わってから' : ''; },
+  no() { return !this.cur ? 'アジトの用意ができるまで待ってください' : this.on ? 'いまアジトにいます' : Link.mid ? '依頼中は移動できません' : Race.on ? 'レース中は移動できません' : Heat.on ? '追われている間は移動できません' : Roam.locked() ? '戦闘エリアの中では移動できません' : Roam.job?.limit ? '急ぎの仕事を終えてから' : ['f_ruin', 'f_seal', 'f_under', 'f_war'].includes(Fz.key) ? 'ここからは、決まった道で出てから' : Duo.out ? '仲間の依頼が終わってから' : ''; },
   // via: 1なら地図や仲間のところから。どこから来ても、出るのは倉庫の前
   FRONT: { x: DEPOT.door.x, z: DEPOT.door.z + 3.4, yaw: Math.PI },
   enter(via) {
