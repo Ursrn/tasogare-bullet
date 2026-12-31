@@ -7,9 +7,9 @@ const CARDICON = [
   ['灯', '<path d="M10 1h4v3h-4zM7 5h10l2 4H5zM6 10h12l-2 9H8zM7 20h10v2H7z"/>'], ['雫', '<path d="M12 1c4 6 7 9 7 13.500a7 7 0 0 1-14 0C5 10 8 7 12 1z"/>'], ['丼', '<path d="M2 11h20c0 5-3 8-6 9v2H8v-2c-3-1-6-4-6-9zM13 9l7-8 1.500 1.200L16 9zM8 9l7-8 1.500 1.200L11 9z"/>'], ['歯車', '<path fill-rule="evenodd" d="M10 1h4l.6 3 2.200.9L19.400 3 22 5.700l-1.800 2.500.9 2.200 2.900.6v3l-2.900.6-.9 2.200 1.800 2.500-2.600 2.700-2.600-1.900-2.200.9L14 23h-4l-.6-3-2.200-.9L4.600 21 2 18.300l1.800-2.500-.9-2.200L0 13v-2l2.900-.6.9-2.200L2 5.700 4.600 3l2.600 1.900L9.400 4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>'],
 ];
 const CARDCOL = ['#ff3f68', '#ff8a2a', '#ffc22e', '#4ad08a', '#35c8e0', '#5a8cff', '#a478ff', '#e8e4f0'];
-// 名札の地。見た目は css/plate.css の .pb-（id）。g: Gで買う値段、f: 開くための実績（FEATS の id）。どちらも書かなければ、はじめから選べる
+// 名札の地。見た目は css/plate.css の .pb-（id）。g: Gで買う値段、f: 開くための実績（FEATS の id）。どちらも書かなければ、はじめから選べる。dev: 開発者だけの地で、ほかの人の一覧には出ず、名のっても映らない（js/dev.js）
 const PLATE = [
-  { id: 'none', name: 'いつもの' },
+  { id: 'none', name: 'いつもの' }, { id: 'chrome', name: '黒クローム', dev: 1 },
   { id: 'ichi', name: '市松', g: 1000 }, { id: 'take', name: '青竹', g: 1000 }, { id: 'ame', name: '雨の路地', g: 2000 }, { id: 'toge', name: '立入禁止', g: 2000 }, { id: 'yoi', name: '宵闇', g: 3000 }, { id: 'nami', name: '青海波', g: 3000 }, { id: 'yuu', name: '夕焼け', g: 5000 },
   { id: 'sakura', name: '夜桜', f: 'met' }, { id: 'kyo', name: '極光', f: 'kyo' }, { id: 'hoshi', name: '星空', f: 'tw10' }, { id: 'tetsu', name: '鉄板', f: 'tek1' }, { id: 'sumi', name: '墨流し', f: 'bk25' }, { id: 'yuki', name: '雪明かり', f: 'day30' }, { id: 'hi', name: '漆黒と緋', f: 'dire' }, { id: 'kin', name: '金襴', f: 'g1m' },
 ];
@@ -18,17 +18,17 @@ const Card = {
   // 画面にそのまま入れても崩れない文字だけにする。記号は全角に替え、見えない制御文字は消す
   text(v, n) { return [...String(v ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/[<>&"']/g, c => ({ '<': '＜', '>': '＞', '&': '＆', '"': '”', "'": '’' })[c])].slice(0, n).join('').trim(); },
   fresh() { return { n: '', t: 'rank', i: 0, c: 4, b: 'none', own: {} }; },
-  load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o), own = {}; for (const p of PLATE) if (p.g && o.own && o.own[p.id]) own[p.id] = 1; return { n: this.text(o.n, this.MAX), t: o.t === 'dev' ? 'dev' : q.t, i: q.i, c: q.c, b: q.b, own }; },
+  load(o) { const s = this.fresh(); if (!o || typeof o !== 'object') return s; const q = this.read(o), own = {}; for (const p of PLATE) if (p.g && o.own && o.own[p.id]) own[p.id] = 1; if (Dev.plate(o.b)) q.b = o.b; return { n: this.text(o.n, this.MAX), t: o.t === 'dev' ? 'dev' : q.t, i: q.i, c: q.c, b: q.b, own }; },
   // 相手の名札
   read(o) {
-    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), b: PLATE.some(p => p.id === v.b) ? v.b : 'none', l: n(v.l, 1, 999), h: n(v.h, 0, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
+    const v = o && typeof o === 'object' ? o : {}, n = (q, a, b) => Number.isFinite(q) ? clamp(q | 0, a, b) : a; return { n: this.text(v.n, this.MAX) || this.NAME, t: FEATS.some(f => f.id === v.t) ? v.t : 'rank', i: n(v.i, 0, CARDICON.length - 1), c: n(v.c, 0, CARDCOL.length - 1), b: PLATE.some(p => p.id === v.b && !p.dev) ? v.b : 'none', l: n(v.l, 1, 999), h: n(v.h, 0, 999), r: n(v.r, 0, RANKS.length - 1), k: typeof v.k === 'string' && Object.hasOwn(ITEM, v.k) && ITEM[v.k].slot === 'skin' ? v.k : 'k_base' };
   },
   get s() { return Hunter.s.card ||= this.fresh(); },
-  mine() { const s = this.s, k = s.t === 'dev' && Dev.me ? Dev.keep : o => this.read(o); return k({ ...s, t: this.has(s.t) ? s.t : 'rank', b: this.can(s.b) ? s.b : 'none', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
+  mine() { const s = this.s, k = Dev.me ? o => Dev.keep(o) : o => this.read(o); return k({ ...s, t: this.has(s.t) ? s.t : 'rank', b: this.can(s.b) ? s.b : 'none', l: Life.level(), h: Life.s.hof.n, r: RANKS.findIndex(r => r[1] === Hunter.rank()), k: Skin.id }); },
   title(c) { return c.t === 'dev' ? Dev.NAME : c.t === 'rank' ? RANKS[c.r][1] : FEATS.find(f => f.id === c.t).name; },
   // 称号は、賞金の通算で決まる「格」と、達成した実績の名前から選ぶ
   has(t) { const f = FEATS.find(f => f.id === t); return t === 'rank' || (t === 'dev' && Dev.me) || (!!f && (Life.flag('f_' + t) || Life.val(f) >= f.n)); },
-  can(id) { const p = PLATE.find(p => p.id === id); return !!p && (p.g ? !!this.s.own?.[id] : !p.f || this.has(p.f)); },
+  can(id) { const p = PLATE.find(p => p.id === id); return !!p && (p.dev ? Dev.me : p.g ? !!this.s.own?.[id] : !p.f || this.has(p.f)); },
   // まだ使えない地は、押すと見本の名札で試せる（saw）。買うか、条件を見るかは一覧の下に出す
   saw: null,
   bar() {
@@ -37,7 +37,9 @@ const Card = {
   },
   buy() { const p = PLATE.find(p => p.id === this.saw), S = Hunter.s; if (!p?.g || this.can(p.id) || S.money < p.g) return; S.money -= p.g; (this.s.own ||= {})[p.id] = 1; this.saw = null; Life.stat('buy'); this.put('b', p.id); Home.purse(); Sound.play('coin', { vol: .7 }); },
   icon(c) { return `<span class="cic${c.t === 'dev' ? ' dvi' + (G.opt.fxs ? ' mv' : '') : Feat.top(c.t) ? ' gki' : ''}${c.b && c.b !== 'none' ? ' pb pb-' + c.b : ''}" style="--c:${CARDCOL[c.c]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CARDICON[c.i][1]}</svg></span>`; },
-  view(c) { return `${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : Feat.chip(c)}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
+  // 開発者だけの地の重ね。名札を全部出す所だけに敷く（css/chrome.css）
+  layer(b) { return b === 'chrome' ? `<span class="pbx${G.opt.fxs ? ' mv' : ''}" aria-hidden="true"><span class="kw"></span><span class="kw w1"></span><span class="kw w2"></span></span>` : ''; },
+  view(c) { return `${this.layer(c.b)}${this.icon(c)}<span class="cnm">${c.t === 'dev' ? Dev.chip() : Feat.chip(c)}<b>${c.n}</b></span><i class="num">${Hof.star(c.h)}Lv.${c.l}</i>`; },
 
   // ---- マイページ ----
   edit: false,
@@ -45,7 +47,7 @@ const Card = {
   form() {
     const s = this.s, T = [{ id: 'rank', name: Hunter.rank(), text: '通算の賞金で変わる、いまの格' }, ...FEATS.filter(f => this.has(f.id))], left = FEATS.length + 1 - T.length;
     return `<div class="ped"><label for="cname">名前<span>${this.MAX}文字まで</span></label><input id="cname" type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="${this.NAME}" value="${s.n}"><h4>アイコン</h4><div class="cis">${CARDICON.map(([n], i) => `<button data-ci="${i}" aria-label="${n}" aria-pressed="${i === s.i}">${this.icon({ i, c: s.c })}</button>`).join('')}</div><div class="ccs">${CARDCOL.map((c, i) => `<button data-cc="${i}" aria-label="色 ${i + 1}" aria-pressed="${i === s.c}" style="--c:${c}"></button>`).join('')}</div>
-      <h4>名札の地<span>友達の画面にも出ます</span></h4><div class="cbs">${PLATE.map(p => { const ok = this.can(p.id); return `<button data-cb="${p.id}" class="${ok ? '' : 'no'}${p.id === this.saw ? ' saw' : ''}" aria-pressed="${p.id === this.mine().b}"><i class="pb pb-${p.id}"></i><b>${p.name}</b><small>${ok ? '' : p.g ? `<span class="num">${yen(p.g)}</span>` : FEATS.find(f => f.id === p.f).name}</small></button>`; }).join('')}</div>${this.bar()}
+      <h4>名札の地<span>友達の画面にも出ます</span></h4><div class="cbs">${PLATE.filter(p => !p.dev || Dev.me).map(p => { const ok = this.can(p.id); return `<button data-cb="${p.id}" class="${ok ? '' : 'no'}${p.id === this.saw ? ' saw' : ''}" aria-pressed="${p.id === this.mine().b}"><i class="pb pb-${p.id}">${this.layer(p.id)}</i><b>${p.name}</b><small>${p.dev ? '開発者だけ' : ok ? '' : p.g ? `<span class="num">${yen(p.g)}</span>` : FEATS.find(f => f.id === p.f).name}</small></button>`; }).join('')}</div>${this.bar()}
       <h4>称号${left ? `<span>あと${left}個は、実績を達成すると選べます</span>` : ''}</h4><div class="cts">${Dev.me ? `<button data-ct="dev" class="dvt" aria-pressed="${s.t === 'dev'}">${Dev.MARK}${Dev.NAME}</button>` : ''}${T.map(f => `<button data-ct="${f.id}" aria-pressed="${f.id === (this.has(s.t) ? s.t : 'rank')}">${f.r ? `<i>${FEATR[f.r]}</i>` : ''}${f.name}</button>`).join('')}</div></div>`;
   },
   // 名前の入力中は、欄を作り直さずに見本だけ替える

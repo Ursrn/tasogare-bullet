@@ -83,7 +83,7 @@ const Board = {
   put(e, u) {
     const E = e.tags.filter(t => t[0] === 'e').map(t => t[1]); if (e.kind === 5) for (const i of E) this.del.add(i + e.pubkey); if (e.kind === 43) for (const i of E) this.hid.add(i); if (e.kind === 44) for (const t of e.tags) if (t[0] === 'p') this.ban.add(t[1]);
     if (e.kind === 1984) for (const i of E) { if (!this.rep.has(i)) this.rep.set(i, new Set()); this.rep.get(i).add(e.pubkey); }
-    if (e.kind !== 42) return; let card = {}; try { card = JSON.parse(this.tag(e, 'card')); } catch (q) {} const dv = card?.t === 'dev' && DEVS.includes(e.pubkey); card = Card.read(card); if (dv) card.t = 'dev'; if (Manner.find(card.n)) card.n = Card.NAME; const t = Card.text(e.content, BMAX), re = e.tags.find(q => q[0] === 'e' && q[3] === 'reply')?.[1];
+    if (e.kind !== 42) return; let card = {}; try { card = JSON.parse(this.tag(e, 'card')); } catch (q) {} card = DEVS.includes(e.pubkey) ? Dev.keep(card) : Card.read(card); if (Manner.find(card.n)) card.n = Card.NAME; const t = Card.text(e.content, BMAX), re = e.tags.find(q => q[0] === 'e' && q[3] === 'reply')?.[1];
     if (this.P.size > 600) { const o = [...this.P.values()].sort((a, b) => a.a - b.a)[0]; this.P.delete(o.id); } this.P.set(e.id, { id: e.id, p: e.pubkey, a: e.created_at * 1000, t, card, re: this.okHex(re) ? re : null, at: new Set(u ? [u] : []), ng: e.pubkey === this.me ? '' : t ? Manner.find(t) : '空' });
   },
   // 自分の書き込みを失くしている中継所へ、もう一度預ける
