@@ -52,3 +52,10 @@
 - `lim0.py` が共通の道具と色、`lim.py` が大輪、宵宮の狐、深海の潜り手、`lim2.py` が灯台守、奇術師、道化、`lim3.py` が正月の3着。
 - 布が2枚の衣装（奇術師、金雲の未）は、`js/mdl.js` の `LIMS` の最後に2枚目の `COATS` の名前を書く。絵は `mdl/<番号>-coat2.webp`。
 - 花火やくらげなどの動く飾りは、`js/skinlim.js` と `js/nyskins.js` のものをそのまま使う。
+
+## 街の人（js/town.js、js/tkao.js、mdl/wu wv wx）
+
+- 服: `npc/town.py u|v|x`（u 男の仕立て、v 女の働き着、x 女のよそゆき）。`KAO=…/js/kao.js` を渡して作り、`mdl/` へ写す。1つ100秒ほど。
+- 表: `npc/people/men.py`、`women.py` が1人ずつの服、色、骨格、髪型を書き出し、`put.py` が `js/town.js` の「名前のある人」から「ここまで」の間を入れ替える。手で直すときは py のほうを直す。
+- 女の人の顔と髪は `js/tkao.js`。ミナトの描き方を借り、`t` の表（cut 髪型_前髪、eye、brow、g 輪郭、k 頭の大きさ、tie 髪留め、sh つやの形）で変える。`js/minato.js` の MiHead を変えたら街の女の人も見くらべる。
+- 近い人から1コマに1人ずつ着替える。超軽量では着替えない。
