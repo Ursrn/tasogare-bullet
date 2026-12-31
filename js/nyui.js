@@ -46,18 +46,18 @@ const Kuji = {
 };
 const kanN = n => { const K = '〇一二三四五六七八九'; return n < 10 ? K[n] : (n >= 20 ? K[n / 10 | 0] : '') + '十' + (n % 10 ? K[n % 10] : ''); };
 
-// ---- お年玉。日ごとに1人。[人, 金額, 袋の色, 柄, ひとこと, 欠片] ----
+// ---- お年玉。日ごとに1人、1日100万 G、10日で1000万 G。[人, 金額, 袋の色, 柄, ひとこと, 欠片] ----
 const OTOSHI = [
-  ['gonzo', 20000, '#c81e1a', 0, 'おう、明けたな。中身は聞くな、数えるのは家でやれ。今年も、生きて帰ってくるのがいちばんの仕事だ。'],
-  ['tome', 10000, '#e8a21c', 4, 'あけましておめでとう。餅ばっかり食べてちゃだめだよ。たまには、うちの麺もね。'],
-  ['ritsu', 15000, '#28324e', 3, '……弾代。正月ぼけの引き金は、音でわかるから。三が日のうちに、一度は手入れして。'],
-  ['aoi', 5000, '#1c8a78', 1, 'レジの横で包みました。年末も年始も、店は開いてます。わたしも、います。'],
-  ['jin', 10000, '#5a2a8a', 2, '去年、横取りした分の利息だ。元金は、今年また横取りしてから返す。'],
-  ['sakaki', 10000, '#1c4a8a', 1, '一月六日、定刻にお渡しします。今年も遅れのない一年になりますよう、お祈り申し上げます。'],
-  ['okina', 15000, '#4a7a3a', 0, '七草がゆは食うたかね。年寄りの楽しみは、若いもんに袋を渡すことくらいでな。一局、つきあいなさい。'],
-  ['shion', 15000, '#3a1c34', 3, '氷が溶けるまでの間だけ、お祝いを。残りは、静かな夜にいらしてください。'],
-  ['azami', 20000, '#a01c4a', 2, '横丁の客全員から、少しずつ。だれがいくら出したかは、聞かないのが約束だよ。'],
-  ['minato', 30000, '#d8482a', 4, '最後の袋は、わたしからです。去年の無線の記録を聞き返していたら、半分は笑い声でした。今年も、耳はずっと開けておきます。', 10],
+  ['gonzo', 1000000, '#c81e1a', 0, 'おう、明けたな。中身は聞くな、数えるのは家でやれ。今年も、生きて帰ってくるのがいちばんの仕事だ。'],
+  ['tome', 1000000, '#e8a21c', 4, 'あけましておめでとう。餅ばっかり食べてちゃだめだよ。たまには、うちの麺もね。'],
+  ['ritsu', 1000000, '#28324e', 3, '……弾代。正月ぼけの引き金は、音でわかるから。三が日のうちに、一度は手入れして。'],
+  ['aoi', 1000000, '#1c8a78', 1, 'レジの横で包みました。年末も年始も、店は開いてます。わたしも、います。'],
+  ['jin', 1000000, '#5a2a8a', 2, '去年、横取りした分の利息だ。元金は、今年また横取りしてから返す。'],
+  ['sakaki', 1000000, '#1c4a8a', 1, '一月六日、定刻にお渡しします。今年も遅れのない一年になりますよう、お祈り申し上げます。'],
+  ['okina', 1000000, '#4a7a3a', 0, '七草がゆは食うたかね。年寄りの楽しみは、若いもんに袋を渡すことくらいでな。一局、つきあいなさい。'],
+  ['shion', 1000000, '#3a1c34', 3, '氷が溶けるまでの間だけ、お祝いを。残りは、静かな夜にいらしてください。'],
+  ['azami', 1000000, '#a01c4a', 2, '横丁の客全員から、少しずつ。だれがいくら出したかは、聞かないのが約束だよ。'],
+  ['minato', 1000000, '#d8482a', 4, '最後の袋は、わたしからです。去年の無線の記録を聞き返していたら、半分は笑い声でした。今年も、耳はずっと開けておきます。', 10],
 ];
 const Otoshi = {
   open(d) { const s = NY.s; if (!NY.on || d > NY.now.d || d < 1 || s.got.includes(d)) return false; const o = OTOSHI[d - 1]; s.got.push(d); Hunter.earn(o[1]); if (o[5]) Hunter.s.frag += o[5]; Life.stat('otoshi'); Hunter.save(); return true; },
@@ -99,8 +99,14 @@ const NYUI = {
   click(e) {
     const b = e.target.closest('[data-ny]'); if (!b || b.disabled || this.busy) return; const [a, x] = b.dataset.ny.split(':'); if (a === 'shake') return this.shake(); if (a === 'x') return this.leave(); if (a === 'top') { Sound.ui('uiBack'); return this.show('top'); } if (a === 'go') return this.guide('jinja'); if (a === 'tie') return this.guide('jinja'); if (!NY.on) return Sound.play('dry', { vol: .5 });
     if (a === 'skin') { Market.tab = 'skny'; Sound.ui('uiGo'); return Home.gacha(); } if (a === 'day') { this.d = +x; Sound.ui('uiTab'); return this.draw(); }
-    if (a === 'bag') { const d = +x; this.d = d; const n = Otoshi.open(d); this.show('bag'); if (n) { $('nybox').querySelector('.nyop').classList.add('new'); Sound.play('kami', { vol: .8 }); Sound.play('rare', { vol: .7, delay: .5 }); Sound.play('coin', { vol: .8, delay: .75 }); } else Sound.ui('uiTap'); return; }
+    if (a === 'bag') return this.take(+x);
     Sound.ui('uiGo'); this.show(a);
+  },
+  // 額が大きいので、開ける直前に公開元の時刻を取り直す（login.js と同じ）。時計を進めて先の分を取られないように
+  async sure() { if (this.busy) return false; this.busy = 1; const ok = await Login.fix(); this.busy = 0; if (G.state !== 'newyear') return false; if (!ok) { G.feed('時刻を確認できませんでした。通信できる所で、もう一度お試しください'); this.draw(); const h = $('nybox').querySelector('.nytm h3, .fkm'); if (h) h.textContent = '時刻を確認できませんでした。通信できる所で、もう一度押してください。'; Sound.play('dry', { vol: .5 }); } return ok; },
+  async take(d) {
+    if (!NY.s.got.includes(d) && !await this.sure()) return; if (!NY.on || d > NY.now.d) return this.show('top');
+    this.d = d; const n = Otoshi.open(d); this.show('bag'); if (n) { $('nybox').querySelector('.nyop').classList.add('new'); Sound.play('kami', { vol: .8 }); Sound.play('rare', { vol: .7, delay: .5 }); Sound.play('coin', { vol: .8, delay: .75 }); } else Sound.ui('uiTap');
   },
   leave() { Home.street = false; Roam.on ? Roam.back() : Home.home(); },
   guide(id) { const p = PLACES.find(q => q.id === id); if (!Roam.on) return Home.home(); if (Hall.on || Range.on || Base.on || Race.on || Roam.job) { this.leave(); return G.feed(Roam.job ? '依頼が終わったら、地図で「黄昏神社」をさがしてください' : '街へ出たら、地図で「黄昏神社」をさがしてください'); } Home.street = false; Guide.go(p); },
@@ -190,7 +196,7 @@ FEATS.push({ id: 'nyhatsu', g: 'town', r: 2, name: '初詣', text: '正月に、
   wrap(Matsuri, 'clear', g => { g(); const i = SPOTS.indexOf(Matsuri.spot); if (i >= 0) SPOTS.splice(i, 1); });
   // 1秒ごと：残り時間の書きかえ、元日の幕あけ、日付が変わったときの知らせ
   let T = 0; wrap(City, 'tickPlaces', (g, dt, p) => {
-    g(dt, p); if ((T += dt) < 1) return; T = 0; if (!Hunter.s || !NY.on || G.state !== 'play' || !Roam.on || !$('how').hidden || G.fading || Hunter.packed?.() && !Hunter.s.how) return; const s = NY.s, d = NY.now.d, calm = G.safe && !Roam.fight && !Roam.locked() && !Talk.on && !G.rider && !Race.on && !Hall.on && !Range.on && !Coop.place && !City.here && Hunter.s.how;
+    g(dt, p); if ((T += dt) < 1) return; T = 0; if (!Hunter.s || !NY.on || Toshi.hold || G.state !== 'play' || !Roam.on || !$('how').hidden || G.fading || Hunter.packed?.() && !Hunter.s.how) return; const s = NY.s, d = NY.now.d, calm = G.safe && !Roam.fight && !Roam.locked() && !Talk.on && !G.rider && !Race.on && !Hall.on && !Range.on && !Coop.place && !City.here && Hunter.s.how;
     if (!s.seen && calm) { s.seen = 1; Hunter.s.nyd = d; Hunter.save(); Home.street = true; G.go('newyear'); NYUI.show('first'); Sound.play('suzu', { vol: .7 }); Sound.play('grand', { vol: .8, delay: .5 }); return; } if (s.seen && Hunter.s.nyd !== d) { Hunter.s.nyd = d; Link.note('news', `${CAST[OTOSHI[d - 1][0]].name}からお年玉`, '「黄昏の正月」を開くと受け取れます', { k: 'ny', one: 1 }); }
   });
   wrap(Link, 'follow', (g, q) => { if (q?.k === 'ny') { q.r = 1; return NYUI.open('top'); } return g(q); });

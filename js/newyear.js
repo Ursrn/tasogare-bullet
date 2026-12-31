@@ -13,7 +13,7 @@ const NY = {
   // ---- 控え。年が変わったら新しくなる。y: 年、om: 日ごとのくじ [運, 番号, 結んだか]、got: 開けた袋、pray: 参拝した日 ----
   fresh: y => ({ y: y || 0, om: {}, got: [], pray: [], seen: 0, wish: -1 }),
   load(o) { const f = this.fresh(); if (!o || typeof o !== 'object') return f; const D = n => Number.isInteger(n) && n > 0 && n <= NYD.days, om = {}; for (const k in o.om || {}) if (D(+k) && Array.isArray(o.om[k])) om[k] = [clamp(o.om[k][0] | 0, 0, 5), clamp(o.om[k][1] | 0, 1, 99), o.om[k][2] ? 1 : 0]; return { y: Number.isInteger(o.y) ? o.y : 0, om, got: Array.isArray(o.got) ? [...new Set(o.got.filter(D))] : [], pray: Array.isArray(o.pray) ? [...new Set(o.pray.filter(D))] : [], seen: o.seen ? 1 : 0, wish: Number.isInteger(o.wish) ? clamp(o.wish, -1, 4) : -1 }; },
-  get s() { const y = this.now.y; let s = Hunter.s.ny; if (!s || s.y !== y) s = Hunter.s.ny = this.fresh(y); return s; },
+  get s() { const y = this.now.y; let s = Hunter.s.ny; if (!s || s.y !== y) { if (s?.y && !Login.sure) return this._s?.y === y ? this._s : this._s = this.fresh(y); s = Hunter.s.ny = this.fresh(y); } return s; }, // 端末の時計だけで年が変わって見えるときは、今年の控えを消さない
   // いま受け取れるものの数。LINK≡ の旗に出す
   todo() { if (!this.on) return 0; const d = this.now.d, s = this.s; return (s.om[d] ? 0 : 1) + (s.pray.length ? 0 : 1) + Array.from({ length: d }, (_, i) => i + 1).filter(k => !s.got.includes(k)).length; },
 };
