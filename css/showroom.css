@@ -1,0 +1,6 @@
+/* REAL MACHINEの演出と鑑賞。計器の飾りをやめて、車庫の看板のような枠にする */
+#vaq[data-k=real] .vhud svg,#vaq[data-k=real] .vhud u{display:none}#vaq[data-k=real] .vhud i{width:64px;height:3px;border:0;background:var(--v);opacity:.9;transform:skewX(-30deg)}#vaq[data-k=real] .vhud::before,#vaq[data-k=real] .vhud::after{content:"";position:absolute;left:0;right:0;height:14px;background:linear-gradient(rgba(6,4,4,.95),transparent)}#vaq[data-k=real] .vhud::before{top:0}#vaq[data-k=real] .vhud::after{bottom:0;transform:scaleY(-1)}
+#vaq[data-k=real] .vph{padding:7px 18px 7px 12px;background:rgba(20,12,9,.78);border-left:4px solid var(--v)}#vaq[data-k=real] .vph b{color:#ffc27a}
+/* ★6の警告。車種の色のしま */
+.vwarn.real{background:rgba(14,10,10,.88)}.vwarn.real b{animation:vgl .5s steps(2) 2}.vwarn.real span{font-size:clamp(30px,9cqh,46px);font-weight:700;color:#fff}
+.vwarn.h2r i{background:repeating-linear-gradient(115deg,#4ed022 0 14px,#08120a 14px 28px)}.vwarn.h2r b{color:#8dff5a}.vwarn.sf4 i{background:repeating-linear-gradient(115deg,#e0141c 0 14px,#160405 14px 28px)}.vwarn.sf4 b{color:#ff5a5e}.vwarn.vmax i{background:repeating-linear-gradient(115deg,#ff8a2a 0 14px,#170a03 14px 28px)}.vwarn.vmax b{color:#ffb060}

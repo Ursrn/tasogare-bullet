@@ -7,7 +7,7 @@ const Result = {
   // 倒して終わるのではない依頼。トドメはない
   NO: new Set(['hold', 'guard', 'courier', 'defuse', 'escort', 'rescue', 'stand', 'march', 'gate', 'twin', 'haul', 'tri', 'fort', 'tower', 'survive', 'endless']),
   // 大物を倒すと終わる依頼
-  BIG: new Set(['chase', 'shell', 'titan', 'raid', 'boss']),
+  BIG: new Set(['chase', 'shell', 'titan', 'raid', 'boss', 'taboo']),
   s: { j: null, t: 0, k: 0, h: 0, last: null }, fin: null, up: 0, next: null,
   get me() { return Coop.on ? Coop.no : 0; },
   begin(j) { this.s = { j, t: 0, k: 0, h: 0, last: null }; this.fin = null; this.close(); },

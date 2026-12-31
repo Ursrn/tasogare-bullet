@@ -45,11 +45,13 @@ const UP2 = new V3(0, 1, 0);
 // 一度きりの演出。終わるか、別の画面へ移ったら印を外す。残したままだと、街へ戻って画面が表示し直されるたびに同じ演出が再生される
 const ONCE = { cutin: 'ci', dist: 'ds', enter: 'ent', banner: 'bn' }, onceOff = () => { for (const k in ONCE) $(k).classList.remove('on'); };
 // 無線。優先度の高いものが割りこみ、同じ台詞は続けて流さない
+// 物語の人物ではない、無線だけの声。{ 名前, 色 }
+const RVOICE = {};
 const Radio = {
   q: [], cur: null, t: 0, cd: {}, last: {},
   say(key) { const r = RADIO[key]; if (!r || this.cd[key] > G.time) return; const n = r.length - 3; let i = Math.random() * n | 0; if (n > 1 && i === this.last[key]) i = (i + 1) % n; this.last[key] = i; this.cd[key] = G.time + r[2]; this.push(r[0], r[3 + i], r[1]); },
   push(who, text, pr = 1) { Duo.tell('r', who, text); const m = /^(\w+)\|/.exec(text), o = { who, pr, mood: m ? m[1] : 'n', text: m ? text.slice(m[0].length) : text }; if (this.cur) { if (pr > this.cur.pr) this.q = this.q.filter(q => q.pr >= pr); else { if (pr < 1 || this.q.length > 1) return; this.q.push(o); return; } } this.start(o); },
-  start(o) { this.cur = o; this.t = 1.7 + o.text.length * .085; const c = CAST[o.who] || { name: 'シグレ', col: '#ff3f68' }, e = $('radio'); e.hidden = false; document.body.classList.add('rad'); e.style.setProperty('--c', c.col); const has = ['angry'].includes(o.mood) ? 'n' : o.mood; const pic = () => { if (this.cur === o) $('rimg').src = o.who === 'shigure' ? Thumb.face(5) : Thumb.img['por_' + o.who + has] || Thumb.img['por_' + o.who + 'n'] || Folk.portrait(o.who); }; G.boot ? setTimeout(pic, 250) : pic(); /* 起動中は、街が見えてから顔を描く */ $('rname').textContent = c.name; $('rtext').textContent = o.text; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.play('radio', { vol: .35 }); },
+  start(o) { this.cur = o; this.t = 1.7 + o.text.length * .085; const c = CAST[o.who] || RVOICE[o.who] || { name: 'シグレ', col: '#ff3f68' }, e = $('radio'); e.hidden = false; document.body.classList.add('rad'); e.style.setProperty('--c', c.col); const has = ['angry'].includes(o.mood) ? 'n' : o.mood; const pic = () => { if (this.cur === o) $('rimg').src = o.who === 'shigure' ? Thumb.face(5) : Thumb.img['por_' + o.who + has] || Thumb.img['por_' + o.who + 'n'] || Folk.portrait(o.who); }; G.boot ? setTimeout(pic, 250) : pic(); /* 起動中は、街が見えてから顔を描く */ $('rname').textContent = c.name; $('rtext').textContent = o.text; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); Sound.play('radio', { vol: .35 }); },
   tick(dt) { if (this.cur && (this.t -= dt) < 0) { this.cur = null; const n = this.q.shift(); if (n) this.start(n); else this.clear(1); } },
   clear(keep) { this.q = []; this.cur = null; if (!keep) this.cd = {}; $('radio').hidden = true; document.body.classList.remove('rad'); if (!keep) $('cutin').classList.remove('on'); },
   // 戦いの様子に合わせて話す。街でも、ホームから受けた依頼でも使う

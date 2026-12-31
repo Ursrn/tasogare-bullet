@@ -6,7 +6,7 @@ const FEATG = [['all', 'すべて'], ['fight', '戦い'], ['foe', '賞金首'], 
   const S = { fight: { k50: 1, k300: 2, h50: 2 }, foe: { mis: 2, heat: 2, heat5: 3 }, job: { j1: 1, j20: 2, esc: 1, pro: 1, res: 1, sto: 2, bk5: 1, bk25: 2, bkall: 4, lv30: 3 }, town: { met: 1, inf: 2, dis: 1, yam: 1, kyo: 1, fur: 1, drv: 1, gaz: 1, gif: 1, toy: 1, eat: 1, fug1: 1, fug2: 2, fug3: 3 }, skill: { rng: 2, tek1: 2, tek7: 4, bench: 2 }, pal: { trio: 3 } };
   for (const g in S) for (const id in S[g]) { const f = FEATS.find(f => f.id === id); if (f) { f.g = g; f.r = S[g][id]; } }
   const beat = L => L.filter(b => Life.n('b_' + b.name)).length, n = L => L.length, dire = DIRE.filter(d => d.boss).map(d => d.boss), RASE = '夜叉面のラセツ', titan = Object.keys(TITANS).filter(k => !TITANS[k].raid);
-  const sk = () => Object.keys(Hunter.s.skins).filter(k => ITEM[k]?.star), bk = () => BIKES.filter(k => k.star && !k.raid && !k.auc && Life.s.bikes[k.id]), six = () => [...sk().map(k => ITEM[k]), ...bk()].filter(k => k.star === 6 && !k.shop && !k.raid && !k.auc).length, pairs = Object.keys(JOBS).filter(k => JOBS[k].tab === 'pair'), gold5 = ITEMS.filter(i => isGun(i) && i.star === 5 && !i.lim);
+  const sk = () => Object.keys(Hunter.s.skins).filter(k => ITEM[k]?.star), bk = () => BIKES.filter(k => k.star && !k.raid && !k.auc && !k.real && Life.s.bikes[k.id]), six = () => [...sk().map(k => ITEM[k]), ...bk(), ...BIKES.filter(k => k.real && Life.s.bikes[k.id])].filter(k => k.star === 6 && !k.shop && !k.raid && !k.auc).length, pairs = Object.keys(JOBS).filter(k => JOBS[k].tab === 'pair'), gold5 = ITEMS.filter(i => isGun(i) && i.star === 5 && !i.lim);
   const add = (g, L) => { for (const [id, r, name, text, k, n, s] of L) FEATS.push({ id, g, r, name, text, n, ...(typeof k === 'function' ? { f: k } : { k }), ...(s ? { s } : {}) }); };
   add('fight', [
     ['k1000', 3, '千の引き金', '敵を1,000人倒す', 'kills', 1000], ['k3000', 4, '夜を空にした者', '敵を3,000人倒す', 'kills', 3000], ['h300', 3, '外さない眼', 'ヘッドショットで300人倒す', 'heads', 300], ['h1000', 4, '一点の理', 'ヘッドショットで1,000人倒す', 'heads', 1000],
@@ -14,7 +14,7 @@ const FEATG = [['all', 'すべて'], ['fight', '戦い'], ['foe', '賞金首'], 
   ]);
   add('foe', [
     ['w6', 2, '手配書の完済', `街の賞金首${n(WANTED)}人を、全員倒す`, () => beat(WANTED), n(WANTED)], ['duel4', 2, '先に抜いた方', `一対一の決闘の相手${n(DUEL)}人を、全員倒す`, () => beat(DUEL), n(DUEL)], ['dire', 3, '黒幕の天敵', `黒幕の刺客${n(dire)}人（${dire.map(b => b.name).join('、')}）を倒す`, () => beat(dire), n(dire)],
-    ['bkb', 4, '大物食い', `依頼帳の大物${n(BOOKBOSS)}人を、全員倒す`, () => beat(BOOKBOSS), n(BOOKBOSS)], ['rase', 3, '鬼の面を割る', `${RASE}を倒す`, 'b_' + RASE, 1], ['rase1', 4, '夜叉を独り', `相棒も友達も連れずに、${RASE}を倒す`, 's_' + RASE, 1], ['solo10', 3, '一匹狼', '相棒も友達も連れずに、大物を10回倒す', 'solo', 10],
+    ['bkb', 4, '大物食い', `依頼帳の大物${n(BOOKBOSS.filter(b => !b.z))}人を、全員倒す`, () => beat(BOOKBOSS.filter(b => !b.z)), n(BOOKBOSS.filter(b => !b.z))], ['rase', 3, '鬼の面を割る', `${RASE}を倒す`, 'b_' + RASE, 1], ['rase1', 4, '夜叉を独り', `相棒も友達も連れずに、${RASE}を倒す`, 's_' + RASE, 1], ['solo10', 3, '一匹狼', '相棒も友達も連れずに、大物を10回倒す', 'solo', 10],
     ['ti4', 3, '長い夜の果て', `大型ボス${n(titan)}体を、すべて倒す`, () => titan.filter(k => Hunter.s.saga.won[k]).length, n(titan)], ['ti15', 3, '巨影狩り', '大型ボスを15回倒す', 'titan', 15],
   ]);
   add('job', [
