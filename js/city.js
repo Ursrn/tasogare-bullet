@@ -86,7 +86,13 @@ const City = {
 
   // ---- 部品を置く（見た目と当たり判定） ----
   put: {
-    sol(x, z, ry, a, b, h, s = 'metal', y = 0) { const c = Math.abs(Math.cos(ry)), n = Math.abs(Math.sin(ry)), p = a * c + b * n, q = a * n + b * c; return City.W.solid(x - p, y, z - q, x + p, y + h, z + q, s); },
+    // 斜めに置いた細長い物は、長い向きに刻んで登録する（大きな1つの箱だと、角に見えない壁ができる）
+    sol(x, z, ry, a, b, h, s = 'metal', y = 0) {
+      const C = Math.cos(ry), S = Math.sin(ry), k = Math.max(a, b) / Math.min(a, b); if (Math.abs(C * S) > .12 && k > 1.3) { const n = Math.min(6, Math.ceil(k * 1.4)), L = b > a, e = L ? b : a, m = e / n; let r; for (let i = 0; i < n; i++) { const t = -e + m * (2 * i + 1); r = this.sq(x + (L ? S : C) * t, z + (L ? C : -S) * t, ry, L ? a : m, L ? m : b, h, s, y); } return r; } return this.sq(x, z, ry, a, b, h, s, y);
+    },
+    // 丸い物。重ねた細長い箱で円に近づける
+    disc(x, z, r, y0, y1, s = 'metal') { const n = r > 8 ? 12 : r > 3 ? 8 : 4, R = r * (1 + .3 / n), L = []; for (let i = 0; i < n; i++) { const t = (i + .5) * Math.PI / 2 / n, a = R * Math.cos(t), b = R * Math.sin(t); L.push(City.W.solid(x - a, y0, z - b, x + a, y1, z + b, s)); } return L; },
+    sq(x, z, ry, a, b, h, s, y) { const c = Math.abs(Math.cos(ry)), n = Math.abs(Math.sin(ry)), p = a * c + b * n, q = a * n + b * c; return City.W.solid(x - p, y, z - q, x + p, y + h, z + q, s); },
     car(x, z, ry, col, kind = 'car') { const W = City.W; W.stamp(kind, x, 0, z, ry, col); const fx = Math.sin(ry), fz = Math.cos(ry); W.glow(x + fx * 2.9, .05, z + fz * 2.9, 2.4, 2.4, 0x5a0c12); if (kind === 'van') this.sol(x, z, ry, .87, 2.27, 1.95); else { this.sol(x, z, ry, .88, 2.12, .93); this.sol(x, z, ry, .82, .95, .49, 'metal', .93); } },
     lamp(x, z, ry) { const W = City.W; W.stamp('lamp', x, 0, z, ry); W.glow(x + Math.sin(ry) * 1.6, .045, z + Math.cos(ry) * 1.6, 8, 8, 0x5c4024); W.solid(x - .1, 0, z - .1, x + .1, 5.4, z + .1, 'metal'); },
     tree(x, z, s = 1) { City.W.stamp('tree', x, 0, z, x * 7 + z, 0xffffff, s, s, s); City.W.solid(x - .15, 0, z - .15, x + .15, 3.2, z + .15, 'wood'); },

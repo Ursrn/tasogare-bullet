@@ -5,7 +5,7 @@ const Idle = {
   // 立ち上がりと戻りのある山。a〜b で上がり、c〜d で下がる
   env: (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t)),
   // I を空に戻す
-  clear(I) { I.lw = I.rw = I.cx = I.cy = I.cr = I.hx = I.hy = I.hz = I.px = I.py = I.gu = I.gx = I.lq = I.le = I.orb = I.map = I.open = I.wave = I.fire = I.spark = I.petal = I.fly = I.sun = I.drop = I.wrap = I.vz = I.gl = I.ty = 0; I.pulse = undefined; I.lh.set(.25, .1, .1); I.rh.set(-.25, .1, .1); return I; },
+  clear(I) { I.lw = I.rw = I.cx = I.cy = I.cr = I.hx = I.hy = I.hz = I.px = I.py = I.gu = I.gx = I.lq = I.le = I.orb = I.map = I.open = I.wave = I.fire = I.spark = I.petal = I.fly = I.sun = I.drop = I.wrap = I.vz = I.gl = I.ty = I.fs = 0; I.pulse = undefined; I.lh.set(.25, .1, .1); I.rh.set(-.25, .1, .1); return I; },
   make() { return this.clear({ w: 0, t: 0, lh: new V3(), rh: new V3(), h: null }); },
   // 手の道のり。K: [時刻, x, y, z]
   path(v, t, K) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], u = smooth(a[0], b[0], t); return v.set(lerp(a[1], b[1], u), lerp(a[2], b[2], u), lerp(a[3], b[3], u)); },
