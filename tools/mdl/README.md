@@ -17,9 +17,22 @@
 - `mdl/<id>.webp` 体の絵、`<id>-coat.webp` 上着の絵、`<id>-x.*` 飾り、`th/<id>.webp` 一覧の絵。体の形は `base.bin` を全員で使う。
 - ゲーム側は `js/mdl.js` の `SKIN` に足す（飾りがあれば `+`）。着るときや見るときに読み、使わない絵は手放す。
 
+## BLACK DOSSIER（bd_*、c_* の色違い）
+
+- スーツの体は `suit.py`、衣装は `dos.py` と `dos7.py`。色違いは `dos.py` の `dye(...)` に色だけを書く。
+- 布の柄（裏地、龍）は、ゲームの絵を `bdt.cjs` で書き出したものを `bdt/` に置いて使う。色違いの柄は `recol.py`。
+- 作る: `M="x c t" sh tl.sh dos bd_god`、入れる: `sh put.sh bd_god`。色違いは絵だけを入れ、形は元の衣装のものを使う。
 ## 東街区の人（`npc/`）
 
 - `npc.py <a|h|j|r|s|s2|t|g|w>` が、服1つぶんの形と絵を `out/w*.bin`、`.json`、`.webp` に書き出す。これを `mdl/` に入れる。
 - a シャツとタンクトップ、h パーカー、j バスケ、r 長ランと特攻服、s スカジャン（s2 は革ジャンの絵だけ）、t ジャージ、g 政府軍、w 住民の上着とスカート。
 - 近くの形と遠くの形を1つの .bin に入れる。帽子やフードは部品として分かれていて、`js/fwbody.js` の表 `N` で、色、部品、体格、顔、髪を選ぶ。
 - 文字は OFL のフォント（Yuji Boku、Pirata One、UnifrakturCook）を `/tmp/f/` に置く。`ska_l.py` は `npc.py s` が `ska.py` から作る。
+
+## BLACK DOSSIER の素顔
+
+- `js/kao3.js` の `Kao.ST` に6人の顔、`Kao.hairD…` に髪。`hat` は帽子に収める量、`neck` は首を閉じる高さ、`mark` の負の数はひげ、しわ、傷。
+- めがねのある5人（BLACK MARKET のほか）は、素顔のときだけ掛け外しできる。めがねを掛けた姿は `bd_god_g`、形は `js/kao3.js` の `KAOMEG`、はじめから掛けているかは `js/mdl.js` の `MEGANE`、保存は `s.meg`。
+- 仮面の姿は `bd_god`、素顔は `bd_god_f`。組み合わせは `js/mdl.js` の `BARE`。体と絵は同じものを使い、仮面の部品だけ外す。
+- 持ち物と着ている服の記録は元の番号のまま。素顔かどうかは保存の `bare` に残す（`Skin.root`、`Skin.face`、`Skin.mask`）。
+- 顔を変えたら、東街区の人の顔（`js/fwbody.js` の `WKao`）が変わっていないかも見る。

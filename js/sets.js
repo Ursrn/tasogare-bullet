@@ -19,7 +19,7 @@ const Sets = {
   fit(p, tune) { return { scope: p?.scope || null, muzzle: p?.muzzle || null, ammo: p?.ammo || null, tune: tune || null }; },
 
   // ---- いまの組み合わせ ----
-  now() { const E = Hunter.s.equip, e = {}, f = {}; for (const { id } of SLOTS) e[id] = E[id] || null; for (const k of GUNS) f[E[k]] = this.fit(Life.s.parts.fit[E[k]], Life.s.tune[E[k]]); return { e, f, h: Heal.now.id, k: Skin.id, b: Bike.id }; },
+  now() { const E = Hunter.s.equip, e = {}, f = {}; for (const { id } of SLOTS) e[id] = E[id] || null; for (const k of GUNS) f[E[k]] = this.fit(Life.s.parts.fit[E[k]], Life.s.tune[E[k]]); return { e, f, h: Heal.now.id, k: Hunter.s.skin || 'k_base', b: Bike.id }; },
   key(o) { return JSON.stringify([SLOTS.map(q => o.e[q.id]), GUNS.map(k => Object.values(o.f[o.e[k]])), o.h, o.k, o.b]); },
   // 使用中の番号。なければ -1
   using() { const k = this.key(this.now()), on = Hunter.s.setOn - 1, is = i => !!this.L[i] && this.key(this.L[i]) === k; return is(on) ? on : this.L.findIndex((_, i) => is(i)); },

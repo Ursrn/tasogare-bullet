@@ -8,5 +8,6 @@ for k in sys.argv[1:]:
     W('t_'+k,k);os.path.exists(o+k+'-c.png') and W(k+'-c',k+'-coat')
     if os.path.exists(f'{o}x_{k}.bin'):
         W('x_'+k,k+'-x')
+        if k[0]=='c' and k[2:] in 'god gik mar exe fix enf iro ops aft mkt gho was kinko kokuyo'.split():continue # 形は元の衣装と同じ
         for e in('bin','json'):shutil.copy(f'{o}x_{k}.{e}',f'{d}{k}-x.{e}')
 P

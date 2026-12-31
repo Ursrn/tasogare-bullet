@@ -39,6 +39,7 @@ LOW={'mask','skull','gaiter','hood','neck'}
 def low(v):
     # 首が長く見えないよう、頭まわりを襟へ沈め、少し大きくする
     v=np.array(v,float);t=ss(1.47,1.62,v[...,1])[...,None];c=V(0,1.70,0);return v+t*((c+(v-c)*1.07-V(0,.058,0))-v)
+HB=[] # 動く部品の軸 [付く骨, 位置, 頭か]
 def pack(sz,W=2048):
     o=sorted(range(len(sz)),key=lambda i:-sz[i][0]);x=y=h=0;R=[None]*len(sz)
     for i in o:
@@ -78,5 +79,5 @@ def export(name,parts,W=2048,Hmax=2048):
         x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(V(0,1.669,.012)+1.14*v if raw[i]==True else warp(low(v) if nm in LOW or raw[i]=='low' else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
     cat=np.concatenate;P=cat(PO).astype('<f4');N=np.round(cat(NO)*127).astype('i1');N=np.pad(N,((0,0),(0,1)));u=np.round(np.clip(cat(UV),0,1)*65535).astype('<u2');F=cat(F).astype('<u4' if o>65535 else '<u2')
     open(f'out/{name}.bin','wb').write(b''.join([P.tobytes(),N.tobytes(),u.tobytes(),cat(SI).astype('u1').tobytes(),cat(SW).astype('u1').tobytes(),cat(KD).astype('u1').tobytes(),b'\0'*((4-o%4)%4),F.tobytes()]))
-    json.dump(dict(n=o,i=int(F.size),big=int(o>65535),rng=[(a,int(b)) for a,b in rng],J={k:list(map(float,warp(v))) for k,v in J.items()}),open(f'out/{name}.json','w'))
+    json.dump(dict(n=o,i=int(F.size),big=int(o>65535),rng=[(a,int(b)) for a,b in rng],J={k:list(map(float,warp(v))) for k,v in J.items()},**({'H':[[b,list(map(float,warp(low(V(*p)) if lw else V(*p))))] for b,p,lw in HB]} if HB and name[:2]=='x_' else {})),open(f'out/{name}.json','w'))
     e=A[...,3];A[...,3]=1-.5*np.clip(e,0,1);Image.fromarray((np.clip(A,0,1)*255+.5).astype('u1')).save(f'out/{name}.png');print(name,'verts',o,'tris',F.size//3);print(sorted(((b,a) for a,b in rng),reverse=True)[:14])
