@@ -36,3 +36,10 @@
 - 仮面の姿は `bd_god`、素顔は `bd_god_f`。組み合わせは `js/mdl.js` の `BARE`。体と絵は同じものを使い、仮面の部品だけ外す。
 - 持ち物と着ている服の記録は元の番号のまま。素顔かどうかは保存の `bare` に残す（`Skin.root`、`Skin.face`、`Skin.mask`）。
 - 顔を変えたら、東街区の人の顔（`js/fwbody.js` の `WKao`）が変わっていないかも見る。
+
+## 期間限定と正月の9着（kl_*、kn_*）
+
+- `limt.cjs` でゲームから布と顔の絵を `bdt/lim_*` に書き出してから、`sh tl.sh lim kl_taika …`（`M="x c t"`）、`sh put.sh kl_taika …`。
+- `lim0.py` が共通の道具と色、`lim.py` が大輪、宵宮の狐、深海の潜り手、`lim2.py` が灯台守、奇術師、道化、`lim3.py` が正月の3着。
+- 布が2枚の衣装（奇術師、金雲の未）は、`js/mdl.js` の `LIMS` の最後に2枚目の `COATS` の名前を書く。絵は `mdl/<番号>-coat2.webp`。
+- 花火やくらげなどの動く飾りは、`js/skinlim.js` と `js/nyskins.js` のものをそのまま使う。
