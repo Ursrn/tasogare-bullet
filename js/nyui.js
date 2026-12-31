@@ -196,7 +196,7 @@ FEATS.push({ id: 'nyhatsu', g: 'town', r: 2, name: '初詣', text: '正月に、
   wrap(Matsuri, 'clear', g => { g(); const i = SPOTS.indexOf(Matsuri.spot); if (i >= 0) SPOTS.splice(i, 1); });
   // 1秒ごと：残り時間の書きかえ、元日の幕あけ、日付が変わったときの知らせ
   let T = 0; wrap(City, 'tickPlaces', (g, dt, p) => {
-    g(dt, p); if ((T += dt) < 1) return; T = 0; if (!Hunter.s || !NY.on || G.state !== 'play' || !Roam.on || !$('how').hidden || G.fading || Hunter.packed?.() && !Hunter.s.how) return; const s = NY.s, d = NY.now.d, calm = G.safe && !Roam.fight && !Roam.locked() && !Talk.on && !G.rider && !Race.on && !Hall.on && !Range.on && !Coop.place && !City.here && Hunter.s.how;
+    g(dt, p); if ((T += dt) < 1) return; T = 0; if (!Hunter.s || !NY.on || Toshi.hold || G.state !== 'play' || !Roam.on || !$('how').hidden || G.fading || Hunter.packed?.() && !Hunter.s.how) return; const s = NY.s, d = NY.now.d, calm = G.safe && !Roam.fight && !Roam.locked() && !Talk.on && !G.rider && !Race.on && !Hall.on && !Range.on && !Coop.place && !City.here && Hunter.s.how;
     if (!s.seen && calm) { s.seen = 1; Hunter.s.nyd = d; Hunter.save(); Home.street = true; G.go('newyear'); NYUI.show('first'); Sound.play('suzu', { vol: .7 }); Sound.play('grand', { vol: .8, delay: .5 }); return; } if (s.seen && Hunter.s.nyd !== d) { Hunter.s.nyd = d; Link.note('news', `${CAST[OTOSHI[d - 1][0]].name}からお年玉`, '「黄昏の正月」を開くと受け取れます', { k: 'ny', one: 1 }); }
   });
   wrap(Link, 'follow', (g, q) => { if (q?.k === 'ny') { q.r = 1; return NYUI.open('top'); } return g(q); });

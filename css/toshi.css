@@ -1,0 +1,14 @@
+/* 年越しカウントダウン：どの画面にも重ねて出す秒読みと、0時の「謹賀新年」。操作はじゃましない */
+#toshi{position:absolute;inset:0;z-index:40;pointer-events:none;overflow:hidden;color:#fff;--gd:linear-gradient(180deg,#fff6cc,#f6c64e 42%,#fff0b0 54%,#d08a22)}
+#toshi>p{position:absolute;left:50%;top:calc(6px + var(--st));transform:translateX(-50%);margin:0;padding:3px 16px;display:flex;align-items:baseline;gap:9px;white-space:nowrap;background:#8e0c14;border:2px solid #eebb42;border-radius:4px;line-height:1.2}
+#toshi>p small{font-size:12px;font-weight:700;color:#ffe2a0}#toshi>p b{font-size:20px}#toshi>p b:not(.num){font-size:15px;font-weight:900}
+#toshi.tsL>p b.num{font-size:34px;line-height:1}
+#toshi.tsB>b{position:absolute;inset:0;display:grid;place-items:center;font-size:min(78cqh,46cqw);font-weight:800;font-style:italic;line-height:1;-webkit-text-stroke:.05em #a80f16;paint-order:stroke fill;animation:tsn .98s cubic-bezier(.1,.9,.3,1) both}
+#toshi.tsB>b.n0{color:#ffd45a}@keyframes tsn{0%{transform:scale(1.9);opacity:0}16%{transform:scale(.94);opacity:1}24%,70%{transform:none;opacity:.94}100%{transform:scale(.86);opacity:0}}
+#toshi.tsN{animation:tsw 8s both}@keyframes tsw{0%{opacity:0;background:#fff}4%{opacity:1;background:rgba(255,244,214,.85)}14%,100%{background:rgba(60,4,10,0)}66%{opacity:1}78%,100%{opacity:0}}
+#toshi.tsN>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;filter:drop-shadow(0 2px 2px rgba(50,2,6,.9)) drop-shadow(0 0 14px rgba(60,4,10,.7))}
+#toshi.tsN b{display:flex;gap:.12em;font:900 min(27cqh,17cqw)/1.1 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif}
+#toshi.tsN b span{background:var(--gd);-webkit-background-clip:text;background-clip:text;color:transparent;animation:tsk .5s cubic-bezier(.1,.9,.3,1.3) both}#toshi.tsN b span:nth-child(1){animation-delay:.25s}#toshi.tsN b span:nth-child(2){animation-delay:.4s}#toshi.tsN b span:nth-child(3){animation-delay:.55s}#toshi.tsN b span:nth-child(4){animation-delay:.7s}@keyframes tsk{from{transform:scale(2.4);opacity:0}}
+#toshi.tsN i.num{font-size:min(15cqh,10cqw);font-weight:800;font-style:italic;line-height:1;letter-spacing:.06em}#toshi.tsN p{margin:4px 0 0;font-size:min(5.4cqh,20px);font-weight:900}
+#toshi.tsN em{margin-top:10px;padding:5px 18px;font-style:normal;font-size:15px;font-weight:900;color:#4a060c;background:linear-gradient(100deg,#e0a22e,#fff0b4 40%,#eebb42);border-radius:3px;animation:tsk .5s 1.6s both}
+@media(prefers-reduced-motion:reduce){#toshi.tsB>b,#toshi.tsN b span,#toshi.tsN em{animation:none}}
