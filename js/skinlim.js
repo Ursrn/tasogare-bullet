@@ -218,7 +218,7 @@ Object.assign(Dress.prototype, {
     };
   },
   _shinkai(k, at, c) {
-    this.strip(BONE.chest, [.13, .06, -.27], .028, .7, k.acc, c[0], { ph: 0, sway: 1.3 }); this.strip(BONE.chest, [-.13, .06, -.27], .028, .85, c[2], c[0], { ph: 1.6, sway: 1.3 });
+    if (!this.md) this.strip(BONE.chest, [.13, .06, -.27], .028, .7, k.acc, c[0], { ph: 0, sway: 1.3 }); if (!this.md) this.strip(BONE.chest, [-.13, .06, -.27], .028, .85, c[2], c[0], { ph: 1.6, sway: 1.3 });
     const J = [[.44, .72, -.2, 1.05, 0x64ffe0], [-.46, .52, -.24, .85, 0xff9ad0], [-.3, .98, -.34, .65, 0x8ac8ff]].map(([x, y, z, s, h], i) => { const b = new Builder(), A = new THREE.Color(h), D = A.clone().multiplyScalar(.55).getHex(); b.add('l', Wear.flat(new THREE.SphereGeometry(.09, Lite.seg(14), 6, 0, 6.2832, 0, 1.55).scale(1, .92, 1)), null, h); b.add('l', new THREE.SphereGeometry(.045, 10, 7), xf(0, .03, 0), 0xf4fffc); b.add('l', Wear.ring(.09, .008, 18), null, 0xffffff); for (let j = 0; j < 8; j++) { const a = j * .7854; b.add('l', limb([Math.sin(a) * .035, .078, Math.cos(a) * .035], [Math.sin(a) * .091, .006, Math.cos(a) * .091], .0035, .004, 4), null, D); } const g = new THREE.Group(), q = b.group({ l: Wear.glow() }); g.add(q); g.bell = q; const nt = Lite.on ? 2 : 4; g.ten = Array.from({ length: nt }, (_, j) => { const a = j * 6.2832 / nt, w = Hero.cloth(1, Lite.on ? 6 : 9, (u, v, t, o) => { const f = Math.sin(t * 2.6 - v * 5 + j + i) * .035 * v; o.set(Math.sin(a) * .058 + (u - .5) * .018 * (1 - v * .7) + f, -v * (.2 + (j % 2) * .07), Math.cos(a) * .058 + f * .6); }, h, h); g.add(w); return w; }); g.home = new V3(x, y, z); g.s = s; g.traverse(o => { if (o.isMesh) o.castShadow = false; }); return this.rig(g, BONE.chest, at); });
     const B = this.many(new THREE.SphereGeometry(.02, 8, 6), 16, 0xc8fff4, at(BONE.chest));
     this.move = (t, S, I) => {
@@ -227,7 +227,7 @@ Object.assign(Dress.prototype, {
     };
   },
   _toudai(k, at, c) {
-    this.skirt(HEMS.rain, { len: .7, r0: .235, r1: .41, a0: .16, y0: .06 }); const b = new Builder(); b.add('l', Cyl(.034, .034, .11, 12), null, 0xfff6c0); b.add('l', CylZ(.05, .038, .03, 14), xf(0, 0, .036), 0xffffff); b.add('m', rbox(.07, .1, .02, .006), xf(0, 0, -.036), 0x2a3a50, 0, KD.metal); const g = this.rig(b.group({ l: this.lm = Wear.glow(), m: this.m ||= Wear.mat() }, 1), BONE.chest, at); g.position.set(.29, .585, -.03);
+    this.skirt(HEMS.rain, { len: .7, r0: .235, r1: .41, a0: .16, y0: .06 }); const b = new Builder(); b.add('l', Cyl(.034, .034, .11, 12), null, 0xfff6c0); b.add('l', CylZ(.05, .038, .03, 14), xf(0, 0, .036), 0xffffff); b.add('m', rbox(.07, .1, .02, .006), xf(0, 0, -.036), 0x2a3a50, 0, KD.metal); const g = this.rig(b.group({ l: this.lm = Wear.glow(), m: this.m ||= Wear.mat() }, 1), BONE.chest, at); g.position.set(...(this.md ? [.226, .555, -.03] : [.29, .585, -.03]));
     const m = this.rig(new THREE.Mesh(new THREE.ConeGeometry(.2, 1.1, Lite.seg(18), 1, true).rotateX(-1.5708).translate(0, 0, .58), Wear.glow({ vertexColors: false, color: 0xffe890, transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })), BONE.chest, at); m.position.copy(g.position); m.renderOrder = 4;
     this.move = (t, S, I) => { const v = I.map || 0, a = lerp(.5 + Math.sin(t * .6) * .5, .5 + (I.fly || 0) * .7, Math.min(1, v * 1.4)); g.rotation.y = a; m.rotation.set(.04, a, 0); m.visible = v > .02; m.material.opacity = .24 * v; const q = .8 + .15 * Math.sin(t * 2.4) + v * .4; this.lm.color.setRGB(q, q, q); };
   },
