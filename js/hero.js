@@ -43,6 +43,7 @@ const Hero = {
   },
   // 頭：頭の骨の中心を原点にする
   makeHead() {
+    if (Mdl.of(Skin.now)) return new THREE.Group(); // 新しい体は、頭も mdl/ の形に入っている
     const g = new THREE.Group(), h = new Builder(), H = (q, m, c) => h.add('m', q, m, Skin.c(c), 0, this.kind(c)), S = this.shell();
     const f = new THREE.Mesh(S, Toon.mat({ map: this.mask() }, { flat: 0, rim: .35, spec: 0, cool: .8, kd: KD.metal, key: 'heroF', vertexColors: false })), l = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ map: this.mask(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); f.material.userData.hero = l.material.userData.hero = 1; for (const q of [f, l]) { q.position.set(0, -.012, .002); q.scale.set(1.05, .97, 1); q.rotation.x = .12; q.frustumCulled = false; g.add(q); }
     const K = Skin.now, W = (q, m, c, d = 0) => h.add('m', q, m, c, 0, d); if (K.helm) { if (K.helm === 'hoshi' || K.nof) { for (const q of [f, l]) { g.remove(q); q.material.map.dispose(); q.material.dispose(); } S.dispose(); } Wear.helms[K.helm](W, g, K); } else {

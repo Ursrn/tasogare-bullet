@@ -2,17 +2,35 @@
 // 読めなかったときと超軽量では、今までの体のまま動く。作り方は tools/mdl/ にある
 const RIG0 = { hy: .945, hd: [0, .5, .012], sh: [.228, .392, 0], l1: .3136, l2: .3136, k1: .44, k2: .42, hx: .092, st: .115 };
 const Mdl = {
-  D: {}, SKIN: { k_base: 'hito' }, FACE: { hito: 1 }, off: false, mask: false, // mask: 仮面の姿（見本の画面だけ）
-  of(k) { return this.off || Gfx.lite ? null : (this.mask && k?.id === 'k_base' && this.D.base) || this.D[this.SKIN[k?.id]] || null; },
-  async load(n) {
-    const v = '?v=1', [j, b, t, c] = await Promise.all([fetch(`mdl/${n}.json${v}`).then(r => r.json()), fetch(`mdl/${n}.bin${v}`).then(r => r.arrayBuffer()), this.tex(`mdl/${n}.webp${v}`), this.tex(`mdl/base-coat.webp${v}`)]);
+  // SKIN: スキンごとの、体の形 b、絵 t（なければ b と同じ）、飾り x。D: 読み終えたもの
+  D: {}, B: {}, W: {}, SKIN: { k_base: { b: 'hito' }, ...Object.fromEntries('k_snow k_guren+ k_sakura+ k_neko+ k_kikou+ k_ou+ k_veil k_line k_term'.split(' ').map(q => { const t = q.replace('+', ''); return [t, { b: 'base', t, x: q !== t }]; })) }, FACE: { hito: 1 }, V: 2, off: false, mask: false, // mask: 仮面の姿（見本の画面だけ）
+  has(k) { return !this.off && !Gfx.lite && !Lite.on && !!this.SKIN[k?.id]; },
+  // 使える体を返す。まだなら読み始めて null を返す（読めたら fresh が作り直す）
+  of(k) { if (!this.has(k)) return null; const id = this.mask && k.id === 'k_base' && this.D.base ? 'base' : k.id, d = this.D[id]; if (d) { d.at = performance.now(); return d; } this.want(id); return null; },
+  // 読み終わるのを待ってから見せたい画面で使う
+  busy(k) { return this.has(k) && !this.of(k) && !!this.W[k.id]; },
+  want(id) { return this.W[id] ||= this.load(id).then(() => { delete this.W[id]; this.fresh(id); }, e => { console.warn('mdl', e); delete this.W[id]; const q = this.SKIN[id]; if (!q) return; q.no = (q.no || 0) + 1; if (q.no > 2) delete this.SKIN[id]; }); },
+  url(n) { return `mdl/${n}?v=${this.V}`; },
+  async geo(n) {
+    const [j, b] = await Promise.all([fetch(this.url(n + '.json')).then(r => r.json()), fetch(this.url(n + '.bin')).then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); })]);
     const g = new THREE.BufferGeometry(), N = j.n; let o = 0; const at = (k, T, s, norm) => { const a = new T(b, o, N * s); o += a.byteLength; g.setAttribute(k, new THREE.BufferAttribute(a, s, norm)); };
-    at('position', Float32Array, 3, false); at('normal', Int8Array, 4, true); at('uv', Uint16Array, 2, true); at('skinIndex', Uint8Array, 4, false); at('skinWeight', Uint8Array, 4, true); at('kd', Uint8Array, 1, false); o = Math.ceil(o / 4) * 4; g.setIndex(new THREE.BufferAttribute(new (j.big ? Uint32Array : Uint16Array)(b, o, j.i), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
-    const last = 'outgoingLight=mix(tx.rgb*1.25,outgoingLight,smoothstep(.55,.95,tx.a));', M = (map, key, kd, side) => Toon.mat({ map }, { flat: 0, rim: .5, spec: 0, cool: .6, kd, key, last, vertexColors: false, side });
-    return this.D[n] = { n, g, m: M(t, 'mdl', 'v', THREE.FrontSide), c: M(c, 'mdlc', KD.cloth, THREE.FrontSide), ...this.rest(j.J) };
+    at('position', Float32Array, 3, false); at('normal', Int8Array, 4, true); at('uv', Uint16Array, 2, true); at('skinIndex', Uint8Array, 4, false); at('skinWeight', Uint8Array, 4, true); at('kd', Uint8Array, 1, false); o = Math.ceil(o / 4) * 4; g.setIndex(new THREE.BufferAttribute(new (j.big ? Uint32Array : Uint16Array)(b, o, j.i), 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2); return { g, ...(j.J.f00 ? this.rest(j.J) : null) };
+  },
+  async load(id) {
+    const q = this.SKIN[id] || { b: id }, n = q.b, t = q.t || n, B = this.B[n] ||= this.geo(n), [b, m, c, x, xm] = await Promise.all([B.catch(e => { delete this.B[n]; throw e; }), this.tex(t + '.webp'), this.tex((q.t || 'base') + '-coat.webp'), q.x && this.geo(t + '-x'), q.x && this.tex(t + '-x.webp')]);
+    const last = 'outgoingLight=mix(tx.rgb*1.25,outgoingLight,smoothstep(.55,.95,tx.a));', M = (map, key, kd) => Toon.mat({ map }, { flat: 0, rim: .5, spec: 0, cool: .6, kd, key, last, vertexColors: false, side: THREE.FrontSide });
+    return this.D[id] = { ...b, n, id, at: performance.now(), m: M(m, 'mdl', 'v'), c: M(c, 'mdlc', KD.cloth), x: x ? { g: x.g, m: M(xm, 'mdl', 'v') } : null };
+  },
+  // 読み終えたスキンを、いま見えている所すべてに着せる。使っていない絵は手放す
+  fresh(id) {
+    LinkSkin.who = ''; if (Skin.now.id === id && G.body) Skin.rebuild(); Coop.redo?.(id); if (Photo.on && Photo.k?.id === id && Photo.m && !Photo.m.skinm) Photo.wear(id); this.sweep(id);
+  },
+  // 1着の絵は16MBほどある。着ている物、友達、試着の画面のほかは、新しい2着だけ残す
+  sweep(id) {
+    const use = new Set(['base', id, Skin.now.id, Fitting.k?.id, DOS.id, Photo.k?.id, ...Coop.skins()]), L = Object.keys(this.D).filter(k => !use.has(k)).sort((a, b) => this.D[b].at - this.D[a].at); for (const k of L.slice(1)) { const d = this.D[k]; delete this.D[k]; for (const m of [d.m, d.c, d.x?.m]) if (m) { m.map.dispose(); m.dispose(); } d.x?.g.dispose(); }
   },
   none() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(12), 4)); return g; },
-  async tex(u) { const i = new Image(); i.src = u; await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; },
+  async tex(n) { const i = new Image(); i.src = this.url(n); await i.decode(); const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; },
   // 形を作ったときの関節の位置から、骨の元の姿勢を決める
   rest(J) {
     const P = (k, s = 1) => new V3(J[k][0] * s, J[k][1], J[k][2]), F = new V3(0, 0, 1), k = BONE, W = [], loc = [], par = [], T = p => new THREE.Matrix4().setPosition(p), aim = (a, b) => new THREE.Matrix4().makeRotationFromQuaternion(aimBone(new THREE.Quaternion(), b.clone().sub(a), F)).setPosition(a);
@@ -28,7 +46,7 @@ const Mdl = {
   dress(w, d) {
     w.rig = d.rig; const B = w.bones, k = BONE; for (let i = 14; i < 44; i++) { const b = new THREE.Bone(); b.position.copy(d.loc[i]); B.push(b); B[d.par[i]].add(b); }
     B[k.head].clear(); for (const c of w.cloths) c.removeFromParent(); w.cloths = []; for (const c of [...w.root.children]) if (c.isSkinnedMesh && c !== w.mesh) c.visible = false; const m = new THREE.SkinnedMesh(d.g, d.m); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new V3(0, 1, 0), 2);
-    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.coat = new Coat(w, d); w.cloths = [w.coat]; if (this.FACE[d.n]) w.cloths.push(w.kao = new KaoFace(w)); w.hand = { l: 0, r: 0 };
+    m.bind(new THREE.Skeleton(B, d.inv), new THREE.Matrix4()); w.mesh.visible = false; w.mesh.castShadow = false; w.root.add(m); w.skinm = m; if (d.x) { const x = new THREE.SkinnedMesh(d.x.g, d.x.m); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.boundingSphere = m.boundingSphere; x.bind(m.skeleton, m.bindMatrix); w.root.add(x); } w.mesh.add(B[0], B[1], B[k.thl], B[k.thr]); for (const i of [0, 1, k.thl, k.thr]) m.add(B[i]); w.root.scale.setScalar(1); w.coat = new Coat(w, d); w.cloths = [w.coat]; if (this.FACE[d.n]) w.cloths.push(w.kao = new KaoFace(w)); w.hand = { l: 0, r: 0 };
   },
   // ホームの立ち姿。街と同じ体を台に立たせ、Hero と同じ呼び方で動かす
   stand(H, k) {
@@ -87,5 +105,5 @@ class Coat {
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
   }
 }
-// 起動のあとに読み、着ている服が新しい体のものなら作り直す
-Mdl.boot = async () => { if (Lite.on) return; for (const id in Mdl.SKIN) try { await Mdl.load(Mdl.SKIN[id]); delete Thumb.img['sk_' + id]; LinkSkin.who = ''; if (Skin.now.id === id) Skin.rebuild(); } catch (e) { console.warn('mdl', e); } if (window.MIHON || location.hash === '#mihon') try { await Mdl.load('base'); } catch (e) { console.warn('mdl', e); } Mdl.ready = true; };
+// 起動のあとに、着ている1着だけを読む。ほかは、着るときや見るときに読む
+Mdl.boot = async () => { if (Lite.on) return; if (Mdl.has(Skin.now)) await Mdl.want(Skin.now.id); if (window.MIHON || location.hash === '#mihon') { await Mdl.want('k_base'); await Mdl.want('base'); } Mdl.ready = true; };

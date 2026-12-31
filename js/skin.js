@@ -52,7 +52,7 @@ const Skin = {
   },
   // 着た姿の絵
   img(k) {
-    const id = 'sk_' + k.id; if (Thumb.img[id]) return Thumb.img[id]; const was = this.now, S = Thumb.stage(); let h; if (Mdl.of(k)) { h = Model.make(k); h.turn(.32); S.add(h.root); for (let i = 0; i < 24; i++) h.tick(.04); } else { this.now = k; h = Object.create(Hero); h.build(); h.root.rotation.y = .32; h.root.position.set(0, 0, 0); S.add(h.root); h.update(1); this.now = was; }
+    const id = 'sk_' + k.id; if (Thumb.img[id]) return Thumb.img[id]; if (Mdl.has(k)) return Thumb.img[id] = Mdl.url('th/' + k.id + '.webp'); const was = this.now, S = Thumb.stage(); let h; this.now = k; h = Object.create(Hero); h.build(); h.root.rotation.y = .32; h.root.position.set(0, 0, 0); S.add(h.root); h.update(1); this.now = was;
     const url = Thumb.img[id] = Thumb.shoot(300, 400, a => { const c = new THREE.PerspectiveCamera(24, a, .05, 600); c.position.set(0, 1.42, 4); c.lookAt(0, 1.34, 0); Post.render(G.R, S, c); }); this.free(h.root); return url;
   },
   // 重い絵なので、画面を出してから1枚ずつ描く

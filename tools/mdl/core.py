@@ -4,8 +4,9 @@ from scipy.ndimage import gaussian_filter,distance_transform_edt
 PARTS=[]
 K=dict(cloth=0,leather=1,metal=2,skin=3,hair=4,gloss=5)
 BN=dict(hips=0,chest=1,head=2,ual=3,fal=4,uar=5,far=6,thl=7,shl=8,thr=9,shr=10,ftl=11,ftr=12,gun=13,hal=14,har=29) # 指: 手+1+3*i(人差し,中,薬,小) と親指 手+13,+14
+CTX=dict(part='',f=None) # f: 色の置きかえ。スキンごとに skins.py が入れる
 def hexc(h):
-    h=h.lstrip('#');return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)])
+    h=h.lstrip('#');c=np.array([int(h[i:i+2],16)/255 for i in (0,2,4)]);return CTX['f'](c,CTX['part']) if CTX['f'] else c
 def spl(ctrl,nv,nu,close=False,kind=CubicSpline):
     """制御点の網[行][列][3]をなめらかな面にする"""
     C=np.asarray(ctrl,float);a=np.linspace(0,1,C.shape[1]);b=np.linspace(0,1,C.shape[0]);C=kind(a,C,axis=1)(np.linspace(0,1,nu));return kind(b,C,axis=0)(np.linspace(0,1,nv))
@@ -76,10 +77,13 @@ def tone(col,h,sc,sheen=0,cav=.5,edge=.25,hl='#8d93a3',light=(-.5,.8),seed=0,sha
     b1=gaussian_filter(h,1.2);gv,gu=np.gradient(b1,sc[0],sc[1]);lap=gaussian_filter(h,1.5)-gaussian_filter(h,9)
     l=gu*light[0]+gv*light[1] # 面の傾き。上と片側から光
     s=ss(.10,.10+sharp,-l)  # 影
-    out=col*(1-cav*.55*s)[...,None];c=ss(.0006,.0035,-lap);out*=(1-cav*.6*c)[...,None]
-    e=ss(.0010,.0030,lap)*ss(-.1,.35,l);out=out+(hexc(hl)-out)*(edge*e)[...,None]
+    H=hexc(hl);c=ss(.0006,.0035,-lap)
+    if CTX['f']: # 色を置きかえるときは、つやを布の色から作り、明るい布の影は薄く、色をつける
+        B=np.median(col.reshape(-1,3),0);m=B.max();H=np.clip(B*(1+.55*(1-m))+.13*(1-m)+.05*m,0,1);cav=cav*lerp(1,.62,ss(.35,.9,m));T=lerp(np.ones(3),CTX['f'](np.array([.05,.05,.05]),'')/max(CTX['f'](np.array([.05,.05,.05]),'').max(),.02),.45*ss(.3,.8,m));w=np.clip(cav*(s+c),0,1)[...,None];col=col*(1-w+w*T)
+    out=col*(1-cav*.55*s)[...,None];out*=(1-cav*.6*c)[...,None]
+    e=ss(.0010,.0030,lap)*ss(-.1,.35,l);out=out+(H-out)*(edge*e)[...,None]
     if sheen:
-        g=ss(.34,.44,l)*ss(.0003,.0016,lap);out=out+(hexc(hl)*1.15-out)*(sheen*g)[...,None]
+        g=ss(.34,.44,l)*ss(.0003,.0016,lap);out=out+(H*1.15-out)*(sheen*g)[...,None]
     return np.clip(out,0,1)
 def stroke(shape,pts,w,aa=1.2):
     """画素座標の折れ線からの距離で塗る"""
