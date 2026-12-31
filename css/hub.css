@@ -35,3 +35,4 @@
 @container (max-aspect-ratio:1/1){#mrow{flex-direction:column}#mnav{width:auto;margin:0 14px 8px;height:104px;flex-direction:row}#mnav img{position:static;translate:none;height:100%;width:96px}#mnav div{flex:1;border-top:0;border-left:4px solid var(--cy)}}
 #rmin{display:flex;align-items:center;gap:10px;margin:0;font-size:13px;font-weight:700;background:rgba(11,9,14,.75);border-left:3px solid var(--cy);padding-right:14px;max-width:92cqw}#rmin img{width:44px;height:44px;object-fit:cover;object-position:50% 20%;background:var(--cy)}
 @container (max-height:350px) and (min-aspect-ratio:1/1){#rmin img{display:none}#rmin{padding:4px 12px}}
+#mdists button:only-child{display:none}

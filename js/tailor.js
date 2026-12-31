@@ -17,7 +17,7 @@ const Tailor = {
   play(out, done) {
     this.sounds(); this.prep(out.map(r => r.it), async () => {
       const b = Math.max(...out.map(r => r.it.star)), n = out.length; this.cv = this.$('canvas'); this.x = this.cv.getContext('2d'); this.resize(); const F = this.F = this.line(out); await Promise.all(F.map(f => this.shade(f))); if (this.el.hidden) return;
-      Object.assign(this, { on: true, t: 0, b, n, done, p: this.plan(b), tier: 4, lap: 0, sew: 0, stage: 'sew', at: 0, sh: 0, fl: 0, dark: 0, leak: 0, lift: 0, beat: 0, up1: 0, bits: [], last: 0 }); this.p.cut = [...this.p.cut]; this.el.classList.toggle('ten', n > 1); this.$('.tlskip').hidden = false; Sound.play('tlCloth', { vol: .5 }); Music.duck(true);
+      Object.assign(this, { on: true, t: 0, b, n, done, p: this.plan(b), tier: this.base || 4, lap: 0, sew: 0, stage: 'sew', at: 0, sh: 0, fl: 0, dark: 0, leak: 0, lift: 0, beat: 0, up1: 0, bits: [], last: 0 }); this.p.cut = [...this.p.cut]; this.el.classList.toggle('ten', n > 1); this.$('.tlskip').hidden = false; Sound.play('tlCloth', { vol: .5 }); Music.duck(true);
       const run = q => { if (!this.on) return; if (!this.last) this.last = q - 34; const dt = Math.min(.05, (q - this.last) / 1000); if (dt < .012 || (Gfx.lite && dt < .03)) return requestAnimationFrame(run); this.last = q; this.step(dt); if (this.on) requestAnimationFrame(run); }; requestAnimationFrame(run);
     });
   },
@@ -41,7 +41,7 @@ const Tailor = {
     if (this.stage === 'sew') {
       this.sew = clamp((t - .9) / .78, 0, 3); const n = Math.min(3, Math.floor(this.sew + 1e-6)); if (this.sew > 0 && !this.first) { this.first = 1; Sound.play('tlThread', { vol: .6 }); }
       while (this.lap < n) { const s = this.p.L[this.lap++]; Sound.play('heart', { vol: .55 + this.lap * .1, rate: 1 + this.lap * .05 }); if (this.hue(s)) this.call(s, 1); else Sound.play('lamp', { vol: .6, rate: .8 + this.lap * .12 }); if (this.lap < 3) Sound.play('tlThread', { vol: .6, rate: 1 + this.lap * .1 }); }
-      if (this.lap >= 3 && t > .9 + 3 * .78 + .45) { this.first = 0; this.beat = 0; this.go('aim'); this.$('.tlsay').textContent = 'タップで、はさみを入れる'; Sound.play('bolt', { vol: .6 }); }
+      if (this.lap >= 3 && t > .9 + 3 * .78 + .45) { this.first = 0; this.beat = 0; this.go('aim'); this.$('.tlsay').textContent = this.alley ? 'タップで、布を切り裂く' : 'タップで、はさみを入れる'; Sound.play('bolt', { vol: .6 }); }
     } else if (this.stage === 'aim') { if (q() > 2.6) this.snip(); else if (q() > this.beat) { this.beat += .62; Sound.play('heart', { vol: .8, rate: 1.1 }); } }
     else if (this.stage === 'snip') { if (q() > (this.p.cut.length ? .5 : .28)) this.p.cut.length ? this.hush() : this.open(); }
     // 暗転して鼓動だけになり、布の内側から次の色の光がもれる
@@ -114,7 +114,7 @@ const Tailor = {
     if (this.stage === 'snip') { const k = clamp(1 - (t - this.at) / .4, 0, 1); g.save(); g.translate(W / 2, H * .53); g.rotate(-.1); g.fillStyle = `rgba(255,255,255,${k})`; g.beginPath(); g.moveTo(-W, 0); g.lineTo(0, -5 * k - 1); g.lineTo(W, 0); g.lineTo(0, 5 * k + 1); g.fill(); g.restore(); }
     for (const p of this.bits) { g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.scale(1, Math.cos(p.a * 1.7)); g.globalAlpha = Math.min(1, (p.d - p.t) * 2); g.fillStyle = `rgb(${p.c})`; g.fillRect(-p.s, -p.s * .7, p.s * 2, p.s * 1.4); g.restore(); }
     // 手前の幕。はじめに左右へ開く
-    const cu = 1 - smooth(0, .85, t); for (const s of [0, 1]) { const cw = W * (.05 + .47 * cu); for (let i = 0; i < 7; i++) { const x = cw / 7 * i, e = cw / 7 + 1, X = s ? W - x - e : x; q = g.createLinearGradient(X, 0, X + e, 0); q.addColorStop(0, '#2a0a24'); q.addColorStop(.45, '#7a1c4c'); q.addColorStop(1, '#1e0619'); g.fillStyle = q; g.fillRect(X - 20 * (s ? 0 : i === 0), -H * .1, e + 20 * (i === 0), H * 1.2); } }
+    const cu = 1 - smooth(0, .85, t); if (this.alley) Roji.gate(g, W, H, cu); else for (const s of [0, 1]) { const cw = W * (.05 + .47 * cu); for (let i = 0; i < 7; i++) { const x = cw / 7 * i, e = cw / 7 + 1, X = s ? W - x - e : x; q = g.createLinearGradient(X, 0, X + e, 0); q.addColorStop(0, '#2a0a24'); q.addColorStop(.45, '#7a1c4c'); q.addColorStop(1, '#1e0619'); g.fillStyle = q; g.fillRect(X - 20 * (s ? 0 : i === 0), -H * .1, e + 20 * (i === 0), H * 1.2); } }
     g.restore(); if (this.dark > .01) { g.fillStyle = `rgba(3,1,7,${this.dark})`; g.fillRect(0, 0, W, H); if (this.leak) { g.globalCompositeOperation = 'lighter'; const n = this.C[this.p.cut[0]] || C; this.glow(W / 2, H * .55, H * (.2 + this.leak * .5), n, this.leak * 1.3 * (.7 + .3 * Math.sin(t * 15))); g.fillStyle = `rgba(${n},${this.leak})`; for (let i = 0; i < 7; i++) { const a = i * .9 + .4, l = H * (.15 + this.leak * .55); g.save(); g.translate(W / 2, H * .55); g.rotate(a); g.beginPath(); g.moveTo(0, -2.4); g.lineTo(l * .4, 5); g.lineTo(l, 0); g.lineTo(l * .4, 1); g.fill(); g.restore(); } g.globalCompositeOperation = 'source-over'; } }
     if (this.fl) { g.fillStyle = `rgba(${C.map(n => Math.min(255, n + 110))},${this.fl * .75})`; g.fillRect(0, 0, W, H); } const V = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .45, W / 2, H / 2, Math.max(W, H) * .64); V.addColorStop(0, 'rgba(5,2,10,0)'); V.addColorStop(1, 'rgba(5,2,10,.72)'); g.fillStyle = V; g.fillRect(0, 0, W, H);
   },
