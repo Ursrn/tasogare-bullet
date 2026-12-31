@@ -4,3 +4,6 @@
 .rjw{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-weight:900;line-height:1}.rjw b{position:absolute;left:1%;top:30%;font-size:clamp(70px,34cqh,200px);color:#ff4a3c;-webkit-text-stroke:3px #ffe2b0;opacity:.42;transform:rotate(-8deg) skewX(-10deg);white-space:nowrap}.rjw i{position:absolute;left:2%;bottom:5%;font-size:clamp(28px,12cqh,70px);color:#ffc84a;opacity:.16;transform:rotate(-6deg)}
 .rj .lim b{background:#c01628;color:#fff}.rj .bigsk,.rj .nm,.rj .row12,.rj .lim{z-index:1}.rj .s6{box-shadow:inset 0 0 0 2px #ff5a4a}
 #gacha[data-t=roji] #pull10{background:linear-gradient(100deg,#c01628,#ff7a3c 60%,#ffc84a);color:#fff}
+/* 6着を1列に並べる */
+.sku.rj .row12.n3{grid-template-columns:repeat(6,1fr);width:62%}.sku.rj .row12 img{width:auto;max-width:none;position:absolute;left:50%;transform:translateX(-50%)}
+@container (max-aspect-ratio:1/1){.sku.rj .row12.n3{width:calc(100% - 16px)}.sku.rj .row12 figure{height:92px}}
