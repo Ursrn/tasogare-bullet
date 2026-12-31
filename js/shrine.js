@@ -23,7 +23,7 @@ function toriiB(b, M, s = 1, C = SHRINE.C) {
 }
 // 文字の板。縦書きもできる。L: [文字, x, y, 大きさ, 色, 縦書き]
 const MINCHO = '"Hiragino Mincho ProN","YuMincho","Noto Serif CJK JP","Shippori Mincho","MS PMincho",serif';
-function inkTex(w, h, paint) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.ink = (t, x, y, s, k, tate, f = MINCHO, w8 = 900) => { g.font = `${w8} ${s}px ${f}`; g.fillStyle = k; if (tate) [...t].forEach((q, i) => g.fillText(q, x, y + (i - (t.length - 1) / 2) * s * 1.08)); else g.fillText(t, x, y); }; paint(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function inkTex(w, h, paint) { const t = Tex.late(() => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.ink = (t, x, y, s, k, tate, f = MINCHO, w8 = 900) => { g.font = `${w8} ${s}px ${f}`; g.fillStyle = k; if (tate) [...t].forEach((q, i) => g.fillText(q, x, y + (i - (t.length - 1) / 2) * s * 1.08)); else g.fillText(t, x, y); }; paint(g, w, h); return c; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 // 1枚の絵から、板をまとめて切り出す。put(横,縦,置き場所,[u0,v0,u1,v1]) v は上から
 class Sheet {
   constructor(tex) { this.t = tex; this.P = []; this.U = []; this.N = []; }
