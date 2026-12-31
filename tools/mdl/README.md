@@ -17,6 +17,15 @@
 - `mdl/<id>.webp` 体の絵、`<id>-coat.webp` 上着の絵、`<id>-x.*` 飾り、`th/<id>.webp` 一覧の絵。体の形は `base.bin` を全員で使う。
 - ゲーム側は `js/mdl.js` の `SKIN` に足す（飾りがあれば `+`）。着るときや見るときに読み、使わない絵は手放す。
 
+## 路地裏の6人
+
+- `cast.py` は、6人で共通に使う道具（肌、素手、鎖、バンダナ柄、刺しゅう、ズボン、頭に付ける物）。`gang.py`（ギャング）、`ran.py`（学ラン）、`ska.py`（スカジャン）が服の形と塗り。`sou.py`（総長）、`skt.py`（スケーター）、`yoj.py`（用心棒）は、`machi.py` を通して、前の3人と `npc/npc.py` の形を文字の置きかえで借りる。借りる元の行を変えると、置きかえが見つからず止まる。
+- `sh pub.sh gang ran ska sou skt yoj` で `mdl/` に書き出す。絵が 2048×2048 に入らないときは、`export.py` が大きい絵から自動で縮める。
+- 刺しゅうとタトゥーの文字だけは、SIL Open Font License の Yuji Boku、Pirata One、UnifrakturCook を絵にして使う（npm の `@fontsource/*` を ttf に直して `/tmp/f/` に置く）。
+- 顔と髪の違いは `js/kao2.js` と `js/kao4.js` の `Kao.ST`。追加の3人は顔を `wide` で横へ広げているので、頭に付ける物も `widen` で同じだけ広げる。学ランの長いすそは `js/mdl.js` の `Mdl.COAT.ran` で、布として計算する。
+- 頭に付ける物の位置は `js/kao.js` の頭の数字を読んで決めるので、頭の形を変えたら書き出し直す。
+- スキンにした表は `js/roji.js`（名前、説明、待機モーション）。一覧の絵は `mdl/th/k_gang.webp` など。
+
 ## BLACK DOSSIER（bd_*、c_* の色違い）
 
 - スーツの体は `suit.py`、衣装は `dos.py` と `dos7.py`。色違いは `dos.py` の `dye(...)` に色だけを書く。

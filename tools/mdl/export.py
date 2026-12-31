@@ -47,8 +47,8 @@ def pack(sz,W=2048):
         if x+w>W:x=0;y+=h;h=0
         R[i]=(x,y);x+=w;h=max(h,H)
     return R,y+h
-def export(name,parts,W=2048,Hmax=2048):
-    M=[];im=[];raw=[]
+def export(name,parts,W=2048,Hmax=2048,fit=False,keep=()):
+    M=[];im=[];NM=[];raw=[]
     for q in parts:
         CTX['part']=q['name'];raw.append(q.get('raw'))
         if q['t']=='patch':
@@ -64,19 +64,27 @@ def export(name,parts,W=2048,Hmax=2048):
                 strip(g[0]);strip(g[-1][::-1]);
                 if not q['closed']:strip(g[:,-1]);strip(g[:,0][::-1])
                 v=np.concatenate([v,v2]);n=np.concatenate([n,-n]);uv=np.concatenate([uv,uv]);f=np.concatenate([f,f[:,::-1]+k,np.array(ed)])
+            if q['name'] in ('legL','legR') and q.get('web'): # 股の内側は、脚を開くと膜のように伸びて光るので、向きを前後へ倒しておく
+                w=ss(.60,.72,v[:,1])*(1-ss(.035,.075,np.abs(v[:,0])));f2=np.where(v[:,2:3]>-.004,V(0,-.25,1),V(0,-.25,-1));n=n+(f2-n)*w[:,None]*.92;n=n/np.linalg.norm(n,axis=1,keepdims=True)
             sides=[1]
+        elif q['t']=='mesh':
+            v,f,n=q['v'],q['f'],q['n'];uv=np.full((len(v),2),.5);t=np.ones((4,4,1))*hexc(q['col']);sides=[1,-1] if q['mir'] else [1]
         else:
             v,f,uv,p,n=build_solid(q);nn=grad(q['f'],p);t=q['paint'](dict(P=p,N=nn,ao=aosdf(q['f'],p,nn),shape=p.shape[:2]));sides=[1,-1] if q['mir'] else [1]
         if t.shape[-1]==3:t=np.concatenate([t,np.zeros(t.shape[:2]+(1,))],-1)
         for s in sides:
             vv=v*[s,1,1];ff=f if s>0 else f[:,::-1];wt=q['wt'][0 if s>0 else 1] if isinstance(q['wt'],tuple) else q['wt'];ix,w=weights(wt,vv);kd=q['kd'](vv) if callable(q['kd']) else np.full(len(vv),q['kd']);M.append((len(im),vv,ff,uv,n*[s,1,1],ix,w,kd,q['name']))
-        im.append(t)
+        im.append(t);NM.append(q['name'])
+    if fit: # 絵が1枚に入るまで、大きい物を少しずつ縮める
+        k=1.;src=im;big=[t.shape[0]*t.shape[1]>60000 and n not in keep for t,n in zip(im,NM)]
+        while pack([(int(t.shape[0]*(k if b else 1))+6,int(t.shape[1]*(k if b else 1))+6) for t,b in zip(src,big)],W)[1]>Hmax:k-=.02
+        im=[np.stack([np.asarray(Image.fromarray(t[...,c].astype('f4')).resize((int(t.shape[1]*k),int(t.shape[0]*k)),Image.LANCZOS)) for c in range(4)],-1).clip(0,1) if b else t for t,b in zip(src,big)];print('atlas scale',round(k,2))
     G=3;sz=[(t.shape[0]+2*G,t.shape[1]+2*G) for t in im];R,H=pack(sz,W);print('atlas',W,H,'fill',round(sum(a*b for a,b in sz)/W/max(H,1),2));Hmax=Hmax or (H+3)//4*4;A=np.zeros((Hmax,W,4));A[...,:3]=.1
     if H>Hmax:raise SystemExit('atlas full')
     for t,(x,y) in zip(im,R):A[y:y+t.shape[0]+2*G,x:x+t.shape[1]+2*G]=np.pad(t,((G,G),(G,G),(0,0)),mode='edge')
     o=0;PO=[];NO=[];UV=[];SI=[];SW=[];KD=[];F=[];rng=[]
     for i,v,f,uv,n,ix,w,kd,nm in M:
-        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(V(0,1.669,.012)+1.14*v if raw[i]==True else warp(low(v) if nm in LOW or raw[i]=='low' else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
+        x,y=R[i];h,wd=im[i].shape[:2];UV.append(np.stack([(uv[:,0]*wd+x+G)/W,(uv[:,1]*h+y+G)/Hmax],1));PO.append(v if nm.startswith('raw') else V(0,1.669,.012)+1.14*v if raw[i]==True else warp(low(v) if nm in LOW or raw[i]=='low' else v));NO.append(n);SI.append(ix);w8=np.round(w*255).astype(int);w8[:,0]+=255-w8.sum(1);SW.append(w8);KD.append(kd);rng.append((nm,len(f)));F.append(f+o);o+=len(v)
     cat=np.concatenate;P=cat(PO).astype('<f4');N=np.round(cat(NO)*127).astype('i1');N=np.pad(N,((0,0),(0,1)));u=np.round(np.clip(cat(UV),0,1)*65535).astype('<u2');F=cat(F).astype('<u4' if o>65535 else '<u2')
     open(f'out/{name}.bin','wb').write(b''.join([P.tobytes(),N.tobytes(),u.tobytes(),cat(SI).astype('u1').tobytes(),cat(SW).astype('u1').tobytes(),cat(KD).astype('u1').tobytes(),b'\0'*((4-o%4)%4),F.tobytes()]))
     json.dump(dict(n=o,i=int(F.size),big=int(o>65535),rng=[(a,int(b)) for a,b in rng],J={k:list(map(float,warp(v))) for k,v in J.items()},**({'H':[[b,list(map(float,warp(low(V(*p)) if lw else V(*p))))] for b,p,lw in HB]} if HB and name[:2]=='x_' else {})),open(f'out/{name}.json','w'))
