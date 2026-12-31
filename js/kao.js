@@ -111,7 +111,7 @@ const Kao = {
      vec3 n=normalize(hP-vec3(0.,.128,-.012));float y=v+.12*(hV.z-.5)+.05*u*u,st=smoothstep(.15,.75,sin(u*8.+hV.z*31.)*.6+sin(u*19.+hV.z*17.)*.45);float b=smoothstep(.24,.30,y+.03*st)*(1.-smoothstep(.36,.48,y+.05*(1.-st)));c=mix(c,hS,b*st*smoothstep(.98,.6,abs(u))*step(.22,hV.z)*(1.-smoothstep(.055,.074,abs(hP.x))*smoothstep(-.02,.03,hP.z+.03))*(.3+.7*smoothstep(.0,.45,hN.y)));diffuseColor.rgb=c;}` }); },
   G3: {}, ST: { hito: {} },
   make(name = 'hito') {
-    const st = this.ST[name]; const lo = Gfx.q < 1 ? 1 : 0, g = new THREE.Group(), U = g.U = { ...this.U0(st), ...this.H0(st) }, G3 = this.G3[name + lo] ||= (this.lo = lo, this.init(st), [this.face(), this.ear(1), this.ear(-1), this[st.cut || 'hair']()]), m = this.skin(U, st), h = this.hairMat(U); m.userData.hero = h.userData.hero = 1;
+    const st = this.ST[name]; const lo = Gfx.q < 1 ? 1 : 0, g = new THREE.Group(), U = g.U = { ...this.U0(st), ...this.H0(st) }, G3 = this.G3[name + lo] ||= (this.lo = lo, this.init(st), [this.face(), this.ear(1), this.ear(-1), this[st.cut || 'hair']()].concat(this.init() || [])), m = this.skin(U, st), h = this.hairMat(U); m.userData.hero = h.userData.hero = 1;
     G3.forEach((q, i) => { const o = new THREE.Mesh(q, i < 3 ? m : h); o.castShadow = i < 3; o.receiveShadow = true; o.frustumCulled = false; g.add(o); }); return g;
   },
 };
