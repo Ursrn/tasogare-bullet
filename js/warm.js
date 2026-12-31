@@ -17,7 +17,7 @@ const Warm = {
     const n = R.info.programs.length, t = performance.now(); while (this.i < this.L.length && R.info.programs.length === n && performance.now() - t < 2) { const o = this.L[this.i++]; this.make([o], this.D.includes(o.material) ? this.dark : G.scene); }
     if (this.i < this.L.length) { this.w = R.info.programs.length > n ? 3 : 0; return; }
     const x = this.tex.pop(); if (x) { R.initTexture(x); return; }
-    if (!this.face) { this.face = true; const p = Folk.cast.minato; if (p) this.make([p.mesh, p.face], Thumb.stage()); return; } // 無線の顔写真は、光の置き方が違うので別に要る
+    if (!this.face) { this.face = true; const p = Folk.cast.minato; if (p) this.make([p.mesh, ...(p.fm ? [p.fm, p.hm] : [p.face])], Thumb.stage()); return; } // 無線の顔写真は、光の置き方が違うので別に要る
     this.w = undefined;
   },
 };
