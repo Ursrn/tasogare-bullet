@@ -223,11 +223,11 @@ const Town = {
       const A = p.lods[0][0].attributes.position, S = new Set(p.lods[0][0].index.array), o = WBody.R.W[1].elements, b = new Builder(), mk = (side, cx, cy, px, out, dx, col) => {
         const V = []; for (const i of S) { const x = A.getX(i), y = A.getY(i), z = A.getZ(i) * side; if (z > .06 && Math.abs(x) < .15 && Math.abs(y - cy) < .12) V.push([x, y, z]); }
         const M = new Map(), z = (x, y) => { const k = Math.round(x * 400) + '_' + Math.round(y * 400); if (M.has(k)) return M.get(k); let m = 0, s = 0; for (const v of V) { const d = (v[0] - x) ** 2 + (v[1] - y) ** 2, w = 1 / (d + 1e-5) ** 2; m += v[2] * w; s += w; } m /= s; M.set(k, m); return m; };
-        const P = [], N = [], at = (u, v) => { const x = (cx + (u + dx) * px) * side, y = cy + v * px; P.push(x - o[12], y - o[13] + .09, side * (z(x, y) + out) - o[14]); N.push(0, 0, side); };
+        const P = [], N = [], at = (u, v) => { const x = (cx + (u + dx) * px) * side, y = cy + v * px; P.push(x - o[12], y - o[13], side * (z(x, y) + out) - o[14]); N.push(0, 0, side); };
         for (const [x, y, n] of Cyber.runs()) for (let i = 0; i < n; i++) { const a = x + i, e = a + 1, c = y + 1; at(a, y); at(e, y); at(e, c); at(a, y); at(e, c); at(a, c); }
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); b.add('m', g, null, col, 0, KD.cloth);
       };
-      mk(-1, 0, 1.215, .0125, .004, -.45, Cyber.C); mk(-1, 0, 1.215, .0125, .005, .45, Cyber.R); mk(-1, 0, 1.215, .0125, .007, 0, ink); mk(1, .075, 1.30, .0052, .005, 0, ink); G[id] = b.geometry('m', 1);
+      mk(-1, 0, 1.262, .0125, .004, -.45, Cyber.C); mk(-1, 0, 1.262, .0125, .005, .45, Cyber.R); mk(-1, 0, 1.262, .0125, .007, 0, ink); mk(1, .075, 1.355, .0052, .005, 0, ink); G[id] = b.geometry('m', 1);
     }
     const m = new THREE.Mesh(G[id], Toon.mat({}, { key: 'umb' })); m.frustumCulled = false; p.bones[BONE.chest].add(m);
   },
@@ -266,7 +266,7 @@ const Town = {
 };
 {
   const tick = Folk.tick, anim = Folk.anim, por = Folk.portrait; Folk.tick = function (dt) { Town.tick(); tick.call(this, dt); };
-  // 低負荷では、3.5メートルほど離れたら軽い形にする
-  Folk.anim = function (p, dt, d, s) { if (p.own && !Gfx.q && p !== Talk.p) d += 8; anim.call(this, p, dt, d, s); if (p.own && p.root.visible) p.seen(s, p === Talk.p ? 0 : d); };
+  // 標準では、名前のない人を7メートルほどで軽い形にする。低負荷では、3.5メートルほど離れたら軽い形にする
+  Folk.anim = function (p, dt, d, s) { if (p.own && p !== Talk.p) d += !Gfx.q ? 8 : Gfx.q < 2 && !TOWN[p.id] ? 4 : 0; anim.call(this, p, dt, d, s); if (p.own && p.root.visible) p.seen(s, p === Talk.p ? 0 : d); };
   Folk.portrait = function (k, mood = 'n') { const p = this.cast[k]; if (Town.on && TOWN[k] && p && !p.nb && Town.ready) Town.dress(p); return p?.own ? Thumb.img['por_' + k + mood] ||= Town.shot(p, mood) : por.call(this, k, mood); };
 }

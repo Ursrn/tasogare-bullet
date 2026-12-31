@@ -59,3 +59,4 @@
 - 表: `npc/people/men.py`、`women.py` が1人ずつの服、色、骨格、髪型を書き出し、`put.py` が `js/town.js` の「名前のある人」から「ここまで」の間を入れ替える。手で直すときは py のほうを直す。
 - 女の人の顔と髪は `js/tkao.js`。ミナトの描き方を借り、`t` の表（cut 髪型_前髪、eye、brow、g 輪郭、k 頭の大きさ、tie 髪留め、sh つやの形）で変える。`js/minato.js` の MiHead を変えたら街の女の人も見くらべる。
 - 近い人から1コマに1人ずつ着替える。超軽量では着替えない。
+- 通行人は `people/crowd.py`（色は `crowd.txt`、`LOOKS*` を書き出したもの）。`js/town.js` の `key` が見た目の表から番号を引く。座る姿は `Town.seat` が、すその骨の付け方を替えた形を作る。
