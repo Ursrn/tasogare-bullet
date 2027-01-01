@@ -79,7 +79,7 @@ Star.ORN.arcade = (b, g) => {
     body: (A, B) => { A(B.hips, rbox(.030, .125, .080, .012), xf(.205, -.035, .055, .12, 0, .06), 0xd8d0bc, KD.gloss); A(B.hips, rbox(.006, .046, .056, .004), xf(.2215, -.006, .055, .12, 0, .06), 0x3a3a42, KD.gloss); A(B.hips, Box(.004, .034, .044), xf(.2245, -.006, .055, .12, 0, .06), 0xa8c46a, KD.gloss); A(B.hips, Box(.006, .007, .024), xf(.2195, -.064, .040, .12), 0x2a2830); A(B.hips, Box(.006, .024, .007), xf(.2195, -.064, .040, .12), 0x2a2830); for (const [y, z] of [[-.058, .074], [-.070, .082]]) A(B.hips, new THREE.SphereGeometry(.0065, 10, 8), xf(.2195, y, z), 0xb0283c, KD.gloss); A(B.hips, limb([.19, .06, .04], [.205, .025, .055], .005, .005, 6), null, 0x3a281c, KD.leather); } };
   ['pistol', 'shot', 'long', 'lmg'].forEach((gun, i) => {
     Object.defineProperty(FBODY, 25 + i, { value: [{ ...N, gun, gc: 0xa8c46a }], enumerable: false });
-    SUIT2[25 + i] = { c: 0x3a3634, p: 0x26242a, s: 0x8f8a80, t: 0x54202a, h: 0xdcdad6, k: 0xcc9f84, hat: 0x2a2626, band: 0x6e1c28, coat: 1, gun };
+    SUIT2[25 + i] = { c: 0x3a3634, p: 0x26242a, s: 0x8f8a80, t: 0x8f8a80, smile: 1, vest: 0, h: 0xdcdad6, k: 0xcc9f84, hat: 0x2a2626, band: 0x6e1c28, coat: 1, gun };
   });
 }
 FOES.yusa = { ...GUNNER, id: 'yusa', name: YUSABOSS.name, on: 'yusaHit', act: (e, dt, dist, sp) => Yusa.act(e, dt, dist, sp) };
@@ -103,7 +103,7 @@ const Yusa = {
   },
   // 段に合う銃と強さにする
   wear(e, k) {
-    this.k = k; const S = YUSAT[k], v = YUSABOSS.geo + k; e.boss.geo = v; e.boss.dmg = S.dmg; Object.assign(e.T, { push: 0, stand: 0, far: 0, own: 0, reach: 99, aim: d => clamp(S.aim[0] - d / S.aim[1], S.aim[2], S.aim[0]) * (G.moveAmt > .6 ? .8 : 1) * (G.player.crouch > .5 ? .85 : 1) }, S.T); if (e.nb) FBod.use(e, null); e.root.scale.setScalar(1.04); if (FBod.has(v)) FBod.dress(e, v); else e.mesh.geometry = Foes.geo(v);
+    this.k = k; const S = YUSAT[k], v = YUSABOSS.geo + k; e.boss.geo = v; e.boss.dmg = S.dmg; Object.assign(e.T, { push: 0, stand: 0, far: 0, own: 0, reach: 99, aim: d => clamp(S.aim[0] - d / S.aim[1], S.aim[2], S.aim[0]) * (G.moveAmt > .6 ? .8 : 1) * (G.player.crouch > .5 ? .85 : 1) }, S.T); if (e.nb) FBod.use(e, null); e.root.scale.setScalar(1.04); if (FBod.has(v)) FBod.dress(e, v); else { e.mesh.geometry = Foes.geo(v); e.root.scale.x = 1.18; }
     e.hp = e.maxHp = S.hp * Duo.more(1.5); Object.assign(e, { yl: {}, ylk: null, yhide: 0, ytk: 0, ytt: 0, yrT: 3, dcd: .6, ncd: 3, shotT: .8, burst: 0, chg: 0, lgC: 1.2, lg: null, vl: null, upT: 0, blk: 0 });
   },
   say(e, k, pr = 2) { const T = G.time, L = YUSASAY[k]; if (Banter.cv || (this.used[k] || 0) > T || !Banter.free(pr)) return false; this.used[k] = T + 24; Banter.speak(e, Banter.line(L)); return true; },
