@@ -209,7 +209,7 @@ const Yusa = {
   cam() {
     const s = this.sc, C = G.camera; if (!s?.film) return; const Q = this.CUE, P = G.player.p, e = s.e.p, t = s.t, tall = C.aspect < 1 ? 1.4 : 1, ez = k => k * k * (3 - 2 * k), { x, z } = s.u; let f;
     if (t < Q.pull) { const k = ez(clamp(t / Q.pull, 0, 1)), d = lerp(1.4, s.back, k), w = .7 * (1 - k), j = Math.min(1, k * 2.5), bx = lerp(-x, s.b.x, j), bz = lerp(-z, s.b.z, j), l = Math.hypot(bx, bz) || 1; s.a.set(P.x + bx / l * d - z * w, P.y + lerp(1.75, 2.8, k), P.z + bz / l * d + x * w); s.l.set(e.x, e.y + lerp(1.4, 4.6, k), e.z); f = lerp(44, 60, k); }
-    else { const k = (t - Q.pull) / (Q.end - Q.pull), q = smooth(Q.ball, Q.ball + .16, t), d = lerp(2.7, 2.35, k) - q * .75, w = .55 - q * .2; s.a.set(e.x - x * d - z * w, e.y + lerp(1.02, 1.18, k) + q * .2, e.z - z * d + x * w); s.l.set(e.x, e.y + 1.66 + q * .06, e.z); f = 44 - q * 8; }
+    else { const k = (t - Q.pull) / (Q.end - Q.pull), q = smooth(Q.ball, Q.ball + .16, t), d = lerp(2.7, 2.35, k) - q * .75, w = .55 - q * .2; s.a.set(e.x - x * d - z * w, e.y + lerp(1.02, 1.18, k) + q * .2, e.z - z * d + x * w); const r = .2 * d * Math.min(1, C.aspect / 2); s.l.set(e.x + z * r, e.y + 1.66 + q * .06, e.z - x * r); f = 44 - q * 8; /* 左上の声の枠に顔が隠れないよう、右へ寄せる */ }
     C.position.copy(s.a); C.lookAt(s.l); const g = G.trauma * G.trauma, T = G.time * 31; C.rotation.x += Math.sin(T * 1.1) * g * .03; C.rotation.y += Math.sin(T * .93 + 2) * g * .03; C.fov = f * tall; C.updateProjectionMatrix(); C.updateMatrixWorld();
   },
   cap(k) { const c = this.$cap ||= (() => { const d = document.createElement('div'); d.id = 'yscap'; d.hidden = true; $('app').append(d); return d; })(); c.hidden = !k; if (k) c.innerHTML = k === 1 ? '<b>プレイボール</b>' : '<small>画面を押すと早送り</small>'; },
