@@ -13,29 +13,38 @@ const YUSAT = [
   { lv: 'むずかしい', gun: '狙撃銃', hp: 6200, dmg: 1.3, dash: 1, aim: [.6, 80, .3], T: { range: 16, far: 6, own: 1, spd: 1.35, stand: 1, burst: [1, 0], rest: [1, 1.5], acc: 1, dmg: 1 } },
   { lv: '鬼', gun: '軽機関銃', hp: 11000, dmg: 1.3, dash: 1.4, aim: [.24, 170, .08], T: { range: 10, spd: 1.35, stand: 1, burst: [14, 8], gap: .075, rest: [.65, 1.2], acc: .85, dmg: .95 } },
 ];
-const YUSABOSS = { name: '遊佐 玄', geo: 25, hp: YUSAT[0].hp, burst: 0, dmg: YUSAT[0].dmg, type: 'yusa', yusa: 1, cry: '少し付き合ってもらえるかな。なに、すぐ終わるよ' };
+const YUSABOSS = { name: '遊佐 玄', geo: 25, hp: YUSAT[0].hp, burst: 0, dmg: YUSAT[0].dmg, type: 'yusa', yusa: 1, cry: 'いい夜だねえ。ちょっと撃ち合おうか' };
 Object.assign(JOBS, { yusa: { name: '遊び人、遊佐 玄', tab: '', street: 1, cls: 'boss', pay: YUSA.pay, up: 0, n: 0, max: 0, text: d => `${d}に、強すぎる老人が現れた。`, goal: '遊佐 玄に勝つ' } });
 JOBNEWS.yusa = d => [`${d}で深夜の銃撃戦、相手は老人ひとり`, '倒れたはずの男は、担架が着く前に姿を消していた。目撃者によると「楽しかった」と言っていたという。'];
 
 // ---- 台詞。段ごとに、始まりと、体力が半分になったとき ----
 const YUSASAY = {
-  call: ['やあ、こんばんは。少し付き合ってもらえるかな。', 'なに、すぐ終わるよ。君が弱ければね。'],
-  back: ['やあ、また会ったね。あれから練習した？', '今日は手加減……うん、しないほうが楽しいか。'],
-  open: ['まずは拳銃だけで遊ぼう。縛りがあるほうが、燃えるんだ。', 'うん、今のは私の操作ミスだ。続きからいこう。', 'ここから二人プレイだ。相方は、恥ずかしがり屋でね。', '難易度を上げよう。ああ、苦しくなるのは君のほうだよ。'],
-  mi: ['縛って、その構えですか……。本気で行ってください！', 'surprise|起き上がった！？　……いま、確かに倒しましたよね？', 'surprise|何か飛んでいます！　雨や煙、銃の光で輪郭が出ます！', '……もう、助言が見つかりません。勝って、帰ってきて。'],
-  half: ['おっと。いいねえ、ちゃんと狙ってる。', '近いねえ。この距離が、いちばん楽しいんだけど。', 'さっきの、見えてた？　いい目をしてるなあ。', 'いやあ、まいった。楽しくて、手が震えてきたよ。'],
-  learn: ['その銃はもう覚えたよ。ほかのも見せてくれるかな。', '同じ手が続くねえ。それ、もう避け方がわかるんだ。'],
-  heal: ['隠れるの？　じゃあ、その間に回復しておこうかな。', '休憩かい。いいね、私もそうするよ。'],
-  low: ['あれ、もう回復アイテムないの？　それは困ったなあ。', '体力の管理は、基本だよ。急がなくていいからね。'],
+  // 気さくで、よく笑い、相手をほめる。けれど、命の話だけは最後まで噛み合わない。怒らせない、脅させない、理由を語らせない
+  call: ['やあ、こんばんは。いい夜だねえ。ご飯はもう食べた？', 'そう、よかった。じゃあ、ちょっと撃ち合おうか。'],
+  back: ['やあ、また会えたね。元気そうで、うれしいよ。', 'この前の傷、もういいの？　……うん、じゃあ始めよう。'],
+  open: ['まずは拳銃だけで遊ぼう。縛りがあるほうが、燃えるんだ。', 'いやあ、今のは痛かった。うまいねえ、君。続きからいこう。', 'ここから二人プレイだ。相方は、恥ずかしがり屋でね。', 'ガチで行くよ。'],
+  mi: ['縛って、その構えですか……。本気で行ってください！', 'surprise|起き上がった！？　……いま、確かに倒しましたよね？', 'surprise|何か飛んでいます！　雨や煙、銃の光で輪郭が出ます！', '……声が、少しも変わらない。お願いです、帰ってきて。'],
+  half: ['おっと。いいねえ、ちゃんと狙ってる。親御さんも鼻が高いね。', '近いねえ。君の顔がよく見えて、うれしいよ。', 'さっきの、見えてた？　いい目だ。大事にしなさいね。', 'いやあ、まいった。君のこと、本当に気に入ったよ。'],
+  // 段の途中の掛け合い。m ミナト、f 遊佐
+  talk: [
+    [['m', 'あの、どうしてこんなことを？　誰かに頼まれたんですか。'], ['f', 'いや、誰にも。天気がよかったからかな。']],
+    [['m', '何度も撃たれて、怖くないんですか！'], ['f', '怖い？　ああ、みんなそれを聞くねえ。どんな感じなの、それ。']],
+    [['m', 'ふたりとも死ぬかもしれないんですよ！'], ['f', 'うん。だから楽しいんじゃない。……あれ、違った？']],
+    [['m', '……話は通じるのに、何も届いていない気がします。'], ['f', 'そうかい？　私は、仲よくなれたと思ってたけどなあ。']],
+  ],
+  learn: ['その銃はもう覚えたよ。ほかのも見せてくれるかな。', '同じ手が続くねえ。大丈夫、焦らなくていいよ。'],
+  heal: ['隠れるの？　じゃあ、その間に回復しておこうかな。', '休憩かい。いいね、水分もとるんだよ。'],
+  low: ['顔色が悪いねえ。無理しないで。……撃つけどね。', '痛いかい。うんうん、がんばってるねえ。'],
   reload: ['弾切れかい。待つよ。……うそだけどね。'], nade: ['投げ物ね。はいはい、それは避けるやつだ。'],
-  eye: ['あ、相方が落とされた。直すの、けっこう面倒なんだよ。'], win: ['ゲームオーバーだね。もう一回、いいかな？', '惜しかったなあ。続きから、やる？'],
-  bye: ['気分じゃないか。いいよ、また今度遊ぼう。'],
-  end: '負けた負けた。……久しぶりに、徹夜したくなったよ。', mi2: 'surprise|……え？　倒れていた場所に、もう誰もいません。',
+  eye: ['あ、相方が落とされた。直すの、けっこう面倒なんだよ。'],
+  bye: ['気分じゃないか。いいよ、風邪ひかないようにね。'],
+  end: '負けた負けた。……ああ、楽しかったよ。君も、楽しかったろう？', mi2: 'surprise|……え？　倒れていた場所に、もう誰もいません。',
 };
 BOSSTALK[YUSABOSS.name] = { get open() { return YUSASAY.open[Yusa.k]; }, get mi() { return YUSASAY.mi[Yusa.k]; }, get half() { return YUSASAY.half[Yusa.k]; }, end: YUSASAY.end, mi2: YUSASAY.mi2 };
 Object.assign(RADIO, { yusa: ['minato', 3, 0, 'surprise|……待って。前から、おじいさんがひとり。歩き方が、普通じゃありません。', 'surprise|あの人……銃を持っています。なのに、散歩みたいに歩いてくる。'] });
 FEATS.push(
-  { id: 'yusa', g: 'foe', r: 4, name: '一晩中の遊び相手', text: '遊佐 玄に勝つ', k: 'yusa', n: 1 },
+  { id: 'yusam', g: 'foe', r: 3, name: 'プレイボール', text: '遊佐 玄に出会う', k: 'yusam', n: 1 },
+  { id: 'yusa', g: 'foe', r: 4, name: '楽しかったよ', text: '遊佐 玄に勝つ', k: 'yusa', n: 1 },
   { id: 'yusa1', g: 'foe', r: 4, name: 'ノーコンティニュー', text: '遊佐 玄に、相棒も仲間もなしで勝つ', k: 'yusa1', n: 1 },
   { id: 'yusae', g: 'foe', r: 3, name: '見えない相方', text: '遊佐 玄の無人機を3回落とす', k: 'yusaeye', n: 3 },
 );
@@ -55,12 +64,22 @@ Star.ORN.arcade = (b, g) => {
 
 // ---- 体。銃だけが違う4つの姿。表の番号 25〜28 は数え上げに出さず、会うまで作らない ----
 {
-  const N = { b: 'u', on: 'js lp co vf tie stand', w: 1.02, h: 1.03, tint: { 1: '#b3a27f', 2: '#4a4038', 3: '#f2eee4', 4: '#3a281c', 5: '#6a5238', 7: '#3c5a48' }, skin: 0xe2bb9c, meg: 'tkin', f: { s: 'b', kx: 1.09, ky: .94, cut: 'part', hair: '#dcdad6', tip: '#ffffff', bc: '#ffffff', iris: '#6a5a48', eye: [-.03, .0118, .0058, 1.06], brow: [1.3, .0055, -.003, 1.6], calm: [1.3, 0, -.6, 0], hit: [1.6, .55, -.8, 0], lash: [.5, .9, .3, 1.1], skin: [0, .1, .5, 0], old: 1.05, g: { cz: .001, jw: .11, cw: .10, ch: -.003, ft: .05, ck: .04, nw: .12, nz: .003, mw: .10, ew: .02 } },
+  // つば広の中折れ帽。つばは横が少し反り、前は下がる。山は前をつまみ、上をへこませる。帯に十字ボタンの飾り
+  const hat = (b, c, band) => {
+    const P = (t, o) => new V3((.0765 + o) * Math.sin(t), 0, -.006 + (.097 + o) * Math.cos(t)), T = u => u * 6.2832 - 3.1416, Y = t => .150 - .004 * Math.cos(t), dk = new THREE.Color(c).multiplyScalar(.6).getHex();
+    const brim = d => THAT.grid((u, v) => { const t = T(u), p = P(t, .012 + v * (.066 - .010 * Math.abs(Math.sin(t)))); p.y = Y(t) + d + v * v * (.020 * Math.sin(t) ** 2 - .015 * Math.max(0, Math.cos(t))); return p; }, 48, 5); b(brim(.001), c, null, 1); b(brim(-.001), dk);
+    b(THAT.grid((u, v) => { const t = T(u), k = Math.min(1, v / .7), q = Math.max(0, (v - .7) / .3), p = P(t, .019 - .013 * k); p.x *= 1 - .26 * k * smooth(-.2, 1, Math.cos(t)); p.y = lerp(Y(t) - .004, .252 + .010 * Math.cos(t) - .012 * Math.exp(-((t / .32) ** 2)), k) + .007 * Math.sin(q * 3.1416) - .026 * q * q; p.x *= 1 - q; p.z = lerp(p.z, p.z * .72, q); return p; }, 48, 12), c);
+    b(THAT.grid((u, v) => { const t = T(u), p = P(t, .0212 - .004 * v); p.y = Y(t) + .001 + .024 * v; return p; }, 48, 2), band);
+    for (const [w, h] of [[.016, .0055], [.0055, .016]]) b(new THREE.BoxGeometry(.006, h, w), 0xd8b45a, xf(.0965, .163, .008));
+  };
+  // 帽子の下の白髪と、もみあげから続く豊かなひげ
+  WKao.CUT.yusa = function (T) { this.CUT.under.call(this, T); this.CUT.beard.call(this, T); const { lk, j } = T; for (const s of [1, -1]) for (let i = 0; i < 10; i++) { const a = .96 + i * .058, y0 = lerp(.050, .132, smooth(.98, 1.36, a)), y1 = lerp(.010, .040, smooth(.96, 1.46, a)); lk([[s * a, y0, .002], [s * a, lerp(y0, y1, .35), .0095], [s * (a - .02) + j(.015), lerp(y0, y1, .75), .0105], [s * (a - .03) + j(.02), y1, .004]], .0125, .0058, .1, { r: .8, e: 2.5, sw: .08, n: 12 }); } };
+  const N = { b: 'u', on: 'js lp co vf open', w: 1.19, h: 1.06, tint: { 1: '#3a3634', 2: '#26242a', 3: '#8f8a80', 4: '#1e1814', 5: '#54202a', 7: '#54202a' }, skin: 0xcc9f84, head: b => hat(b, 0x2a2626, 0x4a141c), f: { s: 'b', kx: 1.08, ky: .96, cut: 'yusa', hair: '#d4d2ce', tip: '#f4f2ee', bc: '#e8e6e2', iris: '#3a2a20', eye: [-.10, .0060, -.0042, 1], brow: [1.9, .002, -.004, 1.7], scar: 1, calm: [.9, 0, -.2, .88], hit: [1.5, .5, -.6, .92], dead: [1, 0, -.2, .95], lash: [.9, .5, .4, 0], skin: [0, .25, .2, 0], old: 1.1, g: { cz: .002, jw: .26, cw: .34, ch: .002, ck: .08, ft: .04, nw: .34, nz: .003, nb: .002, mw: .16, br: .004 } },
     // 腰に下げた古い携帯ゲーム機
     body: (A, B) => { A(B.hips, rbox(.030, .125, .080, .012), xf(.205, -.035, .055, .12, 0, .06), 0xd8d0bc, KD.gloss); A(B.hips, rbox(.006, .046, .056, .004), xf(.2215, -.006, .055, .12, 0, .06), 0x3a3a42, KD.gloss); A(B.hips, Box(.004, .034, .044), xf(.2245, -.006, .055, .12, 0, .06), 0xa8c46a, KD.gloss); A(B.hips, Box(.006, .007, .024), xf(.2195, -.064, .040, .12), 0x2a2830); A(B.hips, Box(.006, .024, .007), xf(.2195, -.064, .040, .12), 0x2a2830); for (const [y, z] of [[-.058, .074], [-.070, .082]]) A(B.hips, new THREE.SphereGeometry(.0065, 10, 8), xf(.2195, y, z), 0xb0283c, KD.gloss); A(B.hips, limb([.19, .06, .04], [.205, .025, .055], .005, .005, 6), null, 0x3a281c, KD.leather); } };
   ['pistol', 'shot', 'long', 'lmg'].forEach((gun, i) => {
     Object.defineProperty(FBODY, 25 + i, { value: [{ ...N, gun, gc: 0xa8c46a }], enumerable: false });
-    SUIT2[25 + i] = { c: 0xb3a27f, p: 0x4a4038, s: 0xf2eee4, t: 0x3c5a48, h: 0xdcdad6, k: 0xe2bb9c, coat: 1, gun };
+    SUIT2[25 + i] = { c: 0x3a3634, p: 0x26242a, s: 0x8f8a80, t: 0x54202a, h: 0xdcdad6, k: 0xcc9f84, hat: 0x2a2626, band: 0x6e1c28, coat: 1, gun };
   });
 }
 FOES.yusa = { ...GUNNER, id: 'yusa', name: YUSABOSS.name, on: 'yusaHit', act: (e, dt, dist, sp) => Yusa.act(e, dt, dist, sp) };
@@ -69,6 +88,8 @@ Foes.yusaHit = (e, n, d, part, kind) => Yusa.struck(e, n, d, kind);
 const Yusa = {
   k: 0, ct: 0, used: {}, dirty: false, // k: いまの段、ct: 「続きから」がまた使える時刻
   get e() { const b = G.bossE; return b?.boss?.yusa && b.alive ? b : null; },
+  // 出会った数。1度の登場で1回だけ数える
+  met() { if (this.mt && G.time - this.mt < 90) return; this.mt = G.time; this.s('yusam'); },
   s(k, n = 1) { Life.stat(k, n); },
 
   // ---- 現れる ----
@@ -83,14 +104,14 @@ const Yusa = {
   // 段に合う銃と強さにする
   wear(e, k) {
     this.k = k; const S = YUSAT[k], v = YUSABOSS.geo + k; e.boss.geo = v; e.boss.dmg = S.dmg; Object.assign(e.T, { push: 0, stand: 0, far: 0, own: 0, reach: 99, aim: d => clamp(S.aim[0] - d / S.aim[1], S.aim[2], S.aim[0]) * (G.moveAmt > .6 ? .8 : 1) * (G.player.crouch > .5 ? .85 : 1) }, S.T); if (e.nb) FBod.use(e, null); e.root.scale.setScalar(1.04); if (FBod.has(v)) FBod.dress(e, v); else e.mesh.geometry = Foes.geo(v);
-    e.hp = e.maxHp = S.hp * Duo.more(1.5); Object.assign(e, { yl: {}, ylk: null, yhide: 0, yrT: 3, dcd: .6, ncd: 3, shotT: .8, burst: 0, chg: 0, lgC: 1.2, lg: null, vl: null, upT: 0, blk: 0 });
+    e.hp = e.maxHp = S.hp * Duo.more(1.5); Object.assign(e, { yl: {}, ylk: null, yhide: 0, ytk: 0, ytt: 0, yrT: 3, dcd: .6, ncd: 3, shotT: .8, burst: 0, chg: 0, lgC: 1.2, lg: null, vl: null, upT: 0, blk: 0 });
   },
   say(e, k, pr = 2) { const T = G.time, L = YUSASAY[k]; if (Banter.cv || (this.used[k] || 0) > T || !Banter.free(pr)) return false; this.used[k] = T + 24; Banter.speak(e, Banter.line(L)); return true; },
   // 歩いて近づいてくる。まだ撃たない。離れていけば、追いかけてはこない
   stroll(e, dt, dist) {
     const P = G.player, s = Street.now; e.yt += dt; const near = dist < YUSA.talk && !G.rider && P.hp > 0; let sp = 0; if (!e.ysaid && dist < 30 && World.los(e.eye, P.eye)) { e.ysaid = 1; Radio.say('yusa'); }
     if (e.ytalk || near) {
-      if (!e.ytalk) { e.ytalk = 1; e.yw = 0; this.lines = Life.n('yusam') ? YUSASAY.back : YUSASAY.call; } e.yw -= dt; if (e.yw <= 0) { if (e.ytalk > 2 || dist > 26) { if (dist > 26) { e.ytalk = 0; return this.idle(e, dt, 0); } return this.fight(e); } if (Banter.idle) return this.fight(e); Radio.clear(1); Banter.speak(e, this.lines[e.ytalk - 1]); e.yw = 1.4 + this.lines[e.ytalk - 1].length * .075; e.ytalk++; }
+      if (!e.ytalk) { e.ytalk = 1; e.yw = 0; this.lines = Life.n('yusam') ? YUSASAY.back : YUSASAY.call; this.met(); } e.yw -= dt; if (e.yw <= 0) { if (e.ytalk > 2 || dist > 26) { if (dist > 26) { e.ytalk = 0; return this.idle(e, dt, 0); } return this.fight(e); } if (Banter.idle) return this.fight(e); Radio.clear(1); Banter.speak(e, this.lines[e.ytalk - 1]); e.yw = 1.4 + this.lines[e.ytalk - 1].length * .075; e.ytalk++; }
     } else if (s) {
       if ((e.yp -= dt) < 0) { e.yp = 1; e.path = World.path(e.p.x, e.p.z, P.p.x, P.p.z); e.pi = 0; } const n = e.path[e.pi]; if (n) { const x = n.x - e.p.x, z = n.z - e.p.z, l = Math.hypot(x, z); if (l < .35) e.pi++; else { sp = 1.5; e.v.x = x / l * sp; e.v.z = z / l * sp; const d = Math.atan2(x, z) - e.yaw; e.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 5); World.move(e.p, e.v.x * dt, e.v.z * dt, .28, 1.7); } }
       s.x = e.p.x; s.z = e.p.z;
@@ -140,17 +161,17 @@ const Yusa = {
     if ((e.yrT -= dt * (half ? 1.5 : 1)) < 0 && e.see) { e.yrT = rand(5, 7); Haz.init(); Haz.ring(e.p.x, e.p.z, 20, 10, 22); Sound.play('stone', { vol: .9, pos: e.p, ref: 14, rate: .8 }); } return e.burst > 0 && half ? F.strafe(e, dt, dist, sp) : sp;
   },
   hop(e, x, z) { const l = Math.hypot(x, z) || 1; for (const a of [0, .8, -.8, 1.57, -1.57]) { const c = Math.cos(a), s = Math.sin(a), X = (x * c - z * s) / l, Z = (x * s + z * c) / l, q = { x: e.p.x + X * 2.6, z: e.p.z + Z * 2.6 }; if (World.grid[World.cell(q.x, q.z)] || !Arena.has(q)) continue; e.dx = X; e.dz = Z; e.dashT = .34; e.dcd = 1; Sound.play('swap', { vol: .7, pos: e.p, ref: 8, rate: 1.5 }); return true; } return false; },
-  chat(e, P) { if ((e.yct = (e.yct || 0) - (G.dt || .016)) > 0) return; e.yct = .5; if (P !== (Duo.real || G.player) || P.hp <= 0) return; if (P.hp < G.maxHp * .34) return this.say(e, 'low'); if (G.gun.reloading > 0 && Math.random() < .3) this.say(e, 'reload'); },
+  chat(e, P) { if (!e.ytk && (e.ytt = (e.ytt || 0) + (G.dt || .016)) > 14 && !Banter.cv && Banter.free(2) && !Banter.idle && !Duo.guest) { e.ytk = 1; Banter.begin(YUSASAY.talk[this.k], { who: { f: e } }); } if ((e.yct = (e.yct || 0) - (G.dt || .016)) > 0) return; e.yct = .5; if (P !== (Duo.real || G.player) || P.hp <= 0) return; if (P.hp < G.maxHp * .34) return this.say(e, 'low'); if (G.gun.reloading > 0 && Math.random() < .3) this.say(e, 'reload'); },
 
   // ---- 進み方 ----
-  start(j) { j.stage = 'on'; j.got = 0; j.left = 0; const b = this.e; if (b) { if (b.calm) this.fight(b); b.home = { x: j.x, z: j.z, r: 20 }; } this.solo = !Buddy.cur && !Duo.pals().length; this.s('yusam'); G.hurtN = 0; Folk.panic(j, 45); Sound.play('down', { vol: .8 }); G.banner('遊佐 玄', `「遊び人」　難易度：${YUSAT[0].lv}`); },
+  start(j) { j.stage = 'on'; j.got = 0; j.left = 0; const b = this.e; if (b) { if (b.calm) this.fight(b); b.home = { x: j.x, z: j.z, r: 20 }; } this.solo = !Buddy.cur && !Duo.pals().length; this.met(); G.hurtN = 0; Folk.panic(j, 45); Sound.play('down', { vol: .8 }); G.banner('遊佐 玄', `「遊び人」　難易度：${YUSAT[0].lv}`); },
   work(j, dt, D) {
     if (j.stage === 'go') return Yusa.start(j); const b = G.bossE; if (!b.alive || !b.job) return Roam.done(); if (Buddy.cur || Duo.pals().length) Yusa.solo = false; if (Quest.away(j, dt, D)) return; if (b.calm) Yusa.fight(b);
     if (!j.cut) { j.cut = 1; $('bossbar').hidden = false; $('bossbar').classList.remove('ally'); Radio.cutin(YUSABOSS.name, Thumb.face(YUSABOSS.geo), YUSABOSS.cry); } $('bossfill').style.transform = `scaleX(${b.yd ? 0 : clamp(b.hp / b.maxHp, 0, 1)})`;
   },
   // 体力の棒の名前と、残りの回数
   bar() {
-    const j = Roam.job, on = j?.kind === 'yusa' && j.stage === 'on', B = $('bossbar'); let p = this.el; if (!on) { if (p && !p.hidden) p.hidden = true; return; } if (j.mir) { const g = clamp(j.got | 0, 0, 3); if (g > this.k && this.seen === j) { G.banner(`難易度：${YUSAT[g].lv}`, `${YUSAT[g].gun}に持ち替えた`); this.supply(); } this.k = g; this.seen = j; }
+    const j = Roam.job, on = j?.kind === 'yusa' && j.stage === 'on', B = $('bossbar'); let p = this.el; if (!on) { if (p && !p.hidden) p.hidden = true; return; } if (j.mir) { if (this.seen !== j) this.met(); const g = clamp(j.got | 0, 0, 3); if (g > this.k && this.seen === j) { G.banner(`難易度：${YUSAT[g].lv}`, `${YUSAT[g].gun}に持ち替えた`); this.supply(); } this.k = g; this.seen = j; }
     if (!p) { p = this.el = document.createElement('i'); p.id = 'yslife'; B.append(p); } p.hidden = false; const k = this.k, t = `${YUSABOSS.name}　難易度：${YUSAT[k].lv}`; if ($('bossname').textContent !== t) $('bossname').textContent = t; const n = YUSAT.length - 1 - k; if (p.dataset.n !== String(n)) { p.dataset.n = n; p.innerHTML = Array.from({ length: YUSAT.length - 1 }, (_, i) => `<u class="${i < n ? '' : 'x'}"></u>`).join(''); p.setAttribute('aria-label', `あと${n}回起き上がる`); }
   },
   // 勝ったとき。それぞれの端末で受けとる
