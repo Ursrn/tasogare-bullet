@@ -20,11 +20,15 @@ Object.assign(JOBS, { yusa: { name: '遊び人、遊佐 玄', tab: '', street: 1
 const YUSAJ = { ...JOBS.yusa, name: '遊佐 玄からの招待', tab: 'special', goal: '無限の塔で遊佐 玄に勝つ' };
 JOBNEWS.yusa = d => [`${d}で深夜の銃撃戦、相手は老人ひとり`, '倒れたはずの男は、担架が着く前に姿を消していた。目撃者によると「楽しかった」と言っていたという。'];
 
+// 戦いのあいだの空。時間や街によらず、赤みを残した暗い夜にする。人の姿は見えるように、まわりの光は残す
+FSKY.yusa = { at: 'night', mul: .34, sat: .55, tint: [1.25, .82, .95], sun: .8, hemi: 1.05, dens: .0062, win: [1.3, 1.3], sign: [1.3, 1.3], lit: 2.6, glow: [1.6, 1.6], neon: C3(.34, .07, .09), gun: .9, aer: 1, fog: C3(.07, .025, .04), fk: .55, blm: 1.1, gsat: 1.05, lift: C3(.006, .001, .004), gain: C3(1.04, .98, .95) };
+
 // ---- 台詞。段ごとに、始まりと、体力が半分になったとき ----
 const YUSASAY = {
   // 気さくで、よく笑い、相手をほめる。けれど、命の話だけは最後まで噛み合わない。怒らせない、脅させない、理由を語らせない
   call: ['やあ、こんばんは。いい夜だねえ。ご飯はもう食べた？', 'そう、よかった。じゃあ、ちょっと撃ち合おうか。'],
-  tower: ['やあ、来てくれたんだ。ここは眺めがよくてね、つい長居しちゃう。', '待ってたよ。お茶は切らしてるけど、弾ならたくさんある。', 'いいねえ、また遊びに来てくれて。勝つまで帰らない顔だ。'],
+  tower: ['やあ、来てくれたんだ。ここ、眺めがいいだろう？', '待ってたよ。弾なら、たくさん用意してある。', 'いいねえ。勝つまで帰らない顔だ。'],
+  ball: 'プレイボール。',
   back: ['やあ、また会えたね。元気そうで、うれしいよ。', 'この前の傷、もういいの？　……うん、じゃあ始めよう。'],
   open: ['まずは拳銃だけで遊ぼう。縛りがあるほうが、燃えるんだ。', 'いやあ、今のは痛かった。うまいねえ、君。続きからいこう。', 'ここから二人プレイだ。相方は、恥ずかしがり屋でね。', 'ガチで行くよ。'],
   mi: ['縛って、その構えですか……。本気で行ってください！', 'surprise|起き上がった！？　……いま、確かに倒しましたよね？', 'surprise|何か飛んでいます！　雨や煙、銃の光で輪郭が出ます！', '……声が、少しも変わらない。お願いです、帰ってきて。'],
@@ -133,7 +137,7 @@ const Yusa = {
   // 塔へ入る。入ったあとの決まり（壁、扉、街を隠す）は tower.js のものを使う
   enter(j) {
     if (G.fading || G.state !== 'play') return; this.ready(); Tower.build(); Sound.play('gate', { vol: .5 }); G.fade(() => {
-      if (Roam.job !== j || Duo.out || G.state !== 'play') return; const at = { ...Roam.at }; Roam.arrive(Tower.spawnAt()); Roam.at = at; Hunter.s.at = at; Hunter.save(); Offer.hide(); Tower.sign(41, 'PLAY'); Tower.view.position.y = -36; Tower.view.material.color.setRGB(...({ dawn: [1.25, 1.05, 1.15], noon: [1.5, 1.6, 1.9], dusk: [1.2, .95, 1], night: [.62, .6, .95] }[Life.phase()] || [1, 1, 1])); if (j.stage !== 'go') return; G.player.hp = G.maxHp; G.gun.supply(1); });
+      if (Roam.job !== j || Duo.out || G.state !== 'play') return; const at = { ...Roam.at }; Roam.arrive({ ...Tower.spawnAt(), z: Tower.Z + 10.4 }); Roam.at = at; Hunter.s.at = at; Hunter.save(); Offer.hide(); Tower.sign(41, 'PLAY'); Tower.view.position.y = -36; Tower.view.material.color.setRGB(...({ dawn: [1.25, 1.05, 1.15], noon: [1.5, 1.6, 1.9], dusk: [1.2, .95, 1], night: [.62, .6, .95] }[Life.phase()] || [1, 1, 1])); if (j.stage !== 'go') return; G.player.hp = G.maxHp; G.gun.supply(1); });
   },
   // 塔の毎フレーム。入るべき人を入れ、勝ったあとは少し待ってから外へ出す
   watch(g, dt) {
@@ -143,7 +147,7 @@ const Yusa = {
   // 塔の中に遊佐を出す。体を読み終わるまで少し待つ
   call(j, dt) {
     j.wt = (j.wt || 0) + dt; if (!Tower.in || (!this.ready() && j.wt < 15)) return; for (const t of TURF) t.live = false; this.k = 0; this.used = {}; G.wave = j.lv; Thumb.face(YUSABOSS.geo); const e = Roam.tag(Roam.foe({ x: Tower.X, z: Tower.Z - 8 }, 4, false, { ...YUSABOSS })); if (!e) return;
-    Object.assign(e, { yt: 0, ysaid: 1, ytalk: 0, yp: 0, ylv: 0 }); this.wear(e, 0); e.calm = false; this.dirty = true; this.start(j); this.fight(e); G.later(.9, () => { if (this.e === e && !e.yd) { Radio.clear(1); Banter.speak(e, pick(YUSASAY.tower)); } });
+    Object.assign(e, { yt: 0, ysaid: 1, ytalk: 0, yp: 0, ylv: 0 }); this.wear(e, 0); e.calm = false; e.p.set(Tower.X, 0, Tower.Z - 3.6); this.dirty = true; this.start(j);
   },
 
   // ---- 撃たれたとき ----
@@ -189,14 +193,52 @@ const Yusa = {
   chat(e, P) { if (!e.ytk && (e.ytt = (e.ytt || 0) + (G.dt || .016)) > 14 && !Banter.cv && Banter.free(2) && !Banter.idle && !Duo.guest) { e.ytk = 1; Banter.begin(YUSASAY.talk[this.k], { who: { f: e } }); } if ((e.yct = (e.yct || 0) - (G.dt || .016)) > 0) return; e.yct = .5; if (P !== (Duo.real || G.player) || P.hp <= 0) return; if (P.hp < G.maxHp * .34) return this.say(e, 'low'); if (G.gun.reloading > 0 && Math.random() < .3) this.say(e, 'reload'); },
 
   // ---- 進み方 ----
-  start(j) { j.stage = 'on'; j.got = 0; j.left = 0; const b = this.e; if (b) { if (b.calm) this.fight(b); b.home = { x: j.x, z: j.z, r: 20 }; } this.solo = !Buddy.cur && !Duo.pals().length; this.met(); G.hurtN = 0; Folk.panic(j, 45); Sound.play('down', { vol: .8 }); G.banner('遊佐 玄', `「遊び人」　難易度：${YUSAT[0].lv}`); },
+  start(j) { j.stage = 'on'; j.got = 0; j.left = 0; const b = this.e; if (b) { if (b.calm) this.fight(b); b.home = { x: j.x, z: j.z, r: 20 }; } this.solo = !Buddy.cur && !Duo.pals().length; this.met(); G.hurtN = 0; Folk.panic(j, 45); this.show0(j); },
+
+  // ---- 開戦の演出：画面が引き、空が暗くなり、間を置いて「プレイボール」。それぞれの端末で流す ----
+  // 時間割り（秒）。pull: 引きのカメラの終わり、dark: 空が暗くなり始める、hush: 声も止む、ball: 告げる、go: 曲が鳴る、end: 戦いが始まる
+  CUE: { pull: 3.4, dark: .9, hush: 3.5, ball: 4.9, go: 5.75, end: 6.35 },
+  show0(j) {
+    const b = G.bossE, P = G.player; if (this.sc || !b.alive) return; j.cut = 1; this.ready(); Music.load('yusa'); const s = this.sc = { j, e: b, t: this.up(j) ? 0 : .7, n: 0, old: Life.n('yusam') > 1, a: new V3(), l: new V3() }; Radio.clear(1); Banter.cv = null; if (!Duo.guest) b.calm = true; // 演出の間は、相棒も撃たない
+    if (!G.rider && P.hp > 0 && !P.climb && G.state === 'play') { const x = b.p.x - P.p.x, z = b.p.z - P.p.z, l = Math.hypot(x, z) || 1; s.u = { x: x / l, z: z / l }; s.d = l; P.yaw = Math.atan2(-x, -z); P.pitch = 0; P.v.set(0, 0, 0); s.b = { x: -s.u.x, z: -s.u.z }; s.back = 10;
+      // 街では、建物にめりこまず、いちばん遠くまで引ける向きを選ぶ
+      if (!this.up(j)) { const o = new V3(P.p.x, P.p.y + 2.2, P.p.z); let m = -99; for (const a of [0, .35, -.35, .7, -.7, 1.1, -1.1]) { const c = Math.cos(a), n = Math.sin(a), X = -s.u.x * c + s.u.z * n, Z = -s.u.z * c - s.u.x * n; let d = 12; for (const w of [0, .07, -.07]) d = Math.min(d, (World.ray(o, new V3(X - Z * w || 1e-4, .06, Z + X * w || 1e-4).normalize(), 13)?.t ?? 13) - .9); if (d - Math.abs(a) * 2.5 > m) { m = d - Math.abs(a) * 2.5; s.b = { x: X, z: Z }; s.back = clamp(d, 1.4, 12); } } }
+      document.body.classList.add('yscine'); Field.film(dt => this.cam(dt)); s.film = 1; }
+  },
+  // カメラ。前半は自分の後ろへ引き、後半は遊佐の足もとから見上げる
+  cam() {
+    const s = this.sc, C = G.camera; if (!s?.film) return; const Q = this.CUE, P = G.player.p, e = s.e.p, t = s.t, tall = C.aspect < 1 ? 1.4 : 1, ez = k => k * k * (3 - 2 * k), { x, z } = s.u; let f;
+    if (t < Q.pull) { const k = ez(clamp(t / Q.pull, 0, 1)), d = lerp(1.4, s.back, k), w = .7 * (1 - k), j = Math.min(1, k * 2.5), bx = lerp(-x, s.b.x, j), bz = lerp(-z, s.b.z, j), l = Math.hypot(bx, bz) || 1; s.a.set(P.x + bx / l * d - z * w, P.y + lerp(1.75, 2.8, k), P.z + bz / l * d + x * w); s.l.set(e.x, e.y + lerp(1.4, 4.6, k), e.z); f = lerp(44, 60, k); }
+    else { const k = (t - Q.pull) / (Q.end - Q.pull), q = smooth(Q.ball, Q.ball + .16, t), d = lerp(2.7, 2.35, k) - q * .75, w = .55 - q * .2; s.a.set(e.x - x * d - z * w, e.y + lerp(1.02, 1.18, k) + q * .2, e.z - z * d + x * w); s.l.set(e.x, e.y + 1.66 + q * .06, e.z); f = 44 - q * 8; }
+    C.position.copy(s.a); C.lookAt(s.l); const g = G.trauma * G.trauma, T = G.time * 31; C.rotation.x += Math.sin(T * 1.1) * g * .03; C.rotation.y += Math.sin(T * .93 + 2) * g * .03; C.fov = f * tall; C.updateProjectionMatrix(); C.updateMatrixWorld();
+  },
+  cap(k) { const c = this.$cap ||= (() => { const d = document.createElement('div'); d.id = 'yscap'; d.hidden = true; $('app').append(d); return d; })(); c.hidden = !k; if (k) c.innerHTML = k === 1 ? '<b>プレイボール</b>' : '<small>画面を押すと早送り</small>'; },
+  showing(dt) {
+    const s = this.sc, Q = this.CUE, t = s.t += dt, at = (n, f) => { if (s.n === n) { s.n++; f(); } }; if (Roam.job !== s.j || !s.e.alive || Duo.out) return this.close(0);
+    if (Tower.in && t > Q.dark) { const c = Tower.view.material.color; c.lerp(s.vc ||= new THREE.Color().setRGB(.5, .34, .5), Math.min(1, dt * 1.8)); }
+    if (s.film && G.state === 'play' && G.player.hp <= 0) return this.close(1);
+    at(0, () => { if (s.old && s.film) this.cap(2); if (this.up(s.j)) Banter.speak(s.e, pick(YUSASAY.tower)); });
+    if (t > Q.dark) at(1, () => { this.night = 1; Env.shade('yusa', false, 2.2); Sound.play('ghum', { vol: .7, rate: .7 }); });
+    if (t > Q.hush) at(2, () => { Radio.clear(1); });
+    if (t > Q.ball) at(3, () => { this.cap(1); Banter.speak(s.e, YUSASAY.ball); Sound.play('down', { vol: .9 }); Post.impact(); G.shake(.3); });
+    if (t > Q.go) at(4, () => { Post.burst(.8); G.shake(.35); });
+    if (t > Q.end) this.close(1);
+  },
+  close(ok) {
+    const s = this.sc; if (!s) return; this.sc = null; this.cap(0); if (s.film) { document.body.classList.remove('yscine'); Field.film(null); } if (!ok) return; if (s.n < 2) { this.night = 1; Env.shade('yusa', false, 2.2); }
+    if (!Duo.guest) { const b = this.e; if (b) this.fight(b); } G.banner('遊佐 玄', `「遊び人」　難易度：${YUSAT[this.k].lv}`);
+  },
+  // 2回目からは、押すと「プレイボール」の所まで早送りできる
+  hurry() { const s = this.sc; if (s?.old && s.film && s.t > .6 && s.t < this.CUE.ball) { s.t = this.CUE.ball; return true; } return false; },
+  // 流す曲。undefined ならふだんの決まりに任せる。null は静けさ
+  song() { const j = Roam.job; if (this.sc) return this.sc.t < this.CUE.go ? null : 'yusa'; if (j?.kind === 'yusa' && j.stage === 'on' && !Duo.out) return 'yusa'; return this.hushT > G.time ? null : undefined; },
   work(j, dt, D) {
-    if (j.stage === 'go') return Yusa.up(j) ? Yusa.call(j, dt) : Yusa.start(j); const b = G.bossE; if (!b.alive || !b.job) return Roam.done(); if (Buddy.cur || Duo.pals().length) Yusa.solo = false; if (Quest.away(j, dt, D)) return; if (b.calm) Yusa.fight(b);
-    if (!j.cut) { j.cut = 1; $('bossbar').hidden = false; $('bossbar').classList.remove('ally'); Radio.cutin(YUSABOSS.name, Thumb.face(YUSABOSS.geo), YUSABOSS.cry); } $('bossfill').style.transform = `scaleX(${b.yd ? 0 : clamp(b.hp / b.maxHp, 0, 1)})`;
+    if (j.stage === 'go') return Yusa.up(j) ? Yusa.call(j, dt) : Yusa.start(j); if (Yusa.sc) return; const b = G.bossE; if (!b.alive || !b.job) return Roam.done(); if (Buddy.cur || Duo.pals().length) Yusa.solo = false; if (Quest.away(j, dt, D)) return; if (b.calm) Yusa.fight(b);
+    $('bossbar').hidden = false; $('bossbar').classList.remove('ally'); $('bossfill').style.transform = `scaleX(${b.yd ? 0 : clamp(b.hp / b.maxHp, 0, 1)})`;
   },
   // 体力の棒の名前と、残りの回数
   bar() {
-    const j = Roam.job, on = j?.kind === 'yusa' && j.stage === 'on', B = $('bossbar'); let p = this.el; if (!on) { if (p && !p.hidden) p.hidden = true; return; } if (j.mir) { if (this.seen !== j) this.met(); const g = clamp(j.got | 0, 0, 3); if (g > this.k && this.seen === j) { G.banner(`難易度：${YUSAT[g].lv}`, `${YUSAT[g].gun}に持ち替えた`); this.supply(); } this.k = g; this.seen = j; }
+    const j = Roam.job, on = j?.kind === 'yusa' && j.stage === 'on', B = $('bossbar'); let p = this.el; if (!on) { if (p && !p.hidden) p.hidden = true; return; } if (j.mir) { if (this.seen !== j) { this.met(); j.cut = 1; } if (!j.shown && G.bossE.alive && G.bossE.job && (!this.up(j) || Tower.in) && !G.fading) { j.shown = 1; if (!(j.got > 0) && !Duo.out && Math.hypot(G.bossE.p.x - G.player.p.x, G.bossE.p.z - G.player.p.z) < 60) this.show0(j); } const g = clamp(j.got | 0, 0, 3); if (g > this.k && this.seen === j) { G.banner(`難易度：${YUSAT[g].lv}`, `${YUSAT[g].gun}に持ち替えた`); this.supply(); } this.k = g; this.seen = j; }
     if (!p) { p = this.el = document.createElement('i'); p.id = 'yslife'; B.append(p); } p.hidden = false; const k = this.k, t = `${YUSABOSS.name}　難易度：${YUSAT[k].lv}`; if ($('bossname').textContent !== t) $('bossname').textContent = t; const n = YUSAT.length - 1 - k; if (p.dataset.n !== String(n)) { p.dataset.n = n; p.innerHTML = Array.from({ length: YUSAT.length - 1 }, (_, i) => `<u class="${i < n ? '' : 'x'}"></u>`).join(''); p.setAttribute('aria-label', `あと${n}回起き上がる`); }
   },
   // 勝ったとき。それぞれの端末で受けとる
@@ -212,7 +254,7 @@ const Yusa = {
   // 「続きから」：倒れる一撃をこらえる
   cont(P) { const w = G.gun.cur; if (!w?.cont || G.time < this.ct || !Roam.on) return false; this.ct = G.time + w.cont; P.hp = 40; G.slow = Math.max(G.slow, .8); G.banner('CONTINUE', '「続きから」が、一度だけこらえた'); Sound.play('rare', { vol: .6 }); FX.pops.add(P.eye, POP.ring, 4, .4, [1.4, 3, .8], { ring: 1 }); return true; },
   tick(dt) {
-    this.eye.tick(dt); this.bar(); if (this.dirty && !G.bossE.root.visible && !Roam.job && !Street.now) { this.dirty = false; this.free(); }
+    if (this.sc) this.showing(dt); else if (this.night && Roam.job?.kind !== 'yusa') { this.night = 0; if (Env.gloom === 'yusa') Env.shade(Fz.sky(G.player.p), false, 5); } this.eye.tick(dt); this.bar(); if (this.dirty && !G.bossE.root.visible && !Roam.job && !Street.now) { this.dirty = false; this.free(); }
   },
   // 会い終わったら、体と銃の形を手放す
   free() {
@@ -288,13 +330,18 @@ Quest.yusa = Yusa.work; Book.GOAL.yusa = j => G.bossE.yd ? 'また起き上が�
   // 相手をしないまま時間が過ぎると、ひとこと言って帰る
   wrap(Street, 'cancel', g => { if (me()) { const b = Yusa.e; if (b?.calm && b.ysaid && Math.hypot(b.p.x - G.player.p.x, b.p.z - G.player.p.z) < 40) Yusa.say(b, 'bye'); } g(); });
   wrap(Street, 'aim', (g, j) => j.kind === 'yusa' ? (G.bossE.alive && G.bossE.job ? G.bossE.p : null) : g(j)); wrap(Street, 'tick', (g, dt) => { g(dt); Yusa.tick(dt); });
-  wrap(Street, 'won', (g, j) => { const out = Duo.out, up = Yusa.up(j); if (up) { j.reward = Yusa.gold(); Yusa.stay = G.time + 7; Yusa.hush = 1; } try { g(j); } finally { Yusa.hush = 0; } if (j.kind === 'yusa' && !out) Yusa.won(); }); wrap(Radio, 'say', (g, k) => (k === 'pass' && me()) || (k === 'intwon' && Yusa.hush) ? undefined : g(k));
+  wrap(Street, 'won', (g, j) => { const out = Duo.out, up = Yusa.up(j); if (up) { j.reward = Yusa.gold(); Yusa.stay = G.time + 7; Yusa.hush = 1; } if (j.kind === 'yusa') Yusa.hushT = G.time + 9; try { g(j); } finally { Yusa.hush = 0; } if (j.kind === 'yusa' && !out) Yusa.won(); }); wrap(Radio, 'say', (g, k) => (k === 'pass' && me()) || (k === 'intwon' && Yusa.hush) ? undefined : g(k));
   wrap(Again, 'lost', (g, j, t) => { if (j?.kind === 'yusa') { if (!/去って|中断|降りた/.test(t || '')) Yusa.lost(j); return; } g(j, t); }); wrap(Duo, 'boss', (g, n) => n === YUSABOSS.name ? { ...YUSABOSS } : g(n));
   wrap(Duo, 'play', (g, d) => { if (d[0] !== 'yd') return g(d); const n = (i, a, b) => coNum(d[i], a, b); Yusa.eye.got(d[1] | 0, n(2, -600, 1500), n(3, -20, 60), n(4, -600, 600), n(5, -1e4, 1e4), n(6, 0, 3)); });
   wrap(Duo, 'move', (g, e, dt) => e.yd && e.boss?.yusa ? Yusa.lay(e, dt) : g(e, dt));
   wrap(Duo.on, 'ak', (g, d, m) => { if (Array.isArray(d) && d[0] === 'yd') { if (Duo.host && Yusa.eye.on) { Duo.by = m.no; try { Yusa.eye.take(coNum(d[1], 0, 2000)); } finally { Duo.by = 0; } } return; } return g(d, m); });
   const E = Enemy.prototype; wrap(E, 'loiter', function (g, dt, dist) { return this.boss?.yusa && this.job && Street.now ? Yusa.stroll(this, dt, dist) : g(dt, dist); }); wrap(E, 'update', function (g, dt, w) { return this.yd && this.alive && this.boss?.yusa ? Yusa.lay(this, dt) : g(dt, w); });
-  wrap(E, 'hit', function (g, ...a) { return this.yd ? null : g(...a); }); wrap(E, 'spawn', function (g, ...a) { this.yd = null; this.ylk = null; this.yrage = 0; return g(...a); });
+  wrap(E, 'update', function (g, dt, w) { if (Yusa.sc?.e !== this || !this.alive) return g(dt, w); const P = G.player.p, d = Math.atan2(P.x - this.p.x, P.z - this.p.z) - this.yaw; this.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 7); Yusa.idle(this, dt, 0); });
+  for (const k of ['pointerdown', 'keydown']) addEventListener(k, e => { if (Yusa.hurry()) { e.stopPropagation(); e.preventDefault(); } }, { capture: true, passive: false });
+  // 演出の間は、遊佐のほかは黙る
+  wrap(Radio, 'push', (g, w, t, ...a) => Yusa.sc && t !== YUSASAY.ball && !YUSASAY.tower.includes(t) ? undefined : g(w, t, ...a));
+  wrap(Fz, 'sky', (g, p) => Yusa.night && Roam.job?.kind === 'yusa' ? 'yusa' : g(p));
+  wrap(E, 'hit', function (g, ...a) { return this.yd || Yusa.sc?.e === this ? null : g(...a); }); wrap(E, 'spawn', function (g, ...a) { this.yd = null; this.ylk = null; this.yrage = 0; return g(...a); });
   // 顔の絵でも、いつもの笑顔にする
   wrap(FBod, 'stand', function (g, e, v, i) { g(e, v, i); const U = v > 24 && e.nb?.U, m = U && FBODY[v][0].f.calm; if (m) { U.kS.value = m[0]; U.kM.value = m[1]; U.kW.value = m[2]; U.kB.value = m[3]; } });
   wrap(G, 'finish', (g, ...a) => { Yusa.eye.sleep(); return g(...a); });
