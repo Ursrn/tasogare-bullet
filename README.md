@@ -585,6 +585,7 @@ npx esbuild entry.js --bundle --minify --format=iife --global-name=Trystero --ta
 | `js/tabooui.js` | FORBIDDEN QUEST の受注画面、調書、交換、専用装備、無線の表示 |
 | `css/taboo.css` | 禁忌クエストの画面、字幕、体力バー |
 | `audio/gargan.mp3` | ガルガン戦の曲（`tools/bgm.js` で作る） |
+| `audio/yusa.mp3` | 遊佐 玄との戦いの曲（`tools/yusa_bgm.py` で作る） |
 | `js/nightmare.js`、`css/nightmare.css` | ナイトメア（縛りの表 NMARE、倍率 NMT、縛りを選ぶ画面、自己ベスト、専用の称号） |
 | `js/climb.js`、`js/kinds.js` | よじ登り、武器の種類ごとの色と印 |
 | `js/market.js`、`js/skin.js`、`css/war.css` | ガチャのバナーと週替わりピックアップ、主人公のスキン |
