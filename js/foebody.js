@@ -176,7 +176,7 @@ const FBod = {
     const ws = h.scale.clone(); ws.x *= n.f.kx || 1; ws.y *= n.f.ky || 1; h.scale.copy(hs); h.position.copy(hp);
     if (n.meg) { const g = Kao.glass(n.meg); g.scale.set(1.05, 1, 1); g.position.z = .0015; u.head.add(g); }
     this.puff(n, u.lods); const id16 = B0.map(() => new THREE.Matrix4()), mk = g => { const m = new THREE.SkinnedMesh(g, WBody.dim); m.bind(new THREE.Skeleton(B0, id16), new THREE.Matrix4()); cullBy(m, 0); m.receiveShadow = m.castShadow = true; return m; };
-    const b = C[id] = { v, L, mz: { smg: .53, long: .98, shot: .61, lmg: .72, pistol: .22 }[n.gun], bones: B0, wr, mesh: u.mesh, lods: u.lods, head: u.head, U: u.U, hs: ws, rig: { ...u.rig, hd: [0, n.b === 'x' ? .430 : .444, 0] }, sc: u.scl, w: root.scale.clone(), ax: n.b === 'x' ? .206 : .222, gm: mk(this.gear(L)), fm: mk(this.far(L)), tk: !!n.f.t };
+    const b = C[id] = { v, L, mz: { smg: .53, long: .98, shot: .61, lmg: .72, pistol: .22, gl: .54 }[n.gun], bones: B0, wr, mesh: u.mesh, lods: u.lods, head: u.head, U: u.U, hs: ws, rig: { ...u.rig, hd: [0, n.b === 'x' ? .430 : .444, 0] }, sc: u.scl, w: root.scale.clone(), ax: n.b === 'x' ? .206 : .222, gm: mk(this.gear(L)), fm: mk(this.far(L)), tk: !!n.f.t };
     if (b.tk) { const q = { head: u.head, fhead: { visible: false }, look: L, U: u.U, rig: b.rig, bones: B0 }; TKao.on(q, n); b.U = q.U; b.head = q.head; b.mU = q.mU; b.tkp = q; b.rig.st = .072; } else if (b.U.hS) b.U.hS.value.copy(b.U.hA.value).multiplyScalar(.45).addScalar(.012); // 髪のつやは、髪と同じ色みにする
     b.fm.castShadow = false; b.mesh.add(b.gm, b.fm); Aim.dress(b); return b;
   },
