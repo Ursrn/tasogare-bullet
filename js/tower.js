@@ -75,7 +75,7 @@ const Tower = {
     const c = document.createElement('canvas'), q = c.getContext('2d'), W = c.width = 2048, H = c.height = 512, r = seeded(41); for (const [col, lo, hi, base] of [['#8a5a8c', 90, 120, 150], ['#5a3a70', 60, 120, 90], ['#2a1c44', 30, 110, 40]]) { q.fillStyle = col; q.fillRect(0, H - base, W, base); for (let x = 0; x < W;) { const w = 22 + r() * 52, h = base + lo * r() + (r() < .12 ? hi : hi * .4 * r()); q.fillStyle = col; q.fillRect(x, H - h, w, h); if (col !== '#8a5a8c') { for (let y = H - h + 8; y < H; y += 11) for (let a = x + 5; a < x + w - 5; a += 9) if (r() < .3) { q.fillStyle = r() < .8 ? '#ffcf78' : '#7fe0ff'; q.globalAlpha = .5 + r() * .5; q.fillRect(a, y, 4, 5); } q.globalAlpha = 1; } x += w + r() * 8; } }
     const m = q.createLinearGradient(0, H - 260, 0, H); m.addColorStop(0, 'rgba(255,150,110,0)'); m.addColorStop(1, 'rgba(120,60,130,.55)'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = m; q.fillRect(0, H - 260, W, 260); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; return t;
   },
-  sign(n) { if (this.sn === n) return; this.sn = n; const g = this.cv.getContext('2d'), c = '#' + this.col(n).toString(16).padStart(6, '0'); g.fillStyle = '#0c0a16'; g.fillRect(0, 0, 256, 128); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.font = '900 84px "Barlow Condensed","Zen Kaku Gothic New",sans-serif'; g.fillText(`${n}F`, 128, 70); this.tx.needsUpdate = true; this.lit.material.color.set(this.col(n)).multiplyScalar(1.5); },
+  sign(n, t = `${n}F`) { if (this.sn === t) return; this.sn = t; const g = this.cv.getContext('2d'), c = '#' + this.col(n).toString(16).padStart(6, '0'); g.fillStyle = '#0c0a16'; g.fillRect(0, 0, 256, 128); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.font = '900 84px "Barlow Condensed","Zen Kaku Gothic New",sans-serif'; g.fillText(t, 128, 70); this.tx.needsUpdate = true; this.lit.material.color.set(this.col(n)).multiplyScalar(1.5); },
   col(n) { return TOWERCOL[Math.floor((n - 1) / 10) % TOWERCOL.length]; },
 
   // ---- 出入り ----
@@ -102,8 +102,10 @@ const Tower = {
     if (T && this.in) { Roam.area = areaAt(P.p.x, P.p.z); Roam.dist = districtAt(P.p.x, P.p.z); }
   },
   // 区画の壁の代わり。赤い壁は見せない
-  ring() { if (Arena.c?.key !== 'tower') Arena.set(this.X, this.Z, 33, 'tower'); Arena.shut = this.on && this.in && !Duo.out; },
-  spot() { const P = G.player.p; return this.in && this.on && Math.abs(P.x - this.X) < 2.2 && P.z > this.Z + this.H - 2.6 ? { id: this.ask > G.time ? 'twout2' : 'twout', act: 'twout', label: this.ask > G.time ? Coop.size > 1 ? '本当に全員で降りる' : '本当に降りる' : 'ここまでにして降りる' } : null; },
+  // 遊佐 玄の依頼（yusa.js）も、この部屋を使う
+  get live() { return this.on || (Yusa.up(Roam.job) && Roam.job.stage === 'on'); },
+  ring() { if (Arena.c?.key !== 'tower') Arena.set(this.X, this.Z, 33, 'tower'); Arena.shut = this.live && this.in && !Duo.out; },
+  spot() { const P = G.player.p; return this.in && this.live && Math.abs(P.x - this.X) < 2.2 && P.z > this.Z + this.H - 2.6 ? { id: this.ask > G.time ? 'twout2' : 'twout', act: 'twout', label: this.ask > G.time ? Coop.size > 1 ? '本当に全員で降りる' : '本当に降りる' : 'ここまでにして降りる' } : null; },
   out() { if (!(this.ask > G.time)) { this.ask = G.time + 3.5; Sound.ui('uiTap'); return; } this.ask = 0; Sound.ui('uiBack'); Duo.guest ? Duo.send('ak', ['quit']) : Roam.fail('塔を降りた'); },
 
   // ---- 親が進める ----

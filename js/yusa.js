@@ -3,8 +3,9 @@
 // 3段目からは、見えない相棒（旧軍の試作無人機）と二人がかりで来る。無人機はふだん透明で、雨、霧、煙、銃の光の中でだけ輪郭が見える
 // 起こり方と報酬の受けとりは street.js の仕組みに乗る。2人以上のときは部屋を作った人の端末で進める
 // 強さと出やすさはここで変える。lv: 出はじめる評判、near far: 現れる距離（m）、talk: 話しかけてくる近さ、life: 相手をしないと帰るまでの秒数
+// pay: はじめて勝ったとき、again: 2回目から（街で会ったとき）、tower: 2回目から（無限の塔で挑む依頼。何度でも受けられるので低くしてある）
 // learn: 1つの種類の銃で、段の体力のこの割合を削ると覚える、dull: 覚えた銃の効き、hide: 隠れ続けると回復を始める秒数、heal: 1秒の回復の割合
-const YUSA = { lv: 15, near: 30, far: 62, talk: 9, life: 80, pay: 100000, again: 50000, rate: { new: .6, lost: .3, won: .1 }, learn: .3, dull: .3, hide: 7, heal: .025, down: 2.4, up: 3.6 };
+const YUSA = { lv: 15, near: 30, far: 62, talk: 9, life: 80, pay: 100000, again: 50000, tower: 10000, rate: { new: .6, lost: .3, won: .1 }, learn: .3, dull: .3, hide: 7, heal: .025, down: 2.4, up: 3.6 };
 // 段ごとの体力、銃、動き。aim: 近くで当たる割合、離れるほど下がる度合い（m）、いちばん低い割合。走っても、当たりにくさは2割しか変わらない
 // T はふつうの敵と同じ書き方（foes.js）
 const YUSAT = [
@@ -15,12 +16,15 @@ const YUSAT = [
 ];
 const YUSABOSS = { name: '遊佐 玄', geo: 25, hp: YUSAT[0].hp, burst: 0, dmg: YUSAT[0].dmg, type: 'yusa', yusa: 1, cry: 'いい夜だねえ。ちょっと撃ち合おうか' };
 Object.assign(JOBS, { yusa: { name: '遊び人、遊佐 玄', tab: '', street: 1, cls: 'boss', pay: YUSA.pay, up: 0, n: 0, max: 0, text: d => `${d}に、強すぎる老人が現れた。`, goal: '遊佐 玄に勝つ' } });
+// 特殊任務にいつも出ている依頼。種類は同じ yusa のまま、場所が無限の塔なら Yusa.up が真になる
+const YUSAJ = { ...JOBS.yusa, name: '遊佐 玄からの招待', tab: 'special', goal: '無限の塔で遊佐 玄に勝つ' };
 JOBNEWS.yusa = d => [`${d}で深夜の銃撃戦、相手は老人ひとり`, '倒れたはずの男は、担架が着く前に姿を消していた。目撃者によると「楽しかった」と言っていたという。'];
 
 // ---- 台詞。段ごとに、始まりと、体力が半分になったとき ----
 const YUSASAY = {
   // 気さくで、よく笑い、相手をほめる。けれど、命の話だけは最後まで噛み合わない。怒らせない、脅させない、理由を語らせない
   call: ['やあ、こんばんは。いい夜だねえ。ご飯はもう食べた？', 'そう、よかった。じゃあ、ちょっと撃ち合おうか。'],
+  tower: ['やあ、来てくれたんだ。ここは眺めがよくてね、つい長居しちゃう。', '待ってたよ。お茶は切らしてるけど、弾ならたくさんある。', 'いいねえ、また遊びに来てくれて。勝つまで帰らない顔だ。'],
   back: ['やあ、また会えたね。元気そうで、うれしいよ。', 'この前の傷、もういいの？　……うん、じゃあ始めよう。'],
   open: ['まずは拳銃だけで遊ぼう。縛りがあるほうが、燃えるんだ。', 'いやあ、今のは痛かった。うまいねえ、君。続きからいこう。', 'ここから二人プレイだ。相方は、恥ずかしがり屋でね。', 'ガチで行くよ。'],
   mi: ['縛って、その構えですか……。本気で行ってください！', 'surprise|起き上がった！？　……いま、確かに倒しましたよね？', 'surprise|何か飛んでいます！　雨や煙、銃の光で輪郭が出ます！', '……声が、少しも変わらない。お願いです、帰ってきて。'],
@@ -121,6 +125,27 @@ const Yusa = {
   idle(e, dt, sp) { if (!sp) e.v.set(0, 0, 0); e.phase += sp * dt * 6.2832 / Gait.cycle(Math.max(.4, e.walk)); e.walk = damp(e.walk, sp, 8, dt); e.aim = damp(e.aim, 0, 6, dt); e.aimP = damp(e.aimP, 0, 6, dt); e.crouch = damp(e.crouch, 0, 6, dt); e.hurt = 0; e.pose(dt); },
   fight(e) { e.calm = false; e.spot = 1; e.see = true; e.home = { x: e.p.x, z: e.p.z, r: 16 }; e.goto(); },
 
+  // ---- 無限の塔で、いつでも挑める依頼 ----
+  up(j) { return j?.kind === 'yusa' && j.x === Tower.X; },
+  gold() { return Life.n('yusa') ? YUSA.tower : YUSA.pay; },
+  make() { const d = DISTRICTS[0], lv = YUSA.lv; return { kind: 'yusa', J: YUSAJ, d: { ...d, name: '無限の塔' }, x: Tower.X, z: Tower.Z, lv: 12, hard: 5, boss: { ...YUSABOSS }, title: YUSAJ.name, text: '「塔の上で待ってるよ。いつでもおいで」。強すぎる老人と、何度でも戦える。賞金はその場で受けとる。', reward: this.gold(), stage: 'go', face: YUSABOSS.geo, t: 0, left: 0, limit: 0, pal: 1, ...(Life.peak() < lv ? { req: lv } : {}) }; },
+  board() { const L = Roam.list.filter(j => !this.up(j)); if (!this.up(Roam.job)) L.push(this.make()); Roam.list = L; },
+  // 塔へ入る。入ったあとの決まり（壁、扉、街を隠す）は tower.js のものを使う
+  enter(j) {
+    if (G.fading || G.state !== 'play') return; this.ready(); Tower.build(); Sound.play('gate', { vol: .5 }); G.fade(() => {
+      if (Roam.job !== j || Duo.out || G.state !== 'play') return; const at = { ...Roam.at }; Roam.arrive(Tower.spawnAt()); Roam.at = at; Hunter.s.at = at; Hunter.save(); Offer.hide(); Tower.sign(41, 'PLAY'); Tower.view.position.y = -36; Tower.view.material.color.setRGB(...({ dawn: [1.25, 1.05, 1.15], noon: [1.5, 1.6, 1.9], dusk: [1.2, .95, 1], night: [.62, .6, .95] }[Life.phase()] || [1, 1, 1])); if (j.stage !== 'go') return; G.player.hp = G.maxHp; G.gun.supply(1); });
+  },
+  // 塔の毎フレーム。入るべき人を入れ、勝ったあとは少し待ってから外へ出す
+  watch(g, dt) {
+    const j = Roam.job, P = G.player, on = this.up(j) && !Duo.out, here = Tower.in && Tower.inside(P.p); if (!on) { if (here && !j && this.stay > G.time) return; return g(dt); } Tower.bye = 0;
+    if (here) { Roam.area = areaAt(P.p.x, P.p.z); Roam.dist = districtAt(P.p.x, P.p.z); } else if (P.hp > 0 && !G.fading && (!Coop.place || Hall.on)) this.enter(j);
+  },
+  // 塔の中に遊佐を出す。体を読み終わるまで少し待つ
+  call(j, dt) {
+    j.wt = (j.wt || 0) + dt; if (!Tower.in || (!this.ready() && j.wt < 15)) return; for (const t of TURF) t.live = false; this.k = 0; this.used = {}; G.wave = j.lv; Thumb.face(YUSABOSS.geo); const e = Roam.tag(Roam.foe({ x: Tower.X, z: Tower.Z - 8 }, 4, false, { ...YUSABOSS })); if (!e) return;
+    Object.assign(e, { yt: 0, ysaid: 1, ytalk: 0, yp: 0, ylv: 0 }); this.wear(e, 0); e.calm = false; this.dirty = true; this.start(j); this.fight(e); G.later(.9, () => { if (this.e === e && !e.yd) { Radio.clear(1); Banter.speak(e, pick(YUSASAY.tower)); } });
+  },
+
   // ---- 撃たれたとき ----
   // 同じ種類の銃で削りすぎると覚える。別の種類で当てれば忘れる
   struck(e, n, d, kind) {
@@ -166,7 +191,7 @@ const Yusa = {
   // ---- 進み方 ----
   start(j) { j.stage = 'on'; j.got = 0; j.left = 0; const b = this.e; if (b) { if (b.calm) this.fight(b); b.home = { x: j.x, z: j.z, r: 20 }; } this.solo = !Buddy.cur && !Duo.pals().length; this.met(); G.hurtN = 0; Folk.panic(j, 45); Sound.play('down', { vol: .8 }); G.banner('遊佐 玄', `「遊び人」　難易度：${YUSAT[0].lv}`); },
   work(j, dt, D) {
-    if (j.stage === 'go') return Yusa.start(j); const b = G.bossE; if (!b.alive || !b.job) return Roam.done(); if (Buddy.cur || Duo.pals().length) Yusa.solo = false; if (Quest.away(j, dt, D)) return; if (b.calm) Yusa.fight(b);
+    if (j.stage === 'go') return Yusa.up(j) ? Yusa.call(j, dt) : Yusa.start(j); const b = G.bossE; if (!b.alive || !b.job) return Roam.done(); if (Buddy.cur || Duo.pals().length) Yusa.solo = false; if (Quest.away(j, dt, D)) return; if (b.calm) Yusa.fight(b);
     if (!j.cut) { j.cut = 1; $('bossbar').hidden = false; $('bossbar').classList.remove('ally'); Radio.cutin(YUSABOSS.name, Thumb.face(YUSABOSS.geo), YUSABOSS.cry); } $('bossfill').style.transform = `scaleX(${b.yd ? 0 : clamp(b.hp / b.maxHp, 0, 1)})`;
   },
   // 体力の棒の名前と、残りの回数
@@ -180,7 +205,8 @@ const Yusa = {
   },
   // 負けたとき。もう一度遊ぶかを聞く
   lost(j) {
-    if (Duo.guest || Coop.on || inFugyo(j.x)) return; const at = { x: j.x, z: j.z }; G.later(2, () => { if (Roam.job || Offer.cur || Race.on || G.state !== 'play' || !Roam.on) return; Offer.ask({ title: 'もう一回、いいかな？', text: '遊佐 玄が、同じ場所で待っている', no: 'やめておく', yes: 'もう一回', sec: 25, job: 1, f: y => { if (y) this.again(at); } }); });
+    if (Duo.guest || Coop.on || inFugyo(j.x)) return; if (this.up(j)) return G.later(2, () => { if (Roam.job || Offer.cur || Race.on || G.state !== 'play' || !Roam.on) return; Offer.ask({ title: 'もう一回、いいかな？', text: '遊佐 玄が、無限の塔で待っている', no: 'やめておく', yes: 'もう一回', sec: 25, job: 1, f: y => { if (!y || Roam.job) return; if (Roam.locked() || G.fading || Fz.out) return Again.say('いまは戻れない'); Roam.take(this.make()); } }); });
+    const at = { x: j.x, z: j.z }; G.later(2, () => { if (Roam.job || Offer.cur || Race.on || G.state !== 'play' || !Roam.on) return; Offer.ask({ title: 'もう一回、いいかな？', text: '遊佐 玄が、同じ場所で待っている', no: 'やめておく', yes: 'もう一回', sec: 25, job: 1, f: y => { if (y) this.again(at); } }); });
   },
   again(at) { if (Roam.locked() || G.fading || Fz.out) return Again.say('いまは戻れない'); const q = Roam.spot(at.x, at.z, 26, 50) || Roam.spot(at.x, at.z, 20, 70); if (!q) return Again.say('道が見つからなかった'); Again.ride({ x: q.x, z: q.z, yaw: Math.atan2(q.x - at.x, q.z - at.z) }, () => { if (!Roam.job) { Street.clear(); this.begin(at); } }); },
   // 「続きから」：倒れる一撃をこらえる
@@ -252,6 +278,9 @@ Yusa.eye = new YusaEye();
 Quest.yusa = Yusa.work; Book.GOAL.yusa = j => G.bossE.yd ? 'また起き上がってくる' : `${YUSABOSS.name}に勝つ`;
 {
   const wrap = (o, k, f) => { const g = o[k]; o[k] = function (...a) { return f.call(this, g.bind(this), ...a); }; }, me = () => Street.now?.k === 'yusa';
+  // 無限の塔の依頼。一覧にいつも1件だけ置き、街の事件とは別に受けられるようにする
+  const up = j => Yusa.up(j), at = () => ({ x: Hall.DOOR.x, z: Hall.DOOR.z }); wrap(Roam, 'board', g => { g(); Yusa.board(); }); wrap(Roam, 'build', (g, o) => up(o) ? null : g(o)); wrap(Duo, 'job', (g, o) => o?.kind === 'yusa' ? Life.peak() < YUSA.lv ? 2 : Yusa.make() : g(o)); wrap(Tower, 'watch', (g, dt) => Yusa.watch(g, dt)); wrap(Pair, 'ring', (g, j) => up(j) ? (Tower.ring(), true) : g(j));
+  wrap(Muster, 'spot', (g, j) => up(j) ? at() : g(j)); wrap(Muster, 'exit', (g, j) => up(j) ? void (Base.on && Base.out(true)) : g(j));
   wrap(Street, 'begin', (g, k) => Yusa.want() && Yusa.begin() ? true : g(k));
   // 予告も、画面の印も、レーダーの点も出さない
   for (const k of ['tell', 'radar']) wrap(Street, k, (g, a) => (k === 'tell' ? a?.k === 'yusa' : me()) ? undefined : g(a)); wrap(Street, 'mark', (g) => { if (!me()) return g(); if (Street.el) Street.el.hidden = true; }); wrap(Street, 'scene', (g, s, dt) => s.k === 'yusa' ? undefined : g(s, dt)); wrap(Street, 'close', (g, s) => s.k === 'yusa' ? false : g(s));
@@ -259,8 +288,8 @@ Quest.yusa = Yusa.work; Book.GOAL.yusa = j => G.bossE.yd ? 'また起き上が�
   // 相手をしないまま時間が過ぎると、ひとこと言って帰る
   wrap(Street, 'cancel', g => { if (me()) { const b = Yusa.e; if (b?.calm && b.ysaid && Math.hypot(b.p.x - G.player.p.x, b.p.z - G.player.p.z) < 40) Yusa.say(b, 'bye'); } g(); });
   wrap(Street, 'aim', (g, j) => j.kind === 'yusa' ? (G.bossE.alive && G.bossE.job ? G.bossE.p : null) : g(j)); wrap(Street, 'tick', (g, dt) => { g(dt); Yusa.tick(dt); });
-  wrap(Street, 'won', (g, j) => { const out = Duo.out; g(j); if (j.kind === 'yusa' && !out) Yusa.won(); }); wrap(Radio, 'say', (g, k) => k === 'pass' && me() ? undefined : g(k));
-  wrap(Again, 'lost', (g, j, t) => { if (j?.kind === 'yusa') { if (!/去って|中断/.test(t || '')) Yusa.lost(j); return; } g(j, t); }); wrap(Duo, 'boss', (g, n) => n === YUSABOSS.name ? { ...YUSABOSS } : g(n));
+  wrap(Street, 'won', (g, j) => { const out = Duo.out, up = Yusa.up(j); if (up) { j.reward = Yusa.gold(); Yusa.stay = G.time + 7; Yusa.hush = 1; } try { g(j); } finally { Yusa.hush = 0; } if (j.kind === 'yusa' && !out) Yusa.won(); }); wrap(Radio, 'say', (g, k) => (k === 'pass' && me()) || (k === 'intwon' && Yusa.hush) ? undefined : g(k));
+  wrap(Again, 'lost', (g, j, t) => { if (j?.kind === 'yusa') { if (!/去って|中断|降りた/.test(t || '')) Yusa.lost(j); return; } g(j, t); }); wrap(Duo, 'boss', (g, n) => n === YUSABOSS.name ? { ...YUSABOSS } : g(n));
   wrap(Duo, 'play', (g, d) => { if (d[0] !== 'yd') return g(d); const n = (i, a, b) => coNum(d[i], a, b); Yusa.eye.got(d[1] | 0, n(2, -600, 1500), n(3, -20, 60), n(4, -600, 600), n(5, -1e4, 1e4), n(6, 0, 3)); });
   wrap(Duo, 'move', (g, e, dt) => e.yd && e.boss?.yusa ? Yusa.lay(e, dt) : g(e, dt));
   wrap(Duo.on, 'ak', (g, d, m) => { if (Array.isArray(d) && d[0] === 'yd') { if (Duo.host && Yusa.eye.on) { Duo.by = m.no; try { Yusa.eye.take(coNum(d[1], 0, 2000)); } finally { Duo.by = 0; } } return; } return g(d, m); });
